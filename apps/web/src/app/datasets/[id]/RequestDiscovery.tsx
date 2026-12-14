@@ -37,7 +37,7 @@ export function RequestDiscovery({ datasetId }: { datasetId: string }) {
   }
 
   return (
-    <form className={ui.form} onSubmit={submit}>
+    <form className={ui.form} onSubmit={submit} style={{ marginTop: "var(--space-4)" }}>
       <div className={ui.field}>
         <label htmlFor={fieldId} className={ui.label}>
           Graph nodes
@@ -45,6 +45,7 @@ export function RequestDiscovery({ datasetId }: { datasetId: string }) {
         <select
           id={fieldId}
           className={ui.select}
+          style={{ maxWidth: 440 }}
           value={projection}
           onChange={(event) => setProjection(event.target.value as Projection)}
         >
