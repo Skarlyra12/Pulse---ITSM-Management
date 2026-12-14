@@ -2,7 +2,8 @@
 
 - Status: Accepted
 - Date: 2026-12-14 (proposed 2026-12-13 with the opposite decision; revised at the
-  Phase 00 architectural review, see [History](#history))
+  Phase 00 architectural review, see [History](#history); obligations corrected at the
+  Phase 01 review)
 
 ## Context
 
@@ -33,14 +34,22 @@ integration of a framework. Delivery speed is not a constraint.
 
 Every package in the installed Python and npm trees was checked on 2026-12-14; see the
 [dependency evaluation](../architecture/dependency-evaluation.md#license-compatibility).
-Nothing prevents distribution under Apache-2.0:
+Nothing prevents distributing Pulse under Apache-2.0. Being compatible is not the same as
+having no obligations. What redistributing the container images requires is recorded in
+[license compliance](../engineering/license-compliance.md), and the per-package list in
+`THIRD_PARTY_NOTICES.md`.
 
-- **Permissive (MIT, BSD, ISC, Apache-2.0, PSF, 0BSD, BlueOak):** compatible.
-- **LGPL-3.0 (psycopg, and sharp's optional libvips binaries):** used unmodified as
-  dynamically loaded libraries; compatible.
-- **MPL-2.0 (Python `pathspec`, npm `axe-core`; both development-only):** file-level
-  copyleft; not distributed in images.
-- **CC-BY-4.0 data (`caniuse-lite`):** attribution is kept in the package.
+- **Permissive (MIT, BSD, ISC, Apache-2.0, PSF, 0BSD, BlueOak):** compatible. Copies must
+  keep their notices; both images keep each package's license files.
+- **LGPL-3.0 (psycopg, in the API image):** compatible. Pulse uses it unmodified and it
+  stays a replaceable package. That alone does not meet every condition: publishing the
+  image also requires the LGPL and GPL texts and the library's Corresponding Source. The
+  same applies to the LGPL-2.1 libraries bundled in `psycopg-binary`. Tracked as RB-7.
+- **LGPL-3.0 (sharp's libvips):** in Next.js's production tree but removed from the web
+  image, because Pulse does not use image optimisation.
+- **MPL-2.0 (Python `pathspec` and `hypothesis`, npm `axe-core`):** development only,
+  never shipped.
+- **CC-BY-4.0 data (`caniuse-lite`):** build-time only; attributed in the notices.
 - **Redis 8 (RSALv2 / SSPLv1 / AGPLv3):** run unmodified as a separate service from the
   official image. Pulse does not distribute it. Valkey (BSD-3-Clause) is a drop-in
   alternative.

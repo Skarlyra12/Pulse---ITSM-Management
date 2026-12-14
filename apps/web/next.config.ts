@@ -14,6 +14,9 @@ const nextConfig: NextConfig = {
   output: "standalone",
   // Trace files from the monorepo root so workspace packages are included.
   outputFileTracingRoot: path.join(import.meta.dirname, "../.."),
+  // Pulse serves no raster images. With the optimiser off, /_next/image answers 404 and
+  // sharp is never loaded, so the image build can drop it (see web.Dockerfile).
+  images: { unoptimized: true },
   poweredByHeader: false,
   reactStrictMode: true,
   async headers() {

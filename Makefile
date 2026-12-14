@@ -101,5 +101,23 @@ contracts-check: contracts ## Fail if the committed contract differs from the co
 		(git status --short -- packages/contracts; git diff -- packages/contracts; \
 		 echo "Contract out of date or uncommitted: run 'make contracts' and commit." && exit 1)
 
+# --- Licenses and SBOM ---------------------------------------------------------------
+
+.PHONY: notices
+notices: ## Regenerate THIRD_PARTY_NOTICES.md from the lockfiles
+	$(UV) python scripts/third_party_notices.py
+
+.PHONY: notices-check
+notices-check: ## Fail if THIRD_PARTY_NOTICES.md does not match the lockfiles
+	$(UV) python scripts/third_party_notices.py --check
+
+.PHONY: sbom
+sbom: ## CycloneDX SBOMs of the API and web runtime dependencies, in dist/sbom/
+	@mkdir -p dist/sbom
+	uv export --project $(API) --frozen --no-dev --no-emit-project --preview-features sbom-export \
+		--format cyclonedx1.5 > dist/sbom/pulse-api.cdx.json
+	npm sbom --omit dev --sbom-format cyclonedx --workspace apps/web > dist/sbom/pulse-web.cdx.json
+	@echo "Wrote dist/sbom/pulse-api.cdx.json and dist/sbom/pulse-web.cdx.json"
+
 .PHONY: check
-check: lint typecheck test contracts-check ## Fast gates (CI also builds web, runs e2e, scans secrets)
+check: lint typecheck test contracts-check notices-check ## Fast gates (CI also builds web, runs e2e, scans secrets)

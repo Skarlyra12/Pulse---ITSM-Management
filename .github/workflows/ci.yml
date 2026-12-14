@@ -76,7 +76,7 @@ jobs:
           uv run alembic upgrade head --sql > /dev/null
 
   contracts:
-    name: Contracts · OpenAPI and TypeScript in sync
+    name: Contracts · OpenAPI, TypeScript and notices in sync
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -104,6 +104,8 @@ jobs:
             echo "::error::Contract out of date: run 'make contracts' and commit the result."
             exit 1
           fi
+      - name: Third-party notices match the lockfiles
+        run: uv run --project apps/api python scripts/third_party_notices.py --check
 
   web:
     name: Web · lint, types, build
