@@ -1,0 +1,170 @@
+# Roadmap
+
+Pulse is delivered in phases. Each phase ends with an architectural review, and the next
+phase starts only after approval. Phases have exit criteria, not dates: a phase is done
+when its criteria are demonstrably met.
+
+| Phase | Deliverable | Modules | Status |
+| --- | --- | --- | --- |
+| 00 | Foundation and architecture | Platform only | Done (conditionally approved 2026-12-14) |
+| 01 | Event log ingestion | Event Log Management, Data Ingestion, synthetic data generators | Next |
+| 02 | Native process discovery engine | Process Discovery | Planned |
+| 03 | Interactive process explorer | Web: process map (React Flow) | Planned |
+| 04 | Performance and bottleneck analysis | Process Analytics | Planned |
+| 05 | Process variant explorer | Process Variants | Planned |
+| 06 | Conformance checking | Conformance Checking | Planned |
+| 07 | Organizational and SLA intelligence | Organizational Intelligence | Planned |
+| 08 | Scenario simulation | Simulation | Planned |
+| 09 | UX, performance and accessibility | Cross-cutting | Planned |
+| 10 | Public release and portfolio case study | Demo mode, deployment | Planned |
+
+**The demo scenarios.** By the public release, Pulse ships three complete scenarios
+built from synthetic data: **IT Service Management** (incidents, escalations,
+reassignments, SLA breaches, rework), **Order-to-Cash** (orders, approvals, invoicing,
+payments, deviations) and **Employee Onboarding** (hiring, access provisioning,
+equipment, dependencies between teams). Together they show that the engine is
+domain-agnostic, not an ITSM-only tool
+([dataset strategy](architecture/synthetic-dataset-strategy.md)).
+
+**Access model.** Pulse has no accounts. It runs in one of two modes
+([ADR-0013](adr/0013-public-demo-without-accounts.md)): **local**, a single-user tool
+bound to localhost and the only mode until phase 10, and **demo**, a public deployment
+that is read-only on the demo scenarios and needs no sign-up. Hosting real data for
+multiple users is out of scope. It would need its own ADR, with authentication.
+
+## Phase 00: Foundation and architecture
+
+Repository, local stack, CI, platform code (settings, logging, errors, database, health,
+worker), web shell, decision records, and the documents in `docs/`. No domain logic.
+
+**Exit criteria:** a fresh clone starts with documented commands; the API, web, worker and
+migrations work end to end; lint, type checks and all tests pass locally and in CI; ADRs
+and the threat model are reviewed.
+
+## Phase 01: Event log ingestion
+
+Scope approved at the Phase 00 review.
+
+- **Prerequisites:** import-linter module boundaries; a SQLAlchemy model registry so that
+  Alembic drift detection is meaningful; ingestion contracts and contract tests; the
+  central backend write guard for demo mode ([ADR-0013](adr/0013-public-demo-without-accounts.md));
+  ADRs for event storage, ordering and immutability, and for the ingestion job lifecycle.
+- **Canonical event model:** `event_id`, `dataset_id`, `case_id`, `activity`, UTC
+  `timestamp`, `source_sequence`, optional `resource`, `lifecycle`, `attributes`, with
+  written semantics for identity, ordering ties, provenance, precision, missing
+  timezones, duplicates, repeated activities, immutability, versioning and deletion.
+- **Formats:** CSV (explicit delimiter and encoding), JSON (documented contract), XES
+  (no external entities, no DTDs, bounded nesting), with field mapping. Content is
+  validated independently of file extensions; compressed input is out of scope.
+- **Ingestion lifecycle:** an explicit state machine (pending → validating → processing
+  → completed | failed) in PostgreSQL; idempotent Celery tasks safe under duplicate
+  delivery; transactional publication; retries; cleanup of failed staging data;
+  protection against two workers processing one job.
+- **Data quality report:** deterministic counts, each traceable to source records; strict
+  and permissive validation policies; nothing discarded silently.
+- **Limits:** upload size, record count, field length, nesting depth, bounded memory.
+- **API:** ingestion, job status, dataset listing and metadata, paginated events, quality
+  reports, dataset deletion in local mode.
+- **Web:** select a file, inspect its structure, map fields, set options, start, follow
+  real progress, review validation results, explore events.
+- **Synthetic generators:** deterministic, seeded generators for IT Service Management,
+  Order-to-Cash and Employee Onboarding, with controlled edge cases and hand-verifiable
+  fixtures.
+- **Benchmarks:** ingestion of 10,000, 100,000 and 1,000,000 events, reporting duration,
+  throughput, peak memory and environment. No targets before a baseline exists.
+
+**Exit criteria:** the same log in CSV, JSON and XES imports to identical canonical
+events; every event and every report count traces to its source record; malformed and
+hostile inputs are rejected with specific reasons; a crash or duplicate delivery never
+publishes a partial dataset; demo mode rejects every write.
+
+## Phase 02: Native process discovery engine
+
+- **Process Discovery**, implemented natively
+  ([ADR-0004](adr/0004-licensing-and-process-mining-engine.md)): a directly-follows graph
+  on Polars with edge-to-event traceability, then the inductive miner, with PNML and BPMN
+  export. Exposed through the API only; the visual explorer is phase 03.
+- Ground-truth labels added to the synthetic generators: generating models and injected
+  deviations ([dataset strategy](architecture/synthetic-dataset-strategy.md)).
+- Optional: an isolated PM4Py reference harness that cross-checks results outside
+  Pulse's dependency tree.
+
+**Exit criteria:** rediscovery of the generating models from noise-free logs in all three
+scenarios; every directly-follows edge count resolves, through the API, to exactly that
+many event pairs.
+
+## Phase 03: Interactive process explorer
+
+The process map in the web app (React Flow): layout, frequency filters on activities and
+edges, and drill-down from any node or edge to the cases behind it.
+
+**Exit criteria:** every number on the map drills down to its cases; the map stays
+responsive on the `small` tier of every scenario; keyboard navigation reaches every node.
+
+## Phase 04: Performance and bottleneck analysis
+
+Process Analytics: throughput, waiting and processing time, rework and bottlenecks, per
+the [glossary](architecture/glossary.md) definitions, overlaid on the process map.
+
+**Exit criteria:** each metric matches an independent plain-Python computation on the
+`tiny` tier; each figure drills down to its cases.
+
+## Phase 05: Process variant explorer
+
+Process Variants: variant ranking, comparison between two filters or periods, documented
+clustering of near-identical variants.
+
+**Exit criteria:** variant counts on the `tiny` tier match hand-written expectations;
+comparison results are reproducible from the stored filter definitions.
+
+## Phase 06: Conformance checking
+
+Conformance against discovered or imported models: token-based replay, alignments,
+fitness, precision, and deviations per case.
+
+**Exit criteria:** on noisy synthetic logs, the flagged cases equal the injected-deviation
+ground truth exactly, in all three scenarios.
+
+## Phase 07: Organizational and SLA intelligence
+
+Organizational Intelligence: handover and working-together networks, workload,
+reassignment ("ping-pong") analysis, and pseudonymised resource views. SLA intelligence:
+user-defined SLA rules (for example "P1 resolved within 4 hours") evaluated against
+events, so each breach is derived and traceable, never an imported flag.
+
+**Exit criteria:** handover counts and SLA breaches on the `tiny` tier match hand-written
+expectations; resource names can be pseudonymised in every view.
+
+## Phase 08: Scenario simulation
+
+Simulation: scenarios parameterised from observed data, seeded runs, comparison against
+the observed baseline, always labelled as simulated.
+
+**Exit criteria:** a scenario with unchanged parameters reproduces the observed
+distributions within stated tolerances; the same seed gives identical results.
+
+## Phase 09: UX, performance and accessibility
+
+- Performance budgets measured on the `medium` and `large` tiers (import throughput,
+  discovery time, page responsiveness), with profiling-driven fixes.
+- WCAG 2.2 AA audit and fixes.
+- A content security policy with nonces, and self-hosted API documentation assets.
+
+**Exit criteria:** budgets met and recorded in the repository; automated accessibility
+checks pass in e2e; the CSP is enforced without violations in e2e.
+
+## Phase 10: Public release and portfolio case study
+
+- **Demo mode** ([ADR-0013](adr/0013-public-demo-without-accounts.md)): seeded, read-only
+  demo workspaces for the three scenarios; every write rejected server-side; bounded
+  analysis cost; rate limiting.
+- **Deployment:** TLS, encrypted and authenticated internal connections (PostgreSQL,
+  Redis), a deployment guide, and reset of the demo from its seed.
+- **Case study:** a written walkthrough of the architecture, the algorithms, the
+  correctness evidence, and the trade-offs, linked from the README.
+
+**Exit criteria:** the public demo works without sign-up; a write attempt in demo mode
+returns a problem document and changes nothing; the threat model's demo controls are all
+*Implemented*; every public-release blocker in
+[exceptions and release blockers](engineering/exceptions-and-release-blockers.md) is
+closed, including passing remote CI.

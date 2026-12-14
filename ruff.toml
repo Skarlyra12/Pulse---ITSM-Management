@@ -1,0 +1,2 @@
+# Repository-level Python (scripts/) uses the same rules as the API.
+extend = "apps/api/pyproject.toml"

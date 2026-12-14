@@ -1,0 +1,29 @@
+# Architecture decision records
+
+Each record captures one decision: the context that forced it, what was decided, the
+alternatives weighed, and the consequences accepted. Records are immutable once accepted.
+A changed decision gets a new record that supersedes the old one.
+
+Format: lightweight [MADR](https://adr.github.io/madr/). Copy [template.md](template.md) to
+start a new record.
+
+| # | Decision | Status |
+| --- | --- | --- |
+| [0001](0001-record-architecture-decisions.md) | Record architecture decisions | Accepted |
+| [0002](0002-modular-monolith.md) | Modular monolith with explicit domain boundaries | Accepted |
+| [0003](0003-monorepo-layout-and-toolchains.md) | Monorepo layout and toolchains | Accepted |
+| [0004](0004-licensing-and-process-mining-engine.md) | Apache-2.0 and a native process mining engine | Accepted (revised at review) |
+| [0005](0005-persistence-postgresql-sqlalchemy-alembic.md) | PostgreSQL, SQLAlchemy 2 with psycopg 3, Alembic | Accepted |
+| [0006](0006-asynchronous-processing-celery-redis.md) | Background processing with Celery on Redis | Accepted |
+| [0007](0007-web-frontend-nextjs-server-side-api-access.md) | Next.js web app that calls the API server-side | Accepted |
+| [0008](0008-api-contract-openapi-generated-types.md) | OpenAPI as the contract, with generated TypeScript types | Accepted |
+| [0009](0009-error-model-rfc9457-problem-details.md) | RFC 9457 Problem Details for every error | Accepted |
+| [0010](0010-observability-structured-logging.md) | Structured JSON logging with request correlation | Accepted |
+| [0011](0011-health-and-readiness-semantics.md) | Liveness and readiness semantics | Accepted with a restriction |
+| [0012](0012-deterministic-traceable-analytics.md) | Deterministic, explainable, traceable analytics | Accepted |
+| [0013](0013-public-demo-without-accounts.md) | Public demo without accounts: local and read-only demo modes | Accepted |
+
+ADRs 0001–0013 were reviewed at the Phase 00 architectural review (2026-12-14). All were
+accepted; 0011 with a restriction on rolling deployments; 0004 after revision to
+Apache-2.0 and a native engine. New records start as *Proposed* and are accepted at the
+review of the phase that introduces them.

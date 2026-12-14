@@ -1,0 +1,104 @@
+# Pulse developer commands. Run `make help` for the list.
+# Gate targets run the same commands as the matching CI steps. `make check` is the fast
+# subset; CI additionally builds the web app, runs e2e against the full stack, and scans
+# history for secrets.
+
+.DEFAULT_GOAL := help
+API := apps/api
+UV := uv run --project $(API)
+# Host-side run targets read the repository's root .env, if present. Tests never do.
+WITH_ENV := set -a; [ ! -f "$(CURDIR)/.env" ] || . "$(CURDIR)/.env"; set +a;
+
+.PHONY: help
+help: ## List available commands
+	@grep -hE '^[a-z][a-zA-Z0-9_-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "} {printf "  %-16s %s\n", $$1, $$2}'
+
+# --- Setup -----------------------------------------------------------------------
+
+.PHONY: setup
+setup: ## Install API (uv) and web (npm) dependencies and the Playwright browser
+	cd $(API) && uv sync --frozen
+	npm ci
+	npx -w @pulse/e2e playwright install chromium
+
+# --- Running ---------------------------------------------------------------------
+
+.PHONY: up
+up: ## Build and start the full stack; returns once every service is healthy
+	docker compose up --build --wait
+
+.PHONY: down
+down: ## Stop the stack (data is kept; use `docker compose down -v` to erase it)
+	docker compose down
+
+.PHONY: services
+services: ## Start only PostgreSQL and Redis (for running the API or tests on the host)
+	docker compose up --wait postgres redis
+
+.PHONY: logs
+logs: ## Follow logs from every service
+	docker compose logs --follow
+
+.PHONY: api-dev
+api-dev: ## Run the API on the host with auto-reload (needs `make services` and a root .env)
+	$(WITH_ENV) cd $(API) && uv run uvicorn --factory pulse.main:create_app --reload --port 8000
+
+.PHONY: web-dev
+web-dev: ## Run the web app on the host with hot reload
+	$(WITH_ENV) npm run dev
+
+# --- Database --------------------------------------------------------------------
+
+.PHONY: migrate
+migrate: ## Apply migrations up to the latest revision (reads the root .env)
+	$(WITH_ENV) cd $(API) && uv run alembic upgrade head
+
+.PHONY: migration
+migration: ## Create a migration from model changes: make migration name="add event logs"
+	@test -n "$(name)" || (echo 'usage: make migration name="describe the change"' && exit 1)
+	$(WITH_ENV) cd $(API) && uv run alembic revision --autogenerate -m "$(name)"
+
+# --- Quality gates -----------------------------------------------------------------
+
+.PHONY: lint
+lint: ## Ruff (lint + format check) and ESLint
+	$(UV) ruff check $(API) scripts
+	$(UV) ruff format --check $(API) scripts
+	npm run lint
+
+.PHONY: format
+format: ## Apply Ruff formatting and safe fixes
+	$(UV) ruff format $(API) scripts
+	$(UV) ruff check --fix $(API) scripts
+
+.PHONY: typecheck
+typecheck: ## Mypy (strict) and TypeScript in every workspace
+	cd $(API) && uv run mypy
+	$(UV) mypy --config-file $(API)/pyproject.toml scripts
+	npm run typecheck
+
+.PHONY: test-unit
+test-unit: ## API unit tests (no services needed)
+	cd $(API) && uv run pytest -m "not integration"
+
+.PHONY: test
+test: ## All API tests, unit and integration (needs `make services`)
+	cd $(API) && uv run pytest --cov
+
+.PHONY: e2e
+e2e: ## Playwright end-to-end tests against the running stack (needs `make up`)
+	npm run e2e
+
+.PHONY: contracts
+contracts: ## Regenerate the OpenAPI document and TypeScript types
+	$(UV) python scripts/export_openapi.py
+	npm run contracts:generate
+
+.PHONY: contracts-check
+contracts-check: contracts ## Fail if the committed contract differs from the code
+	@test -z "$$(git status --porcelain -- packages/contracts)" || \
+		(git status --short -- packages/contracts; git diff -- packages/contracts; \
+		 echo "Contract out of date or uncommitted: run 'make contracts' and commit." && exit 1)
+
+.PHONY: check
+check: lint typecheck test contracts-check ## Fast gates (CI also builds web, runs e2e, scans secrets)

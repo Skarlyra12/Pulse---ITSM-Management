@@ -1,0 +1,221 @@
+# Glossary
+
+Terms as Pulse uses them in code, API and interface. Where a term names a metric, its
+definition is the specification the implementation must match
+([ADR-0012](../adr/0012-deterministic-traceable-analytics.md)). Definitions marked
+*(planned)* belong to modules not yet built and may be refined in their phase's ADR,
+never silently.
+
+## Event data
+
+**Event**
+: One recorded occurrence: an activity happened for a case at a time. Minimum
+  attributes: case ID, activity, timestamp. Optional: resource, lifecycle transition, and
+  any number of other attributes. Every event in Pulse keeps its **provenance**.
+
+**Case**
+: One instance of the process being studied, such as one incident, one order or one
+  change request. Identified by the **case ID** column of the event log. Each event
+  belongs to exactly one case (single-case-notion logs; see *Object-centric event log*).
+
+**Activity**
+: The name of a step, such as `Assign to group` or `Resolve`. Activities are labels;
+  events are occurrences of them.
+
+**Timestamp**
+: When an event happened, stored as UTC with microsecond precision. The timezone of the
+  source is recorded during import. A timestamp without a timezone is interpreted in a
+  timezone the user declares, never guessed.
+
+**Lifecycle transition**
+: The phase of an activity an event records, such as `start` or `complete` in the XES
+  lifecycle extension. When only `complete` exists, processing time cannot be separated
+  from waiting time; Pulse reports that limitation instead of inventing a split.
+
+**Resource**
+: Who or what performed an event: a person, a team (for example an ITSM assignment
+  group) or a system. Often personal data; see the
+  [threat model](../security/threat-model.md).
+
+**Attribute**
+: Any further field. *Case attributes* are constant for a case, such as priority or
+  category. *Event attributes* vary per event.
+
+**Event log**
+: A set of events about one process, imported as a unit. In Pulse an event log has
+  immutable **versions**. Analyses always run against one version.
+
+**Event log version**
+: An immutable snapshot of an event log. Corrections create a new version, so every
+  past result remains reproducible.
+
+**Provenance**
+: For an event: the source file (name and SHA-256), and the row (CSV) or element
+  position (XES) it came from. For a result: the event log version, filters, algorithm,
+  parameters, library versions and seed.
+
+**Trace**
+: The time-ordered sequence of events of one case. Ties in timestamp are broken by
+  source order, which is recorded so that ordering is deterministic.
+
+**Variant**
+: The set of cases whose traces have the same sequence of activities. *Variant
+  frequency* is the number of cases with that sequence.
+
+**XES**
+: IEEE 1849 XML format for event logs.
+
+**Object-centric event log (OCEL 2.0)**
+: An event log where an event can relate to several objects of several types (an order
+  and its items). Supported in a later phase; flattening it to one case notion loses
+  information and causes *convergence* and *divergence* distortions.
+
+## Process models and discovery
+
+**Directly-follows relation**
+: Activity `B` directly follows `A` in a trace when an event of `B` is the next event
+  after an event of `A` in that trace.
+
+**Directly-follows graph (DFG)**
+: Nodes are activities; an edge `A → B` carries the number of times `B` directly follows
+  `A` across all traces, plus artificial start and end nodes. Every edge count in Pulse
+  links to the event pairs that produced it.
+
+**Process discovery**
+: Building a process model from an event log without a prior model.
+
+**Petri net / workflow net**
+: Places, transitions and arcs with token semantics. A workflow net has one source and
+  one sink place. Pulse exports Petri nets as PNML. A **marking** is a distribution of
+  tokens over places.
+
+**Process tree**
+: A block-structured model (sequence, exclusive choice, parallel, loop) that the
+  inductive miner produces. It is always sound.
+
+**BPMN**
+: Business Process Model and Notation, for export to modelling tools.
+
+**Inductive miner** *(planned)*
+: A discovery algorithm that recursively splits the log on the strongest cut. It
+  guarantees sound models and, in its infrequent variant, filters noise with a stated
+  threshold.
+
+## Conformance
+
+**Conformance checking**
+: Comparing observed behaviour (a log) with modelled behaviour (a model).
+
+**Token-based replay** *(planned)*
+: Replaying each trace on a Petri net, counting produced, consumed, missing and
+  remaining tokens.
+
+**Alignment** *(planned)*
+: An optimal pairing of a trace with a model run. Its moves are *synchronous* (both
+  agree), *log-only* (the event is not allowed by the model) or *model-only* (the model
+  requires a step that did not happen). Cost function: 1 per non-synchronous move unless
+  stated otherwise.
+
+**Fitness** *(planned)*
+: How much of the observed behaviour the model can replay, from 0 to 1. Token-based:
+  `½·(1 − missing/consumed) + ½·(1 − remaining/produced)`. Alignment-based: one minus the
+  alignment cost normalised by the worst-case cost.
+
+**Precision** *(planned)*
+: How little behaviour the model allows beyond what was observed, from 0 to 1.
+
+## Performance (Process Analytics)
+
+All durations are computed from timestamps in UTC, as calendar time unless a business
+calendar is explicitly selected and recorded in the result's provenance.
+
+**Throughput time (case duration)** *(planned)*
+: Last event timestamp minus first event timestamp of a case. Reported only for
+  **complete** cases (cases that reached a declared end activity) unless the user includes
+  open cases, which is then stated next to the figure.
+
+**Waiting time** *(planned)*
+: For consecutive events `e₁ → e₂` in a trace, with only complete timestamps: the time
+  between them, attributed to the transition. With start and complete timestamps: the
+  time from `e₁` complete to `e₂` start.
+
+**Processing (service) time** *(planned)*
+: Start to complete of the same activity instance. Undefined without start events.
+
+**Rework** *(planned)*
+: A case that executes the same activity more than once. *Rework rate* is the share of
+  cases with at least one repeated activity.
+
+**Bottleneck** *(planned)*
+: A transition or activity whose waiting time is among the highest, by a stated statistic
+  (median by default, never the mean alone), over the selected cases.
+
+## Organisation (Organizational Intelligence)
+
+**Handover of work** *(planned)*
+: Resource `R₁` hands over to `R₂` when an event by `R₂` directly follows an event by `R₁`
+  in the same case and `R₁ ≠ R₂`. The handover network weights each edge by its count.
+
+**Reassignment ("ping-pong")** *(planned, ITSM)*
+: A case passing back to an assignment group it already left, for example `A → B → A`.
+
+## Simulation
+
+**Simulation scenario** *(planned)*
+: A model plus parameters (arrival rate, routing probabilities, processing-time
+  distributions, resource capacity), each derived from a named event log version or set
+  explicitly by the user. Simulation results are always labelled as simulated.
+
+## Synthetic data
+
+**Ground truth**
+: For a synthetic log, the model that generated it and the exact list of deviations
+  injected into each case. It lets tests assert exact expected results. See the
+  [synthetic dataset strategy](synthetic-dataset-strategy.md).
+
+**Noise**
+: Deviations injected at a known rate: skipped, swapped, repeated or inserted
+  activities.
+
+## Scenario vocabulary (for the reference datasets)
+
+### IT Service Management
+
+**Incident**
+: An unplanned interruption or reduction in the quality of a service.
+
+**Service request**
+: A user request for something standard, such as access or equipment.
+
+**Change**
+: Addition, modification or removal of something that could affect services.
+
+**Assignment group**
+: The team responsible for a ticket at a given time. It acts as the *resource* in
+  ITSM logs.
+
+**SLA**
+: Service-level agreement, a target such as "resolve P1 incidents within 4 hours".
+  Breaching an SLA is a derived, traceable fact about a case, never an imported flag
+  taken on trust.
+
+### Order-to-Cash
+
+**Order-to-Cash (O2C)**
+: The process from a customer's order through delivery, invoicing and payment.
+
+**Credit check**
+: Verification that the customer may buy on credit; it decides whether the order proceeds
+  or waits for approval.
+
+**Dunning**
+: Reminders sent for overdue payments, a typical loop in O2C logs.
+
+### Employee Onboarding
+
+**Onboarding case**
+: One new hire, from signed contract to a productive first day.
+
+**Provisioning**
+: Granting accounts, access rights and equipment. Several teams do it in parallel, and
+  waiting between them is the typical bottleneck.
