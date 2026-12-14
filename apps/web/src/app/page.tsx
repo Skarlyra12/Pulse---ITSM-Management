@@ -155,7 +155,7 @@ export default async function HomePage() {
         </section>
       </main>
 
-      <footer className={styles.footer}>Open source under AGPL-3.0-or-later</footer>
+      <footer className={styles.footer}>Open source under Apache-2.0</footer>
     </div>
   );
 }

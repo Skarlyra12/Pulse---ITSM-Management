@@ -6,9 +6,9 @@ when its criteria are demonstrably met.
 
 | Phase | Deliverable | Modules | Status |
 | --- | --- | --- | --- |
-| 00 | Foundation and architecture | Platform only | **In review** |
-| 01 | Event log ingestion | Workspace Management (basic), Event Log Management, Data Ingestion | Next |
-| 02 | Process discovery engine | Process Discovery, synthetic data generator | Planned |
+| 00 | Foundation and architecture | Platform only | Done (conditionally approved 2026-12-14) |
+| 01 | Event log ingestion | Event Log Management, Data Ingestion, synthetic data generators | Next |
+| 02 | Native process discovery engine | Process Discovery | Planned |
 | 03 | Interactive process explorer | Web: process map (React Flow) | Planned |
 | 04 | Performance and bottleneck analysis | Process Analytics | Planned |
 | 05 | Process variant explorer | Process Variants | Planned |
@@ -43,36 +43,51 @@ and the threat model are reviewed.
 
 ## Phase 01: Event log ingestion
 
-- **Workspace Management:** create and list workspaces.
-- **Event Log Management:** canonical schema (case, event, activity, attributes,
-  provenance), immutable versions, a Polars read interface. An ADR decides between row
-  and columnar storage for events, with measurements.
-- **Data Ingestion:** CSV and XES upload; column mapping; timezone handling; validation
-  with a per-row rejection report; import as a background job with state in PostgreSQL;
-  safe XML parsing and size limits; deleting an event log.
-- **Web:** upload flow, import progress, and an event log overview (case and event counts,
-  time span, activities), all computed from imported events.
-- **Engineering:**
-  - import-linter contracts enforce module boundaries ([ADR-0002](adr/0002-modular-monolith.md));
-  - a model registry makes `alembic check` see every module's tables ([ADR-0005](adr/0005-persistence-postgresql-sqlalchemy-alembic.md));
-  - contract tests check that the web client's requests and the API's responses
-    validate against `packages/contracts/openapi.json`;
-  - every write path goes through a single guard, so that demo mode
-    ([ADR-0013](adr/0013-public-demo-without-accounts.md)) is a switch, not a code fork.
+Scope approved at the Phase 00 review.
 
-**Exit criteria:** a CSV and an XES file of the same hand-written `tiny` log (a few cases,
-written as test fixtures; the phase 02 generator later reproduces them) import to
-identical canonical events; every event links to its source row; malformed files are
-rejected with specific reasons; an XXE or entity-expansion XES is refused.
+- **Prerequisites:** import-linter module boundaries; a SQLAlchemy model registry so that
+  Alembic drift detection is meaningful; ingestion contracts and contract tests; the
+  central backend write guard for demo mode ([ADR-0013](adr/0013-public-demo-without-accounts.md));
+  ADRs for event storage, ordering and immutability, and for the ingestion job lifecycle.
+- **Canonical event model:** `event_id`, `dataset_id`, `case_id`, `activity`, UTC
+  `timestamp`, `source_sequence`, optional `resource`, `lifecycle`, `attributes`, with
+  written semantics for identity, ordering ties, provenance, precision, missing
+  timezones, duplicates, repeated activities, immutability, versioning and deletion.
+- **Formats:** CSV (explicit delimiter and encoding), JSON (documented contract), XES
+  (no external entities, no DTDs, bounded nesting), with field mapping. Content is
+  validated independently of file extensions; compressed input is out of scope.
+- **Ingestion lifecycle:** an explicit state machine (pending → validating → processing
+  → completed | failed) in PostgreSQL; idempotent Celery tasks safe under duplicate
+  delivery; transactional publication; retries; cleanup of failed staging data;
+  protection against two workers processing one job.
+- **Data quality report:** deterministic counts, each traceable to source records; strict
+  and permissive validation policies; nothing discarded silently.
+- **Limits:** upload size, record count, field length, nesting depth, bounded memory.
+- **API:** ingestion, job status, dataset listing and metadata, paginated events, quality
+  reports, dataset deletion in local mode.
+- **Web:** select a file, inspect its structure, map fields, set options, start, follow
+  real progress, review validation results, explore events.
+- **Synthetic generators:** deterministic, seeded generators for IT Service Management,
+  Order-to-Cash and Employee Onboarding, with controlled edge cases and hand-verifiable
+  fixtures.
+- **Benchmarks:** ingestion of 10,000, 100,000 and 1,000,000 events, reporting duration,
+  throughput, peak memory and environment. No targets before a baseline exists.
 
-## Phase 02: Process discovery engine
+**Exit criteria:** the same log in CSV, JSON and XES imports to identical canonical
+events; every event and every report count traces to its source record; malformed and
+hostile inputs are rejected with specific reasons; a crash or duplicate delivery never
+publishes a partial dataset; demo mode rejects every write.
 
-- **Synthetic generator** per the [dataset strategy](architecture/synthetic-dataset-strategy.md),
-  with committed `tiny` and `small` datasets for all three scenarios.
-- **Process Discovery:** a native directly-follows graph on Polars, with edge-to-event
-  traceability; the inductive miner via PM4Py (subject to
-  [ADR-0004](adr/0004-licensing-agpl-and-pm4py.md)); PNML and BPMN export. Exposed through
-  the API only; the visual explorer is phase 03.
+## Phase 02: Native process discovery engine
+
+- **Process Discovery**, implemented natively
+  ([ADR-0004](adr/0004-licensing-and-process-mining-engine.md)): a directly-follows graph
+  on Polars with edge-to-event traceability, then the inductive miner, with PNML and BPMN
+  export. Exposed through the API only; the visual explorer is phase 03.
+- Ground-truth labels added to the synthetic generators: generating models and injected
+  deviations ([dataset strategy](architecture/synthetic-dataset-strategy.md)).
+- Optional: an isolated PM4Py reference harness that cross-checks results outside
+  Pulse's dependency tree.
 
 **Exit criteria:** rediscovery of the generating models from noise-free logs in all three
 scenarios; every directly-follows edge count resolves, through the API, to exactly that
@@ -150,4 +165,6 @@ checks pass in e2e; the CSP is enforced without violations in e2e.
 
 **Exit criteria:** the public demo works without sign-up; a write attempt in demo mode
 returns a problem document and changes nothing; the threat model's demo controls are all
-*Implemented*.
+*Implemented*; every public-release blocker in
+[exceptions and release blockers](engineering/exceptions-and-release-blockers.md) is
+closed, including passing remote CI.

@@ -9,19 +9,20 @@ Pinned versions come from `apps/api/uv.lock` (64 Python packages) and
 
 | # | Finding | Effect on the stack |
 | --- | --- | --- |
-| 1 | **PM4Py 2.7.23.16 is AGPL-3.0-or-later** | Licensing decision required; see [ADR-0004](../adr/0004-licensing-agpl-and-pm4py.md). Not installed in Phase 00 |
+| 1 | **PM4Py 2.7.23.16 is AGPL-3.0-or-later** | Decided at the Phase 00 review: Pulse is Apache-2.0 with a native engine; PM4Py is never a runtime dependency, only an optional external reference ([ADR-0004](../adr/0004-licensing-and-process-mining-engine.md)) |
 | 2 | **TypeScript 7.0.2 is the latest release, but `eslint-config-next` 16.5.1 requires `>=4.8.4 <6.1.0` and `openapi-typescript` 7.13.0 requires `^5.x`** | Pinned to TypeScript **5.9.3**; Dependabot ignores major updates |
 | 3 | **ESLint 10 is the latest release, but `eslint-plugin-react`, `-import` and `-jsx-a11y` (pulled in by `eslint-config-next`) declare peer support only up to ESLint 9** | Pinned to ESLint **9.39.5**; Dependabot ignores major updates |
 | 4 | **Starlette 1.10 deprecates `httpx` in its test client in favour of `httpx2`**, caught by the test suite's `filterwarnings = error` | Tests use `httpx2` 2.18.1 (BSD-3-Clause, maintained by the Pydantic organisation) |
 | 5 | **NetworkX 3.7 excludes Python 3.14.1 (`!=3.14.1, >=3.12`)** | Python **3.12** is the baseline in images and CI; 3.13 is also compatible |
-| 6 | **PM4Py depends on pandas; Pulse's data layer is Polars** | Convert at the PM4Py call boundary only. Algorithms that need event-level traceability run natively on Polars |
-| 7 | **PM4Py prints a license banner and tqdm progress bars to stdout** | Must be silenced in workers so the JSON logs stay parseable ([ADR-0010](../adr/0010-observability-structured-logging.md)) |
+| 6 | **PM4Py depends on pandas; Pulse's data layer is Polars** | Moot for the runtime (native engine); an external reference harness converts at its own boundary |
+| 7 | **PM4Py prints a license banner and tqdm progress bars to stdout** | Relevant only to an external reference harness, which never runs inside Pulse's workers |
 | 8 | **SQLAlchemy 2.1 no longer installs `greenlet` by default** | Depends on `sqlalchemy[asyncio]` for the async engine |
 
 ### Evidence for the future analytics stack (finding 1, 5, 6)
 
-PM4Py, Polars and NetworkX are not dependencies yet; they arrive with the phases that use
-them. To confirm they will fit, the full future set (the Phase 00 dependencies plus
+Polars and NetworkX are not dependencies yet; they arrive with the phases that use them.
+PM4Py will never be one ([ADR-0004](../adr/0004-licensing-and-process-mining-engine.md)); it was
+included in this check because, at the time, it was planned as one. To confirm they will fit, the full future set (the Phase 00 dependencies plus
 `pm4py`, `polars` and `networkx`) was resolved and installed in a scratch environment on
 Python 3.12.16:
 
@@ -55,7 +56,7 @@ Python 3.12.16:
 
 | Package | Version checked | License | Phase | Notes |
 | --- | --- | --- | --- | --- |
-| PM4Py | 2.7.23.16 | **AGPL-3.0-or-later** | Process Discovery | Findings 1, 6, 7 |
+| PM4Py | 2.7.23.16 | **AGPL-3.0-or-later** | Not a dependency; optional external reference only | Findings 1, 6, 7 |
 | Polars | 2.2.0 | MIT | Event Log Management | Columnar, lazy, multi-threaded; event data layer |
 | NetworkX | 3.7 | BSD-3-Clause | Organizational Intelligence | Handover and social networks; finding 5 |
 | @xyflow/react (React Flow) | 13.1.0 | MIT | Process Discovery (UI) | Peer `react >= 18`, compatible with React 19.3 |
@@ -99,21 +100,20 @@ The production npm tree also contains `sharp`'s platform-specific libvips binari
 
 ## License compatibility
 
-Pulse is proposed as AGPL-3.0-or-later ([ADR-0004](../adr/0004-licensing-agpl-and-pm4py.md)).
-Every license in the installed Python and npm trees is compatible with distribution
-under it:
+Pulse is licensed under **Apache-2.0** ([ADR-0004](../adr/0004-licensing-and-process-mining-engine.md)).
+Every license in the installed Python and npm trees (direct and transitive, audited
+2026-12-14) is compatible with distributing Pulse under it:
 
-| License family | Examples | Compatible with AGPL-3.0? |
+| License family | Examples | Compatible with distributing Pulse as Apache-2.0? |
 | --- | --- | --- |
-| MIT, BSD-2/3, ISC, 0BSD, BlueOak, PSF | most packages | Yes |
-| Apache-2.0 | Playwright, TypeScript, celery-types | Yes (with GPLv3-family licenses) |
-| MPL-2.0 | pathspec (dev only) | Yes (file-level copyleft; secondary-license clause) |
-| LGPL-3.0 | psycopg, sharp's libvips | Yes |
+| MIT, BSD-2/3, ISC, 0BSD, BlueOak, PSF, Python-2.0 | most packages | Yes |
+| Apache-2.0 | Playwright, TypeScript, celery-types | Yes |
+| MPL-2.0 | pathspec (Python, dev only), axe-core (npm, dev only) | Yes; file-level copyleft, not shipped in images |
+| LGPL-3.0 | psycopg (runtime), sharp's libvips (optional, runtime) | Yes, used unmodified as dynamically loaded libraries |
 | CC-BY-4.0 (data) | caniuse-lite | Yes, attribution is kept in the package |
 
-If option B of ADR-0004 (a permissive Pulse license, no PM4Py) is chosen instead, nothing
-in the current tree blocks it. psycopg and libvips are LGPL and stay compatible when
-used unmodified as libraries.
+Redis 8 (RSALv2 / SSPLv1 / AGPLv3) runs as a separate, unmodified service from its
+official image and is not distributed by Pulse.
 
 ## How this was checked
 

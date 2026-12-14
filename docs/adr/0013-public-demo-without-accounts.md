@@ -1,6 +1,6 @@
 # ADR-0013: Public demo without accounts: local and read-only demo modes
 
-- Status: Proposed
+- Status: Accepted (Phase 00 review, 2026-12-14)
 - Date: 2026-12-14
 
 ## Context

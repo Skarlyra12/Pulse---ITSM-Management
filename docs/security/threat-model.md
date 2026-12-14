@@ -114,10 +114,15 @@ This is the largest new attack surface. Its controls are requirements for Phase 
 | I | License contamination | License audit of installed trees in the [dependency evaluation](../architecture/dependency-evaluation.md) | Implemented (manual; automate later) |
 | T | Base image drift | Base images pinned by tag; Dependabot watches them. Digest pinning: planned | Partly implemented |
 
-## Residual risks to accept explicitly at the Phase 00 review
+## Residual risks: decisions from the Phase 00 review (2026-12-14)
 
-1. No authentication, by design: local mode is safe only while bound to localhost; the
-   public demo is read-only ([ADR-0013](../adr/0013-public-demo-without-accounts.md)).
-2. Swagger UI loads assets from a third-party CDN.
-3. No content security policy yet.
-4. Redis and PostgreSQL traffic is unencrypted inside the Compose network.
+1. **No authentication: accepted**, only for loopback-bound local mode and the synthetic,
+   read-only public demo ([ADR-0013](../adr/0013-public-demo-without-accounts.md)).
+2. **Swagger UI assets from a third-party CDN: must be fixed before the public release**
+   (blocker RB-1).
+3. **No content security policy: must be fixed before the public release** (RB-2).
+4. **Unencrypted traffic inside the Compose network: accepted for local development
+   only.**
+
+Accepted exceptions and every public-release blocker are tracked in
+[exceptions and release blockers](../engineering/exceptions-and-release-blockers.md).

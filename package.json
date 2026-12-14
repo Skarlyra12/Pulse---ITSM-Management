@@ -2,7 +2,7 @@
   "name": "pulse",
   "private": true,
   "description": "Pulse: discover how work actually flows.",
-  "license": "AGPL-3.0-or-later",
+  "license": "Apache-2.0",
   "workspaces": [
     "apps/web",
     "packages/contracts",

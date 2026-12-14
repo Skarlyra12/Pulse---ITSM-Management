@@ -5,8 +5,10 @@ proprietary or personal corporate data. Synthetic data generated from a known mo
 something real data cannot: **it comes with ground truth**, so tests can assert exact
 expected results instead of "looks plausible".
 
-Phase 00 defines the strategy. The generator is built in the Process Discovery phase,
-before the first algorithm that needs it. No synthetic data is committed in Phase 00.
+Phase 00 defines the strategy. The seeded generators for the three scenarios are built
+in Phase 01, together with hand-verifiable fixtures. Ground-truth labels (the generating
+model and per-case deviation labels) are added in Phase 02, when discovery and
+conformance first need them. No synthetic data is committed in Phase 00.
 
 ## Goals
 

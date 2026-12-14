@@ -5,8 +5,8 @@
     "summary": "Discover how work actually flows.",
     "description": "Pulse turns event logs into process models you can check.\nEvery metric it reports is computed deterministically from source events.\n\nErrors use [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) Problem Details\n(`application/problem+json`). The one non-error 503 is `GET /health/ready`, which\nreturns its readiness report. Every response carries an `X-Request-ID` header.\n",
     "license": {
-      "name": "AGPL-3.0-or-later",
-      "identifier": "AGPL-3.0-or-later"
+      "name": "Apache-2.0",
+      "identifier": "Apache-2.0"
     },
     "version": "0.1.0"
   },

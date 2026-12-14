@@ -1,6 +1,6 @@
 # ADR-0006: Background processing with Celery on Redis
 
-- Status: Proposed
+- Status: Accepted (Phase 00 review, 2026-12-14)
 - Date: 2026-12-13
 
 ## Context

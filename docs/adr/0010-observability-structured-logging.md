@@ -1,6 +1,6 @@
 # ADR-0010: Structured JSON logging with request correlation
 
-- Status: Proposed
+- Status: Accepted (Phase 00 review, 2026-12-14)
 - Date: 2026-12-13
 
 ## Context
@@ -46,5 +46,5 @@ The `request_id` is the hook they will attach to.
 ## Consequences
 
 - Logs can be filtered by `request_id` with `jq` or any log backend.
-- Libraries that write straight to stdout, such as PM4Py's banner and tqdm progress bars,
-  bypass the pipeline. They must be silenced in workers when PM4Py is introduced.
+- Libraries that write straight to stdout bypass the pipeline. Any such dependency must be
+  silenced in workers before it is adopted.

@@ -1,6 +1,6 @@
 # ADR-0005: PostgreSQL, SQLAlchemy 2 with psycopg 3, and Alembic
 
-- Status: Proposed
+- Status: Accepted (Phase 00 review, 2026-12-14)
 - Date: 2026-12-13
 
 ## Context
@@ -55,4 +55,4 @@ gives the readiness check a revision to compare against.
 - The readiness check reports `not_ready` while the schema is behind, which turns a
   forgotten migration into a visible deploy failure.
 - psycopg is LGPL-3.0, which is compatible with Pulse's license
-  ([ADR-0004](0004-licensing-agpl-and-pm4py.md)).
+  ([ADR-0004](0004-licensing-and-process-mining-engine.md)).

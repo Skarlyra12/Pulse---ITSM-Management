@@ -77,8 +77,9 @@ sits beneath every module and depends on none of them.
 ### 4. Process Discovery
 
 - **Responsibility:** build process models from an event log version: the
-  directly-follows graph (native, on Polars, with event-level traceability), and the
-  inductive and heuristic miners (PM4Py, [ADR-0004](../adr/0004-licensing-agpl-and-pm4py.md)).
+  directly-follows graph and miners such as the inductive miner, all implemented
+  natively on Polars and NetworkX, with event-level traceability
+  ([ADR-0004](../adr/0004-licensing-and-process-mining-engine.md)).
   Models can be exported as Petri nets (PNML) and BPMN.
 - **Owns:** `process_model` (its structure, the algorithm, its parameters and the source
   version).

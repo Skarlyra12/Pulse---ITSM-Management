@@ -1,6 +1,6 @@
 # ADR-0012: Deterministic, explainable, traceable analytics
 
-- Status: Proposed
+- Status: Accepted (Phase 00 review, 2026-12-14)
 - Date: 2026-12-13
 
 ## Context
@@ -24,7 +24,7 @@ analytics phase onward.
    those 412 pairs. Events keep their provenance: source file, content hash, and row or
    XML position.
 3. **Recorded provenance.** Each stored result records the event log version, filters,
-   algorithm, parameters, and library versions (Pulse, PM4Py, Polars) that produced it.
+   algorithm, parameters, and library versions (Pulse, Polars, NetworkX) that produced it.
 4. **Explainable.** Each metric has a written definition (see the
    [glossary](../architecture/glossary.md)) that states its formula and how it treats
    edge cases, such as missing timestamps, concurrent events or incomplete cases. The UI

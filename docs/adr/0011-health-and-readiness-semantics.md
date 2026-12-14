@@ -1,6 +1,6 @@
 # ADR-0011: Liveness and readiness semantics
 
-- Status: Proposed
+- Status: Accepted with a restriction (Phase 00 review, 2026-12-14); see Consequences
 - Date: 2026-12-13
 
 ## Context
@@ -46,6 +46,9 @@ both as one question causes restart loops when a dependency is down.
 
 - A deploy whose migration did not run reports `not_ready` rather than failing at
   request time.
+- **Restriction from the Phase 00 review:** exact schema-revision readiness is accepted for
+  the current deployment model, which has no rolling deployments. It must be revisited,
+  through a new ADR, before Pulse uses rolling deployments.
 - The exact-match rule means a rolling deploy takes old replicas out of rotation as
   soon as the new migration lands. That is safe, but it costs capacity during the roll.
   When Pulse gets its public deployment (phase 10), the rule may be relaxed to "the

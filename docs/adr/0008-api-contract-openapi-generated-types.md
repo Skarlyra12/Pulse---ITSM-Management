@@ -1,6 +1,6 @@
 # ADR-0008: OpenAPI as the contract, with generated TypeScript types
 
-- Status: Proposed
+- Status: Accepted (Phase 00 review, 2026-12-14)
 - Date: 2026-12-13
 
 ## Context

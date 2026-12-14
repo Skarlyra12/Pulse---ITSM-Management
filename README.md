@@ -128,10 +128,12 @@ docs                  Architecture, decision records, threat model, roadmap
 - [Glossary](docs/architecture/glossary.md): process mining terms and metric definitions
 - [Synthetic dataset strategy](docs/architecture/synthetic-dataset-strategy.md)
 - [Threat model](docs/security/threat-model.md)
+- [Accepted exceptions and public-release blockers](docs/engineering/exceptions-and-release-blockers.md)
 - [Roadmap](docs/roadmap.md)
 
 ## License
 
-[GNU Affero General Public License v3.0 or later](LICENSE). This follows from the planned
-use of PM4Py, which is AGPL-licensed; the reasoning and alternatives are in
-[ADR-0004](docs/adr/0004-licensing-agpl-and-pm4py.md), which is pending review.
+[Apache License 2.0](LICENSE). Pulse implements its process mining algorithms natively
+rather than depending on an AGPL-licensed framework; see
+[ADR-0004](docs/adr/0004-licensing-and-process-mining-engine.md), which also records that
+commits published before the relicensing remain available under AGPL-3.0-or-later.

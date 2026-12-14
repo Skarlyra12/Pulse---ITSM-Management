@@ -1,6 +1,6 @@
 # ADR-0009: RFC 9457 Problem Details for every error
 
-- Status: Proposed
+- Status: Accepted (Phase 00 review, 2026-12-14)
 - Date: 2026-12-13
 
 ## Context

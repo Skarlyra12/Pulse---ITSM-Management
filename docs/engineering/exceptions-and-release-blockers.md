@@ -1,0 +1,43 @@
+# Accepted exceptions and public-release blockers
+
+Decisions from architectural reviews that relax a rule temporarily, or that must be
+resolved before the public release (roadmap phase 10). Each entry names its owner phase
+and the condition that closes it. Nothing here may be closed by weakening a check.
+
+## Accepted exceptions
+
+### EX-1: GitHub Actions cannot run (account billing lock)
+
+- **Since:** 2026-12-14. Accepted at the Phase 00 review as a temporary infrastructure
+  exception.
+- **Evidence:** workflow run
+  [49204416292](https://github.com/Skarlyra12/Pulse---ITSM-Management/actions/runs/49204416292).
+  Every job was refused before starting with *"The job was not started because your
+  account is locked due to a billing issue."* The workflow never executed.
+- **Rules while it lasts:**
+  - CI is reported as **not executed**, never as passing.
+  - Every applicable CI command is run locally before a merge: `make check`, `make e2e`
+    on the running stack, `npm run build`, actionlint, and gitleaks over history. The
+    results are recorded in the pull request.
+  - Workflow checks and branch protection are not weakened to work around the lock.
+- **Closes when:** the billing lock is lifted and the workflow passes on GitHub.
+  **Remote CI passing is required for the public release.**
+
+## Accepted risks (Phase 00 review)
+
+| Risk | Decision | Limit |
+| --- | --- | --- |
+| No authentication | Accepted | Only for loopback-bound local mode and the synthetic, read-only public demo ([ADR-0013](../adr/0013-public-demo-without-accounts.md)) |
+| Unencrypted traffic inside the Docker network | Accepted | Local development only |
+| Readiness requires an exact schema revision | Accepted | Until rolling deployments are introduced ([ADR-0011](../adr/0011-health-and-readiness-semantics.md)) |
+
+## Public-release blockers (phase 10 cannot complete while any is open)
+
+| ID | Blocker | Status |
+| --- | --- | --- |
+| RB-1 | Self-host Swagger UI assets, or disable the documentation endpoints in demo mode | Open |
+| RB-2 | A suitable Content Security Policy | Open |
+| RB-3 | Validated isolation and network exposure of the public deployment | Open |
+| RB-4 | Workflow security checks with zizmor | Open |
+| RB-5 | Remote CI passing on GitHub (EX-1 closed) | Open |
+| RB-6 | Demo-mode write protection enforced in the backend, not only hidden in the UI | Open; the central write guard is a Phase 01 prerequisite |

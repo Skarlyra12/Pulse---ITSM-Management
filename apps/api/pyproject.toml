@@ -3,7 +3,7 @@ name = "pulse-api"
 version = "0.1.0"
 description = "Pulse API: process intelligence backend (event logs, discovery, conformance)."
 requires-python = ">=3.12"
-license = "AGPL-3.0-or-later"
+license = "Apache-2.0"
 dependencies = [
     "alembic>=1.20",
     "celery[redis]>=5.7",
