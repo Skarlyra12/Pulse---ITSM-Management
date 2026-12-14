@@ -30,6 +30,13 @@ from pulse.modules.discovery.engine import (
     Projection,
     TransitionEdge,
 )
+from pulse.modules.discovery.engine.views import (
+    Budget,
+    GraphView,
+    ViewFilter,
+    ViewTooLargeError,
+    build_view,
+)
 from pulse.modules.discovery.identity import cache_key
 from pulse.modules.discovery.models import (
     DiscoveryJob,
@@ -54,11 +61,13 @@ __all__ = [
     "DatasetTooLargeError",
     "DiscoveryJobNotFoundError",
     "ElementNotFoundError",
+    "GraphViewTooLargeError",
     "ModelFacts",
     "ModelNotFoundError",
     "activity_cases",
     "activity_events",
     "get_activity",
+    "get_graph_view",
     "get_job",
     "get_model",
     "get_transition",
@@ -89,6 +98,12 @@ class ElementNotFoundError(PulseError):
     status = HTTPStatus.NOT_FOUND
     title = "No such activity or transition in this model"
     code = "model-element-not-found"
+
+
+class GraphViewTooLargeError(PulseError):
+    status = HTTPStatus.UNPROCESSABLE_ENTITY
+    title = "Graph view exceeds the rendering budget"
+    code = "graph-view-too-large"
 
 
 class DatasetTooLargeError(PulseError):
@@ -310,6 +325,32 @@ async def stored_graph(session: AsyncSession, model_id: uuid.UUID) -> ProcessGra
         algorithm_version=model.algorithm_version,
         schema_version=model.schema_version,
     )
+
+
+async def get_graph_view(
+    session: AsyncSession, settings: Settings, model_id: uuid.UUID, view_filter: ViewFilter
+) -> tuple[ProcessModel, GraphView]:
+    """A filtered, bounded view of a stored model (ADR-0023). Refused, never truncated,
+    when it exceeds the rendering budget; the refusal carries a filter that fits."""
+    model = await _model(session, model_id)
+    graph = await stored_graph(session, model_id)
+    budget = Budget(settings.graph_view_max_activities, settings.graph_view_max_transitions)
+    try:
+        return model, build_view(model_id, graph, view_filter, budget)
+    except ViewTooLargeError as refused:
+        raise GraphViewTooLargeError(
+            f"This view would show {refused.visible_nodes} activities and "
+            f"{refused.visible_edges} transitions; at most {budget.max_activities} and "
+            f"{budget.max_transitions} can be drawn. Raise the thresholds, or use the "
+            "activity and transition tables.",
+            extensions={
+                "visible_activities": refused.visible_nodes,
+                "visible_transitions": refused.visible_edges,
+                "max_activities": budget.max_activities,
+                "max_transitions": budget.max_transitions,
+                "suggested_filter": refused.suggestion.normalized(),
+            },
+        ) from None
 
 
 def is_current(model: ProcessModel) -> bool:

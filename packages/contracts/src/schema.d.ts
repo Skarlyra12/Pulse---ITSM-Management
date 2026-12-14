@@ -250,6 +250,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/models/{model_id}/graph": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A filtered, bounded view of a model, for drawing
+         * @description Activities and transitions to draw, with the model's own identities and counts. Thresholds are absolute counts. The response says what is hidden and why; `complete` is true only when nothing is. A view larger than the rendering budget is refused with `graph-view-too-large` and a filter that fits, never truncated. Edges are observed successions, not causality.
+         */
+        get: operations["get_graph_view_api_v1_models__model_id__graph_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/models/{model_id}/activities": {
         parameters: {
             query?: never;
@@ -771,6 +791,98 @@ export interface components {
              */
             code: string;
         };
+        /** GraphViewResponse */
+        GraphViewResponse: {
+            /**
+             * View Id
+             * Format: uuid
+             * @description Identity of this view: the same model, filter and contract version always give the same ID.
+             */
+            view_id: string;
+            /** Contract Version */
+            contract_version: number;
+            /**
+             * Model Id
+             * Format: uuid
+             */
+            model_id: string;
+            /**
+             * Model Checksum
+             * @description Graph checksum of the complete model.
+             */
+            model_checksum: string;
+            /**
+             * Dataset Id
+             * Format: uuid
+             */
+            dataset_id: string;
+            /** Algorithm */
+            algorithm: string;
+            /** Algorithm Version */
+            algorithm_version: string;
+            /** Config */
+            config: {
+                [key: string]: unknown;
+            };
+            filter: components["schemas"]["ViewFilterView"];
+            /**
+             * Complete
+             * @description True only when nothing is hidden: the view is the whole discovered model.
+             */
+            complete: boolean;
+            counts: components["schemas"]["ViewCounts"];
+            budget: components["schemas"]["ViewBudget"];
+            /**
+             * Activities
+             * @description In the model's canonical order.
+             */
+            activities: components["schemas"]["ViewActivity"][];
+            /**
+             * Transitions
+             * @description In the model's canonical order.
+             */
+            transitions: components["schemas"]["ViewTransition"][];
+        };
+        /**
+         * GraphViewTooLarge
+         * @description The view would exceed the rendering budget. Nothing is truncated.
+         */
+        GraphViewTooLarge: {
+            /**
+             * Type
+             * @description URI identifying the problem type; 'about:blank' for plain HTTP errors.
+             * @default about:blank
+             */
+            type: string;
+            /** Title */
+            title: string;
+            /** Status */
+            status: number;
+            /** Detail */
+            detail?: string | null;
+            /**
+             * Instance
+             * @description The request path.
+             */
+            instance?: string | null;
+            /**
+             * Request Id
+             * @description Correlates this response with server logs.
+             */
+            request_id?: string | null;
+            /** Errors */
+            errors?: components["schemas"]["FieldViolation"][] | null;
+            /** Visible Activities */
+            visible_activities: number;
+            /** Visible Transitions */
+            visible_transitions: number;
+            /** Max Activities */
+            max_activities: number;
+            /** Max Transitions */
+            max_transitions: number;
+            /** @description The least strict filter at or above the requested one that fits. */
+            suggested_filter: components["schemas"]["ViewFilterView"];
+        };
         /** GroupStatistic */
         GroupStatistic: {
             /** Groups */
@@ -1234,6 +1346,107 @@ export interface components {
              */
             cases: number;
         };
+        /** ViewActivity */
+        ViewActivity: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Activity */
+            activity: string;
+            /** Lifecycle */
+            lifecycle: string | null;
+            /** Occurrences */
+            occurrences: number;
+            /** Cases */
+            cases: number;
+            /** Starts */
+            starts: number;
+            /** Ends */
+            ends: number;
+            /**
+             * Hidden Incoming
+             * @description Incoming transitions of this activity hidden here.
+             */
+            hidden_incoming: number;
+            /**
+             * Hidden Outgoing
+             * @description Outgoing transitions of this activity hidden here.
+             */
+            hidden_outgoing: number;
+        };
+        /** ViewBudget */
+        ViewBudget: {
+            /** Max Activities */
+            max_activities: number;
+            /** Max Transitions */
+            max_transitions: number;
+        };
+        /**
+         * ViewCounts
+         * @description Model totals and what this view shows. Totals always come from the model.
+         */
+        ViewCounts: {
+            /** Model Events */
+            model_events: number;
+            /** Model Cases */
+            model_cases: number;
+            /** Total Activities */
+            total_activities: number;
+            /** Total Transitions */
+            total_transitions: number;
+            /** Visible Activities */
+            visible_activities: number;
+            /** Visible Transitions */
+            visible_transitions: number;
+            /** Hidden Activities */
+            hidden_activities: number;
+            /** Hidden Transitions */
+            hidden_transitions: number;
+            /** Hidden Transitions Below Threshold */
+            hidden_transitions_below_threshold: number;
+            /**
+             * Hidden Transitions With Hidden Activity
+             * @description At or above the threshold, but an end activity is hidden.
+             */
+            hidden_transitions_with_hidden_activity: number;
+        };
+        /** ViewFilterView */
+        ViewFilterView: {
+            /**
+             * Min Activity Occurrences
+             * @description Activities with fewer events are hidden (an absolute count).
+             */
+            min_activity_occurrences: number;
+            /**
+             * Min Transition Occurrences
+             * @description Transitions observed fewer times are hidden (an absolute count).
+             */
+            min_transition_occurrences: number;
+        };
+        /** ViewTransition */
+        ViewTransition: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Source
+             * Format: uuid
+             */
+            source: string;
+            /**
+             * Target
+             * Format: uuid
+             */
+            target: string;
+            /** Occurrences */
+            occurrences: number;
+            /** Cases */
+            cases: number;
+        };
     };
     responses: never;
     parameters: never;
@@ -1305,7 +1518,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ReadinessReport"];
+                    "application/problem+json": components["schemas"]["ReadinessReport"];
                 };
             };
             /** @description Client error, as RFC 9457 problem details */
@@ -1887,6 +2100,58 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProcessModelView"];
+                };
+            };
+            /** @description Client error, as RFC 9457 problem details */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Server error, as RFC 9457 problem details */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    get_graph_view_api_v1_models__model_id__graph_get: {
+        parameters: {
+            query?: {
+                min_activity_occurrences?: number;
+                min_transition_occurrences?: number;
+            };
+            header?: never;
+            path: {
+                model_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GraphViewResponse"];
+                };
+            };
+            /** @description Too large to draw (`graph-view-too-large`), or an invalid filter. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["GraphViewTooLarge"] | components["schemas"]["ProblemDetail"];
                 };
             };
             /** @description Client error, as RFC 9457 problem details */

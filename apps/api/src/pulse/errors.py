@@ -74,9 +74,13 @@ class PulseError(Exception):
     title: ClassVar[str] = "Internal error"
     code: ClassVar[str] = "internal-error"
 
-    def __init__(self, detail: str | None = None) -> None:
+    def __init__(
+        self, detail: str | None = None, extensions: Mapping[str, Any] | None = None
+    ) -> None:
         super().__init__(detail or self.title)
         self.detail = detail
+        # RFC 9457 extension members, added at the top level of the problem document.
+        self.extensions = dict(extensions or {})
 
 
 def _request_id(request: Request) -> str | None:
@@ -88,6 +92,7 @@ def problem_response(
     request: Request,
     problem: ProblemDetail,
     headers: Mapping[str, str] | None = None,
+    extensions: Mapping[str, Any] | None = None,
 ) -> JSONResponse:
     problem.instance = request.url.path
     problem.request_id = _request_id(request)
@@ -96,8 +101,11 @@ def problem_response(
         # RequestContextMiddleware also sets this header, but responses for unhandled
         # exceptions are sent from outside that middleware, so it is set here as well.
         response_headers[REQUEST_ID_HEADER] = problem.request_id
+    body = problem.model_dump(exclude_none=True)
+    for name, value in (extensions or {}).items():
+        body.setdefault(name, value)  # never overrides a standard member
     return JSONResponse(
-        problem.model_dump(exclude_none=True),
+        body,
         status_code=problem.status,
         headers=response_headers,
         media_type=PROBLEM_JSON,
@@ -114,6 +122,7 @@ def pulse_error_response(request: Request, exc: PulseError) -> JSONResponse:
             status=exc.status,
             detail=exc.detail,
         ),
+        extensions=exc.extensions,
     )
 
 
@@ -196,6 +205,12 @@ def document_problem_responses(app: FastAPI) -> None:
                 for code, response in operation.get("responses", {}).items():
                     if code in {"4XX", "5XX"}:
                         response["content"] = problem
+                    elif code[0] in "45" and "application/json" in response.get("content", {}):
+                        # A specific problem shape declared by the operation (with extension
+                        # members): same schema, sent as problem+json.
+                        response["content"] = {
+                            PROBLEM_JSON: response["content"].pop("application/json")
+                        }
         app.openapi_schema = schema
         return schema
 

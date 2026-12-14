@@ -81,6 +81,9 @@ class Settings(BaseSettings):
     discovery_lease_seconds: int = Field(default=300, ge=5)
     discovery_max_attempts: int = Field(default=3, ge=1, le=10)
     provenance_timeout_ms: int = Field(default=5_000, ge=100, le=60_000)
+    # --- Graph views (ADR-0025): the most one view may render; larger views are refused.
+    graph_view_max_activities: int = Field(default=300, ge=1, le=5_000)
+    graph_view_max_transitions: int = Field(default=1_500, ge=1, le=100_000)
 
     @field_validator("database_url", mode="before")
     @classmethod

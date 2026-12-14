@@ -6,6 +6,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from pulse.errors import ProblemDetail
 from pulse.modules.discovery.engine import Projection
 from pulse.modules.discovery.models import (
     DiscoveryJob,
@@ -229,3 +230,88 @@ class EventPairView(BaseModel):
 class EventPairPage(BaseModel):
     items: list[EventPairView]
     next_cursor: str | None
+
+
+# --- Graph views (ADR-0023) ----------------------------------------------------------------
+
+
+class ViewFilterView(BaseModel):
+    min_activity_occurrences: int = Field(
+        description="Activities with fewer events are hidden (an absolute count)."
+    )
+    min_transition_occurrences: int = Field(
+        description="Transitions observed fewer times are hidden (an absolute count)."
+    )
+
+
+class ViewCounts(BaseModel):
+    """Model totals and what this view shows. Totals always come from the model."""
+
+    model_events: int
+    model_cases: int
+    total_activities: int
+    total_transitions: int
+    visible_activities: int
+    visible_transitions: int
+    hidden_activities: int
+    hidden_transitions: int
+    hidden_transitions_below_threshold: int
+    hidden_transitions_with_hidden_activity: int = Field(
+        description="At or above the threshold, but an end activity is hidden."
+    )
+
+
+class ViewBudget(BaseModel):
+    max_activities: int
+    max_transitions: int
+
+
+class ViewActivity(ActivityRef):
+    occurrences: int
+    cases: int
+    starts: int
+    ends: int
+    hidden_incoming: int = Field(description="Incoming transitions of this activity hidden here.")
+    hidden_outgoing: int = Field(description="Outgoing transitions of this activity hidden here.")
+
+
+class ViewTransition(BaseModel):
+    id: uuid.UUID
+    source: uuid.UUID
+    target: uuid.UUID
+    occurrences: int
+    cases: int
+
+
+class GraphViewResponse(BaseModel):
+    view_id: uuid.UUID = Field(
+        description="Identity of this view: the same model, filter and contract version "
+        "always give the same ID."
+    )
+    contract_version: int
+    model_id: uuid.UUID
+    model_checksum: str = Field(description="Graph checksum of the complete model.")
+    dataset_id: uuid.UUID
+    algorithm: str
+    algorithm_version: str
+    config: dict[str, Any]
+    filter: ViewFilterView
+    complete: bool = Field(
+        description="True only when nothing is hidden: the view is the whole discovered model."
+    )
+    counts: ViewCounts
+    budget: ViewBudget
+    activities: list[ViewActivity] = Field(description="In the model's canonical order.")
+    transitions: list[ViewTransition] = Field(description="In the model's canonical order.")
+
+
+class GraphViewTooLarge(ProblemDetail):
+    """The view would exceed the rendering budget. Nothing is truncated."""
+
+    visible_activities: int
+    visible_transitions: int
+    max_activities: int
+    max_transitions: int
+    suggested_filter: ViewFilterView = Field(
+        description="The least strict filter at or above the requested one that fits."
+    )

@@ -945,3 +945,102 @@ def test_the_tasks_run_discovery_and_reconciliation(
     assert tasks.run_discovery.apply(args=(str(job_id),)).get() == "completed"
     assert tasks.run_discovery.apply(args=(str(job_id),)).get() == "skipped"
     assert tasks.reconcile_discovery.apply().get() == {"requeued_pending": 0, "requeued_expired": 0}
+
+
+# --- graph views (Phase 03, ADR-0023) ----------------------------------------------------
+
+
+def _graph(api: ContractClient, model_id: str, **params: int) -> Any:
+    return api.call(
+        "GET", "/api/v1/models/{model_id}/graph", f"/api/v1/models/{model_id}/graph", params=params
+    )
+
+
+def test_the_complete_view_is_the_whole_model_with_its_own_identities(
+    api: ContractClient, import_dataset: Callable[..., uuid.UUID]
+) -> None:
+    dataset = import_dataset(FIXTURES / "four-incidents" / "events.csv", "incidents")
+    model_id = _discover(api, dataset).json()["model_id"]
+
+    view = _graph(api, model_id).json()
+    again = _graph(api, model_id).json()
+    activities = _all(
+        api, "/api/v1/models/{model_id}/activities", f"/api/v1/models/{model_id}/activities"
+    )
+
+    assert view["complete"] is True
+    assert view == again  # deterministic, including its identity
+    assert view["model_checksum"] == BRIEF_CHECKSUM
+    assert {a["id"] for a in view["activities"]} == {a["id"] for a in activities}
+    counts = view["counts"]
+    assert (counts["visible_activities"], counts["visible_transitions"]) == (4, 5)
+    assert (counts["hidden_activities"], counts["hidden_transitions"]) == (0, 0)
+    assert (counts["model_events"], counts["model_cases"]) == (15, 4)
+
+
+def test_a_filtered_view_says_what_it_hides_and_keeps_global_counts(
+    api: ContractClient, import_dataset: Callable[..., uuid.UUID]
+) -> None:
+    dataset = import_dataset(FIXTURES / "four-incidents" / "events.csv", "incidents")
+    model_id = _discover(api, dataset).json()["model_id"]
+    complete = _graph(api, model_id).json()
+
+    view = _graph(api, model_id, min_activity_occurrences=3).json()
+
+    assert view["complete"] is False
+    assert view["view_id"] != complete["view_id"]
+    assert view["filter"] == {"min_activity_occurrences": 3, "min_transition_occurrences": 1}
+    assert view["counts"] | {"visible_activities": 0} == {
+        "model_events": 15,
+        "model_cases": 4,
+        "total_activities": 4,
+        "total_transitions": 5,
+        "visible_activities": 0,
+        "visible_transitions": 2,
+        "hidden_activities": 1,
+        "hidden_transitions": 3,
+        "hidden_transitions_below_threshold": 0,
+        "hidden_transitions_with_hidden_activity": 3,
+    }
+    by_name = {a["activity"]: a for a in view["activities"]}
+    assert (by_name["Assign"]["occurrences"], by_name["Assign"]["hidden_incoming"]) == (5, 1)
+    visible = {a["id"] for a in view["activities"]}
+    assert all(t["source"] in visible and t["target"] in visible for t in view["transitions"])
+
+
+def test_an_oversized_view_is_refused_with_a_filter_that_fits(
+    ingestion_settings: Settings,
+    queue: InlineDiscoveryQueue,
+    import_dataset: Callable[..., uuid.UUID],
+) -> None:
+    dataset = import_dataset(FIXTURES / "four-incidents" / "events.csv", "incidents")
+    small = ingestion_settings.model_copy(update={"graph_view_max_activities": 2})
+    for api in _client(small, queue):
+        model_id = _discover(api, dataset).json()["model_id"]
+
+        refused = _graph(api, model_id)
+        suggested = refused.json()["suggested_filter"]
+        accepted = _graph(api, model_id, **suggested)
+
+        assert refused.status_code == 422
+        assert refused.json()["type"] == "urn:pulse:problem:graph-view-too-large"
+        assert (refused.json()["visible_activities"], refused.json()["max_activities"]) == (4, 2)
+        assert suggested == {"min_activity_occurrences": 5, "min_transition_occurrences": 1}
+        assert accepted.status_code == 200
+        assert accepted.json()["counts"]["visible_activities"] == 1
+
+
+def test_invalid_view_filters_are_problems(
+    api: ContractClient, import_dataset: Callable[..., uuid.UUID]
+) -> None:
+    dataset = import_dataset(FIXTURES / "boundaries" / "events.csv", "b")
+    model_id = _discover(api, dataset).json()["model_id"]
+
+    assert _graph(api, model_id, min_activity_occurrences=0).status_code == 422
+    assert _graph(api, model_id, min_transition_occurrences=-1).status_code == 422
+    assert (
+        api.call(
+            "GET", "/api/v1/models/{model_id}/graph", f"/api/v1/models/{uuid.uuid4()}/graph"
+        ).status_code
+        == 404
+    )
