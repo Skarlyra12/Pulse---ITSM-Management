@@ -1374,7 +1374,7 @@ export interface components {
             ends: number;
             /**
              * Hidden Incoming
-             * @description Incoming transitions of this activity hidden here.
+             * @description Incoming transitions of this activity hidden here. A hidden self-loop is both incoming and outgoing, so it counts in both.
              */
             hidden_incoming: number;
             /**
@@ -1525,7 +1525,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ReadinessReport"];
+                    "application/json": components["schemas"]["ReadinessReport"];
                 };
             };
             /** @description Client error, as RFC 9457 problem details */

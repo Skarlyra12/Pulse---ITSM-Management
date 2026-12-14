@@ -93,7 +93,7 @@
           "503": {
             "description": "At least one dependency check failed.",
             "content": {
-              "application/problem+json": {
+              "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ReadinessReport"
                 }
@@ -3869,7 +3869,7 @@
           "hidden_incoming": {
             "type": "integer",
             "title": "Hidden Incoming",
-            "description": "Incoming transitions of this activity hidden here."
+            "description": "Incoming transitions of this activity hidden here. A hidden self-loop is both incoming and outgoing, so it counts in both."
           },
           "hidden_outgoing": {
             "type": "integer",

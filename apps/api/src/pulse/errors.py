@@ -185,6 +185,24 @@ PROBLEM_RESPONSES: dict[int | str, dict[str, Any]] = {
 }
 
 
+def _problem_schema_names() -> set[str]:
+    """ProblemDetail and every subclass of it: the bodies sent as problem+json."""
+    names, pending = {ProblemDetail.__name__}, [ProblemDetail]
+    while pending:
+        for subclass in pending.pop().__subclasses__():
+            names.add(subclass.__name__)
+            pending.append(subclass)
+    return names
+
+
+def _is_problem(response: dict[str, Any], problem_schemas: set[str]) -> bool:
+    """True when the JSON body refers only to problem schemas (directly or in a union)."""
+    body = response.get("content", {}).get("application/json", {}).get("schema", {})
+    options = body.get("anyOf") or body.get("oneOf") or [body]
+    refs = [option.get("$ref", "") for option in options]
+    return bool(refs) and all(ref.rsplit("/", 1)[-1] in problem_schemas for ref in refs)
+
+
 def document_problem_responses(app: FastAPI) -> None:
     """Make the OpenAPI document describe errors as they are actually sent.
 
@@ -200,14 +218,16 @@ def document_problem_responses(app: FastAPI) -> None:
             return app.openapi_schema
         schema = build_schema()
         problem = {PROBLEM_JSON: {"schema": {"$ref": "#/components/schemas/ProblemDetail"}}}
+        problem_schemas = _problem_schema_names()
         for path_item in schema.get("paths", {}).values():
             for operation in path_item.values():
                 for code, response in operation.get("responses", {}).items():
                     if code in {"4XX", "5XX"}:
                         response["content"] = problem
-                    elif code[0] in "45" and "application/json" in response.get("content", {}):
+                    elif code[0] in "45" and _is_problem(response, problem_schemas):
                         # A specific problem shape declared by the operation (with extension
-                        # members): same schema, sent as problem+json.
+                        # members): same schema, sent as problem+json. Other error bodies,
+                        # such as the readiness report of a 503, stay as they are sent.
                         response["content"] = {
                             PROBLEM_JSON: response["content"].pop("application/json")
                         }

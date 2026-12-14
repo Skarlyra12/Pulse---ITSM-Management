@@ -271,7 +271,12 @@ class ViewActivity(ActivityRef):
     cases: int
     starts: int
     ends: int
-    hidden_incoming: int = Field(description="Incoming transitions of this activity hidden here.")
+    hidden_incoming: int = Field(
+        description=(
+            "Incoming transitions of this activity hidden here. A hidden self-loop is both "
+            "incoming and outgoing, so it counts in both."
+        )
+    )
     hidden_outgoing: int = Field(description="Outgoing transitions of this activity hidden here.")
 
 

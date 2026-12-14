@@ -293,7 +293,11 @@ async def get_transition(
 
 async def stored_graph(session: AsyncSession, model_id: uuid.UUID) -> ProcessGraph:
     """Rebuild the engine's graph from the stored rows: its checksum must match."""
-    model = await _model(session, model_id)
+    return await _graph_of(session, await _model(session, model_id))
+
+
+async def _graph_of(session: AsyncSession, model: ProcessModel) -> ProcessGraph:
+    model_id = model.id
     # Plain columns, not ORM entities: a large model has up to 100,000 rows, and building
     # an entity for each dominated the cost of every view of it.
     nodes = await session.execute(
@@ -337,7 +341,7 @@ async def get_graph_view(
     """A filtered, bounded view of a stored model (ADR-0023). Refused, never truncated,
     when it exceeds the rendering budget; the refusal carries a filter that fits."""
     model = await _model(session, model_id)
-    graph = await stored_graph(session, model_id)
+    graph = await _graph_of(session, model)
     budget = Budget(settings.graph_view_max_activities, settings.graph_view_max_transitions)
     try:
         return model, build_view(model_id, graph, view_filter, budget)
