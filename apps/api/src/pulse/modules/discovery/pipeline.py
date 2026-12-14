@@ -11,11 +11,13 @@ import os
 import socket
 import time
 import uuid
+from collections.abc import Iterable
 from enum import StrEnum
 from typing import Any
 
 import structlog
-from sqlalchemy import Connection, Engine, insert, select
+from psycopg import sql
+from sqlalchemy import Connection, Engine, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.exc import InterfaceError, OperationalError
 
@@ -35,7 +37,7 @@ from pulse.modules.discovery.engine import (
 )
 from pulse.modules.discovery.identity import model_id_for
 from pulse.modules.discovery.jobs import ClaimedDiscovery
-from pulse.modules.discovery.models import ModelActivity, ModelTransition, ProcessModel
+from pulse.modules.discovery.models import ProcessModel
 from pulse.modules.event_logs.service import (
     lock_published_dataset,
     read_dataset_identity,
@@ -218,42 +220,65 @@ class DiscoveryPipeline:
                 raise RuntimeError(msg)
             return model_id
         node_ranks = _ranks([node.occurrences for node in graph.nodes])
-        connection.execute(
-            insert(ModelActivity),
-            [
-                {
-                    "model_id": model_id,
-                    "node_id": node.id,
-                    "position": position,
-                    "rank": node_ranks[position],
-                    "activity": node.activity,
-                    "lifecycle": node.lifecycle,
-                    "occurrences": node.occurrences,
-                    "cases": node.cases,
-                    "starts": node.starts,
-                    "ends": node.ends,
-                }
+        _copy(
+            connection,
+            "process_model_activity",
+            (
+                "model_id",
+                "node_id",
+                "position",
+                "rank",
+                "activity",
+                "lifecycle",
+                "occurrences",
+                "cases",
+                "starts",
+                "ends",
+            ),
+            (
+                (
+                    model_id,
+                    node.id,
+                    position,
+                    node_ranks[position],
+                    node.activity,
+                    node.lifecycle,
+                    node.occurrences,
+                    node.cases,
+                    node.starts,
+                    node.ends,
+                )
                 for position, node in enumerate(graph.nodes)
-            ],
+            ),
         )
-        if graph.edges:
-            edge_ranks = _ranks([edge.occurrences for edge in graph.edges])
-            connection.execute(
-                insert(ModelTransition),
-                [
-                    {
-                        "model_id": model_id,
-                        "edge_id": edge.id,
-                        "position": position,
-                        "rank": edge_ranks[position],
-                        "source_node_id": edge.source,
-                        "target_node_id": edge.target,
-                        "occurrences": edge.occurrences,
-                        "cases": edge.cases,
-                    }
-                    for position, edge in enumerate(graph.edges)
-                ],
-            )
+        edge_ranks = _ranks([edge.occurrences for edge in graph.edges])
+        _copy(
+            connection,
+            "process_model_transition",
+            (
+                "model_id",
+                "edge_id",
+                "position",
+                "rank",
+                "source_node_id",
+                "target_node_id",
+                "occurrences",
+                "cases",
+            ),
+            (
+                (
+                    model_id,
+                    edge.id,
+                    position,
+                    edge_ranks[position],
+                    edge.source,
+                    edge.target,
+                    edge.occurrences,
+                    edge.cases,
+                )
+                for position, edge in enumerate(graph.edges)
+            ),
+        )
         return model_id
 
     # --- helpers --------------------------------------------------------------------------
@@ -275,6 +300,19 @@ class DiscoveryPipeline:
             return Outcome.SKIPPED
         log.info("discovery.failed", code=code)
         return Outcome.FAILED
+
+
+def _copy(
+    connection: Connection, table: str, columns: tuple[str, ...], rows: Iterable[tuple[Any, ...]]
+) -> None:
+    """Bulk-insert with COPY, inside the caller's transaction (as ingestion loads events)."""
+    statement = sql.SQL("COPY {} ({}) FROM STDIN").format(
+        sql.Identifier(table), sql.SQL(", ").join(map(sql.Identifier, columns))
+    )
+    raw = connection.connection.driver_connection
+    with raw.cursor() as cursor, cursor.copy(statement) as copy:  # type: ignore[union-attr]
+        for row in rows:
+            copy.write_row(row)
 
 
 def _ranks(occurrences: list[int]) -> list[int]:
