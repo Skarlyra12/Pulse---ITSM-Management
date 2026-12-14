@@ -45,6 +45,9 @@ Throughput does not: two 1M-event imports together took twice as long as one alo
 because both write to the same PostgreSQL. Both received distinct versions (1 and 2).
 [The worker resource budget](../operations/resource-budget.md) uses these figures.
 
+Phase 02 added an index on `event` for provenance; imports are slower since then (1M
+events: 23.15 s). See [the discovery baseline](phase-02-discovery.md#effect-on-ingestion).
+
 ## Environment
 
 | | |

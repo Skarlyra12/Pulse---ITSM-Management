@@ -7,9 +7,12 @@ expected results instead of "looks plausible".
 
 Phase 00 defined the strategy. Phase 01 built the seeded generators for the three
 scenarios (`python -m pulse.synthetic`), the hand-written `itsm-tiny` fixture and the
-committed `*-small` datasets; see [`datasets/synthetic/`](../../datasets/synthetic/README.md). Ground-truth labels (the generating
-model and per-case deviation labels) are added in Phase 02, when discovery and
-conformance first need them.
+committed `*-small` datasets; see [`datasets/synthetic/`](../../datasets/synthetic/README.md).
+Phase 02 added the first ground truth for discovery: hand-calculated directly-follows
+graphs (`datasets/synthetic/dfg-fixtures`), each scenario's generating model declared
+as the transitions its code permits (`pulse.synthetic.generating_models`), and a
+high-cardinality stress scenario. Per-case deviation labels come with conformance
+checking (phase 06).
 
 ## Goals
 
@@ -90,8 +93,12 @@ the generator deterministic.
 
 ## How the datasets test correctness
 
-- **Rediscovery:** discovering a model from a *noise-free* log must yield the generating
-  model (process tree equivalence), with token-based fitness of exactly 1.0.
+- **Containment (Phase 02):** every directly-follows pair, start and end observed in a
+  generated log must be permitted by the scenario's generating model. Containment, never
+  equality: a finite sample need not show every permitted pair.
+- **Rediscovery (with a future miner):** discovering a model from a *noise-free* log must
+  yield the generating model (process tree equivalence), with token-based fitness of
+  exactly 1.0.
 - **Deviation detection:** conformance on a noisy log must flag exactly the cases in
   `deviations.csv`; any extra or missing case fails the test.
 - **Metric checks:** throughput and waiting times are recomputed independently, in plain

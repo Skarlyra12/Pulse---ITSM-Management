@@ -85,14 +85,17 @@ enforces it.
 
 ### 4. Process Discovery
 
-- **Responsibility:** build process models from an event log version: the
-  directly-follows graph and miners such as the inductive miner, all implemented
-  natively on Polars and NetworkX, with event-level traceability
-  ([ADR-0004](../adr/0004-licensing-and-process-mining-engine.md)).
-  Models can be exported as Petri nets (PNML) and BPMN.
-- **Owns:** `process_model` (its structure, the algorithm, its parameters and the source
-  version).
-- **Depends on:** Event Log Management.
+- **Responsibility:** build process models from an event log version, natively and with
+  event-level traceability ([ADR-0004](../adr/0004-licensing-and-process-mining-engine.md)).
+  Built in Phase 02: the directly-follows graph, on a pure Polars engine
+  ([ADR-0017](../adr/0017-discovery-engine-architecture.md) to
+  [ADR-0022](../adr/0022-discovery-limits-and-complexity.md)). Further miners and
+  exports (Petri nets, BPMN) each need their own approval.
+- **Owns:** `discovery_job`, `process_model`, `process_model_activity`,
+  `process_model_transition`.
+- **Depends on:** Event Log Management's public service (events, dataset identity,
+  provenance queries) and the platform's lease protocol (`pulse.leasing`). Never on
+  Data Ingestion.
 
 ### 5. Process Analytics
 

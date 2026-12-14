@@ -7,8 +7,8 @@ when its criteria are demonstrably met.
 | Phase | Deliverable | Modules | Status |
 | --- | --- | --- | --- |
 | 00 | Foundation and architecture | Platform only | Done (conditionally approved 2026-12-14) |
-| 01 | Event log ingestion | Event Log Management, Data Ingestion, synthetic data generators | **In review** |
-| 02 | Native process discovery engine | Process Discovery | Planned |
+| 01 | Event log ingestion | Event Log Management, Data Ingestion, synthetic data generators | Done (merged 2026-12-14 after review 01) |
+| 02 | Native process discovery engine | Process Discovery | **In review** |
 | 03 | Interactive process explorer | Web: process map (React Flow) | Planned |
 | 04 | Performance and bottleneck analysis | Process Analytics | Planned |
 | 05 | Process variant explorer | Process Variants | Planned |
@@ -82,18 +82,28 @@ publishes a partial dataset; demo mode rejects every write.
 
 ## Phase 02: Native process discovery engine
 
-- **Process Discovery**, implemented natively
-  ([ADR-0004](adr/0004-licensing-and-process-mining-engine.md)): a directly-follows graph
-  on Polars with edge-to-event traceability, then the inductive miner, with PNML and BPMN
-  export. Exposed through the API only; the visual explorer is phase 03.
-- Ground-truth labels added to the synthetic generators: generating models and injected
-  deviations ([dataset strategy](architecture/synthetic-dataset-strategy.md)).
-- Optional: an isolated PM4Py reference harness that cross-checks results outside
-  Pulse's dependency tree.
+Scope as approved at architectural review 01: **the directly-follows graph only**.
 
-**Exit criteria:** rediscovery of the generating models from noise-free logs in all three
-scenarios; every directly-follows edge count resolves, through the API, to exactly that
-many event pairs.
+- **Process Discovery**, implemented natively
+  ([ADR-0004](adr/0004-licensing-and-process-mining-engine.md), ADRs 0017 to 0022): a pure
+  Polars engine with an independent reference implementation, explicit semantics and
+  invariants, immutable versioned models with deterministic identities and checksums,
+  background jobs on the shared lease protocol, paginated provenance for every node and
+  edge, and explicit resource limits.
+- A minimal web interface: request a model, follow the job, read activity and transition
+  tables, drill into their events. The visual explorer is phase 03.
+- Ground truth: hand-calculated DFG fixtures, and each scenario's generating model
+  declared separately from what a sampled log shows
+  ([dataset strategy](architecture/synthetic-dataset-strategy.md)).
+- Benchmarks at 10,000, 100,000 and 1,000,000 events and on a high-cardinality log.
+
+Other discovery algorithms (the inductive miner, Petri nets, BPMN, PNML export) need
+their own architectural approval and are not part of this phase.
+
+**Exit criteria:** every invariant holds and is enforced by tests; the engine agrees with
+the reference implementation and with hand calculations; observed graphs stay within the
+generating models; every node and edge count resolves, through the API, to exactly that
+many events or event pairs; identical inputs give identical checksums across formats.
 
 ## Phase 03: Interactive process explorer
 
