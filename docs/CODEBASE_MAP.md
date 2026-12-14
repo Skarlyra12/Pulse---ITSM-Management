@@ -247,6 +247,12 @@ sequenceDiagram
   `test_the_checksum_of_the_briefs_example_is_pinned` fails otherwise. A new version names
   new models; stored ones stay readable (`current: false`).
 - `discover_ordered` trusts its input order; call `order_events` first (the pipeline does).
+- Cursors are scoped (`pulse.pagination.cursor_scope`): build each list's scope from its
+  name with a sort-contract version (`"model-activities/1"`) and every parameter that
+  shapes it, or a cursor from another list will be accepted. Bump the version when a
+  list's sort order changes.
+- Transition provenance scans the rarer end (`drive_from`); the cursor is that end's
+  position, and both directions return the same pairs in the same order (tested).
 - The node ID includes the projection: the same activity has different IDs under
   `activity` and `activity_lifecycle`.
 - Discovery memory is about 0.48 KiB per event above the 120 MiB process base; the graph

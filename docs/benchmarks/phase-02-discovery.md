@@ -64,6 +64,36 @@ request: it never reads events.
 Times include opening a session and the statement-timeout setting. Each is a single
 measurement.
 
+## Adversarial provenance
+
+Added at review 02 (finding F-09). `scripts/benchmark_provenance.py` builds a log made to
+stress transition evidence: 50,000 cases of `A ×8 → B → C` (400,000 events of `A`, 50,000
+each of `B` and `C`), plus one case, last in case order, containing the only `A → Z` and
+`A → C` pairs. For each transition it times the first page (100 rows) through the
+service three times, and records `EXPLAIN (ANALYZE, BUFFERS)` for each formulation.
+
+**Production service, first page (three runs):**
+
+| Transition | Before (scan from the source) | After (scan from the rarer end) |
+| --- | ---: | ---: |
+| `A → A`, frequent | 15 / 5 / 4 ms | 15 / 5 / 4 ms |
+| `A → Z`, rare, rare target | 514 / 474 / 451 ms | 7 / 7 / 4 ms |
+| `A → C`, rare, both ends frequent | 425 / 441 / 488 ms | 108 / 80 / 68 ms |
+
+**Execution plans** (execution time and shared buffers hit, one run):
+
+| Transition | Scan from source | Scan from target | Scan from target, covering index |
+| --- | ---: | ---: | ---: |
+| `A → A` | 0.3 ms, 462 | 0.2 ms, 455 | 0.2 ms, 355 |
+| `A → Z` | 592 ms, 1,601,866 | 0.0 ms, 9 | 0.1 ms, 7 |
+| `A → C` | 503 ms, 1,601,863 | 72.0 ms, 201,859 | 72.8 ms, 150,421 |
+
+The covering index (`INCLUDE (activity)` on the trace-order index) reads a quarter fewer
+buffers but is not faster, so it was not adopted: it would only slow imports. The
+remaining worst case is a rare transition between two frequent activities, bounded by the
+rarer end's event count and by the statement timeout
+([ADR-0020](../adr/0020-provenance-and-drill-down.md)).
+
 ## Effect on ingestion
 
 The provenance index `ix_event_activity` is maintained on every import. The ingestion
@@ -115,4 +145,5 @@ variation of roughly ±15% between runs.
 make services
 uv run --project apps/api python scripts/benchmark_discovery.py
 uv run --project apps/api python scripts/benchmark_discovery.py --only high-cardinality:1000000
+uv run --project apps/api python scripts/benchmark_provenance.py
 ```

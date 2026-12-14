@@ -1,6 +1,6 @@
 # ADR-0019: Process model identity, versioning and canonical form
 
-- Status: Proposed (Phase 02)
+- Status: Accepted (Phase 02 review, with the corrections of findings F-07 to F-12)
 - Date: 2026-12-14
 
 ## Context
@@ -11,6 +11,20 @@ current code would compute. Results must not depend on Python's randomised `hash
 row order, or on when and where they were computed.
 
 ## Decision
+
+**Three identities, never interchangeable** (made explicit at review 02, F-07):
+
+| Identity | Names | Derived from | Used for |
+| --- | --- | --- | --- |
+| **Dataset** | One imported, immutable event log | Dataset ID; its fingerprint guards it | Reading events and provenance |
+| **Process model** | One computation for one dataset | Dataset fingerprint + algorithm + versions + normalized configuration (cache key → model ID) | Caching, lookup, storage, provenance (through the model's dataset) |
+| **Graph checksum** | The content of a canonical graph | The canonical form, without the dataset | Comparing results: equal checksums mean equal graphs, even across datasets |
+
+Rules: a model is found only by its ID or its dataset, never by its checksum; the cache
+is per dataset (the fingerprint is in the key); provenance always queries the model's
+own dataset. Two datasets with identical events therefore share a checksum and nothing
+else: separate jobs, models and evidence. A test imports one log twice and checks exactly
+that, including that deleting one dataset leaves the other's model and evidence intact.
 
 **Identity of inputs.**
 

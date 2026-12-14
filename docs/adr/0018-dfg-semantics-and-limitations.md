@@ -1,6 +1,6 @@
 # ADR-0018: Directly-follows graph semantics and limitations
 
-- Status: Proposed (Phase 02)
+- Status: Accepted (Phase 02 review, with the corrections of findings F-07 to F-12)
 - Date: 2026-12-14
 
 ## Context

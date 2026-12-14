@@ -1,6 +1,6 @@
 # ADR-0021: Discovery execution lifecycle and caching
 
-- Status: Proposed (Phase 02)
+- Status: Accepted (Phase 02 review, with the corrections of findings F-07 to F-12)
 - Date: 2026-12-14
 
 ## Context
@@ -81,12 +81,28 @@ same database. That seeding step is part of the demo deployment (phase 10).
 - Delivery is at least once, and processing is idempotent; it is never exactly once.
 - Each Celery retry claims the job again, so the effective bound on retries is
   `PULSE_DISCOVERY_MAX_ATTEMPTS`, as for ingestion.
-- The lease is renewed between stages, not within them. A stage that outlasted the
-  lease (300 s; measured stages take about a second at 1M events) would let a second
-  worker start; the first would then be refused at publication, so the result stays
-  correct but the work is done twice.
-- The two job runners, ingestion and discovery, share the lease protocol but still
-  repeat their claim-and-outcome skeleton. Extracting it is a follow-up, not needed for
-  correctness.
+- **Stages against the lease** (review 02, F-11). The lease is renewed between stages,
+  never inside the pure engine. Measured stage times against the 300 s lease
+  ([benchmark](../benchmarks/phase-02-discovery.md)):
+
+  | Stage | Longest measured (1M events) | Extrapolated at the 2M-event limit | Share of the lease |
+  | --- | ---: | ---: | ---: |
+  | Retrieval | 441 ms | about 0.9 s | 0.3% |
+  | Ordering + algorithm | 621 ms (high cardinality) | about 1.3 s | 0.4% |
+  | Serialization | 148 ms | about 0.3 s | 0.1% |
+  | Persistence | 1,427 ms (82,000 rows) | bounded by the transition limit, not N | 0.5% |
+
+  A stage that outlasted the lease anyway (a starved host) would let a second worker
+  start; the first is refused at publication, so the result stays correct and only the
+  work is repeated. A test makes the lease expire inside the algorithm stage and checks
+  that the stale attempt publishes nothing and a later attempt completes the job once.
+  Lower `PULSE_DISCOVERY_LEASE_SECONDS` only with the stage times above in mind.
+- **Runner duplication** (review 02, F-12): the two job runners now share what is
+  genuinely identical, in `pulse.leasing`: the `Outcome` values, the transient-error
+  set and the worker owner name. The `run()` skeletons stay per module. Their failure
+  handling differs (ingestion discards staging data, rejections and the staged file
+  under the lease; discovery has nothing to clean up), so a shared runner would need
+  callbacks for claim, process, fail and logging: a workflow framework for two callers.
+  Not extracted; revisit if a third job type repeats the same shape.
 - Discovery and ingestion share the worker pool; the
   [resource budget](../operations/resource-budget.md) covers both.
