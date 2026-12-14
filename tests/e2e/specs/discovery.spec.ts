@@ -94,3 +94,30 @@ test("one node per activity joins start and complete with a self-loop", async ({
   await page.getByRole("link", { name: /^e2e-lifecycle/ }).click();
   await deleteDataset(page);
 });
+
+test("a list whose page fails to load can be retried", async ({ page }) => {
+  await importFixture(page, "alternative-paths");
+  await page.getByRole("button", { name: "Discover the directly-follows graph" }).click();
+  await expect(page.getByTestId("discovery-state")).toHaveText("Completed", { timeout: 30_000 });
+
+  let failed = false;
+  await page.route("**/api/v1/models/*/activities?*", async (route) => {
+    if (failed) return route.continue();
+    failed = true;
+    return route.fulfill({
+      status: 503,
+      contentType: "application/problem+json",
+      body: JSON.stringify({ type: "about:blank", title: "Service unavailable", status: 503 }),
+    });
+  });
+  await page.getByRole("link", { name: "Open the model" }).click();
+
+  const activities = page.getByRole("region", { name: "Activities" });
+  await expect(activities.getByRole("alert")).toContainText("Service unavailable");
+  await activities.getByRole("button", { name: "Try again" }).click();
+  await expect(activities.getByRole("row")).toHaveCount(5); // header + A, B, C, D
+  await expect(activities.getByRole("alert")).toHaveCount(0);
+
+  await page.getByRole("link", { name: /^e2e-alternative-paths/ }).click();
+  await deleteDataset(page);
+});

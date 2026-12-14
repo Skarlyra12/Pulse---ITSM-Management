@@ -393,3 +393,13 @@ def test_a_node_whose_flow_does_not_balance_is_reported() -> None:
     assert any("incoming transitions plus starts" in problem for problem in found)
     assert any("outgoing transitions plus ends" in problem for problem in found)
     assert not any("do not sum" in problem for problem in found)
+
+
+def test_a_graph_carries_the_versions_that_produced_it() -> None:
+    """A stored model rebuilt under newer code must still reproduce its own checksum."""
+    graph = discover(_frame(_fixture_events("four-incidents")), DEFAULT)
+    older = replace(graph, algorithm_version="0.9.0")
+
+    assert older.canonical()["algorithm_version"] == "0.9.0"
+    assert older.checksum() != graph.checksum()
+    assert replace(older, algorithm_version=graph.algorithm_version).checksum() == graph.checksum()

@@ -13,8 +13,9 @@ type Loaded<T> = { key: string | null; items: T[]; next: string | null; error: s
  */
 export function usePaged<T>(path: string, pageSize: number) {
   const [after, setAfter] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0); // bumped to send a failed request again
   const [loaded, setLoaded] = useState<Loaded<T>>({ key: null, items: [], next: null, error: null });
-  const key = `${path}|${after ?? ""}`;
+  const key = `${path}|${after ?? ""}|${attempt}`;
 
   useEffect(() => {
     let cancelled = false;
@@ -47,7 +48,9 @@ export function usePaged<T>(path: string, pageSize: number) {
     error: loaded.error,
     loading: loaded.key !== key,
     loadMore: () => {
-      if (loaded.next) setAfter(loaded.next);
+      // After a failure, `after` already holds the cursor that failed: send it again.
+      if (loaded.error) setAttempt((count) => count + 1);
+      else if (loaded.next) setAfter(loaded.next);
     },
   };
 }

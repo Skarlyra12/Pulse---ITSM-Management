@@ -26,6 +26,7 @@ export default async function DatasetPage({ params }: { params: Promise<{ id: st
   const models = await apiGet<ProcessModelSummary[]>(
     `/api/v1/datasets/${encodeURIComponent(id)}/models`,
   );
+  if (models.kind === "not_found") notFound(); // deleted since the first request
   return (
     <div className={ui.stack}>
       <section className={ui.section} aria-labelledby="dataset-title">

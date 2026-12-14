@@ -126,6 +126,9 @@ class ProcessGraph:
     cases: int
     nodes: tuple[ActivityNode, ...]
     edges: tuple[TransitionEdge, ...]
+    # The versions that produced the graph: the running ones, or a stored model's own.
+    algorithm_version: str = ALGORITHM_VERSION
+    schema_version: int = MODEL_SCHEMA_VERSION
     _checksum: str = field(default="", init=False, repr=False, compare=False)
 
     @property
@@ -139,9 +142,9 @@ class ProcessGraph:
     def canonical(self) -> dict[str, Any]:
         """The deterministic result. Execution metadata (times, durations) never enters it."""
         return {
-            "schema_version": MODEL_SCHEMA_VERSION,
+            "schema_version": self.schema_version,
             "algorithm": ALGORITHM,
-            "algorithm_version": ALGORITHM_VERSION,
+            "algorithm_version": self.algorithm_version,
             "config": self.config.normalized(),
             "events": self.events,
             "cases": self.cases,

@@ -304,6 +304,8 @@ async def stored_graph(session: AsyncSession, model_id: uuid.UUID) -> ProcessGra
             TransitionEdge(e.edge_id, e.source_node_id, e.target_node_id, e.occurrences, e.cases)
             for e in edges
         ),
+        algorithm_version=model.algorithm_version,
+        schema_version=model.schema_version,
     )
 
 

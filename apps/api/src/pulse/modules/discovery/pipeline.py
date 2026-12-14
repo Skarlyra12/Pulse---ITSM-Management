@@ -116,31 +116,33 @@ class DiscoveryPipeline:
 
     def _process(self, job: ClaimedDiscovery) -> None:
         clock = _Stopwatch()
-        with self.engine.begin() as connection:
-            self._renew(connection, job)
-            identity = read_dataset_identity(connection, job.dataset_id)
-        if identity is None:
-            raise DiscoveryFailedError("dataset_not_found", "the dataset no longer exists")
-        if job.algorithm_version != ALGORITHM_VERSION:
-            raise DiscoveryFailedError(
-                "algorithm_version_mismatch",
-                f"requested {ALGORITHM} {job.algorithm_version}, this worker runs "
-                f"{ALGORITHM_VERSION}; request the model again",
-            )
-        if identity.fingerprint() != job.dataset_fingerprint:
-            raise DiscoveryFailedError("dataset_changed", "the dataset is not the one requested")
-        if identity.event_count > self.settings.discovery_max_events:
-            raise DiscoveryFailedError(
-                "too_many_events",
-                f"{identity.event_count} events exceed the limit of "
-                f"{self.settings.discovery_max_events}",
-            )
-
-        started = time.perf_counter()
+        self._heartbeat(job)
+        # The dataset's identity and its events come from one snapshot, so the counts
+        # checked below describe exactly the events that were read.
         snapshot = self.engine.connect().execution_options(isolation_level="REPEATABLE READ")
         with snapshot as reader, reader.begin():
+            identity = read_dataset_identity(reader, job.dataset_id)
+            if identity is None:
+                raise DiscoveryFailedError("dataset_not_found", "the dataset no longer exists")
+            if job.algorithm_version != ALGORITHM_VERSION:
+                raise DiscoveryFailedError(
+                    "algorithm_version_mismatch",
+                    f"requested {ALGORITHM} {job.algorithm_version}, this worker runs "
+                    f"{ALGORITHM_VERSION}; request the model again",
+                )
+            if identity.fingerprint() != job.dataset_fingerprint:
+                raise DiscoveryFailedError(
+                    "dataset_changed", "the dataset is not the one requested"
+                )
+            if identity.event_count > self.settings.discovery_max_events:
+                raise DiscoveryFailedError(
+                    "too_many_events",
+                    f"{identity.event_count} events exceed the limit of "
+                    f"{self.settings.discovery_max_events}",
+                )
+            started = time.perf_counter()
             events = read_trace_events(reader, job.dataset_id)
-        clock.measure("retrieval_ms", started)
+            clock.measure("retrieval_ms", started)
         self._heartbeat(job)
 
         started = time.perf_counter()

@@ -24,11 +24,16 @@ export function PagedFooter({
       {error ? (
         <div className={ui.notice} role="alert">
           <p>{error}</p>
+          <p>
+            <button type="button" className={ui.button} disabled={loading} onClick={onMore}>
+              Try again
+            </button>
+          </p>
         </div>
       ) : null}
       {!loading && shown === 0 && !error ? <p className={ui.summary}>No {noun}</p> : null}
       <div className={ui.actions}>
-        {next ? (
+        {next && !error ? (
           <button type="button" className={ui.button} disabled={loading} onClick={onMore}>
             Load {pageSize} more
           </button>
