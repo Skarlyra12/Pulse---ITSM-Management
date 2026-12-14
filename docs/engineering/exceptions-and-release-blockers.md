@@ -35,9 +35,9 @@ and the condition that closes it. Nothing here may be closed by weakening a chec
 
 | ID | Blocker | Status |
 | --- | --- | --- |
-| RB-1 | Self-host Swagger UI assets, or disable the documentation endpoints in demo mode | Open |
+| RB-1 | Self-host Swagger UI assets, or disable the documentation endpoints in demo mode | Partly addressed (Phase 01): demo mode refuses to start with documentation enabled; self-hosting still open |
 | RB-2 | A suitable Content Security Policy | Open |
 | RB-3 | Validated isolation and network exposure of the public deployment | Open |
 | RB-4 | Workflow security checks with zizmor | Open |
 | RB-5 | Remote CI passing on GitHub (EX-1 closed) | Open |
-| RB-6 | Demo-mode write protection enforced in the backend, not only hidden in the UI | Open; the central write guard is a Phase 01 prerequisite |
+| RB-6 | Demo-mode write protection enforced in the backend, not only hidden in the UI | Implemented (Phase 01): write-guard middleware, tested against every state-changing operation; re-verify at release |

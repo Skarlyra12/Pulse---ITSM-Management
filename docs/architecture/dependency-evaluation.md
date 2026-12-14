@@ -81,6 +81,20 @@ The production npm tree also contains `sharp`'s platform-specific libvips binari
 | Python base image | python:3.12-slim | PSF | — |
 | Node base image | node:24-alpine | MIT | — |
 
+### Added in Phase 01
+
+| Package | Locked | License | Role | Scope |
+| --- | --- | --- | --- | --- |
+| Polars | 2.2.0 | MIT | Quality report and event frames | Runtime |
+| defusedxml | 0.7.1 | PSF-2.0 | XES parsing with DTDs, entities and external references forbidden | Runtime |
+| python-multipart | 0.0.34 | Apache-2.0 | Multipart uploads in FastAPI | Runtime |
+| import-linter | 2.17 | BSD-2-Clause | Module boundary contracts ([ADR-0002](../adr/0002-modular-monolith.md)) | Development |
+| hypothesis | 6.173.3 | MPL-2.0 | Property-based tests | Development, never shipped |
+| jsonschema (+ types) | 4.26.0 | MIT | Contract tests against the OpenAPI document | Development |
+| types-defusedxml | 0.7.0 | Apache-2.0 | Type stubs | Development |
+
+NetworkX stays planned (Organizational Intelligence and graph algorithms).
+
 ## Development and quality tooling
 
 | Tool | Locked | License | Gate |

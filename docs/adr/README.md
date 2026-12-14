@@ -22,6 +22,9 @@ start a new record.
 | [0011](0011-health-and-readiness-semantics.md) | Liveness and readiness semantics | Accepted with a restriction |
 | [0012](0012-deterministic-traceable-analytics.md) | Deterministic, explainable, traceable analytics | Accepted |
 | [0013](0013-public-demo-without-accounts.md) | Public demo without accounts: local and read-only demo modes | Accepted |
+| [0014](0014-event-storage-ordering-immutability.md) | Event storage, identity, ordering and immutability | Proposed (Phase 01) |
+| [0015](0015-ingestion-job-lifecycle.md) | Ingestion job lifecycle: state machine, leases, idempotency | Proposed (Phase 01) |
+| [0016](0016-browser-api-proxy.md) | Browser access to the API through a same-origin proxy | Proposed (Phase 01) |
 
 ADRs 0001–0013 were reviewed at the Phase 00 architectural review (2026-12-14). All were
 accepted; 0011 with a restriction on rolling deployments; 0004 after revision to

@@ -54,3 +54,11 @@ Rules that apply from Phase 01 onwards, so that demo mode is a switch rather tha
   ([threat model](../security/threat-model.md)).
 - Phase 01 must introduce the write guard with the first write endpoint. Phase 10 adds the
   mode setting, seeding, limits and deployment.
+
+## Implementation notes
+
+- 2026-12-14 (Phase 01): the write guard is ASGI middleware (`pulse.write_guard`), not a
+  route dependency. It rejects state-changing requests in demo mode **before the body is
+  read**, so a visitor cannot even make the server receive an upload. A test enumerates
+  every state-changing operation in the OpenAPI document and expects 403 in demo mode.
+  `PULSE_MODE=demo` also refuses to start with `PULSE_DOCS_ENABLED=true` (blocker RB-1).

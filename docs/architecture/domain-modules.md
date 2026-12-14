@@ -2,8 +2,8 @@
 
 Nine modules make up the Pulse backend. Each one is created under
 `apps/api/src/pulse/modules/<module>/` in the phase that implements it
-([roadmap](../roadmap.md)). **Phase 00 implements none of them.** This document fixes
-their responsibilities and boundaries before any are written, following
+([roadmap](../roadmap.md)). Phase 01 implemented Event Log Management and Data
+Ingestion; the others are designed here and built in later phases, following
 [ADR-0002](../adr/0002-modular-monolith.md).
 
 ## Dependency graph
@@ -35,40 +35,49 @@ flowchart BT
     SI --> PA
 ```
 
-Platform code (`pulse.config`, `pulse.database`, `pulse.errors`, `pulse.observability`)
-sits beneath every module and depends on none of them.
+Platform code (`pulse.config`, `pulse.database`, `pulse.errors`, `pulse.observability`,
+`pulse.pagination`, `pulse.http_limits`, `pulse.write_guard`, `pulse.dependencies`,
+`pulse.celery_app`) sits beneath every module and depends on none of them; import-linter
+enforces it.
 
 ## Modules
 
 ### 1. Workspace Management
 
-- **Responsibility:** the unit of isolation. Workspaces group event logs and results.
-  There are no users or memberships; in demo mode, workspaces are seeded and read-only
+- **Responsibility:** grouping of datasets and results, once a feature needs more
+  grouping than datasets provide. There are no users or memberships
   ([ADR-0013](../adr/0013-public-demo-without-accounts.md)).
-- **Owns:** `workspace`.
-- **Public interface:** create, list and rename workspaces; resolve the current
-  workspace.
+- **Status: deferred.** Phase 01 found no feature that needs workspaces: datasets are
+  named and versioned, and the demo can seed datasets directly. Adding workspaces later
+  means one migration that adds a `workspace_id` to `dataset`. It is introduced when the
+  first feature needs it, not before.
 - **Does not:** know anything about events.
 
 ### 2. Event Log Management
 
 - **Responsibility:** the canonical, immutable store of events. It is the single read
   path for every analytics module.
-- **Owns:** `event_log`, `event_log_version` (immutable snapshots), `case`, `event`,
-  `activity`, attribute storage, and provenance (source file hash, row or XML position).
-- **Public interface:** create a log version from validated canonical events; read
-  events for a version as a Polars `LazyFrame` with filters (time window, attributes,
-  variants); look up provenance for any event.
-- **Rules:** versions are never mutated. A correction creates a new version, so
-  every past result stays reproducible.
+- **Owns (implemented, Phase 01):** `dataset` (one imported event log; staging then
+  published; versioned by name; source file name, SHA-256, mapping, parser version) and
+  `event` (deterministic `event_id`, `source_sequence`, `case_id`, `activity`, UTC
+  `timestamp`, `resource`, `lifecycle`, JSON `attributes`). Semantics:
+  [ADR-0014](../adr/0014-event-storage-ordering-immutability.md).
+- **Public interface (`service.py`):** list and read published datasets; page through
+  events in canonical trace order; delete a dataset; `DatasetWriter` to stage, bulk-load
+  (COPY), publish and discard. From Phase 02: read events as a Polars frame for analysis.
+- **Rules:** published datasets and events are immutable (database triggers). A
+  correction is a new version, so every past result stays reproducible.
 
 ### 3. Data Ingestion
 
-- **Responsibility:** turn uploaded files (CSV, XES; OCEL 2.0 later) into canonical
-  events. That covers parsing, column mapping, timestamp and timezone normalisation,
-  validation, and an import report of rejected rows with reasons.
-- **Owns:** `upload`, `import_job` (job state of record,
-  [ADR-0006](../adr/0006-asynchronous-processing-celery-redis.md)), `column_mapping`.
+- **Responsibility:** turn uploaded files (CSV, JSON and XES; OCEL 2.0 later) into
+  canonical events. That covers content-based format detection, field mapping, timestamp
+  and timezone normalisation, validation, a deterministic quality report, and a
+  per-record rejection list.
+- **Owns (implemented, Phase 01):** `ingestion_job` (job state of record, leases,
+  report; [ADR-0015](../adr/0015-ingestion-job-lifecycle.md)) and `ingestion_rejection`
+  (one row per rejected source record and reason). Staged uploads live on a volume, not
+  in the database.
 - **Depends on:** Event Log Management (it writes only through that module's interface).
 - **Runs in:** the worker. The API accepts the upload and enqueues the job.
 - **Security-sensitive:** parses untrusted files; see the

@@ -54,3 +54,9 @@ the first module exists. Phase 00 contains platform code only.
 - CPU-heavy analyses must not run in the API process; they go to the worker
   ([ADR-0006](0006-asynchronous-processing-celery-redis.md)).
 - Boundary discipline relies on review until import-linter contracts land in Phase 01.
+
+## Implementation notes
+
+- 2026-12-14 (Phase 01): rules 1–4 are enforced by five import-linter contracts
+  (`[tool.importlinter]` in `apps/api/pyproject.toml`), run by `make lint` and CI. Other
+  modules reach Event Log Management only through `pulse.modules.event_logs.service`.

@@ -30,7 +30,7 @@ interfaces.
 4. **The local stack is the reference environment.** `docker compose up --build --wait`
    runs exactly what CI tests.
 
-## Phase 00 code map
+## Code map (Phase 01)
 
 ```
 apps/api/src/pulse/
@@ -40,10 +40,21 @@ apps/api/src/pulse/
 ├── database.py        async engine factory, declarative Base with naming convention
 ├── health.py          /health/live, /health/ready and the readiness probes
 ├── main.py            application factory (uvicorn --factory pulse.main:create_app)
-├── worker.py          Celery application (no tasks yet)
-└── migrations/        Alembic environment and revisions (baseline only)
+├── write_guard.py     demo-mode write guard (middleware)
+├── http_limits.py     request body limits (middleware)
+├── pagination.py      opaque keyset cursors
+├── celery_app.py      Celery factory; worker.py is the worker entrypoint
+├── modules/
+│   ├── event_logs/    datasets and events: models, service, API (ADR-0014)
+│   └── ingestion/     readers, normalisation, quality report, jobs, pipeline, API (ADR-0015)
+├── synthetic/         seeded scenario generators (python -m pulse.synthetic)
+└── migrations/        Alembic environment and revisions
 
 apps/web/src/
-├── app/page.tsx       system status view rendered from /health/ready
-└── lib/api.ts         server-side API access, typed by @pulse/contracts
+├── app/page.tsx              overview: system status, datasets, recent imports
+├── app/import/               import flow (preview, mapping, options)
+├── app/ingestions/[id]/      job progress and quality report
+├── app/datasets/[id]/        dataset facts, events, deletion
+├── app/api/v1/[...path]/     same-origin proxy for browser calls (ADR-0016)
+└── lib/                      server-side API access, browser client, formatting
 ```

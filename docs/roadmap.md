@@ -7,7 +7,7 @@ when its criteria are demonstrably met.
 | Phase | Deliverable | Modules | Status |
 | --- | --- | --- | --- |
 | 00 | Foundation and architecture | Platform only | Done (conditionally approved 2026-12-14) |
-| 01 | Event log ingestion | Event Log Management, Data Ingestion, synthetic data generators | Next |
+| 01 | Event log ingestion | Event Log Management, Data Ingestion, synthetic data generators | **In review** |
 | 02 | Native process discovery engine | Process Discovery | Planned |
 | 03 | Interactive process explorer | Web: process map (React Flow) | Planned |
 | 04 | Performance and bottleneck analysis | Process Analytics | Planned |
@@ -62,7 +62,9 @@ Scope approved at the Phase 00 review.
   protection against two workers processing one job.
 - **Data quality report:** deterministic counts, each traceable to source records; strict
   and permissive validation policies; nothing discarded silently.
-- **Limits:** upload size, record count, field length, nesting depth, bounded memory.
+- **Limits:** upload size, record count, field length, nesting depth and JSON record size.
+  Memory is bounded by these limits, not constant: validated events are held in memory
+  until loading ([baseline](benchmarks/phase-01-ingestion.md)).
 - **API:** ingestion, job status, dataset listing and metadata, paginated events, quality
   reports, dataset deletion in local mode.
 - **Web:** select a file, inspect its structure, map fields, set options, start, follow

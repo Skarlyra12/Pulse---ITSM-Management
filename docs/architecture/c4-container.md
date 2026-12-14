@@ -10,7 +10,8 @@ flowchart TB
     subgraph pulse["Pulse (docker compose project 'pulse')"]
         web["<b>Web</b><br/>[Next.js 16, Node 24]<br/>Server-renders the UI; calls the API<br/>server-side; never exposes its URL<br/>:3000"]
         api["<b>API</b><br/>[FastAPI on uvicorn, Python 3.12]<br/>HTTP API, OpenAPI docs,<br/>health and readiness<br/>:8000"]
-        worker["<b>Worker</b><br/>[Celery 5, same image as API]<br/>Long-running jobs: import, discovery,<br/>conformance (from Phase 01)"]
+        worker["<b>Worker</b><br/>[Celery 5, same image as API]<br/>Ingestion jobs (Phase 01); later<br/>discovery and conformance"]
+        uploads[("<b>Uploads</b><br/>[Docker volume]<br/>Staged files, deleted<br/>when a job ends")]
         migrate["<b>Migrate</b><br/>[Alembic, same image as API]<br/>One-shot: upgrade schema to head,<br/>then exit"]
         db[("<b>Database</b><br/>[PostgreSQL 18]<br/>System of record: workspaces,<br/>event logs, results, job state")]
         redis[("<b>Broker</b><br/>[Redis 8]<br/>Celery job queue")]
@@ -18,7 +19,9 @@ flowchart TB
 
     user -- "HTTPS (HTTP locally)" --> web
     client -- "JSON / OpenAPI" --> api
-    web -- "GET /health/ready, later all reads<br/>[HTTP, internal network]" --> api
+    web -- "server components; /api/v1 proxy<br/>for the browser [HTTP, internal]" --> api
+    api -- "stage upload" --> uploads
+    worker -- "read upload" --> uploads
     api -- "SQL [psycopg 3, async]" --> db
     api -- "PING; enqueue jobs [RESP]" --> redis
     worker -- "consume jobs [RESP]" --> redis
@@ -30,7 +33,7 @@ flowchart TB
     classDef store fill:#ffffff,color:#1b1a17,stroke:#1b1a17
     class user,client person
     class web,api,worker,migrate container
-    class db,redis store
+    class db,redis,uploads store
 ```
 
 ## Start order and health
