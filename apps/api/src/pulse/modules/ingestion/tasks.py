@@ -8,7 +8,7 @@ from sqlalchemy import Engine
 
 from pulse.config import get_settings
 from pulse.database import create_sync_engine
-from pulse.modules.ingestion.pipeline import TRANSIENT_ERRORS, IngestionPipeline, Outcome
+from pulse.modules.ingestion.pipeline import TRANSIENT_ERRORS, IngestionPipeline
 from pulse.modules.ingestion.queue import TASK_NAME, CeleryJobQueue
 from pulse.modules.ingestion.reconcile import reconcile
 
@@ -32,13 +32,11 @@ def _engine() -> Engine:
 def run_ingestion(self: Task, job_id: str) -> str:  # type: ignore[type-arg]
     owner = f"{self.request.hostname}:{self.request.id}"
     settings = get_settings()
-    outcome = IngestionPipeline(_engine(), settings, owner=owner).run(uuid.UUID(job_id))
-    if outcome is Outcome.BUSY:
-        # Delivered while another worker holds the lease (for example a premature
-        # redelivery after a pool process died). Come back once the lease can expire,
-        # instead of acknowledging and leaving the job stranded.
-        raise self.retry(countdown=settings.ingestion_lease_seconds + 5)
-    return outcome.value
+    # `busy` (another attempt holds a live lease, for example after a premature
+    # redelivery) is acknowledged like any outcome. If that holder dies, its lease
+    # expires and the reconciler hands the job over: one recovery path, and duplicate
+    # messages cost a single claim attempt.
+    return IngestionPipeline(_engine(), settings, owner=owner).run(uuid.UUID(job_id)).value
 
 
 @shared_task(name=RECONCILE_TASK_NAME, ignore_result=True)

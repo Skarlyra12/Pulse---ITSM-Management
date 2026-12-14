@@ -26,7 +26,7 @@ pending ──claim──▶ validating ──▶ processing ──▶ completed
 
 | Mechanism | Rule |
 | --- | --- |
-| Claim | One conditional `UPDATE … RETURNING`: a job is claimable when `pending`, or `validating`/`processing` with an **expired lease**. Exactly one concurrent claimant wins. A losing delivery reports `busy` if another worker still holds the job, and the Celery task then retries after the lease period (so a premature redelivery cannot strand the job); it reports `skipped` if the job is already finished |
+| Claim | One conditional `UPDATE … RETURNING`: a job is claimable when `pending`, or `validating`/`processing` with an **expired lease**. Exactly one concurrent claimant wins. A losing delivery reports `busy` if another attempt still holds a live lease, `skipped` if the job is finished, and is acknowledged either way: if the holder dies, its lease expires and the reconciler hands the job over |
 | Lease | Each claim increments `attempts` and records `lease_owner` and `lease_expires_at` (default 300 s). The pair (owner, attempt) is the fencing token: a redelivery under the same owner name is a new attempt and cannot act for an old one. The worker renews the lease every 10,000 records read, after the quality report, before every load batch and before publication |
 | Fencing | **Every transaction that writes job or staging data starts with the renewal**, conditional on (owner, attempt) and on the job still being in progress. It fails unless this attempt owns the job, and it locks the job row, so a newer attempt cannot claim the job until the transaction ends. A stale worker therefore cannot discard or load staging data, publish, complete, fail or replace rejections. Failure clean-up (staging data, the staged file) runs only after marking the job failed succeeded as owner |
 | Idempotency | The dataset ID is derived from the job ID. Every attempt first discards leftover staging data from earlier attempts. Event IDs are deterministic ([ADR-0014](0014-event-storage-ordering-immutability.md)) |
@@ -35,8 +35,8 @@ pending ──claim──▶ validating ──▶ processing ──▶ completed
 | Publication | One transaction: renew (fencing), publish the dataset with the next version of its name from `dataset_lineage` ([ADR-0014](0014-event-storage-ordering-immutability.md)), cross-check its database counts against the quality report, mark the job `completed`. Any mismatch or error rolls everything back |
 | Failures | Input problems end in `failed` with a stable code (`validation_failed`, `malformed_csv`, `xml_forbidden_construct`, …), the report and every rejection kept. Transient database errors release the lease and are retried by Celery (exponential backoff); each retry is a new attempt, so the effective bound is `PULSE_INGESTION_MAX_ATTEMPTS`. Unexpected errors end in `internal_error` and are logged with the job ID |
 | Attempts | Bounded by `PULSE_INGESTION_MAX_ATTEMPTS` (default 3), then `attempts_exhausted` |
-| Enqueue | The API commits the job, then enqueues it and records `enqueued_at`. If the broker is unreachable, the job stays `pending` and the API still answers 202: the reconciler hands it over once the broker is back |
-| Reconciliation | A Celery beat task (`pulse.ingestion.reconcile`, every `PULSE_RECONCILE_INTERVAL_SECONDS`, default 60) re-enqueues jobs `pending` for longer than `PULSE_RECONCILE_PENDING_SECONDS` (default 300) since their last enqueue, and in-progress jobs whose lease has expired. It works in batches of 100 under `FOR UPDATE SKIP LOCKED`, so concurrent runs never pick the same row. It re-enqueues an expired job once per expiry, never each minute |
+| Enqueue | The API commits the job, then enqueues it. If the broker is unreachable, the job stays `pending` and the API still answers 202 (documented on the endpoint): the reconciler hands it over once the broker is back |
+| Reconciliation | A Celery beat task (`pulse.ingestion.reconcile`, every `PULSE_RECONCILE_INTERVAL_SECONDS`, default 60, expiring after one interval) re-enqueues jobs `pending` for longer than `PULSE_RECONCILE_PENDING_SECONDS` (default 300) since their last hand-over, and in-progress jobs whose lease has expired: at once, then again after each grace period if that message was lost too. It records the hand-overs (`enqueued_at`) and commits before sending, in batches of 100 under `FOR UPDATE SKIP LOCKED`; a message that fails to send is retried after the grace period, and the rest of the run goes on |
 | Integrity | The worker re-computes the staged file's SHA-256 and refuses it (`source_changed`) if it no longer matches the upload |
 | Cleanup | Staged uploads are deleted at `completed` or `failed`. Staging data is deleted on failure and on every re-claim. The reconciler removes `*.upload` files older than `PULSE_ORPHAN_UPLOAD_SECONDS` (default 3600) that belong to no job or to a finished one, and abandoned previews. It never removes the file of a job still in progress |
 
@@ -50,7 +50,7 @@ A crash or broker outage there leaves a job with no message. Two designs close i
 | How | The API writes the job and an outbox row in one transaction; a relay process publishes outbox rows to the broker and marks them sent | The job row is already the record. A periodic task re-enqueues jobs that have waited too long, or whose lease expired |
 | New parts | An outbox table and a relay process, with its own leasing, retries and monitoring | One scheduled task (Celery beat, already part of Celery) |
 | Covers a lost enqueue | Yes | Yes, after the grace period |
-| Covers a message lost later (broker flush, `busy` retries exhausted, crashed worker without redelivery) | No: the outbox only guarantees the first publish. A sweeper would still be needed | Yes, the same query finds them |
+| Covers a message lost later (broker flush, crashed worker without redelivery) | No: the outbox only guarantees the first publish. A sweeper would still be needed | Yes, the same query finds them |
 | Latency of recovery | Seconds | Up to the grace period plus one interval (about 6 minutes at the defaults) |
 
 Reconciliation covers every loss with one mechanism. An outbox covers only the first and
@@ -75,8 +75,12 @@ once**. Processing is idempotent, never exactly once.
   (`tests/integration/test_ingestion_pipeline.py`, `tests/integration/test_reliability.py`),
   and so is the Celery task itself: success, `busy`, transient failures, retry exhaustion
   and duplicate delivery.
-- A crashed worker's job is resumed after its lease expires (up to 5 minutes by default):
-  by broker redelivery, a `busy` retry, or the reconciler, whichever comes first.
+- A crashed worker's job is resumed after its lease expires (up to 5 minutes by default,
+  plus one reconcile interval).
+- The reconciler cannot tell a lost message from one waiting behind long imports. When
+  the queue is backed up for longer than the grace period, a waiting job receives one
+  duplicate message per grace period. Each costs a single claim attempt (`busy` or
+  `skipped`), because `busy` is acknowledged rather than retried.
 - The scheduler is one more process to run (`scheduler` in Compose). Only one may run per
   deployment, because Celery beat has no leader election. Running two would not corrupt
   anything, since claims are conditional, but would double the messages.

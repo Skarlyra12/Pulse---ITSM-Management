@@ -39,6 +39,12 @@ OPTIONS_HELP = "IngestionOptions as JSON: dataset_name, mapping, policy, csv, ti
     "",
     status_code=status.HTTP_202_ACCEPTED,
     summary="Upload a source file and start an ingestion job",
+    description=(
+        "Stages the file and creates a `pending` job, then hands it to the worker queue. "
+        "If the queue is unavailable, the job is still accepted and stays `pending`: it "
+        "is handed over automatically within a few minutes of the queue recovering. "
+        "Poll the job at `Location` for its state."
+    ),
 )
 async def create_ingestion(
     response: Response,

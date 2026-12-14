@@ -103,7 +103,7 @@ updating published dataset rows. Semantics: ADR-0014.
 | `quality.py` | Polars quality report; every count traceable |
 | `jobs.py` | Conditional-UPDATE state transitions; leases fenced by (owner, attempt) through the `Lease` token |
 | `pipeline.py` | One attempt: claim → validate → report → stage → COPY → publish; every write transaction starts with a fenced renewal; `Outcome` completed / failed / skipped / busy |
-| `tasks.py` | Celery tasks: `run_ingestion` (transient errors retried; `busy` retried after the lease period) and `reconcile_ingestion` (scheduled by beat) |
+| `tasks.py` | Celery tasks: `run_ingestion` (transient errors retried; `busy` acknowledged, recovered by the reconciler) and `reconcile_ingestion` (scheduled by beat) |
 | `reconcile.py` | Re-enqueues stale `pending` jobs and expired leases; removes orphaned uploads. Batches under `SKIP LOCKED` |
 | `uploads.py` | Private staging directory, exclusive 0600 files |
 | `service.py`, `api.py` | Upload (202 + Location; a broker outage leaves the job `pending` for the reconciler), preview with suggested mapping, jobs, report, rejections |

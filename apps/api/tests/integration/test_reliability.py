@@ -6,11 +6,11 @@ import threading
 import time
 import uuid
 from collections.abc import Callable
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, cast
+from typing import Any
 
 import pytest
-from celery.exceptions import MaxRetriesExceededError
 from fastapi.testclient import TestClient
 from sqlalchemy import Engine, select, text
 from sqlalchemy.exc import OperationalError
@@ -25,7 +25,7 @@ from pulse.modules.ingestion.api import get_job_queue
 from pulse.modules.ingestion.jobs import Lease, LeaseLostError
 from pulse.modules.ingestion.models import IngestionJob, JobStatus
 from pulse.modules.ingestion.pipeline import IngestionPipeline, Outcome, dataset_id_for
-from pulse.modules.ingestion.reconcile import reconcile
+from pulse.modules.ingestion.reconcile import _older_than, reconcile
 from pulse.modules.ingestion.uploads import staged_path
 
 pytestmark = pytest.mark.integration
@@ -133,6 +133,57 @@ def test_an_exhausted_job_is_ended_by_the_next_claim(
 
     assert IngestionPipeline(sync_engine, ingestion_settings).run(job_id) is Outcome.FAILED
     assert _job(sync_engine, job_id).error_code == "attempts_exhausted"
+
+
+def test_an_expired_job_whose_hand_over_was_lost_is_handed_over_again(
+    ingestion_settings: Settings, sync_engine: Engine, submit_job: Submit
+) -> None:
+    job_id = submit_job(TINY, _options("lost-twice"))
+    with sync_engine.begin() as connection:
+        assert jobs.claim(connection, job_id, "crashed-worker", 300) is not None
+    _expire_leases(sync_engine)
+    queue = RecordingQueue()
+    assert reconcile(sync_engine, ingestion_settings, queue).requeued_expired == 1
+    # That message is lost too (broker restart): once the grace period has passed
+    # since the hand-over, the job is handed over again.
+    grace = ingestion_settings.reconcile_pending_seconds
+    with sync_engine.begin() as connection:
+        connection.execute(
+            text("UPDATE ingestion_job SET enqueued_at = now() - make_interval(secs => :s)"),
+            {"s": grace + 1},
+        )
+
+    assert reconcile(sync_engine, ingestion_settings, queue).requeued_expired == 1
+    assert queue.enqueued == [job_id, job_id]
+
+
+def test_a_broker_error_mid_run_spares_the_other_jobs_and_the_file_sweep(
+    ingestion_settings: Settings, sync_engine: Engine, submit_job: Submit
+) -> None:
+    failing, healthy = (submit_job(TINY, _options(name)) for name in ("first", "second"))
+    orphan = Path(ingestion_settings.upload_dir) / f"{uuid.uuid4()}.upload"
+    orphan.write_bytes(b"x")
+    old = time.time() - 2 * ingestion_settings.orphan_upload_seconds
+    os.utime(orphan, (old, old))
+
+    class FlakyQueue(RecordingQueue):
+        def enqueue(self, job_id: uuid.UUID) -> None:
+            if job_id == failing:
+                raise ConnectionError("broker dropped")
+            super().enqueue(job_id)
+
+    queue = FlakyQueue()
+    settings = ingestion_settings.model_copy(update={"reconcile_pending_seconds": 0})
+    report = reconcile(sync_engine, settings, queue)
+
+    assert (report.requeued_pending, report.removed_files) == (1, 1)
+    assert queue.enqueued == [healthy]
+    # The failed hand-over was recorded, so it is retried after the grace period.
+    assert _job(sync_engine, failing).enqueued_at is not None
+
+
+def test_a_file_that_vanishes_during_the_sweep_is_skipped(tmp_path: Path) -> None:
+    assert not _older_than(tmp_path / "gone.upload", datetime.now(UTC))
 
 
 def test_only_orphaned_and_abandoned_files_are_removed(
@@ -336,7 +387,7 @@ def test_the_task_completes_a_job_and_skips_a_duplicate(submit_job: Submit) -> N
 
 
 @pytest.mark.usefixtures("task_env")
-def test_a_busy_job_is_retried_after_the_lease_and_never_touched(
+def test_a_busy_delivery_is_acknowledged_and_the_reconciler_recovers_the_job(
     submit_job: Submit,
     sync_engine: Engine,
     ingestion_settings: Settings,
@@ -346,24 +397,15 @@ def test_a_busy_job_is_retried_after_the_lease_and_never_touched(
     with sync_engine.begin() as connection:
         jobs.claim(connection, job_id, "other-worker", 300)
     deliveries = _count_runs(monkeypatch, IngestionPipeline.run)
-    task_type = type(cast(Any, tasks.run_ingestion)._get_current_object())
-    real_retry = task_type.retry
-    countdowns: list[object] = []
-
-    def spy(self: Any, *args: Any, **kwargs: Any) -> Any:
-        countdowns.append(kwargs.get("countdown"))
-        return real_retry(self, *args, **kwargs)
-
-    monkeypatch.setattr(task_type, "retry", spy)
 
     result = tasks.run_ingestion.apply(args=(str(job_id),))
 
-    budget = _delivery_budget()
-    assert len(deliveries) == budget
-    assert set(countdowns) == {ingestion_settings.ingestion_lease_seconds + 5}
-    assert isinstance(result.result, MaxRetriesExceededError)
+    assert (result.state, result.get(), len(deliveries)) == ("SUCCESS", "busy", 1)
     job = _job(sync_engine, job_id)
     assert (job.lease_owner, job.attempts, job.status) == ("other-worker", 1, JobStatus.VALIDATING)
+    # If the holder dies, its lease expires and the reconciler hands the job over.
+    _expire_leases(sync_engine)
+    assert reconcile(sync_engine, ingestion_settings, RecordingQueue()).requeued_expired == 1
 
 
 @pytest.mark.usefixtures("task_env")

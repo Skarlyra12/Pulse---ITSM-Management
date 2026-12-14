@@ -30,5 +30,8 @@ celery_app.conf.beat_schedule = {
     "reconcile-ingestion": {
         "task": "pulse.ingestion.reconcile",
         "schedule": settings.reconcile_interval_seconds,
+        # A run that waited longer than one interval behind long imports is superseded
+        # by the next one: drop it instead of running a backlog of identical runs.
+        "options": {"expires": settings.reconcile_interval_seconds},
     }
 }

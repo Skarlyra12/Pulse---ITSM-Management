@@ -100,7 +100,10 @@ export interface paths {
         /** Recent ingestion jobs, newest first */
         get: operations["list_ingestions_api_v1_ingestions_get"];
         put?: never;
-        /** Upload a source file and start an ingestion job */
+        /**
+         * Upload a source file and start an ingestion job
+         * @description Stages the file and creates a `pending` job, then hands it to the worker queue. If the queue is unavailable, the job is still accepted and stays `pending`: it is handed over automatically within a few minutes of the queue recovering. Poll the job at `Location` for its state.
+         */
         post: operations["create_ingestion_api_v1_ingestions_post"];
         delete?: never;
         options?: never;

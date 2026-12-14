@@ -6,14 +6,20 @@ a job over twice is harmless, because only one worker can claim it.
 
 A run:
 
-1. re-enqueues **pending** jobs that were never handed to the broker (the API stopped
-   between commit and enqueue, or the broker was down), or whose message has been
-   waiting longer than the grace period (lost in the broker);
-2. re-enqueues **in-progress** jobs whose lease expired after their last hand-over
-   (crashed worker, or a ``busy`` retry chain that ran out). The new claim either
-   resumes the job or ends it as ``attempts_exhausted``;
+1. re-enqueues **pending** jobs whose last hand-over is older than the grace period:
+   the API stopped between commit and enqueue, the broker was down, or the message was
+   lost. A job merely waiting behind a long queue gets a duplicate message, which costs
+   one claim attempt (``busy`` or ``skipped``);
+2. re-enqueues **in-progress** jobs whose lease expired (crashed worker): at once if
+   nothing handed the job over since the lease expired, and again after each grace
+   period if that message was lost too. The new claim either resumes the job or ends
+   it as ``attempts_exhausted``;
 3. deletes **orphaned files**: staged uploads whose job is finished or unknown, and
    abandoned previews, once they are older than the file grace period.
+
+Hand-overs are recorded and committed before the messages are sent, so a broker error
+never leaves a sent message unrecorded. A message that then fails to send is retried
+after the grace period, and the rest of the run goes on.
 """
 
 import uuid
@@ -49,23 +55,36 @@ def _requeue(engine: Engine, queue: JobQueue, condition: object) -> int:
             .limit(BATCH)
             .with_for_update(skip_locked=True)
         ).all()
-        for job_id in job_ids:
-            queue.enqueue(job_id)
+        if job_ids:
             connection.execute(
-                update(IngestionJob).where(IngestionJob.id == job_id).values(enqueued_at=func.now())
+                update(IngestionJob)
+                .where(IngestionJob.id.in_(job_ids))
+                .values(enqueued_at=func.now())
             )
-    return len(job_ids)
+    sent = 0
+    for job_id in job_ids:
+        try:
+            queue.enqueue(job_id)
+        except Exception:  # broker trouble: retried after the grace period
+            logger.warning("ingestion.reconcile_enqueue_failed", job_id=str(job_id), exc_info=True)
+        else:
+            sent += 1
+    return sent
+
+
+def _older_than(path: Path, cutoff: datetime) -> bool:
+    """False for a file that disappeared meanwhile (a job finishing removes its own)."""
+    try:
+        return datetime.fromtimestamp(path.stat().st_mtime, UTC) < cutoff
+    except FileNotFoundError:
+        return False
 
 
 def _remove_orphans(engine: Engine, upload_dir: Path, older_than: datetime) -> int:
     if not upload_dir.is_dir():
         return 0
     removed = 0
-    candidates = [
-        path
-        for path in upload_dir.glob("*.upload")
-        if datetime.fromtimestamp(path.stat().st_mtime, UTC) < older_than
-    ]
+    candidates = [path for path in upload_dir.glob("*.upload") if _older_than(path, older_than)]
     with engine.connect() as connection:
         for path in candidates:
             stem = path.name.removesuffix(".upload")
@@ -91,14 +110,14 @@ def reconcile(
     # worker whose clock drifts cannot shift the grace periods. File ages use this
     # machine's clock, like the file system that records them.
     db_now = func.now() if now is None else literal(now, DateTime(timezone=True))
+    # The API's own enqueue happens when the job is created, so created_at stands in for
+    # a hand-over the reconciler has not recorded.
     handed_over = func.coalesce(IngestionJob.enqueued_at, IngestionJob.created_at)
+    grace_ended = db_now - timedelta(seconds=settings.reconcile_pending_seconds)
     pending = _requeue(
         engine,
         queue,
-        and_(
-            IngestionJob.status == JobStatus.PENDING,
-            handed_over < db_now - timedelta(seconds=settings.reconcile_pending_seconds),
-        ),
+        and_(IngestionJob.status == JobStatus.PENDING, handed_over < grace_ended),
     )
     expired = _requeue(
         engine,
@@ -106,7 +125,11 @@ def reconcile(
         and_(
             IngestionJob.status.in_([JobStatus.VALIDATING, JobStatus.PROCESSING]),
             IngestionJob.lease_expires_at < db_now,
-            or_(IngestionJob.enqueued_at.is_(None), handed_over < IngestionJob.lease_expires_at),
+            or_(
+                IngestionJob.enqueued_at.is_(None),  # never handed over since its claim
+                IngestionJob.enqueued_at < IngestionJob.lease_expires_at,
+                IngestionJob.enqueued_at < grace_ended,  # that hand-over was lost too
+            ),
         ),
     )
     file_cutoff = (now or datetime.now(UTC)) - timedelta(seconds=settings.orphan_upload_seconds)

@@ -104,7 +104,7 @@ services:
       - worker
       - --loglevel=INFO
       - --concurrency=${PULSE_WORKER_CONCURRENCY:-2}
-      - --max-memory-per-child=${PULSE_WORKER_MAX_MEMORY_PER_CHILD_KIB:-1572864}
+      - --max-memory-per-child=${PULSE_WORKER_MAX_MEMORY_PER_CHILD_KIB:-1310720}
     mem_limit: ${PULSE_WORKER_MEMORY_LIMIT:-3g}
     environment: *api-environment
     volumes:

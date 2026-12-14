@@ -13,7 +13,7 @@ import structlog
 from fastapi import UploadFile
 from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, ValidationError
-from sqlalchemy import func, select, tuple_, update
+from sqlalchemy import select, tuple_
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from pulse.config import Settings
@@ -127,11 +127,6 @@ async def create_job(
         await run_in_threadpool(queue.enqueue, job_id)
     except Exception:  # broker down: the reconciler hands the job over later
         logger.warning("ingestion.enqueue_deferred", job_id=str(job_id), exc_info=True)
-        return job
-    await session.execute(
-        update(IngestionJob).where(IngestionJob.id == job_id).values(enqueued_at=func.now())
-    )
-    await session.commit()
     return job
 
 

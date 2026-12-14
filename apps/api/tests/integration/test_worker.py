@@ -34,7 +34,9 @@ def test_the_worker_registers_both_tasks_and_schedules_reconciliation() -> None:
 
     assert {TASK_NAME, RECONCILE_TASK_NAME} <= set(celery_app.tasks)
     (entry,) = celery_app.conf.beat_schedule.values()
-    assert (entry["task"], entry["schedule"]) == (
+    interval = settings.reconcile_interval_seconds
+    assert (entry["task"], entry["schedule"], entry["options"]) == (
         RECONCILE_TASK_NAME,
-        settings.reconcile_interval_seconds,
+        interval,
+        {"expires": interval},
     )

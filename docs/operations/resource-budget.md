@@ -11,7 +11,7 @@ guarantees.
 | Setting | Default | Where | Effect |
 | --- | --- | --- | --- |
 | `PULSE_WORKER_CONCURRENCY` | 2 | `compose.yaml` (worker) | Pool processes, so imports running at once |
-| `PULSE_WORKER_MAX_MEMORY_PER_CHILD_KIB` | 1572864 (1.5 GiB) | `compose.yaml` (worker) | A pool process above this is replaced **after** its current task |
+| `PULSE_WORKER_MAX_MEMORY_PER_CHILD_KIB` | 1310720 (1.25 GiB) | `compose.yaml` (worker) | A pool process above this is replaced **after** its current task. Concurrency × this value + the main process stays below the container limit |
 | `PULSE_WORKER_MEMORY_LIMIT` | 3g | `compose.yaml` (worker) | Container memory limit; the kernel enforces it |
 | `PULSE_MAX_RECORDS` | 2,000,000 | API and worker | Largest accepted log; imports above it are refused |
 | `PULSE_MAX_UPLOAD_BYTES` | 200 MiB | API | Largest accepted file |
@@ -76,7 +76,7 @@ large import faster.
 | A log has more than `PULSE_MAX_RECORDS` records | The import fails with `too_many_records` before loading. Nothing is written |
 | A pool process exceeds the per-child limit | Its task finishes, then Celery replaces the process. No job is affected |
 | The container reaches its memory limit | The kernel kills a process, usually the largest pool process, mid-import |
-| A pool process is killed mid-import | `task_reject_on_worker_lost` returns the message to the broker. The redelivery finds the lease still held and retries after the lease period (`Outcome.BUSY`). Then it claims the job as a new attempt and starts over from the staged file. The killed attempt's staging dataset is discarded and never published |
+| A pool process is killed mid-import | `task_reject_on_worker_lost` returns the message to the broker. The redelivery finds the lease still held, reports `busy` and is acknowledged. When the lease expires, the reconciler re-enqueues the job, and the next claim starts over from the staged file as a new attempt. The killed attempt's staging dataset is discarded and never published |
 | The whole worker container is killed | Unacknowledged messages come back when the broker restores them. Independently, the reconciler re-enqueues every job whose lease has expired, within one lease period plus one reconcile interval (about 6 minutes at the defaults) |
 | An import is killed every time it runs | Each run is a new claim. After `PULSE_INGESTION_MAX_ATTEMPTS` claims the job ends as `attempts_exhausted` instead of looping |
 
@@ -94,8 +94,8 @@ Nothing needs to be done by hand. When the worker comes back:
    complete or publish ([ADR-0015](../adr/0015-ingestion-job-lifecycle.md)).
 
 To see what happened, read the worker logs for `ingestion.claimed`, `ingestion.busy`,
-`ingestion.lease_lost` and `ingestion.failed`, and the scheduler logs for
-`ingestion.reconciled`.
+`ingestion.lease_lost`, `ingestion.failed` and `ingestion.reconciled`. The reconciliation
+runs in the worker; the scheduler only sends it (`Sending due task reconcile-ingestion`).
 
 ## Not covered yet
 
