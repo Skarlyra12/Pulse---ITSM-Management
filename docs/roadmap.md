@@ -8,8 +8,8 @@ when its criteria are demonstrably met.
 | --- | --- | --- | --- |
 | 00 | Foundation and architecture | Platform only | Done (conditionally approved 2026-12-14) |
 | 01 | Event log ingestion | Event Log Management, Data Ingestion, synthetic data generators | Done (merged 2026-12-14 after review 01) |
-| 02 | Native process discovery engine | Process Discovery | **In review** |
-| 03 | Interactive process explorer | Web: process map (React Flow) | Planned |
+| 02 | Native process discovery engine | Process Discovery | Done (merged 2026-12-14 after review 02) |
+| 03 | Interactive process explorer | Process Discovery (graph views), web: process explorer | **In review** |
 | 04 | Performance and bottleneck analysis | Process Analytics | Planned |
 | 05 | Process variant explorer | Process Variants | Planned |
 | 06 | Conformance checking | Conformance Checking | Planned |
@@ -107,11 +107,25 @@ many events or event pairs; identical inputs give identical checksums across for
 
 ## Phase 03: Interactive process explorer
 
-The process map in the web app (React Flow): layout, frequency filters on activities and
-edges, and drill-down from any node or edge to the cases behind it.
+Scope as approved at architectural review 02, ADRs 0023 to 0027:
 
-**Exit criteria:** every number on the map drills down to its cases; the map stays
-responsive on the `small` tier of every scenario; keyboard navigation reaches every node.
+- **Graph views** derived from the stored model: absolute frequency thresholds on
+  activities and transitions, exact counts of what is shown and hidden, stable view
+  identities, and rendering budgets. A view over budget is refused whole with a filter
+  that fits.
+- **The explorer** (React Flow, ELK layout in a Web Worker): zoom, pan, fit, an overview
+  map, selection with an inspector, search, observed start and end activities, URL state,
+  a list mode as the non-graph alternative, and links from every count to its events.
+- **Accessibility and rendering evidence:** keyboard paths, axe audits at desktop and phone
+  sizes, and a rendering benchmark from 8 / 12 to the 2,000 / 80,000 stress model.
+
+Filtering cases by their start or end activity, durations, bottlenecks and variants are
+not part of this phase.
+
+**Exit criteria:** every number on the map drills down to its events through the existing
+provenance API; no view is cut to fit; the map stays responsive within the rendering
+budget; keyboard navigation reaches every activity, and every transition through the
+inspector or the list.
 
 ## Phase 04: Performance and bottleneck analysis
 

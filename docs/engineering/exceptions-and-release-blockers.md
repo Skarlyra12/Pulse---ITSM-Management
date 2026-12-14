@@ -36,9 +36,10 @@ and the condition that closes it. Nothing here may be closed by weakening a chec
 | ID | Blocker | Status |
 | --- | --- | --- |
 | RB-1 | Self-host Swagger UI assets, or disable the documentation endpoints in demo mode | Partly addressed (Phase 01): demo mode refuses to start with documentation enabled; self-hosting still open |
-| RB-2 | A suitable Content Security Policy | Open |
+| RB-2 | A suitable Content Security Policy. It must allow the explorer's layout worker (`worker-src 'self'`) | Open |
 | RB-3 | Validated isolation and network exposure of the public deployment | Open |
 | RB-4 | Workflow security checks with zizmor | Open |
 | RB-5 | Remote CI passing on GitHub (EX-1 closed) | Open |
 | RB-6 | Demo-mode write protection enforced in the backend, not only hidden in the UI | Implemented (Phase 01): write-guard middleware, tested against every state-changing operation; re-verify at release |
 | RB-7 | License obligations met before any image is published ([license compliance](license-compliance.md)): the GPL-3.0 text next to psycopg's LGPL-3.0 text; the license texts of the native libraries bundled in `psycopg-binary` and a source offer for its LGPL-2.1 libraries (or a switch to `psycopg[c]` with Debian's `libpq5`); Corresponding Source pointers for the base images' GPL and LGPL packages; an SBOM generated from each published image | Open. Notices, license files in both images and source SBOMs done (Phase 01 review) |
+| RB-8 | Request rate limits in front of the public demo. Every view of the largest models reads the whole stored graph, about 0.25 s each ([ADR-0023](../adr/0023-graph-view-and-filter-contract.md)) | Open (Phase 03) |

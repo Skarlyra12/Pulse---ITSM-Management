@@ -15,6 +15,7 @@ from the lockfiles.
 | Source repository (GitHub) | Yes | Pulse's own code, docs, synthetic datasets and lockfiles. No third-party code is vendored: dependencies are named in lockfiles, not copied |
 | API image (`pulse-api`) | **No**, built locally by `make up` | `python:3.12-slim` (Debian 13), the 49 Python runtime packages in `/opt/venv`, `LICENSE`, `THIRD_PARTY_NOTICES.md` |
 | Web image (`pulse-web`) | **No**, built locally | `node:24-alpine` (Alpine 3.25, with npm), the Next.js standalone server and the 9 npm packages it needs, `LICENSE`, `THIRD_PARTY_NOTICES.md` |
+| Browser bundles (served by the web app) | **Yes, to every visitor** of a running web app | Minified JavaScript chunks with parts of React, the Next.js client, React Flow (`@xyflow/react`, `@xyflow/system`, d3 modules, `zustand`, `classcat`) and, in the layout worker's own chunk, `elkjs`. The minifier drops the libraries' license comments, so the app serves `THIRD_PARTY_NOTICES.md` at `/third-party-notices`, linked from every page's footer |
 | PostgreSQL 18, Redis 8 | **No** | Pulled unmodified by Compose from the official images. Pulse never rebuilds or redistributes them |
 
 The obligations below concern binaries. They apply in full as soon as anyone publishes
@@ -90,11 +91,26 @@ image.** Pulse serves no raster images, so `images.unoptimized` is set and
 `outputFileTracingExcludes`, so the deletion is explicit in `web.Dockerfile`. If a future
 feature needs image optimisation, these obligations return with it.
 
+### EPL-2.0: elkjs (browser bundle)
+
+`elkjs` 0.12.2 is licensed EPL-2.0 OR GPL-3.0-or-later. Pulse uses it under **EPL-2.0**, as
+an unmodified, separately loaded file: the layout worker's chunk, 1.49 MB, 441 KB gzipped
+([ADR-0024](../adr/0024-graph-layout-elk-in-a-worker.md)). Pulse's own code calls its
+public API and is not a derivative work of it. Serving the web app distributes it in object
+form, which EPL-2.0 §3.1 allows if recipients are told how to obtain the source code. The
+source is release `0.12.2` of `kieler/elkjs`, built from the Eclipse Layout Kernel
+(`eclipse-elk/elk`).
+
+`THIRD_PARTY_NOTICES.md` states this in its *Code delivered to browsers* section, generated
+from the locked version. The app serves that file at `/third-party-notices`. A modified
+copy of ELK would have to be published under EPL-2.0. None is planned.
+
 ### MPL-2.0
 
 No Python or npm runtime package is MPL-2.0. The development tools that are, `hypothesis`
-and `pathspec` (Python) and `axe-core` (npm), are named in lockfiles but never vendored or
-shipped. MPL-2.0 is file-level copyleft. Anyone distributing those files, modified or
+and `pathspec` (Python), and `axe-core` with `@axe-core/playwright` (npm, end-to-end
+tests), are named in lockfiles but never vendored or shipped. MPL-2.0 is file-level
+copyleft. Anyone distributing those files, modified or
 not, must make the source of those files available under the MPL.
 
 The Alpine base image contains `ca-certificates-bundle` (MPL-2.0 AND MIT). It comes with

@@ -132,6 +132,19 @@ a test named in parentheses.
 | I | A model outlives its deleted dataset, or a deletion races a publication | Models and jobs cascade with their dataset; publication holds the dataset `FOR KEY SHARE`, so a deletion waits, then removes the model (three race tests) | Implemented |
 | E | Demo visitors start analytical jobs | The central write guard refuses `POST /datasets/{id}/discoveries` in demo mode like every write (enumerated by the demo-mode route test) | Implemented |
 
+### B9: graph views and the explorer (Phase 03)
+
+| STRIDE | Threat | Control | Status |
+| --- | --- | --- | --- |
+| D | A view request returns a response too large to send or draw | Rendering budgets on visible activities and transitions (300 / 1,500 by default); a larger view is refused whole with `422 graph-view-too-large` and a filter that fits, never streamed or cut (`test_an_oversized_view_is_refused_with_a_filter_that_fits`, unit and integration; e2e "a view too large to draw is refused whole"). Measured: the 2,000 / 80,000 stress model sent whole is 13.9 MB and crashed the tab ([ADR-0025](../adr/0025-rendering-budgets-and-degradation.md)) | Implemented |
+| D | Repeated view requests for a very large model load its whole stored graph each time (about 0.25 s for 2,000 / 80,000, refused or filtered) | Read-only, bounded by the discovery limits (≤ 5,000 / 100,000 elements); no caching yet ([ADR-0027](../adr/0027-view-identity-cursors-and-caching.md)). In demo mode, request rate limits in front of the deployment are release blocker RB-8 | Accepted residual risk |
+| T | A client injects a query, a graph expression or SQL through the view filter | The filter is two integers validated by the API (1 to 2³¹ − 1, `422` otherwise; `test_invalid_view_filters_are_problems`); views are computed in memory from the stored model by a pure function, never from a client-supplied expression | Implemented |
+| T | A crafted explorer URL breaks the page or selects arbitrary input | URL state is parsed strictly (`a.`/`t.` and a lowercase UUID; thresholds as plain decimal digits); anything else falls back to the complete view (`explorer.test.ts`) | Implemented |
+| I | A refusal or validation error exposes database internals | Every error is an RFC 9457 problem from the central handlers ([ADR-0009](../adr/0009-error-model-rfc9457-problem-details.md)); the refusal carries only counts, budgets and a filter | Implemented |
+| D | A view within budget still freezes the browser | Layout in a Web Worker (ELK, [ADR-0024](../adr/0024-graph-layout-elk-in-a-worker.md)); a failed, unreadable or unanswered layout (60 s) is reported, not waited on; measured up to 300 / 1,350: one main-thread task of 50 to 84 ms at first render, then 60 frames a second | Implemented |
+| T | Layout positions are taken for process data | Positions are never sent to the server or stored; the page says they are a visual arrangement only | Implemented |
+| E | Demo visitors change data through the explorer | The explorer only reads (`GET` view, model and provenance endpoints); the demo write guard is unchanged | Implemented |
+
 ### B6: supply chain and CI
 
 | STRIDE | Threat | Control | Status |
@@ -142,6 +155,7 @@ a test named in parentheses.
 | T | Vulnerable dependencies | Dependabot alerts and update PRs; `npm install` reported 0 known vulnerabilities at creation | Implemented (monitoring) |
 | I | License contamination | `THIRD_PARTY_NOTICES.md` generated from the lockfiles, verified by `make check` (`notices-check`); unreviewed licenses fail the generator | Implemented |
 | I | License obligations missed when images are distributed | Obligations recorded per license family, license files kept in both images, sharp's LGPL binaries removed from the web image ([license compliance](../engineering/license-compliance.md)); remaining items are release blocker RB-7 | Partly implemented |
+| I | License notices lost from minified browser bundles (React Flow, ELK under EPL-2.0) | The web app serves the generated notices at `/third-party-notices`, linked from every page, with the source location of each copyleft package delivered to browsers | Implemented |
 | T | Base image drift | Base images pinned by tag; Dependabot watches them. Digest pinning: planned | Partly implemented |
 
 ## Residual risks: decisions from the Phase 00 review (2026-12-14)
