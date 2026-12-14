@@ -8,7 +8,8 @@ from sqlalchemy import Engine
 
 from pulse.config import get_settings
 from pulse.database import create_sync_engine
-from pulse.modules.ingestion.pipeline import TRANSIENT_ERRORS, IngestionPipeline
+from pulse.leasing import TRANSIENT_ERRORS
+from pulse.modules.ingestion.pipeline import IngestionPipeline
 from pulse.modules.ingestion.queue import TASK_NAME, CeleryJobQueue
 from pulse.modules.ingestion.reconcile import reconcile
 

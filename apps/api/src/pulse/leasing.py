@@ -19,10 +19,13 @@ the columns ``id``, ``status``, ``attempts``, ``lease_owner``, ``lease_expires_a
 Callers own transactions. Synchronous, for workers.
 """
 
+import os
+import socket
 import uuid
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta
+from enum import StrEnum
 from typing import Any, Protocol
 
 import structlog
@@ -41,10 +44,28 @@ from sqlalchemy import (
     select,
     update,
 )
+from sqlalchemy.exc import InterfaceError, OperationalError
 
 logger = structlog.get_logger("pulse.leasing")
 
 REQUEUE_BATCH = 100
+
+# Infrastructure errors worth retrying (the database went away); never input errors.
+TRANSIENT_ERRORS = (OperationalError, InterfaceError)
+
+
+class Outcome(StrEnum):
+    """How one attempt at a leased job ended."""
+
+    COMPLETED = "completed"
+    FAILED = "failed"
+    SKIPPED = "skipped"  # nothing to do: finished already, or another attempt took over
+    BUSY = "busy"  # another attempt holds a live lease; it is acknowledged, not retried
+
+
+def worker_owner() -> str:
+    """A lease owner name unique to this process and call."""
+    return f"{socket.gethostname()}:{os.getpid()}:{uuid.uuid4().hex[:8]}"
 
 
 class LeaseLostError(Exception):

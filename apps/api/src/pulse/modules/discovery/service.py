@@ -8,6 +8,7 @@ import uuid
 from collections.abc import Sequence
 from dataclasses import dataclass
 from http import HTTPStatus
+from typing import Literal
 
 import structlog
 from fastapi.concurrency import run_in_threadpool
@@ -337,12 +338,25 @@ def _match(model: ProcessModel, node: ModelActivity) -> ActivityMatch:
     return ActivityMatch(node.activity, Lifecycle(node.lifecycle) if node.lifecycle else None)
 
 
+@dataclass(frozen=True)
+class _TransitionQuery:
+    model: ProcessModel
+    source: ActivityMatch
+    target: ActivityMatch
+    drive_from: Literal["source", "target"]
+
+
 async def _transition(
     session: AsyncSession, model_id: uuid.UUID, edge_id: uuid.UUID
-) -> tuple[ProcessModel, ActivityMatch, ActivityMatch]:
+) -> _TransitionQuery:
     _edge, source, target = await get_transition(session, model_id, edge_id)
     model = await _model(session, model_id)
-    return model, _match(model, source), _match(model, target)
+    # Scan the rarer end's events (ADR-0020): measured 665 ms -> 0.1 ms for a rare
+    # transition out of an activity with 400,000 events.
+    drive_from: Literal["source", "target"] = (
+        "target" if target.occurrences < source.occurrences else "source"
+    )
+    return _TransitionQuery(model, _match(model, source), _match(model, target), drive_from)
 
 
 async def activity_events(
@@ -394,15 +408,16 @@ async def transition_pairs(
     after: EventCursor | None,
     limit: int,
 ) -> tuple[list[EventPair], EventCursor | None]:
-    model, source, target = await _transition(session, model_id, edge_id)
+    query = await _transition(session, model_id, edge_id)
     return await event_logs.transition_pairs(
         session,
-        model.dataset_id,
-        source,
-        target,
+        query.model.dataset_id,
+        query.source,
+        query.target,
         after=after,
         limit=limit,
         timeout_ms=settings.provenance_timeout_ms,
+        drive_from=query.drive_from,
     )
 
 
@@ -415,13 +430,14 @@ async def transition_cases(
     after: str | None,
     limit: int,
 ) -> tuple[list[CaseCount], str | None]:
-    model, source, target = await _transition(session, model_id, edge_id)
+    query = await _transition(session, model_id, edge_id)
     return await event_logs.transition_cases(
         session,
-        model.dataset_id,
-        source,
-        target,
+        query.model.dataset_id,
+        query.source,
+        query.target,
         after=after,
         limit=limit,
         timeout_ms=settings.provenance_timeout_ms,
+        drive_from=query.drive_from,
     )

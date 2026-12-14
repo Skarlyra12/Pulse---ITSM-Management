@@ -195,7 +195,7 @@ def test_cursors_with_nul_or_huge_numbers_are_bad_requests() -> None:
         ["C", "2026-01-01T00:00:00+00:00", 1e999],
     ):
         with pytest.raises(InvalidCursorError):
-            EventCursor.decode(encode_cursor(key))
+            EventCursor.decode(encode_cursor(key, scope="s"), "s")
 
 
 def test_mapping_suggestions_degrade_instead_of_failing() -> None:

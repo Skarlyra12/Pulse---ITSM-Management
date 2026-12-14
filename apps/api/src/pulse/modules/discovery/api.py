@@ -32,7 +32,7 @@ from pulse.modules.discovery.schemas import (
     TransitionView,
 )
 from pulse.modules.event_logs.service import EventCursor
-from pulse.pagination import InvalidCursorError, decode_cursor, encode_cursor
+from pulse.pagination import InvalidCursorError, cursor_scope, decode_cursor, encode_cursor
 
 router = APIRouter(prefix="/api/v1", tags=["discovery"])
 
@@ -66,19 +66,19 @@ def _transition_view(
     )
 
 
-def _rank(cursor: str | None) -> int | None:
+def _rank(cursor: str | None, scope: str) -> int | None:
     if cursor is None:
         return None
-    (rank,) = decode_cursor(cursor, 1)
+    (rank,) = decode_cursor(cursor, 1, scope=scope)
     if not isinstance(rank, int) or isinstance(rank, bool) or rank < 0:
         raise InvalidCursorError("The cursor is not one this API issued.")
     return rank
 
 
-def _case(cursor: str | None) -> str | None:
+def _case(cursor: str | None, scope: str) -> str | None:
     if cursor is None:
         return None
-    (case_id,) = decode_cursor(cursor, 1)
+    (case_id,) = decode_cursor(cursor, 1, scope=scope)
     if not isinstance(case_id, str):
         raise InvalidCursorError("The cursor is not one this API issued.")
     return case_id
@@ -149,12 +149,13 @@ async def list_activities(
         Query(description="Only activities that start (or end) at least one case."),
     ] = None,
 ) -> ActivityPage:
+    scope = cursor_scope("model-activities/1", model_id, boundary)
     rows, next_rank = await service.list_activities(
-        session, model_id, after_rank=_rank(cursor), limit=limit, boundary=boundary
+        session, model_id, after_rank=_rank(cursor, scope), limit=limit, boundary=boundary
     )
     return ActivityPage(
         items=[ActivityView.of(row) for row in rows],
-        next_cursor=encode_cursor([next_rank]) if next_rank is not None else None,
+        next_cursor=encode_cursor([next_rank], scope=scope) if next_rank is not None else None,
     )
 
 
@@ -162,12 +163,13 @@ async def list_activities(
 async def list_transitions(
     model_id: uuid.UUID, session: Session, cursor: Cursor = None, limit: Limit = 100
 ) -> TransitionPage:
+    scope = cursor_scope("model-transitions/1", model_id)
     rows, next_rank = await service.list_transitions(
-        session, model_id, after_rank=_rank(cursor), limit=limit
+        session, model_id, after_rank=_rank(cursor, scope), limit=limit
     )
     return TransitionPage(
         items=[_transition_view(edge, source, target) for edge, source, target in rows],
-        next_cursor=encode_cursor([next_rank]) if next_rank is not None else None,
+        next_cursor=encode_cursor([next_rank], scope=scope) if next_rank is not None else None,
     )
 
 
@@ -196,12 +198,13 @@ async def activity_cases(
     cursor: Cursor = None,
     limit: Limit = 100,
 ) -> CaseCountPage:
+    scope = cursor_scope("activity-cases/1", model_id, node_id)
     rows, after = await service.activity_cases(
-        session, settings, model_id, node_id, after=_case(cursor), limit=limit
+        session, settings, model_id, node_id, after=_case(cursor, scope), limit=limit
     )
     return CaseCountPage(
         items=[CaseCountView(case_id=row.case_id, count=row.count) for row in rows],
-        next_cursor=encode_cursor([after]) if after is not None else None,
+        next_cursor=encode_cursor([after], scope=scope) if after is not None else None,
     )
 
 
@@ -217,17 +220,18 @@ async def activity_events(
     cursor: Cursor = None,
     limit: Limit = 100,
 ) -> ProvenanceEventPage:
+    scope = cursor_scope("activity-events/1", model_id, node_id)
     rows, after = await service.activity_events(
         session,
         settings,
         model_id,
         node_id,
-        after=EventCursor.decode(cursor) if cursor else None,
+        after=EventCursor.decode(cursor, scope) if cursor else None,
         limit=limit,
     )
     return ProvenanceEventPage(
         items=[ProvenanceEvent.of(row) for row in rows],
-        next_cursor=after.encode() if after else None,
+        next_cursor=after.encode(scope) if after else None,
     )
 
 
@@ -243,12 +247,13 @@ async def transition_cases(
     cursor: Cursor = None,
     limit: Limit = 100,
 ) -> CaseCountPage:
+    scope = cursor_scope("transition-cases/1", model_id, edge_id)
     rows, after = await service.transition_cases(
-        session, settings, model_id, edge_id, after=_case(cursor), limit=limit
+        session, settings, model_id, edge_id, after=_case(cursor, scope), limit=limit
     )
     return CaseCountPage(
         items=[CaseCountView(case_id=row.case_id, count=row.count) for row in rows],
-        next_cursor=encode_cursor([after]) if after is not None else None,
+        next_cursor=encode_cursor([after], scope=scope) if after is not None else None,
     )
 
 
@@ -264,15 +269,16 @@ async def transition_pairs(
     cursor: Cursor = None,
     limit: Limit = 100,
 ) -> EventPairPage:
+    scope = cursor_scope("transition-pairs/1", model_id, edge_id)
     rows, after = await service.transition_pairs(
         session,
         settings,
         model_id,
         edge_id,
-        after=EventCursor.decode(cursor) if cursor else None,
+        after=EventCursor.decode(cursor, scope) if cursor else None,
         limit=limit,
     )
     return EventPairPage(
         items=[EventPairView.of(row) for row in rows],
-        next_cursor=after.encode() if after else None,
+        next_cursor=after.encode(scope) if after else None,
     )

@@ -8,8 +8,9 @@ from sqlalchemy import Engine
 
 from pulse.config import get_settings
 from pulse.database import create_sync_engine
+from pulse.leasing import TRANSIENT_ERRORS
 from pulse.modules.discovery.jobs import JOBS, RECONCILE_TASK_NAME, TASK_NAME, DiscoveryQueue
-from pulse.modules.discovery.pipeline import TRANSIENT_ERRORS, DiscoveryPipeline
+from pulse.modules.discovery.pipeline import DiscoveryPipeline
 
 
 @cache

@@ -79,7 +79,10 @@ class DiscoveryJobView(BaseModel):
 
 
 class ProcessModelSummary(BaseModel):
-    id: uuid.UUID
+    id: uuid.UUID = Field(
+        description="Process model identity: one computation for one dataset, algorithm "
+        "version, schema version and configuration."
+    )
     dataset_id: uuid.UUID
     algorithm: str
     algorithm_version: str
@@ -92,7 +95,11 @@ class ProcessModelSummary(BaseModel):
     cases: int
     activities: int = Field(description="Distinct nodes.")
     transitions: int = Field(description="Distinct directly-follows pairs (edges).")
-    checksum: str = Field(description="SHA-256 of the canonical serialization of the result.")
+    checksum: str = Field(
+        description="Graph checksum: SHA-256 of the canonical graph, independent of the "
+        "dataset. Identical graphs from different datasets share it; it never identifies "
+        "a model."
+    )
     created_at: datetime
 
     @classmethod
@@ -115,7 +122,9 @@ class ProcessModelSummary(BaseModel):
 
 
 class ProcessModelView(ProcessModelSummary):
-    dataset_fingerprint: str = Field(description="Identity of the dataset content analysed.")
+    dataset_fingerprint: str = Field(
+        description="Identity of the dataset analysed; part of the model's identity."
+    )
     start_activities: int = Field(description="Activities that start at least one case.")
     end_activities: int = Field(description="Activities that end at least one case.")
 

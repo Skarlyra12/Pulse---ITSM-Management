@@ -912,6 +912,7 @@ export interface components {
             /**
              * Id
              * Format: uuid
+             * @description Process model identity: one computation for one dataset, algorithm version, schema version and configuration.
              */
             id: string;
             /**
@@ -953,7 +954,7 @@ export interface components {
             transitions: number;
             /**
              * Checksum
-             * @description SHA-256 of the canonical serialization of the result.
+             * @description Graph checksum: SHA-256 of the canonical graph, independent of the dataset. Identical graphs from different datasets share it; it never identifies a model.
              */
             checksum: string;
             /**
@@ -967,6 +968,7 @@ export interface components {
             /**
              * Id
              * Format: uuid
+             * @description Process model identity: one computation for one dataset, algorithm version, schema version and configuration.
              */
             id: string;
             /**
@@ -1008,7 +1010,7 @@ export interface components {
             transitions: number;
             /**
              * Checksum
-             * @description SHA-256 of the canonical serialization of the result.
+             * @description Graph checksum: SHA-256 of the canonical graph, independent of the dataset. Identical graphs from different datasets share it; it never identifies a model.
              */
             checksum: string;
             /**
@@ -1018,7 +1020,7 @@ export interface components {
             created_at: string;
             /**
              * Dataset Fingerprint
-             * @description Identity of the dataset content analysed.
+             * @description Identity of the dataset analysed; part of the model's identity.
              */
             dataset_fingerprint: string;
             /**

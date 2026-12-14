@@ -14,7 +14,7 @@ from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from http import HTTPStatus
-from typing import Any, cast
+from typing import Any, Literal, cast
 
 import polars as pl
 from psycopg.errors import QueryCanceled
@@ -113,12 +113,13 @@ class EventCursor:
     timestamp: datetime
     source_sequence: int
 
-    def encode(self) -> str:
-        return encode_cursor([self.case_id, self.timestamp.isoformat(), self.source_sequence])
+    def encode(self, scope: str) -> str:
+        key = [self.case_id, self.timestamp.isoformat(), self.source_sequence]
+        return encode_cursor(key, scope=scope)
 
     @classmethod
-    def decode(cls, token: str) -> "EventCursor":
-        case_id, timestamp, sequence = decode_cursor(token, 3)
+    def decode(cls, token: str, scope: str) -> "EventCursor":
+        case_id, timestamp, sequence = decode_cursor(token, 3, scope=scope)
         try:
             return cls(str(case_id), datetime.fromisoformat(timestamp), int(sequence))
         except (ValueError, TypeError, OverflowError) as exc:
@@ -479,20 +480,28 @@ async def _bounded(session: AsyncSession, timeout_ms: int, query: Any) -> Sequen
         raise
 
 
-def _next_event(source: Any) -> Any:
-    """The event that directly follows ``source`` in its case (canonical order)."""
-    following = _EVENT.alias("following")
+def _neighbour(anchor: Any, direction: Literal["next", "previous"]) -> Any:
+    """The event directly after (or before) ``anchor`` in its case, in canonical order."""
+    other = _EVENT.alias("neighbour")
+    anchor_key = tuple_(anchor.c.timestamp, anchor.c.source_sequence)
+    other_key = tuple_(other.c.timestamp, other.c.source_sequence)
+    order: tuple[Any, ...]
+    if direction == "next":
+        position = other_key > anchor_key
+        order = (other.c.timestamp, other.c.source_sequence)
+    else:
+        position = other_key < anchor_key
+        order = (other.c.timestamp.desc(), other.c.source_sequence.desc())
     return (
-        select(*(following.c[name] for name in _FACT_COLUMNS))
+        select(*(other.c[name] for name in _FACT_COLUMNS))
         .where(
-            following.c.dataset_id == source.c.dataset_id,
-            following.c.case_id == source.c.case_id,
-            tuple_(following.c.timestamp, following.c.source_sequence)
-            > tuple_(source.c.timestamp, source.c.source_sequence),
+            other.c.dataset_id == anchor.c.dataset_id,
+            other.c.case_id == anchor.c.case_id,
+            position,
         )
-        .order_by(following.c.timestamp, following.c.source_sequence)
+        .order_by(*order)
         .limit(1)
-        .lateral("next_event")
+        .lateral("neighbour")
     )
 
 
@@ -549,13 +558,39 @@ async def activity_cases(
     return page, (page[-1].case_id if len(rows) > limit else None)
 
 
-def _adjacent_pairs(dataset_id: uuid.UUID, source: ActivityMatch, target: ActivityMatch) -> Any:
-    following = _next_event(_EVENT)
-    return following, (
+Driver = Literal["source", "target"]
+
+
+@dataclass(frozen=True)
+class _Pairs:
+    """One formulation of the adjacent-pair query. The *driver* is the end whose events
+    are scanned (in canonical order); the other end is found by a one-row lookup."""
+
+    joined: Any
+    conditions: tuple[Any, ...]
+    driver: Any
+    source: Any
+    target: Any
+
+
+def _adjacent_pairs(
+    dataset_id: uuid.UUID, source: ActivityMatch, target: ActivityMatch, drive_from: Driver
+) -> _Pairs:
+    if drive_from == "source":
+        following = _neighbour(_EVENT, "next")
+        conditions = (
+            _EVENT.c.dataset_id == dataset_id,
+            source.condition(_EVENT),
+            target.condition(following),
+        )
+        return _Pairs(_EVENT.join(following, literal(True)), conditions, _EVENT, _EVENT, following)
+    preceding = _neighbour(_EVENT, "previous")
+    conditions = (
         _EVENT.c.dataset_id == dataset_id,
-        source.condition(_EVENT),
-        target.condition(following),
+        target.condition(_EVENT),
+        source.condition(preceding),
     )
+    return _Pairs(_EVENT.join(preceding, literal(True)), conditions, _EVENT, preceding, _EVENT)
 
 
 async def transition_pairs(
@@ -567,21 +602,26 @@ async def transition_pairs(
     after: EventCursor | None,
     limit: int,
     timeout_ms: int,
+    drive_from: Driver = "source",
 ) -> tuple[list[EventPair], EventCursor | None]:
-    """Adjacent event pairs (source, then directly target) in canonical order of the source.
+    """Adjacent event pairs (source, then directly target), in canonical order.
 
     Uses the same adjacency as discovery: the next event of the same case in canonical
-    order, whatever its activity.
+    order, whatever its activity. ``drive_from`` picks the end whose events are scanned:
+    the rarer one is far cheaper (ADR-0020). Both give the same pairs in the same order,
+    because within a case the successor of a later event is itself later. The cursor is
+    the driving end's position.
     """
-    following, conditions = _adjacent_pairs(dataset_id, source, target)
-    order = (_EVENT.c.case_id, _EVENT.c.timestamp, _EVENT.c.source_sequence)
+    pairs = _adjacent_pairs(dataset_id, source, target, drive_from)
+    driver = pairs.driver
+    order = (driver.c.case_id, driver.c.timestamp, driver.c.source_sequence)
     query = (
         select(
-            *(_EVENT.c[name].label(f"s_{name}") for name in _FACT_COLUMNS),
-            *(following.c[name].label(f"t_{name}") for name in _FACT_COLUMNS),
+            *(pairs.source.c[name].label(f"s_{name}") for name in _FACT_COLUMNS),
+            *(pairs.target.c[name].label(f"t_{name}") for name in _FACT_COLUMNS),
         )
-        .select_from(_EVENT.join(following, literal(True)))
-        .where(*conditions)
+        .select_from(pairs.joined)
+        .where(*pairs.conditions)
     )
     if after is not None:
         query = query.where(
@@ -589,10 +629,10 @@ async def transition_pairs(
         )
     rows = await _bounded(session, timeout_ms, query.order_by(*order).limit(limit + 1))
     page = [EventPair(row.s_case_id, _facts(row, "s_"), _facts(row, "t_")) for row in rows[:limit]]
-    more = len(rows) > limit
-    last = page[-1].source if page else None
+    last = page[-1] if page and len(rows) > limit else None
+    anchor = None if last is None else (last.source if drive_from == "source" else last.target)
     cursor = (
-        EventCursor(last.case_id, last.timestamp, last.source_sequence) if more and last else None
+        EventCursor(anchor.case_id, anchor.timestamp, anchor.source_sequence) if anchor else None
     )
     return page, cursor
 
@@ -606,19 +646,21 @@ async def transition_cases(
     after: str | None,
     limit: int,
     timeout_ms: int,
+    drive_from: Driver = "source",
 ) -> tuple[list[CaseCount], str | None]:
     """Cases with at least one such adjacent pair, and how many, by case ID."""
-    following, conditions = _adjacent_pairs(dataset_id, source, target)
+    pairs = _adjacent_pairs(dataset_id, source, target, drive_from)
+    case = pairs.driver.c.case_id
     query = (
-        select(_EVENT.c.case_id, func.count())
-        .select_from(_EVENT.join(following, literal(True)))
-        .where(*conditions)
-        .group_by(_EVENT.c.case_id)
-        .order_by(_EVENT.c.case_id)
+        select(case, func.count())
+        .select_from(pairs.joined)
+        .where(*pairs.conditions)
+        .group_by(case)
+        .order_by(case)
         .limit(limit + 1)
     )
     if after is not None:
-        query = query.where(_EVENT.c.case_id > after)
+        query = query.where(case > after)
     rows = await _bounded(session, timeout_ms, query)
     page = [CaseCount(row[0], row[1]) for row in rows[:limit]]
     return page, (page[-1].case_id if len(rows) > limit else None)

@@ -14,10 +14,11 @@ from sqlalchemy.exc import DBAPIError, OperationalError
 from sqlalchemy.orm import Session
 
 from pulse.config import Settings
+from pulse.leasing import Outcome
 from pulse.modules.event_logs.models import Dataset, DatasetState, Event
 from pulse.modules.event_logs.service import DatasetWriter
 from pulse.modules.ingestion.models import IngestionJob, IngestionRejection, JobStatus
-from pulse.modules.ingestion.pipeline import IngestionPipeline, Outcome, dataset_id_for
+from pulse.modules.ingestion.pipeline import IngestionPipeline, dataset_id_for
 from pulse.modules.ingestion.uploads import staged_path
 
 pytestmark = pytest.mark.integration

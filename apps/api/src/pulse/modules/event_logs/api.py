@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from pulse.database import get_session
 from pulse.modules.event_logs import service
 from pulse.modules.event_logs.schemas import DatasetDetail, DatasetSummary, EventPage, EventRecord
+from pulse.pagination import cursor_scope
 
 router = APIRouter(prefix="/api/v1/datasets", tags=["datasets"])
 
@@ -33,16 +34,17 @@ async def list_events(
     cursor: Annotated[str | None, Query(max_length=8192)] = None,
     limit: Annotated[int, Query(ge=1, le=500)] = 100,
 ) -> EventPage:
+    scope = cursor_scope("dataset-events/1", dataset_id, case_id)
     events, next_cursor = await service.list_events(
         session,
         dataset_id,
         case_id=case_id,
-        cursor=service.EventCursor.decode(cursor) if cursor else None,
+        cursor=service.EventCursor.decode(cursor, scope) if cursor else None,
         limit=limit,
     )
     return EventPage(
         items=[EventRecord.of(event) for event in events],
-        next_cursor=next_cursor.encode() if next_cursor else None,
+        next_cursor=next_cursor.encode(scope) if next_cursor else None,
     )
 
 

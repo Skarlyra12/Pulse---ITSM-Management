@@ -19,19 +19,21 @@ from test_ingestion_api import ContractClient
 from pulse.config import Settings
 from pulse.database import create_engine as create_async_engine
 from pulse.database import create_sessionmaker, create_sync_engine
+from pulse.leasing import Outcome
 from pulse.main import create_app
 from pulse.modules.discovery import pipeline as discovery_pipeline
 from pulse.modules.discovery import service, tasks
 from pulse.modules.discovery.api import get_discovery_queue
-from pulse.modules.discovery.engine import DiscoveryConfig
+from pulse.modules.discovery.engine import DiscoveryConfig, discover_ordered
 from pulse.modules.discovery.jobs import JOBS, claim
 from pulse.modules.discovery.models import (
     DiscoveryJob,
     DiscoveryStatus,
     ModelActivity,
+    ModelTransition,
     ProcessModel,
 )
-from pulse.modules.discovery.pipeline import DiscoveryPipeline, Outcome
+from pulse.modules.discovery.pipeline import DiscoveryPipeline
 from pulse.modules.event_logs.service import ProvenanceTimeoutError, read_trace_events
 from pulse.modules.ingestion.models import IngestionJob
 from pulse.modules.ingestion.pipeline import IngestionPipeline
@@ -342,6 +344,54 @@ def test_provenance_accounts_for_every_count(
             )
 
 
+@pytest.mark.parametrize(
+    "name", ["four-incidents", "self-loops-and-rework", "ties-and-source-order"]
+)
+def test_both_ends_drive_the_pair_query_to_the_same_pairs_in_the_same_order(
+    name: str,
+    api: ContractClient,
+    import_dataset: Callable[..., uuid.UUID],
+    ingestion_settings: Settings,
+) -> None:
+    """F-09: scanning the rarer end must not change the evidence, nor its order."""
+    from pulse.modules.event_logs import service as event_logs  # noqa: PLC0415
+
+    dataset = import_dataset(FIXTURES / name / "events.csv", name)
+    model_id = uuid.UUID(_discover(api, dataset).json()["model_id"])
+
+    async def pairs(drive_from: Any) -> dict[uuid.UUID, list[tuple[Any, Any]]]:
+        engine = create_async_engine(ingestion_settings)
+        found: dict[uuid.UUID, list[tuple[Any, Any]]] = {}
+        try:
+            async with create_sessionmaker(engine)() as session:
+                edges = (
+                    await session.scalars(
+                        select(ModelTransition).where(ModelTransition.model_id == model_id)
+                    )
+                ).all()
+                for edge in edges:
+                    query = await service._transition(session, model_id, edge.edge_id)
+                    after, collected = None, []
+                    while True:  # one pair per page: every cursor is exercised
+                        page, after = await event_logs.transition_pairs(
+                            session, dataset, query.source, query.target, after=after,
+                            limit=1, timeout_ms=5_000, drive_from=drive_from,
+                        )  # fmt: skip
+                        collected += [(p.source.event_id, p.target.event_id) for p in page]
+                        if after is None:
+                            break
+                    found[edge.edge_id] = collected
+        finally:
+            await engine.dispose()
+        return found
+
+    from_source = asyncio.run(pairs("source"))
+    from_target = asyncio.run(pairs("target"))
+
+    assert from_source == from_target
+    assert all(from_source.values())
+
+
 def test_under_the_activity_projection_provenance_includes_every_lifecycle(
     api: ContractClient, import_dataset: Callable[..., uuid.UUID]
 ) -> None:
@@ -414,6 +464,108 @@ def test_unknown_models_elements_and_jobs_are_problems(
     assert [response.status_code for response in responses] == [404] * 5
     assert bad_cursor.status_code == 400
     assert unknown_field.status_code == 422
+
+
+def test_cursors_are_refused_by_every_list_but_their_own(
+    api: ContractClient, import_dataset: Callable[..., uuid.UUID]
+) -> None:
+    first = import_dataset(FIXTURES / "four-incidents" / "events.csv", "a")
+    second = import_dataset(FIXTURES / "alternative-paths" / "events.csv", "b")
+    model_a = _discover(api, first).json()["model_id"]
+    model_b = _discover(api, second).json()["model_id"]
+    activities = "/api/v1/models/{model_id}/activities"
+    cursor = api.call(
+        "GET", activities, f"/api/v1/models/{model_a}/activities", params={"limit": 2}
+    ).json()["next_cursor"]
+    events_cursor = api.call(
+        "GET",
+        "/api/v1/datasets/{dataset_id}/events",
+        f"/api/v1/datasets/{first}/events",
+        params={"limit": 2, "case_id": "INC-004"},
+    ).json()["next_cursor"]
+
+    misuses = [
+        api.call(  # another list
+            "GET",
+            "/api/v1/models/{model_id}/transitions",
+            f"/api/v1/models/{model_a}/transitions",
+            params={"cursor": cursor},
+        ),
+        api.call(  # another model
+            "GET", activities, f"/api/v1/models/{model_b}/activities", params={"cursor": cursor}
+        ),
+        api.call(  # another filter
+            "GET",
+            activities,
+            f"/api/v1/models/{model_a}/activities",
+            params={"cursor": cursor, "boundary": "start"},
+        ),
+        api.call(  # another case filter on the event list
+            "GET",
+            "/api/v1/datasets/{dataset_id}/events",
+            f"/api/v1/datasets/{first}/events",
+            params={"cursor": events_cursor, "case_id": "INC-001"},
+        ),
+    ]
+    own = api.call(
+        "GET", activities, f"/api/v1/models/{model_a}/activities", params={"cursor": cursor}
+    )
+
+    assert [response.status_code for response in misuses] == [400] * 4
+    assert {response.json()["type"] for response in misuses} == {
+        "urn:pulse:problem:cursor-mismatch"
+    }
+    assert own.status_code == 200
+
+
+def test_identical_datasets_share_a_checksum_but_never_a_model_or_its_evidence(
+    api: ContractClient, import_dataset: Callable[..., uuid.UUID]
+) -> None:
+    """Dataset, model and graph identities are three things (review finding F-07)."""
+    first = import_dataset(FIXTURES / "four-incidents" / "events.csv", "first")
+    second = import_dataset(FIXTURES / "four-incidents" / "events.csv", "second")
+    model_a = _discover(api, first).json()["model_id"]
+    request_b = _discover(api, second)
+
+    assert request_b.status_code == 202  # computed for this dataset, not borrowed
+    model_b = request_b.json()["model_id"]
+    view_a, view_b = (
+        api.call("GET", "/api/v1/models/{model_id}", f"/api/v1/models/{m}").json()
+        for m in (model_a, model_b)
+    )
+    assert model_a != model_b
+    assert view_a["checksum"] == view_b["checksum"]  # the same graph content
+    assert view_a["dataset_fingerprint"] != view_b["dataset_fingerprint"]
+    for dataset, model in ((first, model_a), (second, model_b)):
+        listed = api.call(
+            "GET", "/api/v1/datasets/{dataset_id}/models", f"/api/v1/datasets/{dataset}/models"
+        ).json()
+        assert [m["id"] for m in listed] == [model]
+
+    def evidence(model: str) -> set[str]:
+        activities = _all(
+            api, "/api/v1/models/{model_id}/activities", f"/api/v1/models/{model}/activities"
+        )
+        return {
+            event["event_id"]
+            for activity in activities
+            for event in _all(
+                api,
+                "/api/v1/models/{model_id}/activities/{node_id}/events",
+                f"/api/v1/models/{model}/activities/{activity['id']}/events",
+            )
+        }
+
+    events_a, events_b = evidence(model_a), evidence(model_b)
+    assert len(events_a) == len(events_b) == 15
+    assert events_a.isdisjoint(events_b)  # each model's evidence is its own dataset's events
+
+    api.call("DELETE", "/api/v1/datasets/{dataset_id}", f"/api/v1/datasets/{first}")
+
+    assert (
+        api.call("GET", "/api/v1/models/{model_id}", f"/api/v1/models/{model_a}").status_code == 404
+    )
+    assert evidence(model_b) == events_b
 
 
 # --- cross-format identity ------------------------------------------------------------------
@@ -535,6 +687,45 @@ def test_a_stale_attempt_never_publishes(
     assert job is not None
     assert (job.status, job.attempts, job.model_id) == (DiscoveryStatus.RUNNING, 2, None)
     assert _model_count(sync_engine) == 0
+
+
+def test_a_stage_that_outlasts_its_lease_is_fenced_at_publication(
+    ingestion_settings: Settings,
+    import_dataset: Callable[..., uuid.UUID],
+    sync_engine: Engine,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """F-11: no heartbeat runs inside the algorithm; a takeover then must win."""
+    job_id = _pending_job(
+        ingestion_settings, import_dataset(FIXTURES / "four-incidents" / "events.csv", "i")
+    )
+    real = discover_ordered
+
+    def slow(*args: Any, **kwargs: Any) -> Any:
+        # The lease runs out while the algorithm works; another worker claims the job.
+        with sync_engine.begin() as connection:
+            connection.execute(
+                update(DiscoveryJob).values(lease_expires_at=func.now() - text("interval '1 s'"))
+            )
+            assert claim(connection, job_id, "worker-b", 300) is not None
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(discovery_pipeline, "discover_ordered", slow)
+    stale = DiscoveryPipeline(sync_engine, ingestion_settings, owner="worker-a").run(job_id)
+    monkeypatch.setattr(discovery_pipeline, "discover_ordered", real)
+
+    assert stale is Outcome.SKIPPED
+    assert _model_count(sync_engine) == 0  # the stale attempt published nothing
+    # Worker B dies too; its lease expires and a third attempt completes the job once.
+    with sync_engine.begin() as connection:
+        connection.execute(
+            update(DiscoveryJob).values(lease_expires_at=func.now() - text("interval '1 s'"))
+        )
+    assert DiscoveryPipeline(sync_engine, ingestion_settings).run(job_id) is Outcome.COMPLETED
+    job = _job(sync_engine, job_id)
+    assert job is not None
+    assert (job.status, job.attempts) == (DiscoveryStatus.COMPLETED, 3)
+    assert _model_count(sync_engine) == 1
 
 
 def test_a_transient_error_releases_the_job_for_the_retry(

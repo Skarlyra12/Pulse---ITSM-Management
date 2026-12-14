@@ -7,22 +7,18 @@ dataset or a broken invariant ends the job as failed with a stable code; an inco
 model is never stored.
 """
 
-import os
-import socket
 import time
 import uuid
 from collections.abc import Iterable
-from enum import StrEnum
 from typing import Any
 
 import structlog
 from psycopg import sql
 from sqlalchemy import Connection, Engine, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
-from sqlalchemy.exc import InterfaceError, OperationalError
 
 from pulse.config import Settings
-from pulse.leasing import LeaseLostError
+from pulse.leasing import TRANSIENT_ERRORS, LeaseLostError, Outcome, worker_owner
 from pulse.modules.discovery import jobs
 from pulse.modules.discovery.engine import (
     ALGORITHM,
@@ -46,15 +42,6 @@ from pulse.modules.event_logs.service import (
 
 logger = structlog.get_logger("pulse.discovery")
 
-TRANSIENT_ERRORS = (OperationalError, InterfaceError)
-
-
-class Outcome(StrEnum):
-    COMPLETED = "completed"
-    FAILED = "failed"
-    SKIPPED = "skipped"  # finished already, or another attempt took over
-    BUSY = "busy"  # another attempt holds a live lease
-
 
 class DiscoveryFailedError(Exception):
     def __init__(self, code: str, detail: str) -> None:
@@ -75,7 +62,7 @@ class DiscoveryPipeline:
     def __init__(self, engine: Engine, settings: Settings, owner: str | None = None) -> None:
         self.engine = engine
         self.settings = settings
-        self.owner = owner or f"{socket.gethostname()}:{os.getpid()}:{uuid.uuid4().hex[:8]}"
+        self.owner = owner or worker_owner()
 
     def run(self, job_id: uuid.UUID) -> Outcome:
         lease_seconds = self.settings.discovery_lease_seconds

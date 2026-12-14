@@ -15,11 +15,8 @@ Guarantees (ADR-0015):
 """
 
 import hashlib
-import os
-import socket
 import uuid
 from dataclasses import dataclass, field
-from enum import StrEnum
 from itertools import islice
 from pathlib import Path
 from typing import Any
@@ -27,9 +24,9 @@ from typing import Any
 import polars as pl
 import structlog
 from sqlalchemy import Connection, Engine
-from sqlalchemy.exc import InterfaceError, OperationalError
 
 from pulse.config import Settings
+from pulse.leasing import TRANSIENT_ERRORS, Outcome, worker_owner
 from pulse.modules.event_logs.service import DatasetWriter, SourceFormat, StagingDataset
 from pulse.modules.ingestion import jobs, uploads
 from pulse.modules.ingestion.jobs import ClaimedJob, LeaseLostError
@@ -54,7 +51,6 @@ from pulse.modules.ingestion.sources import (
 logger = structlog.get_logger("pulse.ingestion")
 
 DATASET_NAMESPACE = uuid.UUID("6f1c3f4e-6a3b-4c2e-9a51-7b1d0c9e2f10")
-TRANSIENT_ERRORS = (OperationalError, InterfaceError)
 HEARTBEAT_RECORDS = 10_000
 COPY_BATCH = 50_000
 
@@ -69,13 +65,6 @@ def _sha256(path: Path) -> str:
 
 def dataset_id_for(job_id: uuid.UUID) -> uuid.UUID:
     return uuid.uuid5(DATASET_NAMESPACE, str(job_id))
-
-
-class Outcome(StrEnum):
-    COMPLETED = "completed"
-    FAILED = "failed"
-    SKIPPED = "skipped"  # nothing to do: finished already, or this worker lost the lease
-    BUSY = "busy"  # another worker holds a live lease; try again after it expires
 
 
 @dataclass
@@ -106,7 +95,7 @@ class IngestionPipeline:
     ) -> None:
         self.engine = engine
         self.settings = settings
-        self.owner = owner or f"{socket.gethostname()}:{os.getpid()}:{uuid.uuid4().hex[:8]}"
+        self.owner = owner or worker_owner()
         self.writer = writer or DatasetWriter()
 
     # --- entry point ----------------------------------------------------------------------
