@@ -43,10 +43,11 @@ sits beneath every module and depends on none of them.
 ### 1. Workspace Management
 
 - **Responsibility:** the unit of isolation. Workspaces group event logs and results.
-  Later this module owns membership and access rules.
-- **Owns:** `workspace`; later `workspace_member`.
+  There are no users or memberships; in demo mode, workspaces are seeded and read-only
+  ([ADR-0013](../adr/0013-public-demo-without-accounts.md)).
+- **Owns:** `workspace`.
 - **Public interface:** create, list and rename workspaces; resolve the current
-  workspace; later, check a user's access to a workspace.
+  workspace.
 - **Does not:** know anything about events.
 
 ### 2. Event Log Management

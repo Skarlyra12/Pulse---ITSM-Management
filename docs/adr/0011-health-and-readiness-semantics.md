@@ -48,7 +48,7 @@ both as one question causes restart loops when a dependency is down.
   request time.
 - The exact-match rule means a rolling deploy takes old replicas out of rotation as
   soon as the new migration lands. That is safe, but it costs capacity during the roll.
-  When Pulse gets a production deployment (phase 07), the rule may be relaxed to "the
+  When Pulse gets its public deployment (phase 10), the rule may be relaxed to "the
   schema is at or ahead of this build, within migrations marked backward-compatible".
   That change needs its own ADR, because it requires expand/contract migration
   discipline.

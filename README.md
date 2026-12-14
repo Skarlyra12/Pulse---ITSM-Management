@@ -15,8 +15,9 @@ metrics ([ADR-0012](docs/adr/0012-deterministic-traceable-analytics.md)).
 > CI and platform code: settings, logging, errors, database, health, worker and web shell.
 > Event log import arrives in Phase 01. See the [roadmap](docs/roadmap.md).
 >
-> Pulse has **no authentication yet**. Run it on your own machine only; every port binds
-> to `127.0.0.1`.
+> Pulse has **no accounts, by design**. Run it on your own machine; every port binds to
+> `127.0.0.1`. The planned public demo will be read-only, on synthetic data
+> ([ADR-0013](docs/adr/0013-public-demo-without-accounts.md)).
 
 ## Quick start
 

@@ -177,7 +177,9 @@ calendar is explicitly selected and recorded in the result's provenance.
 : Deviations injected at a known rate: skipped, swapped, repeated or inserted
   activities.
 
-## ITSM vocabulary (for the reference datasets)
+## Scenario vocabulary (for the reference datasets)
+
+### IT Service Management
 
 **Incident**
 : An unplanned interruption or reduction in the quality of a service.
@@ -196,3 +198,24 @@ calendar is explicitly selected and recorded in the result's provenance.
 : Service-level agreement, a target such as "resolve P1 incidents within 4 hours".
   Breaching an SLA is a derived, traceable fact about a case, never an imported flag
   taken on trust.
+
+### Order-to-Cash
+
+**Order-to-Cash (O2C)**
+: The process from a customer's order through delivery, invoicing and payment.
+
+**Credit check**
+: Verification that the customer may buy on credit; it decides whether the order proceeds
+  or waits for approval.
+
+**Dunning**
+: Reminders sent for overdue payments, a typical loop in O2C logs.
+
+### Employee Onboarding
+
+**Onboarding case**
+: One new hire, from signed contract to a productive first day.
+
+**Provisioning**
+: Granting accounts, access rights and equipment. Several teams do it in parallel, and
+  waiting between them is the typical bottleneck.

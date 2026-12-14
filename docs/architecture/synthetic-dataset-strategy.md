@@ -21,16 +21,20 @@ before the first algorithm that needs it. No synthetic data is committed in Phas
 4. **License-clean.** Generated entirely by Pulse code. Names are fictional and
    generated. No real organisation, person or record is represented.
 
-## Reference processes
+## Reference scenarios
 
-The repository's ITSM focus gives the reference domain. Each process is defined as code:
-a process tree with routing probabilities, duration distributions and resource rules.
+Three scenarios from different domains show that the engine is domain-agnostic. They
+are also the public demo's content ([roadmap](../roadmap.md),
+[ADR-0013](../adr/0013-public-demo-without-accounts.md)). Each process is defined as
+code: a process tree with routing probabilities, duration distributions and resource
+rules.
 
-| Process | Structure exercised | Example deviations injected |
-| --- | --- | --- |
-| **Incident management** | Choice (self-service vs escalation), rework loop (reopen), reassignment between groups | Skip *Categorise*; *Resolve* before *Assign*; ping-pong reassignment |
-| **Change enablement** | Parallel approvals, an optional CAB review | Missing approval; implementation before approval |
-| **Request fulfilment** | Mostly linear with an optional approval | Duplicate fulfilment step |
+| Scenario | Process | Structure exercised | Example deviations injected |
+| --- | --- | --- | --- |
+| **IT Service Management** | Incident management | Choice (self-service vs escalation), rework loop (reopen), reassignment between groups | Skip *Categorise*; *Resolve* before *Assign*; ping-pong reassignment; SLA breach by delay |
+| | Change enablement | Parallel approvals, an optional CAB review | Missing approval; implementation before approval |
+| **Order-to-Cash** | Order through payment | Credit check choice, parallel picking and invoicing, partial deliveries, a dunning loop for late payment | Invoice before delivery; skipped credit check; duplicate payment posting |
+| **Employee Onboarding** | Hire to productive first day | Parallel provisioning across teams (accounts, access rights, equipment), dependencies between teams, a waiting state for approvals | Equipment before contract signed; access granted before approval; missed provisioning step |
 
 Additional textbook models (sequence-only, pure parallelism, nested loops) are generated
 as minimal fixtures for algorithm unit tests.

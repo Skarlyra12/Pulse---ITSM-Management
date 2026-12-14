@@ -21,6 +21,7 @@ start a new record.
 | [0010](0010-observability-structured-logging.md) | Structured JSON logging with request correlation | Proposed |
 | [0011](0011-health-and-readiness-semantics.md) | Liveness and readiness semantics | Proposed |
 | [0012](0012-deterministic-traceable-analytics.md) | Deterministic, explainable, traceable analytics | Proposed |
+| [0013](0013-public-demo-without-accounts.md) | Public demo without accounts: local and read-only demo modes | Proposed |
 
 All Phase 00 records stay *Proposed* until the Phase 00 architectural review. Approving
 the Phase 00 pull request accepts them, except 0004, which needs an explicit choice of
