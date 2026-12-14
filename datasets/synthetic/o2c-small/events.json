@@ -1,0 +1,6569 @@
+[
+ {
+  "case_id": "SO-000001",
+  "activity": "Create order",
+  "timestamp": "2026-01-05T08:02:54+00:00",
+  "resource": "Sales",
+  "lifecycle": "complete",
+  "amount": "64.85",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000001",
+  "activity": "Approve order",
+  "timestamp": "2026-01-05T08:58:02+00:00",
+  "resource": "Sales Manager",
+  "lifecycle": "complete",
+  "amount": "64.85",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000001",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-05T09:19:21+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "start",
+  "amount": "64.85",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000001",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-05T10:17:45+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "complete",
+  "amount": "64.85",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000001",
+  "activity": "Ship goods",
+  "timestamp": "2026-01-05T12:16:19+00:00",
+  "resource": "Logistics",
+  "lifecycle": "complete",
+  "amount": "64.85",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000001",
+  "activity": "Send invoice",
+  "timestamp": "2026-01-05T13:42:32+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "64.85",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000001",
+  "activity": "Receive payment",
+  "timestamp": "2026-01-20T07:37:10+00:00",
+  "resource": "Accounts Receivable",
+  "lifecycle": "complete",
+  "amount": "64.85",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000002",
+  "activity": "Create order",
+  "timestamp": "2026-01-05T08:35:32+00:00",
+  "resource": "Sales",
+  "lifecycle": "complete",
+  "amount": "448.10",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000002",
+  "activity": "Approve order",
+  "timestamp": "2026-01-05T09:10:17+00:00",
+  "resource": "Sales Manager",
+  "lifecycle": "complete",
+  "amount": "448.10",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000002",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-05T09:34:14+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "start",
+  "amount": "448.10",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000002",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-05T10:20:46+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "complete",
+  "amount": "448.10",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000002",
+  "activity": "Ship goods",
+  "timestamp": "2026-01-05T15:11:08+00:00",
+  "resource": "Logistics",
+  "lifecycle": "complete",
+  "amount": "448.10",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000002",
+  "activity": "Send invoice",
+  "timestamp": "2026-01-05T15:37:54+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "448.10",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000002",
+  "activity": "Receive payment",
+  "timestamp": "2026-01-15T12:23:54+00:00",
+  "resource": "Accounts Receivable",
+  "lifecycle": "complete",
+  "amount": "448.10",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000003",
+  "activity": "Create order",
+  "timestamp": "2026-01-05T09:18:21+00:00",
+  "resource": "Sales",
+  "lifecycle": "complete",
+  "amount": "200.60",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000003",
+  "activity": "Approve order",
+  "timestamp": "2026-01-05T09:34:59+00:00",
+  "resource": "Sales Manager",
+  "lifecycle": "complete",
+  "amount": "200.60",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000003",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-05T10:08:48+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "start",
+  "amount": "200.60",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000003",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-05T10:43:11+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "complete",
+  "amount": "200.60",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000003",
+  "activity": "Ship goods",
+  "timestamp": "2026-01-05T12:15:48+00:00",
+  "resource": "Logistics",
+  "lifecycle": "complete",
+  "amount": "200.60",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000003",
+  "activity": "Send invoice",
+  "timestamp": "2026-01-05T12:32:21+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "200.60",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000003",
+  "activity": "Receive payment",
+  "timestamp": "2026-01-22T12:36:25+00:00",
+  "resource": "Accounts Receivable",
+  "lifecycle": "complete",
+  "amount": "200.60",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000004",
+  "activity": "Create order",
+  "timestamp": "2026-01-05T09:26:33+00:00",
+  "resource": "Sales",
+  "lifecycle": "complete",
+  "amount": "536.95",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000004",
+  "activity": "Approve order",
+  "timestamp": "2026-01-05T09:32:53+00:00",
+  "resource": "Sales Manager",
+  "lifecycle": "complete",
+  "amount": "536.95",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000004",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-05T10:14:24+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "start",
+  "amount": "536.95",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000004",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-05T12:05:31+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "complete",
+  "amount": "536.95",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000004",
+  "activity": "Ship goods",
+  "timestamp": "2026-01-05T14:08:57+00:00",
+  "resource": "Logistics",
+  "lifecycle": "complete",
+  "amount": "536.95",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000004",
+  "activity": "Send invoice",
+  "timestamp": "2026-01-05T14:27:29+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "536.95",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000004",
+  "activity": "Receive payment",
+  "timestamp": "2026-01-15T11:03:17+00:00",
+  "resource": "Accounts Receivable",
+  "lifecycle": "complete",
+  "amount": "536.95",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000005",
+  "activity": "Create order",
+  "timestamp": "2026-01-05T09:53:35+00:00",
+  "resource": "Sales",
+  "lifecycle": "complete",
+  "amount": "828.46",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000005",
+  "activity": "Approve order",
+  "timestamp": "2026-01-05T10:17:36+00:00",
+  "resource": "Sales Manager",
+  "lifecycle": "complete",
+  "amount": "828.46",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000005",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-05T11:03:23+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "start",
+  "amount": "828.46",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000005",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-05T12:38:46+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "complete",
+  "amount": "828.46",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000005",
+  "activity": "Ship goods",
+  "timestamp": "2026-01-05T17:36:00+00:00",
+  "resource": "Logistics",
+  "lifecycle": "complete",
+  "amount": "828.46",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000005",
+  "activity": "Send invoice",
+  "timestamp": "2026-01-05T17:53:05+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "828.46",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000005",
+  "activity": "Send payment reminder",
+  "timestamp": "2026-01-24T08:44:49+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "828.46",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000005",
+  "activity": "Receive payment",
+  "timestamp": "2026-01-31T06:18:19+00:00",
+  "resource": "Accounts Receivable",
+  "lifecycle": "complete",
+  "amount": "828.46",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000006",
+  "activity": "Create order",
+  "timestamp": "2026-01-05T10:42:05+00:00",
+  "resource": "Sales",
+  "lifecycle": "complete",
+  "amount": "634.91",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000006",
+  "activity": "Approve order",
+  "timestamp": "2026-01-05T11:23:53+00:00",
+  "resource": "Sales Manager",
+  "lifecycle": "complete",
+  "amount": "634.91",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000006",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-05T12:41:45+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "start",
+  "amount": "634.91",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000006",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-05T14:33:38+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "complete",
+  "amount": "634.91",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000006",
+  "activity": "Ship goods",
+  "timestamp": "2026-01-05T19:37:43+00:00",
+  "resource": "Logistics",
+  "lifecycle": "complete",
+  "amount": "634.91",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000006",
+  "activity": "Send invoice",
+  "timestamp": "2026-01-05T20:01:51+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "634.91",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000006",
+  "activity": "Receive payment",
+  "timestamp": "2026-02-01T16:02:49+00:00",
+  "resource": "Accounts Receivable",
+  "lifecycle": "complete",
+  "amount": "634.91",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000007",
+  "activity": "Create order",
+  "timestamp": "2026-01-05T11:02:18+00:00",
+  "resource": "Sales",
+  "lifecycle": "complete",
+  "amount": "320.67",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000007",
+  "activity": "Approve order",
+  "timestamp": "2026-01-05T11:24:04+00:00",
+  "resource": "Sales Manager",
+  "lifecycle": "complete",
+  "amount": "320.67",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000007",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-05T12:07:54+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "start",
+  "amount": "320.67",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000007",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-05T13:55:19+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "complete",
+  "amount": "320.67",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000007",
+  "activity": "Ship goods",
+  "timestamp": "2026-01-05T14:53:06+00:00",
+  "resource": "Logistics",
+  "lifecycle": "complete",
+  "amount": "320.67",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000007",
+  "activity": "Send invoice",
+  "timestamp": "2026-01-05T15:09:38+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "320.67",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000007",
+  "activity": "Send payment reminder",
+  "timestamp": "2026-01-19T00:02:57+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "320.67",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000007",
+  "activity": "Receive payment",
+  "timestamp": "2026-01-29T09:48:06+00:00",
+  "resource": "Accounts Receivable",
+  "lifecycle": "complete",
+  "amount": "320.67",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000008",
+  "activity": "Create order",
+  "timestamp": "2026-01-05T11:22:03+00:00",
+  "resource": "Sales",
+  "lifecycle": "complete",
+  "amount": "43.81",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000008",
+  "activity": "Approve order",
+  "timestamp": "2026-01-05T11:46:35+00:00",
+  "resource": "Sales Manager",
+  "lifecycle": "complete",
+  "amount": "43.81",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000008",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-05T12:34:14+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "start",
+  "amount": "43.81",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000008",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-05T14:30:27+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "complete",
+  "amount": "43.81",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000008",
+  "activity": "Ship goods",
+  "timestamp": "2026-01-05T17:16:23+00:00",
+  "resource": "Logistics",
+  "lifecycle": "complete",
+  "amount": "43.81",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000008",
+  "activity": "Send invoice",
+  "timestamp": "2026-01-05T17:23:56+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "43.81",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000008",
+  "activity": "Receive payment",
+  "timestamp": "2026-01-22T15:59:50+00:00",
+  "resource": "Accounts Receivable",
+  "lifecycle": "complete",
+  "amount": "43.81",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000009",
+  "activity": "Create order",
+  "timestamp": "2026-01-05T11:28:53+00:00",
+  "resource": "Sales",
+  "lifecycle": "complete",
+  "amount": "263.00",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000009",
+  "activity": "Approve order",
+  "timestamp": "2026-01-05T12:28:25+00:00",
+  "resource": "Sales Manager",
+  "lifecycle": "complete",
+  "amount": "263.00",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000009",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-05T12:43:40+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "start",
+  "amount": "263.00",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000009",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-05T14:39:34+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "complete",
+  "amount": "263.00",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000009",
+  "activity": "Ship goods",
+  "timestamp": "2026-01-05T15:47:06+00:00",
+  "resource": "Logistics",
+  "lifecycle": "complete",
+  "amount": "263.00",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000009",
+  "activity": "Send invoice",
+  "timestamp": "2026-01-05T16:16:20+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "263.00",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000009",
+  "activity": "Receive payment",
+  "timestamp": "2026-01-17T20:02:42+00:00",
+  "resource": "Accounts Receivable",
+  "lifecycle": "complete",
+  "amount": "263.00",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000010",
+  "activity": "Create order",
+  "timestamp": "2026-01-05T12:19:34+00:00",
+  "resource": "Sales",
+  "lifecycle": "complete",
+  "amount": "624.44",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000010",
+  "activity": "Approve order",
+  "timestamp": "2026-01-05T12:37:58+00:00",
+  "resource": "Sales Manager",
+  "lifecycle": "complete",
+  "amount": "624.44",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000010",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-05T14:12:03+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "start",
+  "amount": "624.44",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000010",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-05T16:35:21+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "complete",
+  "amount": "624.44",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000010",
+  "activity": "Ship goods",
+  "timestamp": "2026-01-05T17:24:33+00:00",
+  "resource": "Logistics",
+  "lifecycle": "complete",
+  "amount": "624.44",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000010",
+  "activity": "Send invoice",
+  "timestamp": "2026-01-05T17:39:31+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "624.44",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000010",
+  "activity": "Receive payment",
+  "timestamp": "2026-01-19T02:05:28+00:00",
+  "resource": "Accounts Receivable",
+  "lifecycle": "complete",
+  "amount": "624.44",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000011",
+  "activity": "Create order",
+  "timestamp": "2026-01-05T12:23:42+00:00",
+  "resource": "Sales",
+  "lifecycle": "complete",
+  "amount": "300.58",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000011",
+  "activity": "Approve order",
+  "timestamp": "2026-01-05T12:57:16+00:00",
+  "resource": "Sales Manager",
+  "lifecycle": "complete",
+  "amount": "300.58",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000011",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-05T13:40:44+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "start",
+  "amount": "300.58",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000011",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-05T15:20:41+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "complete",
+  "amount": "300.58",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000011",
+  "activity": "Ship goods",
+  "timestamp": "2026-01-05T17:20:38+00:00",
+  "resource": "Logistics",
+  "lifecycle": "complete",
+  "amount": "300.58",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000011",
+  "activity": "Send invoice",
+  "timestamp": "2026-01-05T17:30:44+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "300.58",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000011",
+  "activity": "Receive payment",
+  "timestamp": "2026-01-18T15:49:23+00:00",
+  "resource": "Accounts Receivable",
+  "lifecycle": "complete",
+  "amount": "300.58",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000012",
+  "activity": "Create order",
+  "timestamp": "2026-01-05T13:51:42+00:00",
+  "resource": "Sales",
+  "lifecycle": "complete",
+  "amount": "323.14",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000012",
+  "activity": "Approve order",
+  "timestamp": "2026-01-05T14:06:25+00:00",
+  "resource": "Sales Manager",
+  "lifecycle": "complete",
+  "amount": "323.14",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000012",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-05T15:04:01+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "start",
+  "amount": "323.14",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000012",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-05T15:19:21+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "complete",
+  "amount": "323.14",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000012",
+  "activity": "Ship goods",
+  "timestamp": "2026-01-05T16:13:08+00:00",
+  "resource": "Logistics",
+  "lifecycle": "complete",
+  "amount": "323.14",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000012",
+  "activity": "Send invoice",
+  "timestamp": "2026-01-05T16:53:00+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "323.14",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000012",
+  "activity": "Receive payment",
+  "timestamp": "2026-02-13T04:29:57+00:00",
+  "resource": "Accounts Receivable",
+  "lifecycle": "complete",
+  "amount": "323.14",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000013",
+  "activity": "Create order",
+  "timestamp": "2026-01-05T13:59:32+00:00",
+  "resource": "Sales",
+  "lifecycle": "complete",
+  "amount": "1203.20",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000013",
+  "activity": "Approve order",
+  "timestamp": "2026-01-05T15:06:54+00:00",
+  "resource": "Sales Manager",
+  "lifecycle": "complete",
+  "amount": "1203.20",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000013",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-05T16:37:20+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "start",
+  "amount": "1203.20",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000013",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-05T19:21:38+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "complete",
+  "amount": "1203.20",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000013",
+  "activity": "Ship goods",
+  "timestamp": "2026-01-05T23:14:54+00:00",
+  "resource": "Logistics",
+  "lifecycle": "complete",
+  "amount": "1203.20",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000013",
+  "activity": "Send invoice",
+  "timestamp": "2026-01-05T23:46:44+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "1203.20",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000013",
+  "activity": "Receive payment",
+  "timestamp": "2026-01-14T18:03:58+00:00",
+  "resource": "Accounts Receivable",
+  "lifecycle": "complete",
+  "amount": "1203.20",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000014",
+  "activity": "Create order",
+  "timestamp": "2026-01-05T14:04:39+00:00",
+  "resource": "Sales",
+  "lifecycle": "complete",
+  "amount": "139.96",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000014",
+  "activity": "Approve order",
+  "timestamp": "2026-01-05T14:17:18+00:00",
+  "resource": "Sales Manager",
+  "lifecycle": "complete",
+  "amount": "139.96",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000014",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-05T15:28:14+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "start",
+  "amount": "139.96",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000014",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-05T16:05:03+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "complete",
+  "amount": "139.96",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000014",
+  "activity": "Ship goods",
+  "timestamp": "2026-01-05T17:43:12+00:00",
+  "resource": "Logistics",
+  "lifecycle": "complete",
+  "amount": "139.96",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000014",
+  "activity": "Send invoice",
+  "timestamp": "2026-01-05T18:04:09+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "139.96",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000014",
+  "activity": "Receive payment",
+  "timestamp": "2026-01-23T04:15:21+00:00",
+  "resource": "Accounts Receivable",
+  "lifecycle": "complete",
+  "amount": "139.96",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000015",
+  "activity": "Create order",
+  "timestamp": "2026-01-05T14:06:20+00:00",
+  "resource": "Sales",
+  "lifecycle": "complete",
+  "amount": "169.21",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000015",
+  "activity": "Approve order",
+  "timestamp": "2026-01-05T14:40:57+00:00",
+  "resource": "Sales Manager",
+  "lifecycle": "complete",
+  "amount": "169.21",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000015",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-05T15:18:14+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "start",
+  "amount": "169.21",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000015",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-05T16:09:42+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "complete",
+  "amount": "169.21",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000015",
+  "activity": "Ship goods",
+  "timestamp": "2026-01-05T20:28:27+00:00",
+  "resource": "Logistics",
+  "lifecycle": "complete",
+  "amount": "169.21",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000015",
+  "activity": "Send invoice",
+  "timestamp": "2026-01-05T20:55:17+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "169.21",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000015",
+  "activity": "Receive payment",
+  "timestamp": "2026-01-19T19:29:07+00:00",
+  "resource": "Accounts Receivable",
+  "lifecycle": "complete",
+  "amount": "169.21",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000016",
+  "activity": "Create order",
+  "timestamp": "2026-01-05T15:06:08+00:00",
+  "resource": "Sales",
+  "lifecycle": "complete",
+  "amount": "320.25",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000016",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-05T18:44:37+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "start",
+  "amount": "320.25",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000016",
+  "activity": "Approve order",
+  "timestamp": "2026-01-05T15:20:07+00:00",
+  "resource": "Sales Manager",
+  "lifecycle": "complete",
+  "amount": "320.25",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000016",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-05T21:12:58+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "complete",
+  "amount": "320.25",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000016",
+  "activity": "Ship goods",
+  "timestamp": "2026-01-05T23:49:13+00:00",
+  "resource": "Logistics",
+  "lifecycle": "complete",
+  "amount": "320.25",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000016",
+  "activity": "Send invoice",
+  "timestamp": "2026-01-05T23:54:52+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "320.25",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000016",
+  "activity": "Receive payment",
+  "timestamp": "2026-01-31T18:36:19+00:00",
+  "resource": "Accounts Receivable",
+  "lifecycle": "complete",
+  "amount": "320.25",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000017",
+  "activity": "Create order",
+  "timestamp": "2026-01-05T15:13:25+00:00",
+  "resource": "Sales",
+  "lifecycle": "complete",
+  "amount": "854.54",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000017",
+  "activity": "Approve order",
+  "timestamp": "2026-01-05T15:33:52+00:00",
+  "resource": "Sales Manager",
+  "lifecycle": "complete",
+  "amount": "854.54",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000017",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-05T16:39:16+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "start",
+  "amount": "854.54",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000017",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-05T17:44:24+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "complete",
+  "amount": "854.54",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000017",
+  "activity": "Ship goods",
+  "timestamp": "2026-01-05T19:20:35+00:00",
+  "resource": "Logistics",
+  "lifecycle": "complete",
+  "amount": "854.54",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000017",
+  "activity": "Send invoice",
+  "timestamp": "2026-01-05T19:30:52+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "854.54",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000017",
+  "activity": "Send payment reminder",
+  "timestamp": "2026-02-02T14:13:07+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "854.54",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000017",
+  "activity": "Send payment reminder",
+  "timestamp": "2026-02-09T10:24:08+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "854.54",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000017",
+  "activity": "Receive payment",
+  "timestamp": "2026-02-17T00:10:12+00:00",
+  "resource": "Accounts Receivable",
+  "lifecycle": "complete",
+  "amount": "854.54",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000018",
+  "activity": "Create order",
+  "timestamp": "2026-01-05T15:14:27+00:00",
+  "resource": "Sales",
+  "lifecycle": "complete",
+  "amount": "475.34",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000018",
+  "activity": "Approve order",
+  "timestamp": "2026-01-05T15:36:08+00:00",
+  "resource": "Sales Manager",
+  "lifecycle": "complete",
+  "amount": "475.34",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000018",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-05T17:49:36+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "start",
+  "amount": "475.34",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000018",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-05T18:21:41+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "complete",
+  "amount": "475.34",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000018",
+  "activity": "Ship goods",
+  "timestamp": "2026-01-05T21:04:06+00:00",
+  "resource": "Logistics",
+  "lifecycle": "complete",
+  "amount": "475.34",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000018",
+  "activity": "Send invoice",
+  "timestamp": "2026-01-05T21:22:36+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "475.34",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000018",
+  "activity": "Send payment reminder",
+  "timestamp": "2026-01-13T19:34:05+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "475.34",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000018",
+  "activity": "Receive payment",
+  "timestamp": "2026-01-17T10:23:41+00:00",
+  "resource": "Accounts Receivable",
+  "lifecycle": "complete",
+  "amount": "475.34",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000019",
+  "activity": "Create order",
+  "timestamp": "2026-01-05T15:36:48+00:00",
+  "resource": "Sales",
+  "lifecycle": "complete",
+  "amount": "489.18",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000019",
+  "activity": "Approve order",
+  "timestamp": "2026-01-05T16:15:21+00:00",
+  "resource": "Sales Manager",
+  "lifecycle": "complete",
+  "amount": "489.18",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000019",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-05T16:52:30+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "start",
+  "amount": "489.18",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000019",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-05T18:44:30+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "complete",
+  "amount": "489.18",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000019",
+  "activity": "Ship goods",
+  "timestamp": "2026-01-05T20:21:38+00:00",
+  "resource": "Logistics",
+  "lifecycle": "complete",
+  "amount": "489.18",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000019",
+  "activity": "Send invoice",
+  "timestamp": "2026-01-05T21:03:03+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "489.18",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000019",
+  "activity": "Receive payment",
+  "timestamp": "2026-01-23T13:27:52+00:00",
+  "resource": "Accounts Receivable",
+  "lifecycle": "complete",
+  "amount": "489.18",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000020",
+  "activity": "Create order",
+  "timestamp": "2026-01-05T15:37:55+00:00",
+  "resource": "Sales",
+  "lifecycle": "complete",
+  "amount": "334.48",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000020",
+  "activity": "Approve order",
+  "timestamp": "2026-01-05T16:07:24+00:00",
+  "resource": "Sales Manager",
+  "lifecycle": "complete",
+  "amount": "334.48",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000020",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-05T17:00:44+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "start",
+  "amount": "334.48",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000020",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-05T19:38:17+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "complete",
+  "amount": "334.48",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000020",
+  "activity": "Ship goods",
+  "timestamp": "2026-01-05T21:32:45+00:00",
+  "resource": "Logistics",
+  "lifecycle": "complete",
+  "amount": "334.48",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000020",
+  "activity": "Send invoice",
+  "timestamp": "2026-01-05T21:48:14+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "334.48",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000020",
+  "activity": "Receive payment",
+  "timestamp": "2026-01-21T10:36:52+00:00",
+  "resource": "Accounts Receivable",
+  "lifecycle": "complete",
+  "amount": "334.48",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000021",
+  "activity": "Create order",
+  "timestamp": "2026-01-05T16:09:40+00:00",
+  "resource": "Sales",
+  "lifecycle": "complete",
+  "amount": "487.24"
+ },
+ {
+  "case_id": "SO-000021",
+  "activity": "Approve order",
+  "timestamp": "2026-01-05T17:38:59+00:00",
+  "resource": "Sales Manager",
+  "lifecycle": "complete",
+  "amount": "487.24"
+ },
+ {
+  "case_id": "SO-000021",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-05T18:13:46+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "start",
+  "amount": "487.24"
+ },
+ {
+  "case_id": "SO-000021",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-05T19:17:42+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "complete",
+  "amount": "487.24"
+ },
+ {
+  "case_id": "SO-000021",
+  "activity": "Ship goods",
+  "timestamp": "2026-01-05T20:08:23+00:00",
+  "resource": "Logistics",
+  "lifecycle": "complete",
+  "amount": "487.24"
+ },
+ {
+  "case_id": "SO-000021",
+  "activity": "Send invoice",
+  "timestamp": "2026-01-05T20:14:43+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "487.24"
+ },
+ {
+  "case_id": "SO-000021",
+  "activity": "Receive payment",
+  "timestamp": "2026-01-11T06:46:26+00:00",
+  "resource": "Accounts Receivable",
+  "lifecycle": "complete",
+  "amount": "487.24"
+ },
+ {
+  "case_id": "SO-000022",
+  "activity": "Create order",
+  "timestamp": "2026-01-05T16:55:01+00:00",
+  "resource": "Sales",
+  "lifecycle": "complete",
+  "amount": "180.01",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000022",
+  "activity": "Approve order",
+  "timestamp": "2026-01-05T17:32:18+00:00",
+  "resource": "Sales Manager",
+  "lifecycle": "complete",
+  "amount": "180.01",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000022",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-05T18:10:59+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "start",
+  "amount": "180.01",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000022",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-05T21:21:48+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "complete",
+  "amount": "180.01",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000022",
+  "activity": "Ship goods",
+  "timestamp": "2026-01-05T23:39:33+00:00",
+  "resource": "Logistics",
+  "lifecycle": "complete",
+  "amount": "180.01",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000022",
+  "activity": "Send invoice",
+  "timestamp": "2026-01-06T00:11:28+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "180.01",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000022",
+  "activity": "Receive payment",
+  "timestamp": "2026-01-17T04:14:44+00:00",
+  "resource": "Accounts Receivable",
+  "lifecycle": "complete",
+  "amount": "180.01",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000023",
+  "activity": "Create order",
+  "timestamp": "2026-01-05T17:29:52+00:00",
+  "resource": "Sales",
+  "lifecycle": "complete",
+  "amount": "615.13",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000023",
+  "activity": "Approve order",
+  "timestamp": "2026-01-05T17:54:49+00:00",
+  "resource": "Sales Manager",
+  "lifecycle": "complete",
+  "amount": "615.13",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000023",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-05T18:16:04+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "start",
+  "amount": "615.13",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000023",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-05T19:24:36+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "complete",
+  "amount": "615.13",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000023",
+  "activity": "Ship goods",
+  "timestamp": "2026-01-06T00:16:59+00:00",
+  "resource": "Logistics",
+  "lifecycle": "complete",
+  "amount": "615.13",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000023",
+  "activity": "Send invoice",
+  "timestamp": "2026-01-06T00:48:39+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "615.13",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000023",
+  "activity": "Send payment reminder",
+  "timestamp": "2026-01-17T12:28:10+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "615.13",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000023",
+  "activity": "Send payment reminder",
+  "timestamp": "2026-01-21T12:48:35+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "615.13",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000023",
+  "activity": "Receive payment",
+  "timestamp": "2026-02-03T11:39:30+00:00",
+  "resource": "Accounts Receivable",
+  "lifecycle": "complete",
+  "amount": "615.13",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000024",
+  "activity": "Create order",
+  "timestamp": "2026-01-05T17:33:50+00:00",
+  "resource": "Sales",
+  "lifecycle": "complete",
+  "amount": "957.71",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000024",
+  "activity": "Approve order",
+  "timestamp": "2026-01-05T18:09:28+00:00",
+  "resource": "Sales Manager",
+  "lifecycle": "complete",
+  "amount": "957.71",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000024",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-05T19:59:15+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "start",
+  "amount": "957.71",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000024",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-05T23:04:26+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "complete",
+  "amount": "957.71",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000024",
+  "activity": "Ship goods",
+  "timestamp": "2026-01-06T03:34:17+00:00",
+  "resource": "Logistics",
+  "lifecycle": "complete",
+  "amount": "957.71",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000024",
+  "activity": "Send invoice",
+  "timestamp": "2026-01-06T04:02:20+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "957.71",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000024",
+  "activity": "Send payment reminder",
+  "timestamp": "2026-01-28T23:39:22+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "957.71",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000024",
+  "activity": "Receive payment",
+  "timestamp": "2026-02-03T05:38:30+00:00",
+  "resource": "Accounts Receivable",
+  "lifecycle": "complete",
+  "amount": "957.71",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000025",
+  "activity": "Create order",
+  "timestamp": "2026-01-05T19:52:13+00:00",
+  "resource": "Sales",
+  "lifecycle": "complete",
+  "amount": "146.87",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000025",
+  "activity": "Approve order",
+  "timestamp": "2026-01-05T20:38:16+00:00",
+  "resource": "Sales Manager",
+  "lifecycle": "complete",
+  "amount": "146.87",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000025",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-05T21:05:17+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "start",
+  "amount": "146.87",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000025",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-05T23:48:08+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "complete",
+  "amount": "146.87",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000025",
+  "activity": "Ship goods",
+  "timestamp": "2026-01-06T04:14:04+00:00",
+  "resource": "Logistics",
+  "lifecycle": "complete",
+  "amount": "146.87",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000025",
+  "activity": "Send invoice",
+  "timestamp": "2026-01-06T04:24:08+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "146.87",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000025",
+  "activity": "Send payment reminder",
+  "timestamp": "2026-01-17T16:57:20+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "146.87",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000025",
+  "activity": "Send payment reminder",
+  "timestamp": "2026-01-23T16:34:10+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "146.87",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000025",
+  "activity": "Send payment reminder",
+  "timestamp": "2026-01-29T14:19:50+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "146.87",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000025",
+  "activity": "Send payment reminder",
+  "timestamp": "2026-02-04T20:44:57+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "146.87",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000025",
+  "activity": "Receive payment",
+  "timestamp": "2026-02-12T03:13:15+00:00",
+  "resource": "Accounts Receivable",
+  "lifecycle": "complete",
+  "amount": "146.87",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000026",
+  "activity": "Create order",
+  "timestamp": "2026-01-05T21:47:47+00:00",
+  "resource": "Sales",
+  "lifecycle": "complete",
+  "amount": "846.64",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000026",
+  "activity": "Approve order",
+  "timestamp": "2026-01-05T22:01:03+00:00",
+  "resource": "Sales Manager",
+  "lifecycle": "complete",
+  "amount": "846.64",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000026",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-05T22:11:19+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "start",
+  "amount": "846.64",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000026",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-05T22:50:20+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "complete",
+  "amount": "846.64",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000026",
+  "activity": "Ship goods",
+  "timestamp": "2026-01-06T03:18:00+00:00",
+  "resource": "Logistics",
+  "lifecycle": "complete",
+  "amount": "846.64",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000026",
+  "activity": "Send invoice",
+  "timestamp": "2026-01-06T03:58:46+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "846.64",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000026",
+  "activity": "Receive payment",
+  "timestamp": "2026-02-08T10:44:10+00:00",
+  "resource": "Accounts Receivable",
+  "lifecycle": "complete",
+  "amount": "846.64",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000027",
+  "activity": "Create order",
+  "timestamp": "2026-01-05T21:51:35+00:00",
+  "resource": "Sales",
+  "lifecycle": "complete",
+  "amount": "751.00",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000027",
+  "activity": "Approve order",
+  "timestamp": "2026-01-05T22:35:09+00:00",
+  "resource": "Sales Manager",
+  "lifecycle": "complete",
+  "amount": "751.00",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000027",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-05T23:21:07+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "start",
+  "amount": "751.00",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000027",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-05T23:47:45+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "complete",
+  "amount": "751.00",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000027",
+  "activity": "Ship goods",
+  "timestamp": "2026-01-06T03:54:07+00:00",
+  "resource": "Logistics",
+  "lifecycle": "complete",
+  "amount": "751.00",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000027",
+  "activity": "Send invoice",
+  "timestamp": "2026-01-06T04:09:46+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "751.00",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000027",
+  "activity": "Receive payment",
+  "timestamp": "2026-01-15T09:51:17+00:00",
+  "resource": "Accounts Receivable",
+  "lifecycle": "complete",
+  "amount": "751.00",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000028",
+  "activity": "Create order",
+  "timestamp": "2026-01-05T22:09:46+00:00",
+  "resource": "Sales",
+  "lifecycle": "complete",
+  "amount": "70.19"
+ },
+ {
+  "case_id": "SO-000028",
+  "activity": "Approve order",
+  "timestamp": "2026-01-05T22:21:53+00:00",
+  "resource": "Sales Manager",
+  "lifecycle": "complete",
+  "amount": "70.19"
+ },
+ {
+  "case_id": "SO-000028",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-05T23:01:45+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "start",
+  "amount": "70.19"
+ },
+ {
+  "case_id": "SO-000028",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-06T01:20:42+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "complete",
+  "amount": "70.19"
+ },
+ {
+  "case_id": "SO-000028",
+  "activity": "Ship goods",
+  "timestamp": "2026-01-06T02:10:43+00:00",
+  "resource": "Logistics",
+  "lifecycle": "complete",
+  "amount": "70.19"
+ },
+ {
+  "case_id": "SO-000028",
+  "activity": "Send invoice",
+  "timestamp": "2026-01-06T02:20:21+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "70.19"
+ },
+ {
+  "case_id": "SO-000028",
+  "activity": "Send payment reminder",
+  "timestamp": "2026-02-07T16:04:20+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "70.19"
+ },
+ {
+  "case_id": "SO-000028",
+  "activity": "Receive payment",
+  "timestamp": "2026-02-14T11:09:21+00:00",
+  "resource": "Accounts Receivable",
+  "lifecycle": "complete",
+  "amount": "70.19"
+ },
+ {
+  "case_id": "SO-000029",
+  "activity": "Create order",
+  "timestamp": "2026-01-05T22:45:15+00:00",
+  "resource": "Sales",
+  "lifecycle": "complete",
+  "amount": "1135.16",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000029",
+  "activity": "Approve order",
+  "timestamp": "2026-01-05T23:20:12+00:00",
+  "resource": "Sales Manager",
+  "lifecycle": "complete",
+  "amount": "1135.16",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000029",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-06T01:04:33+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "start",
+  "amount": "1135.16",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000029",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-06T02:20:48+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "complete",
+  "amount": "1135.16",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000029",
+  "activity": "Ship goods",
+  "timestamp": "2026-01-06T05:54:00+00:00",
+  "resource": "Logistics",
+  "lifecycle": "complete",
+  "amount": "1135.16",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000029",
+  "activity": "Send invoice",
+  "timestamp": "2026-01-06T06:00:41+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "1135.16",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000029",
+  "activity": "Receive payment",
+  "timestamp": "2026-01-28T01:53:02+00:00",
+  "resource": "Accounts Receivable",
+  "lifecycle": "complete",
+  "amount": "1135.16",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000030",
+  "activity": "Create order",
+  "timestamp": "2026-01-05T22:56:06+00:00",
+  "resource": "Sales",
+  "lifecycle": "complete",
+  "amount": "281.04",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000030",
+  "activity": "Approve order",
+  "timestamp": "2026-01-05T23:43:13+00:00",
+  "resource": "Sales Manager",
+  "lifecycle": "complete",
+  "amount": "281.04",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000030",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-06T01:16:26+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "start",
+  "amount": "281.04",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000030",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-06T03:08:17+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "complete",
+  "amount": "281.04",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000030",
+  "activity": "Ship goods",
+  "timestamp": "2026-01-06T06:25:42+00:00",
+  "resource": "Logistics",
+  "lifecycle": "complete",
+  "amount": "281.04",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000030",
+  "activity": "Receive payment",
+  "timestamp": "2026-01-15T18:25:01+00:00",
+  "resource": "Accounts Receivable",
+  "lifecycle": "complete",
+  "amount": "281.04",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000030",
+  "activity": "Send invoice",
+  "timestamp": "2026-01-06T06:39:24+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "281.04",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000031",
+  "activity": "Create order",
+  "timestamp": "2026-01-05T23:33:49+00:00",
+  "resource": "Sales",
+  "lifecycle": "complete",
+  "amount": "489.16",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000031",
+  "activity": "Approve order",
+  "timestamp": "2026-01-05T23:56:13+00:00",
+  "resource": "Sales Manager",
+  "lifecycle": "complete",
+  "amount": "489.16",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000031",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-06T01:36:09+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "start",
+  "amount": "489.16",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000031",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-06T02:37:30+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "complete",
+  "amount": "489.16",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000031",
+  "activity": "Ship goods",
+  "timestamp": "2026-01-06T04:16:53+00:00",
+  "resource": "Logistics",
+  "lifecycle": "complete",
+  "amount": "489.16",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000031",
+  "activity": "Send invoice",
+  "timestamp": "2026-01-06T04:45:59+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "489.16",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000031",
+  "activity": "Send payment reminder",
+  "timestamp": "2026-01-20T12:53:33+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "489.16",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000031",
+  "activity": "Receive payment",
+  "timestamp": "2026-01-26T20:39:03+00:00",
+  "resource": "Accounts Receivable",
+  "lifecycle": "complete",
+  "amount": "489.16",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000032",
+  "activity": "Create order",
+  "timestamp": "2026-01-05T23:38:51+00:00",
+  "resource": "Sales",
+  "lifecycle": "complete",
+  "amount": "211.20",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000032",
+  "activity": "Approve order",
+  "timestamp": "2026-01-05T23:59:09+00:00",
+  "resource": "Sales Manager",
+  "lifecycle": "complete",
+  "amount": "211.20",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000032",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-06T00:12:33+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "start",
+  "amount": "211.20",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000032",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-06T01:39:54+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "complete",
+  "amount": "211.20",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000032",
+  "activity": "Ship goods",
+  "timestamp": "2026-01-06T05:01:19+00:00",
+  "resource": "Logistics",
+  "lifecycle": "complete",
+  "amount": "211.20",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000032",
+  "activity": "Send invoice",
+  "timestamp": "2026-01-06T05:21:57+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "211.20",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000032",
+  "activity": "Receive payment",
+  "timestamp": "2026-01-11T07:18:21+00:00",
+  "resource": "Accounts Receivable",
+  "lifecycle": "complete",
+  "amount": "211.20",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000033",
+  "activity": "Create order",
+  "timestamp": "2026-01-05T23:53:10+00:00",
+  "resource": "Sales",
+  "lifecycle": "complete",
+  "amount": "436.56",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000033",
+  "activity": "Approve order",
+  "timestamp": "2026-01-06T00:04:06+00:00",
+  "resource": "Sales Manager",
+  "lifecycle": "complete",
+  "amount": "436.56",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000033",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-06T00:38:35+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "start",
+  "amount": "436.56",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000033",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-06T02:18:37+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "complete",
+  "amount": "436.56",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000033",
+  "activity": "Ship goods",
+  "timestamp": "2026-01-06T04:41:55+00:00",
+  "resource": "Logistics",
+  "lifecycle": "complete",
+  "amount": "436.56",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000033",
+  "activity": "Send invoice",
+  "timestamp": "2026-01-06T04:55:11+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "436.56",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000033",
+  "activity": "Receive payment",
+  "timestamp": "2026-01-17T16:54:17+00:00",
+  "resource": "Accounts Receivable",
+  "lifecycle": "complete",
+  "amount": "436.56",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000034",
+  "activity": "Create order",
+  "timestamp": "2026-01-06T00:32:36+00:00",
+  "resource": "Sales",
+  "lifecycle": "complete",
+  "amount": "1278.18",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000034",
+  "activity": "Approve order",
+  "timestamp": "2026-01-06T01:32:23+00:00",
+  "resource": "Sales Manager",
+  "lifecycle": "complete",
+  "amount": "1278.18",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000034",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-06T02:30:12+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "start",
+  "amount": "1278.18",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000034",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-06T05:56:25+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "complete",
+  "amount": "1278.18",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000034",
+  "activity": "Ship goods",
+  "timestamp": "2026-01-06T12:59:32+00:00",
+  "resource": "Logistics",
+  "lifecycle": "complete",
+  "amount": "1278.18",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000034",
+  "activity": "Send invoice",
+  "timestamp": "2026-01-06T13:58:52+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "1278.18",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000034",
+  "activity": "Send payment reminder",
+  "timestamp": "2026-01-22T22:26:42+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "1278.18",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000034",
+  "activity": "Receive payment",
+  "timestamp": "2026-01-29T02:16:48+00:00",
+  "resource": "Accounts Receivable",
+  "lifecycle": "complete",
+  "amount": "1278.18",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000035",
+  "activity": "Create order",
+  "timestamp": "2026-01-06T01:49:29+00:00",
+  "resource": "Sales",
+  "lifecycle": "complete",
+  "amount": "595.87",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000035",
+  "activity": "Approve order",
+  "timestamp": "2026-01-06T01:56:47+00:00",
+  "resource": "Sales Manager",
+  "lifecycle": "complete",
+  "amount": "595.87",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000035",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-06T02:44:58+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "start",
+  "amount": "595.87",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000035",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-06T05:00:28+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "complete",
+  "amount": "595.87",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000035",
+  "activity": "Ship goods",
+  "timestamp": "2026-01-06T06:27:27+00:00",
+  "resource": "Logistics",
+  "lifecycle": "complete",
+  "amount": "595.87",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000035",
+  "activity": "Send invoice",
+  "timestamp": "2026-01-06T06:40:46+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "595.87",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000035",
+  "activity": "Receive payment",
+  "timestamp": "2026-02-02T09:29:50+00:00",
+  "resource": "Accounts Receivable",
+  "lifecycle": "complete",
+  "amount": "595.87",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000036",
+  "activity": "Create order",
+  "timestamp": "2026-01-06T02:54:06+00:00",
+  "resource": "Sales",
+  "lifecycle": "complete",
+  "amount": "379.50",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000036",
+  "activity": "Approve order",
+  "timestamp": "2026-01-06T03:14:51+00:00",
+  "resource": "Sales Manager",
+  "lifecycle": "complete",
+  "amount": "379.50",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000036",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-06T03:56:36+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "start",
+  "amount": "379.50",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000036",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-06T06:21:23+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "complete",
+  "amount": "379.50",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000036",
+  "activity": "Ship goods",
+  "timestamp": "2026-01-06T09:32:19+00:00",
+  "resource": "Logistics",
+  "lifecycle": "complete",
+  "amount": "379.50",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000036",
+  "activity": "Send invoice",
+  "timestamp": "2026-01-06T09:49:01+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "379.50",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000036",
+  "activity": "Receive payment",
+  "timestamp": "2026-02-02T11:33:52+00:00",
+  "resource": "Accounts Receivable",
+  "lifecycle": "complete",
+  "amount": "379.50",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000037",
+  "activity": "Create order",
+  "timestamp": "2026-01-06T03:17:59+00:00",
+  "resource": "Sales",
+  "lifecycle": "complete",
+  "amount": "450.27",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000037",
+  "activity": "Approve order",
+  "timestamp": "2026-01-06T04:14:25+00:00",
+  "resource": "Sales Manager",
+  "lifecycle": "complete",
+  "amount": "450.27",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000037",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-06T04:47:37+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "start",
+  "amount": "450.27",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000037",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-06T05:23:54+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "complete",
+  "amount": "450.27",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000037",
+  "activity": "Ship goods",
+  "timestamp": "2026-01-06T09:33:05+00:00",
+  "resource": "Logistics",
+  "lifecycle": "complete",
+  "amount": "450.27",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000037",
+  "activity": "Send invoice",
+  "timestamp": "2026-01-06T09:57:37+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "450.27",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000037",
+  "activity": "Receive payment",
+  "timestamp": "2026-01-14T20:45:37+00:00",
+  "resource": "Accounts Receivable",
+  "lifecycle": "complete",
+  "amount": "450.27",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000038",
+  "activity": "Create order",
+  "timestamp": "2026-01-06T03:26:02+00:00",
+  "resource": "Sales",
+  "lifecycle": "complete",
+  "amount": "642.62",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000038",
+  "activity": "Approve order",
+  "timestamp": "2026-01-06T04:00:57+00:00",
+  "resource": "Sales Manager",
+  "lifecycle": "complete",
+  "amount": "642.62",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000038",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-06T04:50:07+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "start",
+  "amount": "642.62",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000038",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-06T06:52:39+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "complete",
+  "amount": "642.62",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000038",
+  "activity": "Ship goods",
+  "timestamp": "2026-01-06T07:51:18+00:00",
+  "resource": "Logistics",
+  "lifecycle": "complete",
+  "amount": "642.62",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000038",
+  "activity": "Send invoice",
+  "timestamp": "2026-01-06T08:17:51+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "642.62",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000038",
+  "activity": "Receive payment",
+  "timestamp": "2026-01-12T00:57:08+00:00",
+  "resource": "Accounts Receivable",
+  "lifecycle": "complete",
+  "amount": "642.62",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000039",
+  "activity": "Create order",
+  "timestamp": "2026-01-06T05:11:53+00:00",
+  "resource": "Sales",
+  "lifecycle": "complete",
+  "amount": "762.72"
+ },
+ {
+  "case_id": "SO-000039",
+  "activity": "Approve order",
+  "timestamp": "2026-01-06T05:50:41+00:00",
+  "resource": "Sales Manager",
+  "lifecycle": "complete",
+  "amount": "762.72"
+ },
+ {
+  "case_id": "SO-000039",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-06T06:46:53+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "start",
+  "amount": "762.72"
+ },
+ {
+  "case_id": "SO-000039",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-06T07:56:47+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "complete",
+  "amount": "762.72"
+ },
+ {
+  "case_id": "SO-000039",
+  "activity": "Ship goods",
+  "timestamp": "2026-01-06T11:32:43+00:00",
+  "resource": "Logistics",
+  "lifecycle": "complete",
+  "amount": "762.72"
+ },
+ {
+  "case_id": "SO-000039",
+  "activity": "Send invoice",
+  "timestamp": "2026-01-06T11:47:20+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "762.72"
+ },
+ {
+  "case_id": "SO-000039",
+  "activity": "Receive payment",
+  "timestamp": "2026-01-14T11:39:21+00:00",
+  "resource": "Accounts Receivable",
+  "lifecycle": "complete",
+  "amount": "762.72"
+ },
+ {
+  "case_id": "SO-000040",
+  "activity": "Create order",
+  "timestamp": "2026-01-06T05:30:54+00:00",
+  "resource": "Sales",
+  "lifecycle": "complete",
+  "amount": "312.85",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000040",
+  "activity": "Approve order",
+  "timestamp": "2026-01-06T06:17:34+00:00",
+  "resource": "Sales Manager",
+  "lifecycle": "complete",
+  "amount": "312.85",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000040",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-06T08:27:24+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "start",
+  "amount": "312.85",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000040",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-06T10:31:18+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "complete",
+  "amount": "312.85",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000040",
+  "activity": "Ship goods",
+  "timestamp": "2026-01-06T14:58:07+00:00",
+  "resource": "Logistics",
+  "lifecycle": "complete",
+  "amount": "312.85",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000040",
+  "activity": "Send invoice",
+  "timestamp": "2026-01-06T15:24:32+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "312.85",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000040",
+  "activity": "Receive payment",
+  "timestamp": "2026-01-19T23:22:56+00:00",
+  "resource": "Accounts Receivable",
+  "lifecycle": "complete",
+  "amount": "312.85",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000041",
+  "activity": "Create order",
+  "timestamp": "2026-01-06T06:21:26+00:00",
+  "resource": "Sales",
+  "lifecycle": "complete",
+  "amount": "675.56",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000041",
+  "activity": "Approve order",
+  "timestamp": "2026-01-06T07:05:55+00:00",
+  "resource": "Sales Manager",
+  "lifecycle": "complete",
+  "amount": "675.56",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000041",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-06T07:36:50+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "start",
+  "amount": "675.56",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000041",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-06T09:29:06+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "complete",
+  "amount": "675.56",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000041",
+  "activity": "Ship goods",
+  "timestamp": "2026-01-06T11:54:28+00:00",
+  "resource": "Logistics",
+  "lifecycle": "complete",
+  "amount": "675.56",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000041",
+  "activity": "Send invoice",
+  "timestamp": "2026-01-06T12:47:36+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "675.56",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000041",
+  "activity": "Receive payment",
+  "timestamp": "2026-01-20T22:28:28+00:00",
+  "resource": "Accounts Receivable",
+  "lifecycle": "complete",
+  "amount": "675.56",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000042",
+  "activity": "Create order",
+  "timestamp": "2026-01-06T06:38:08+00:00",
+  "resource": "Sales",
+  "lifecycle": "complete",
+  "amount": "682.99",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000042",
+  "activity": "Approve order",
+  "timestamp": "2026-01-06T07:33:39+00:00",
+  "resource": "Sales Manager",
+  "lifecycle": "complete",
+  "amount": "682.99",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000042",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-06T08:16:24+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "start",
+  "amount": "682.99",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000042",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-06T09:53:31+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "complete",
+  "amount": "682.99",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000042",
+  "activity": "Ship goods",
+  "timestamp": "2026-01-06T14:08:39+00:00",
+  "resource": "Logistics",
+  "lifecycle": "complete",
+  "amount": "682.99",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000042",
+  "activity": "Send invoice",
+  "timestamp": "2026-01-06T15:17:41+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "682.99",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000042",
+  "activity": "Receive payment",
+  "timestamp": "2026-01-25T22:06:33+00:00",
+  "resource": "Accounts Receivable",
+  "lifecycle": "complete",
+  "amount": "682.99",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000043",
+  "activity": "Create order",
+  "timestamp": "2026-01-06T06:58:37+00:00",
+  "resource": "Sales",
+  "lifecycle": "complete",
+  "amount": "203.07",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000043",
+  "activity": "Approve order",
+  "timestamp": "2026-01-06T08:06:01+00:00",
+  "resource": "Sales Manager",
+  "lifecycle": "complete",
+  "amount": "203.07",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000043",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-06T09:10:52+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "start",
+  "amount": "203.07",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000043",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-06T10:05:52+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "complete",
+  "amount": "203.07",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000043",
+  "activity": "Ship goods",
+  "timestamp": "2026-01-06T13:02:30+00:00",
+  "resource": "Logistics",
+  "lifecycle": "complete",
+  "amount": "203.07",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000043",
+  "activity": "Send invoice",
+  "timestamp": "2026-01-06T13:30:21+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "203.07",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000043",
+  "activity": "Send payment reminder",
+  "timestamp": "2026-01-15T07:04:43+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "203.07",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000043",
+  "activity": "Send payment reminder",
+  "timestamp": "2026-01-23T06:58:25+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "203.07",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000043",
+  "activity": "Receive payment",
+  "timestamp": "2026-02-02T16:13:10+00:00",
+  "resource": "Accounts Receivable",
+  "lifecycle": "complete",
+  "amount": "203.07",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000044",
+  "activity": "Create order",
+  "timestamp": "2026-01-06T07:06:10+00:00",
+  "resource": "Sales",
+  "lifecycle": "complete",
+  "amount": "476.33",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000044",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-06T09:07:19+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "start",
+  "amount": "476.33",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000044",
+  "activity": "Approve order",
+  "timestamp": "2026-01-06T07:34:43+00:00",
+  "resource": "Sales Manager",
+  "lifecycle": "complete",
+  "amount": "476.33",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000044",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-06T10:22:28+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "complete",
+  "amount": "476.33",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000044",
+  "activity": "Ship goods",
+  "timestamp": "2026-01-06T23:34:36+00:00",
+  "resource": "Logistics",
+  "lifecycle": "complete",
+  "amount": "476.33",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000044",
+  "activity": "Send invoice",
+  "timestamp": "2026-01-07T00:05:03+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "476.33",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000044",
+  "activity": "Receive payment",
+  "timestamp": "2026-01-16T08:49:05+00:00",
+  "resource": "Accounts Receivable",
+  "lifecycle": "complete",
+  "amount": "476.33",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000045",
+  "activity": "Create order",
+  "timestamp": "2026-01-06T10:03:57+00:00",
+  "resource": "Sales",
+  "lifecycle": "complete",
+  "amount": "2362.11",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000045",
+  "activity": "Check credit",
+  "timestamp": "2026-01-06T11:56:28+00:00",
+  "resource": "Credit Control",
+  "lifecycle": "complete",
+  "amount": "2362.11",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000045",
+  "activity": "Approve order",
+  "timestamp": "2026-01-07T00:26:23+00:00",
+  "resource": "Sales Manager",
+  "lifecycle": "complete",
+  "amount": "2362.11",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000045",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-07T01:16:39+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "start",
+  "amount": "2362.11",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000045",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-07T01:57:12+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "complete",
+  "amount": "2362.11",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000045",
+  "activity": "Ship goods",
+  "timestamp": "2026-01-07T04:02:13+00:00",
+  "resource": "Logistics",
+  "lifecycle": "complete",
+  "amount": "2362.11",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000045",
+  "activity": "Send invoice",
+  "timestamp": "2026-01-07T04:23:58+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "2362.11",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000045",
+  "activity": "Receive payment",
+  "timestamp": "2026-01-20T15:00:58+00:00",
+  "resource": "Accounts Receivable",
+  "lifecycle": "complete",
+  "amount": "2362.11",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000046",
+  "activity": "Create order",
+  "timestamp": "2026-01-06T10:12:15+00:00",
+  "resource": "Sales",
+  "lifecycle": "complete",
+  "amount": "270.66",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000046",
+  "activity": "Approve order",
+  "timestamp": "2026-01-06T10:53:35+00:00",
+  "resource": "Sales Manager",
+  "lifecycle": "complete",
+  "amount": "270.66",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000046",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-06T11:54:06+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "start",
+  "amount": "270.66",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000046",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-06T12:49:49+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "complete",
+  "amount": "270.66",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000046",
+  "activity": "Ship goods",
+  "timestamp": "2026-01-06T15:03:15+00:00",
+  "resource": "Logistics",
+  "lifecycle": "complete",
+  "amount": "270.66",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000046",
+  "activity": "Send invoice",
+  "timestamp": "2026-01-06T15:12:58+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "270.66",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000046",
+  "activity": "Receive payment",
+  "timestamp": "2026-01-31T12:22:03+00:00",
+  "resource": "Accounts Receivable",
+  "lifecycle": "complete",
+  "amount": "270.66",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000047",
+  "activity": "Create order",
+  "timestamp": "2026-01-06T11:12:23+00:00",
+  "resource": "Sales",
+  "lifecycle": "complete",
+  "amount": "251.08",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000047",
+  "activity": "Approve order",
+  "timestamp": "2026-01-06T11:31:34+00:00",
+  "resource": "Sales Manager",
+  "lifecycle": "complete",
+  "amount": "251.08",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000047",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-06T12:35:46+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "start",
+  "amount": "251.08",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000047",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-06T13:50:34+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "complete",
+  "amount": "251.08",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000047",
+  "activity": "Ship goods",
+  "timestamp": "2026-01-06T16:29:14+00:00",
+  "resource": "Logistics",
+  "lifecycle": "complete",
+  "amount": "251.08",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000047",
+  "activity": "Send invoice",
+  "timestamp": "2026-01-06T16:47:49+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "251.08",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000047",
+  "activity": "Receive payment",
+  "timestamp": "2026-01-14T00:01:41+00:00",
+  "resource": "Accounts Receivable",
+  "lifecycle": "complete",
+  "amount": "251.08",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000048",
+  "activity": "Create order",
+  "timestamp": "2026-01-06T11:18:24+00:00",
+  "resource": "Sales",
+  "lifecycle": "complete",
+  "amount": "240.67",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000048",
+  "activity": "Approve order",
+  "timestamp": "2026-01-06T11:42:24+00:00",
+  "resource": "Sales Manager",
+  "lifecycle": "complete",
+  "amount": "240.67",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000048",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-06T12:14:35+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "start",
+  "amount": "240.67",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000048",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-06T13:39:58+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "complete",
+  "amount": "240.67",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000048",
+  "activity": "Ship goods",
+  "timestamp": "2026-01-06T15:39:50+00:00",
+  "resource": "Logistics",
+  "lifecycle": "complete",
+  "amount": "240.67",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000048",
+  "activity": "Send invoice",
+  "timestamp": "2026-01-06T16:08:30+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "240.67",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000048",
+  "activity": "Receive payment",
+  "timestamp": "2026-01-19T01:45:33+00:00",
+  "resource": "Accounts Receivable",
+  "lifecycle": "complete",
+  "amount": "240.67",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000049",
+  "activity": "Create order",
+  "timestamp": "2026-01-06T11:47:54+00:00",
+  "resource": "Sales",
+  "lifecycle": "complete",
+  "amount": "191.25",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000049",
+  "activity": "Approve order",
+  "timestamp": "2026-01-06T12:31:28+00:00",
+  "resource": "Sales Manager",
+  "lifecycle": "complete",
+  "amount": "191.25",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000049",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-06T16:22:51+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "complete",
+  "amount": "191.25",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000049",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-06T14:03:31+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "start",
+  "amount": "191.25",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000049",
+  "activity": "Ship goods",
+  "timestamp": "2026-01-06T19:26:58+00:00",
+  "resource": "Logistics",
+  "lifecycle": "complete",
+  "amount": "191.25",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000049",
+  "activity": "Send invoice",
+  "timestamp": "2026-01-06T19:40:20+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "191.25",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000049",
+  "activity": "Receive payment",
+  "timestamp": "2026-01-16T18:38:20+00:00",
+  "resource": "Accounts Receivable",
+  "lifecycle": "complete",
+  "amount": "191.25",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000050",
+  "activity": "Create order",
+  "timestamp": "2026-01-06T12:06:30+00:00",
+  "resource": "Sales",
+  "lifecycle": "complete",
+  "amount": "734.73",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000050",
+  "activity": "Approve order",
+  "timestamp": "2026-01-06T12:45:15+00:00",
+  "resource": "Sales Manager",
+  "lifecycle": "complete",
+  "amount": "734.73",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000050",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-06T13:24:52+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "start",
+  "amount": "734.73",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000050",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-06T15:41:49+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "complete",
+  "amount": "734.73",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000050",
+  "activity": "Ship goods",
+  "timestamp": "2026-01-06T19:02:36+00:00",
+  "resource": "Logistics",
+  "lifecycle": "complete",
+  "amount": "734.73",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000050",
+  "activity": "Send invoice",
+  "timestamp": "2026-01-06T19:23:21+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "734.73",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000050",
+  "activity": "Receive payment",
+  "timestamp": "2026-01-19T06:33:16+00:00",
+  "resource": "Accounts Receivable",
+  "lifecycle": "complete",
+  "amount": "734.73",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000051",
+  "activity": "Create order",
+  "timestamp": "2026-01-06T12:10:37+00:00",
+  "resource": "Sales",
+  "lifecycle": "complete",
+  "amount": "233.89",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000051",
+  "activity": "Approve order",
+  "timestamp": "2026-01-06T12:47:57+00:00",
+  "resource": "Sales Manager",
+  "lifecycle": "complete",
+  "amount": "233.89",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000051",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-06T14:02:29+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "start",
+  "amount": "233.89",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000051",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-06T14:46:20+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "complete",
+  "amount": "233.89",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000051",
+  "activity": "Ship goods",
+  "timestamp": "2026-01-06T17:49:32+00:00",
+  "resource": "Logistics",
+  "lifecycle": "complete",
+  "amount": "233.89",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000051",
+  "activity": "Send invoice",
+  "timestamp": "2026-01-06T17:56:39+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "233.89",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000051",
+  "activity": "Send payment reminder",
+  "timestamp": "2026-02-03T16:34:30+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "233.89",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000051",
+  "activity": "Receive payment",
+  "timestamp": "2026-02-08T21:00:19+00:00",
+  "resource": "Accounts Receivable",
+  "lifecycle": "complete",
+  "amount": "233.89",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000052",
+  "activity": "Create order",
+  "timestamp": "2026-01-06T12:13:28+00:00",
+  "resource": "Sales",
+  "lifecycle": "complete",
+  "amount": "518.67",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000052",
+  "activity": "Approve order",
+  "timestamp": "2026-01-06T12:53:15+00:00",
+  "resource": "Sales Manager",
+  "lifecycle": "complete",
+  "amount": "518.67",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000052",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-06T13:49:10+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "start",
+  "amount": "518.67",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000052",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-06T16:55:48+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "complete",
+  "amount": "518.67",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000052",
+  "activity": "Ship goods",
+  "timestamp": "2026-01-06T18:42:51+00:00",
+  "resource": "Logistics",
+  "lifecycle": "complete",
+  "amount": "518.67",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000052",
+  "activity": "Send invoice",
+  "timestamp": "2026-01-06T19:27:24+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "518.67",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000052",
+  "activity": "Send payment reminder",
+  "timestamp": "2026-01-15T02:35:24+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "518.67",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000052",
+  "activity": "Receive payment",
+  "timestamp": "2026-01-24T15:29:14+00:00",
+  "resource": "Accounts Receivable",
+  "lifecycle": "complete",
+  "amount": "518.67",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000053",
+  "activity": "Create order",
+  "timestamp": "2026-01-06T13:54:27+00:00",
+  "resource": "Sales",
+  "lifecycle": "complete",
+  "amount": "207.73",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000053",
+  "activity": "Approve order",
+  "timestamp": "2026-01-06T14:25:02+00:00",
+  "resource": "Sales Manager",
+  "lifecycle": "complete",
+  "amount": "207.73",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000053",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-06T16:07:33+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "start",
+  "amount": "207.73",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000053",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-06T17:00:20+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "complete",
+  "amount": "207.73",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000053",
+  "activity": "Ship goods",
+  "timestamp": "2026-01-06T19:13:45+00:00",
+  "resource": "Logistics",
+  "lifecycle": "complete",
+  "amount": "207.73",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000053",
+  "activity": "Send invoice",
+  "timestamp": "2026-01-06T19:46:12+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "207.73",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000053",
+  "activity": "Send payment reminder",
+  "timestamp": "2026-01-14T14:27:12+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "207.73",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000053",
+  "activity": "Receive payment",
+  "timestamp": "2026-01-23T04:17:37+00:00",
+  "resource": "Accounts Receivable",
+  "lifecycle": "complete",
+  "amount": "207.73",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000054",
+  "activity": "Create order",
+  "timestamp": "2026-01-06T14:10:51+00:00",
+  "resource": "Sales",
+  "lifecycle": "complete",
+  "amount": "302.57"
+ },
+ {
+  "case_id": "SO-000054",
+  "activity": "Approve order",
+  "timestamp": "2026-01-06T14:28:32+00:00",
+  "resource": "Sales Manager",
+  "lifecycle": "complete",
+  "amount": "302.57"
+ },
+ {
+  "case_id": "SO-000054",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-06T15:25:46+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "start",
+  "amount": "302.57"
+ },
+ {
+  "case_id": "SO-000054",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-06T17:09:51+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "complete",
+  "amount": "302.57"
+ },
+ {
+  "case_id": "SO-000054",
+  "activity": "Ship goods",
+  "timestamp": "2026-01-06T21:59:17+00:00",
+  "resource": "Logistics",
+  "lifecycle": "complete",
+  "amount": "302.57"
+ },
+ {
+  "case_id": "SO-000054",
+  "activity": "Send invoice",
+  "timestamp": "2026-01-06T23:00:45+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "302.57"
+ },
+ {
+  "case_id": "SO-000054",
+  "activity": "Receive payment",
+  "timestamp": "2026-01-19T21:34:07+00:00",
+  "resource": "Accounts Receivable",
+  "lifecycle": "complete",
+  "amount": "302.57"
+ },
+ {
+  "case_id": "SO-000055",
+  "activity": "Create order",
+  "timestamp": "2026-01-06T15:05:24+00:00",
+  "resource": "Sales",
+  "lifecycle": "complete",
+  "amount": "221.21",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000055",
+  "activity": "Approve order",
+  "timestamp": "2026-01-06T15:23:05+00:00",
+  "resource": "Sales Manager",
+  "lifecycle": "complete",
+  "amount": "221.21",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000055",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-06T16:51:25+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "start",
+  "amount": "221.21",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000055",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-06T17:34:30+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "complete",
+  "amount": "221.21",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000055",
+  "activity": "Ship goods",
+  "timestamp": "2026-01-06T20:20:39+00:00",
+  "resource": "Logistics",
+  "lifecycle": "complete",
+  "amount": "221.21",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000055",
+  "activity": "Send invoice",
+  "timestamp": "2026-01-06T20:28:08+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "221.21",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000055",
+  "activity": "Receive payment",
+  "timestamp": "2026-01-29T16:00:21+00:00",
+  "resource": "Accounts Receivable",
+  "lifecycle": "complete",
+  "amount": "221.21",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000056",
+  "activity": "Create order",
+  "timestamp": "2026-01-06T15:14:14+00:00",
+  "resource": "Sales",
+  "lifecycle": "complete",
+  "amount": "458.49",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000056",
+  "activity": "Approve order",
+  "timestamp": "2026-01-06T15:35:33+00:00",
+  "resource": "Sales Manager",
+  "lifecycle": "complete",
+  "amount": "458.49",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000056",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-06T17:20:01+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "start",
+  "amount": "458.49",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000056",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-06T19:27:16+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "complete",
+  "amount": "458.49",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000056",
+  "activity": "Ship goods",
+  "timestamp": "2026-01-06T20:53:42+00:00",
+  "resource": "Logistics",
+  "lifecycle": "complete",
+  "amount": "458.49",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000056",
+  "activity": "Send invoice",
+  "timestamp": "2026-01-06T21:03:46+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "458.49",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000056",
+  "activity": "Receive payment",
+  "timestamp": "2026-01-22T02:27:20+00:00",
+  "resource": "Accounts Receivable",
+  "lifecycle": "complete",
+  "amount": "458.49",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000057",
+  "activity": "Create order",
+  "timestamp": "2026-01-06T16:25:30+00:00",
+  "resource": "Sales",
+  "lifecycle": "complete",
+  "amount": "754.12",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000057",
+  "activity": "Approve order",
+  "timestamp": "2026-01-06T16:59:51+00:00",
+  "resource": "Sales Manager",
+  "lifecycle": "complete",
+  "amount": "754.12",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000057",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-06T18:09:33+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "start",
+  "amount": "754.12",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000057",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-06T18:57:21+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "complete",
+  "amount": "754.12",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000057",
+  "activity": "Ship goods",
+  "timestamp": "2026-01-06T20:36:06+00:00",
+  "resource": "Logistics",
+  "lifecycle": "complete",
+  "amount": "754.12",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000057",
+  "activity": "Send invoice",
+  "timestamp": "2026-01-06T21:14:30+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "754.12",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000057",
+  "activity": "Send payment reminder",
+  "timestamp": "2026-01-26T00:53:36+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "754.12",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000057",
+  "activity": "Receive payment",
+  "timestamp": "2026-02-02T14:49:46+00:00",
+  "resource": "Accounts Receivable",
+  "lifecycle": "complete",
+  "amount": "754.12",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000058",
+  "activity": "Create order",
+  "timestamp": "2026-01-06T16:48:59+00:00",
+  "resource": "Sales",
+  "lifecycle": "complete",
+  "amount": "1781.10",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000058",
+  "activity": "Check credit",
+  "timestamp": "2026-01-06T17:16:12+00:00",
+  "resource": "Credit Control",
+  "lifecycle": "complete",
+  "amount": "1781.10",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000058",
+  "activity": "Approve order",
+  "timestamp": "2026-01-06T23:51:19+00:00",
+  "resource": "Sales Manager",
+  "lifecycle": "complete",
+  "amount": "1781.10",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000058",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-07T00:22:37+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "start",
+  "amount": "1781.10",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000058",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-07T01:27:58+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "complete",
+  "amount": "1781.10",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000058",
+  "activity": "Ship goods",
+  "timestamp": "2026-01-07T02:58:30+00:00",
+  "resource": "Logistics",
+  "lifecycle": "complete",
+  "amount": "1781.10",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000058",
+  "activity": "Send invoice",
+  "timestamp": "2026-01-07T04:06:27+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "1781.10",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000058",
+  "activity": "Receive payment",
+  "timestamp": "2026-01-21T10:21:01+00:00",
+  "resource": "Accounts Receivable",
+  "lifecycle": "complete",
+  "amount": "1781.10",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000059",
+  "activity": "Create order",
+  "timestamp": "2026-01-06T17:00:49+00:00",
+  "resource": "Sales",
+  "lifecycle": "complete",
+  "amount": "512.50",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000059",
+  "activity": "Approve order",
+  "timestamp": "2026-01-06T17:42:28+00:00",
+  "resource": "Sales Manager",
+  "lifecycle": "complete",
+  "amount": "512.50",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000059",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-06T18:15:47+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "start",
+  "amount": "512.50",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000059",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-06T18:54:37+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "complete",
+  "amount": "512.50",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000059",
+  "activity": "Ship goods",
+  "timestamp": "2026-01-06T22:57:30+00:00",
+  "resource": "Logistics",
+  "lifecycle": "complete",
+  "amount": "512.50",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000059",
+  "activity": "Send invoice",
+  "timestamp": "2026-01-06T23:11:29+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "512.50",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000059",
+  "activity": "Receive payment",
+  "timestamp": "2026-01-14T21:56:23+00:00",
+  "resource": "Accounts Receivable",
+  "lifecycle": "complete",
+  "amount": "512.50",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000060",
+  "activity": "Create order",
+  "timestamp": "2026-01-06T17:06:34+00:00",
+  "resource": "Sales",
+  "lifecycle": "complete",
+  "amount": "265.68",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000060",
+  "activity": "Approve order",
+  "timestamp": "2026-01-06T17:39:14+00:00",
+  "resource": "Sales Manager",
+  "lifecycle": "complete",
+  "amount": "265.68",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000060",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-06T21:09:03+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "start",
+  "amount": "265.68",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000060",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-06T22:04:55+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "complete",
+  "amount": "265.68",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000060",
+  "activity": "Ship goods",
+  "timestamp": "2026-01-07T01:25:00+00:00",
+  "resource": "Logistics",
+  "lifecycle": "complete",
+  "amount": "265.68",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000060",
+  "activity": "Send invoice",
+  "timestamp": "2026-01-07T01:36:45+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "265.68",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000060",
+  "activity": "Receive payment",
+  "timestamp": "2026-01-18T16:46:05+00:00",
+  "resource": "Accounts Receivable",
+  "lifecycle": "complete",
+  "amount": "265.68",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000061",
+  "activity": "Create order",
+  "timestamp": "2026-01-06T17:36:08+00:00",
+  "resource": "Sales",
+  "lifecycle": "complete",
+  "amount": "477.53",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000061",
+  "activity": "Approve order",
+  "timestamp": "2026-01-06T17:57:53+00:00",
+  "resource": "Sales Manager",
+  "lifecycle": "complete",
+  "amount": "477.53",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000061",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-06T19:16:51+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "start",
+  "amount": "477.53",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000061",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-06T20:42:40+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "complete",
+  "amount": "477.53",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000061",
+  "activity": "Ship goods",
+  "timestamp": "2026-01-07T01:20:10+00:00",
+  "resource": "Logistics",
+  "lifecycle": "complete",
+  "amount": "477.53",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000061",
+  "activity": "Send invoice",
+  "timestamp": "2026-01-07T02:05:24+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "477.53",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000061",
+  "activity": "Send payment reminder",
+  "timestamp": "2026-01-14T16:29:10+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "477.53",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000061",
+  "activity": "Receive payment",
+  "timestamp": "2026-01-24T18:36:49+00:00",
+  "resource": "Accounts Receivable",
+  "lifecycle": "complete",
+  "amount": "477.53",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000062",
+  "activity": "Create order",
+  "timestamp": "2026-01-06T17:44:14+00:00",
+  "resource": "Sales",
+  "lifecycle": "complete",
+  "amount": "1594.11",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000062",
+  "activity": "Check credit",
+  "timestamp": "2026-01-06T18:10:12+00:00",
+  "resource": "Credit Control",
+  "lifecycle": "complete",
+  "amount": "1594.11",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000062",
+  "activity": "Approve order",
+  "timestamp": "2026-01-06T20:33:48+00:00",
+  "resource": "Sales Manager",
+  "lifecycle": "complete",
+  "amount": "1594.11",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000062",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-06T21:07:41+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "start",
+  "amount": "1594.11",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000062",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-06T21:52:14+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "complete",
+  "amount": "1594.11",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000062",
+  "activity": "Ship goods",
+  "timestamp": "2026-01-07T00:09:21+00:00",
+  "resource": "Logistics",
+  "lifecycle": "complete",
+  "amount": "1594.11",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000062",
+  "activity": "Send invoice",
+  "timestamp": "2026-01-07T00:36:16+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "1594.11",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000062",
+  "activity": "Receive payment",
+  "timestamp": "2026-01-28T07:07:26+00:00",
+  "resource": "Accounts Receivable",
+  "lifecycle": "complete",
+  "amount": "1594.11",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000063",
+  "activity": "Create order",
+  "timestamp": "2026-01-06T17:56:11+00:00",
+  "resource": "Sales",
+  "lifecycle": "complete",
+  "amount": "222.29",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000063",
+  "activity": "Approve order",
+  "timestamp": "2026-01-06T18:36:44+00:00",
+  "resource": "Sales Manager",
+  "lifecycle": "complete",
+  "amount": "222.29",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000063",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-06T20:33:24+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "start",
+  "amount": "222.29",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000063",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-06T21:37:35+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "complete",
+  "amount": "222.29",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000063",
+  "activity": "Ship goods",
+  "timestamp": "2026-01-07T06:19:34+00:00",
+  "resource": "Logistics",
+  "lifecycle": "complete",
+  "amount": "222.29",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000063",
+  "activity": "Send invoice",
+  "timestamp": "2026-01-07T06:40:41+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "222.29",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000063",
+  "activity": "Receive payment",
+  "timestamp": "2026-02-08T04:14:45+00:00",
+  "resource": "Accounts Receivable",
+  "lifecycle": "complete",
+  "amount": "222.29",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000064",
+  "activity": "Create order",
+  "timestamp": "2026-01-06T18:04:11+00:00",
+  "resource": "Sales",
+  "lifecycle": "complete",
+  "amount": "283.16"
+ },
+ {
+  "case_id": "SO-000064",
+  "activity": "Approve order",
+  "timestamp": "2026-01-06T18:11:37+00:00",
+  "resource": "Sales Manager",
+  "lifecycle": "complete",
+  "amount": "283.16"
+ },
+ {
+  "case_id": "SO-000064",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-06T19:21:44+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "start",
+  "amount": "283.16"
+ },
+ {
+  "case_id": "SO-000064",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-06T22:41:16+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "complete",
+  "amount": "283.16"
+ },
+ {
+  "case_id": "SO-000064",
+  "activity": "Ship goods",
+  "timestamp": "2026-01-06T23:57:57+00:00",
+  "resource": "Logistics",
+  "lifecycle": "complete",
+  "amount": "283.16"
+ },
+ {
+  "case_id": "SO-000064",
+  "activity": "Send invoice",
+  "timestamp": "2026-01-07T00:16:49+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "283.16"
+ },
+ {
+  "case_id": "SO-000064",
+  "activity": "Receive payment",
+  "timestamp": "2026-02-01T06:02:30+00:00",
+  "resource": "Accounts Receivable",
+  "lifecycle": "complete",
+  "amount": "283.16"
+ },
+ {
+  "case_id": "SO-000065",
+  "activity": "Create order",
+  "timestamp": "2026-01-06T18:59:23+00:00",
+  "resource": "Sales",
+  "lifecycle": "complete",
+  "amount": "392.64",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000065",
+  "activity": "Approve order",
+  "timestamp": "2026-01-06T19:09:58+00:00",
+  "resource": "Sales Manager",
+  "lifecycle": "complete",
+  "amount": "392.64",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000065",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-06T19:31:58+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "start",
+  "amount": "392.64",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000065",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-06T20:42:28+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "complete",
+  "amount": "392.64",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000065",
+  "activity": "Ship goods",
+  "timestamp": "2026-01-06T22:39:08+00:00",
+  "resource": "Logistics",
+  "lifecycle": "complete",
+  "amount": "392.64",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000065",
+  "activity": "Send invoice",
+  "timestamp": "2026-01-06T22:59:53+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "392.64",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000065",
+  "activity": "Receive payment",
+  "timestamp": "2026-01-25T00:24:34+00:00",
+  "resource": "Accounts Receivable",
+  "lifecycle": "complete",
+  "amount": "392.64",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000066",
+  "activity": "Create order",
+  "timestamp": "2026-01-06T19:32:15+00:00",
+  "resource": "Sales",
+  "lifecycle": "complete",
+  "amount": "505.21",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000066",
+  "activity": "Approve order",
+  "timestamp": "2026-01-06T20:01:30+00:00",
+  "resource": "Sales Manager",
+  "lifecycle": "complete",
+  "amount": "505.21",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000066",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-06T20:45:57+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "start",
+  "amount": "505.21",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000066",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-06T22:00:34+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "complete",
+  "amount": "505.21",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000066",
+  "activity": "Ship goods",
+  "timestamp": "2026-01-07T05:15:32+00:00",
+  "resource": "Logistics",
+  "lifecycle": "complete",
+  "amount": "505.21",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000066",
+  "activity": "Send invoice",
+  "timestamp": "2026-01-07T05:40:51+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "505.21",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000066",
+  "activity": "Receive payment",
+  "timestamp": "2026-02-05T19:15:37+00:00",
+  "resource": "Accounts Receivable",
+  "lifecycle": "complete",
+  "amount": "505.21",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000067",
+  "activity": "Create order",
+  "timestamp": "2026-01-06T21:09:20+00:00",
+  "resource": "Sales",
+  "lifecycle": "complete",
+  "amount": "810.50",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000067",
+  "activity": "Approve order",
+  "timestamp": "2026-01-06T21:21:27+00:00",
+  "resource": "Sales Manager",
+  "lifecycle": "complete",
+  "amount": "810.50",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000067",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-06T23:36:17+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "start",
+  "amount": "810.50",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000067",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-07T01:31:12+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "complete",
+  "amount": "810.50",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000067",
+  "activity": "Ship goods",
+  "timestamp": "2026-01-07T04:22:46+00:00",
+  "resource": "Logistics",
+  "lifecycle": "complete",
+  "amount": "810.50",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000067",
+  "activity": "Send invoice",
+  "timestamp": "2026-01-07T04:59:56+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "810.50",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000067",
+  "activity": "Receive payment",
+  "timestamp": "2026-01-26T20:24:18+00:00",
+  "resource": "Accounts Receivable",
+  "lifecycle": "complete",
+  "amount": "810.50",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000068",
+  "activity": "Create order",
+  "timestamp": "2026-01-06T21:12:20+00:00",
+  "resource": "Sales",
+  "lifecycle": "complete",
+  "amount": "185.52",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000068",
+  "activity": "Approve order",
+  "timestamp": "2026-01-06T21:35:47+00:00",
+  "resource": "Sales Manager",
+  "lifecycle": "complete",
+  "amount": "185.52",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000068",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-06T22:26:16+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "start",
+  "amount": "185.52",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000068",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-07T00:01:49+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "complete",
+  "amount": "185.52",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000068",
+  "activity": "Ship goods",
+  "timestamp": "2026-01-07T10:34:42+00:00",
+  "resource": "Logistics",
+  "lifecycle": "complete",
+  "amount": "185.52",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000068",
+  "activity": "Send invoice",
+  "timestamp": "2026-01-07T10:49:52+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "185.52",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000068",
+  "activity": "Receive payment",
+  "timestamp": "2026-02-12T16:37:09+00:00",
+  "resource": "Accounts Receivable",
+  "lifecycle": "complete",
+  "amount": "185.52",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000069",
+  "activity": "Create order",
+  "timestamp": "2026-01-06T22:30:26+00:00",
+  "resource": "Sales",
+  "lifecycle": "complete",
+  "amount": "84.22",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000069",
+  "activity": "Approve order",
+  "timestamp": "2026-01-06T23:13:09+00:00",
+  "resource": "Sales Manager",
+  "lifecycle": "complete",
+  "amount": "84.22",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000069",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-06T23:41:23+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "start",
+  "amount": "84.22",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000069",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-07T00:40:02+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "complete",
+  "amount": "84.22",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000069",
+  "activity": "Ship goods",
+  "timestamp": "2026-01-07T03:17:21+00:00",
+  "resource": "Logistics",
+  "lifecycle": "complete",
+  "amount": "84.22",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000069",
+  "activity": "Send invoice",
+  "timestamp": "2026-01-07T03:23:11+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "84.22",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000069",
+  "activity": "Send payment reminder",
+  "timestamp": "2026-01-19T18:49:35+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "84.22",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000069",
+  "activity": "Receive payment",
+  "timestamp": "2026-01-24T08:01:32+00:00",
+  "resource": "Accounts Receivable",
+  "lifecycle": "complete",
+  "amount": "84.22",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000070",
+  "activity": "Create order",
+  "timestamp": "2026-01-06T22:59:14+00:00",
+  "resource": "Sales",
+  "lifecycle": "complete",
+  "amount": "74.88",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000070",
+  "activity": "Approve order",
+  "timestamp": "2026-01-06T23:29:01+00:00",
+  "resource": "Sales Manager",
+  "lifecycle": "complete",
+  "amount": "74.88",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000070",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-07T02:50:57+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "start",
+  "amount": "74.88",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000070",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-07T04:14:57+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "complete",
+  "amount": "74.88",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000070",
+  "activity": "Ship goods",
+  "timestamp": "2026-01-07T07:05:12+00:00",
+  "resource": "Logistics",
+  "lifecycle": "complete",
+  "amount": "74.88",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000070",
+  "activity": "Send invoice",
+  "timestamp": "2026-01-07T07:24:19+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "74.88",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000070",
+  "activity": "Send payment reminder",
+  "timestamp": "2026-01-24T16:18:18+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "74.88",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000070",
+  "activity": "Receive payment",
+  "timestamp": "2026-01-29T23:45:50+00:00",
+  "resource": "Accounts Receivable",
+  "lifecycle": "complete",
+  "amount": "74.88",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000071",
+  "activity": "Create order",
+  "timestamp": "2026-01-06T23:51:55+00:00",
+  "resource": "Sales",
+  "lifecycle": "complete",
+  "amount": "586.87",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000071",
+  "activity": "Approve order",
+  "timestamp": "2026-01-07T00:11:16+00:00",
+  "resource": "Sales Manager",
+  "lifecycle": "complete",
+  "amount": "586.87",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000071",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-07T01:25:07+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "start",
+  "amount": "586.87",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000071",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-07T03:17:05+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "complete",
+  "amount": "586.87",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000071",
+  "activity": "Ship goods",
+  "timestamp": "2026-01-07T05:18:15+00:00",
+  "resource": "Logistics",
+  "lifecycle": "complete",
+  "amount": "586.87",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000071",
+  "activity": "Send invoice",
+  "timestamp": "2026-01-07T05:47:57+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "586.87",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000071",
+  "activity": "Receive payment",
+  "timestamp": "2026-01-15T16:16:26+00:00",
+  "resource": "Accounts Receivable",
+  "lifecycle": "complete",
+  "amount": "586.87",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000072",
+  "activity": "Create order",
+  "timestamp": "2026-01-07T00:31:24+00:00",
+  "resource": "Sales",
+  "lifecycle": "complete",
+  "amount": "1510.16",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000072",
+  "activity": "Check credit",
+  "timestamp": "2026-01-07T01:05:30+00:00",
+  "resource": "Credit Control",
+  "lifecycle": "complete",
+  "amount": "1510.16",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000072",
+  "activity": "Approve order",
+  "timestamp": "2026-01-07T05:41:05+00:00",
+  "resource": "Sales Manager",
+  "lifecycle": "complete",
+  "amount": "1510.16",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000072",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-07T07:00:00+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "start",
+  "amount": "1510.16",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000072",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-07T08:48:50+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "complete",
+  "amount": "1510.16",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000072",
+  "activity": "Ship goods",
+  "timestamp": "2026-01-07T13:56:45+00:00",
+  "resource": "Logistics",
+  "lifecycle": "complete",
+  "amount": "1510.16",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000072",
+  "activity": "Send invoice",
+  "timestamp": "2026-01-07T14:29:57+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "1510.16",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000072",
+  "activity": "Receive payment",
+  "timestamp": "2026-01-30T07:16:47+00:00",
+  "resource": "Accounts Receivable",
+  "lifecycle": "complete",
+  "amount": "1510.16",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000073",
+  "activity": "Create order",
+  "timestamp": "2026-01-07T01:05:33+00:00",
+  "resource": "Sales",
+  "lifecycle": "complete",
+  "amount": "662.63",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000073",
+  "activity": "Approve order",
+  "timestamp": "2026-01-07T01:15:25+00:00",
+  "resource": "Sales Manager",
+  "lifecycle": "complete",
+  "amount": "662.63",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000073",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-07T02:08:37+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "start",
+  "amount": "662.63",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000073",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-07T02:32:30+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "complete",
+  "amount": "662.63",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000073",
+  "activity": "Ship goods",
+  "timestamp": "2026-01-07T04:08:30+00:00",
+  "resource": "Logistics",
+  "lifecycle": "complete",
+  "amount": "662.63",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000073",
+  "activity": "Send invoice",
+  "timestamp": "2026-01-07T04:31:05+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "662.63",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000073",
+  "activity": "Receive payment",
+  "timestamp": "2026-01-24T14:07:53+00:00",
+  "resource": "Accounts Receivable",
+  "lifecycle": "complete",
+  "amount": "662.63",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000074",
+  "activity": "Create order",
+  "timestamp": "2026-01-07T01:20:33+00:00",
+  "resource": "Sales",
+  "lifecycle": "complete",
+  "amount": "61.95",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000074",
+  "activity": "Approve order",
+  "timestamp": "2026-01-07T01:51:36+00:00",
+  "resource": "Sales Manager",
+  "lifecycle": "complete",
+  "amount": "61.95",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000074",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-07T02:04:15+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "start",
+  "amount": "61.95",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000074",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-07T03:26:27+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "complete",
+  "amount": "61.95",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000074",
+  "activity": "Ship goods",
+  "timestamp": "2026-01-07T05:00:13+00:00",
+  "resource": "Logistics",
+  "lifecycle": "complete",
+  "amount": "61.95",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000074",
+  "activity": "Send invoice",
+  "timestamp": "2026-01-07T05:19:11+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "61.95",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000074",
+  "activity": "Send payment reminder",
+  "timestamp": "2026-01-22T04:19:46+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "61.95",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000074",
+  "activity": "Send payment reminder",
+  "timestamp": "2026-01-31T04:19:00+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "61.95",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000074",
+  "activity": "Receive payment",
+  "timestamp": "2026-02-08T11:04:16+00:00",
+  "resource": "Accounts Receivable",
+  "lifecycle": "complete",
+  "amount": "61.95",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000075",
+  "activity": "Create order",
+  "timestamp": "2026-01-07T01:38:19+00:00",
+  "resource": "Sales",
+  "lifecycle": "complete",
+  "amount": "269.37",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000075",
+  "activity": "Approve order",
+  "timestamp": "2026-01-07T02:13:35+00:00",
+  "resource": "Sales Manager",
+  "lifecycle": "complete",
+  "amount": "269.37",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000075",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-07T03:23:20+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "start",
+  "amount": "269.37",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000075",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-07T05:03:07+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "complete",
+  "amount": "269.37",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000075",
+  "activity": "Ship goods",
+  "timestamp": "2026-01-07T07:46:06+00:00",
+  "resource": "Logistics",
+  "lifecycle": "complete",
+  "amount": "269.37",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000075",
+  "activity": "Send invoice",
+  "timestamp": "2026-01-07T08:21:13+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "269.37",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000075",
+  "activity": "Receive payment",
+  "timestamp": "2026-02-05T07:13:56+00:00",
+  "resource": "Accounts Receivable",
+  "lifecycle": "complete",
+  "amount": "269.37",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000076",
+  "activity": "Create order",
+  "timestamp": "2026-01-07T02:32:42+00:00",
+  "resource": "Sales",
+  "lifecycle": "complete",
+  "amount": "157.34",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000076",
+  "activity": "Approve order",
+  "timestamp": "2026-01-07T02:54:02+00:00",
+  "resource": "Sales Manager",
+  "lifecycle": "complete",
+  "amount": "157.34",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000076",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-07T03:57:49+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "start",
+  "amount": "157.34",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000076",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-07T05:49:25+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "complete",
+  "amount": "157.34",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000076",
+  "activity": "Ship goods",
+  "timestamp": "2026-01-07T06:49:27+00:00",
+  "resource": "Logistics",
+  "lifecycle": "complete",
+  "amount": "157.34",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000076",
+  "activity": "Send invoice",
+  "timestamp": "2026-01-07T07:00:56+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "157.34",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000076",
+  "activity": "Send payment reminder",
+  "timestamp": "2026-01-17T20:00:15+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "157.34",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000076",
+  "activity": "Receive payment",
+  "timestamp": "2026-01-24T11:17:40+00:00",
+  "resource": "Accounts Receivable",
+  "lifecycle": "complete",
+  "amount": "157.34",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000077",
+  "activity": "Create order",
+  "timestamp": "2026-01-07T03:45:36+00:00",
+  "resource": "Sales",
+  "lifecycle": "complete",
+  "amount": "1111.79",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000077",
+  "activity": "Approve order",
+  "timestamp": "2026-01-07T04:13:17+00:00",
+  "resource": "Sales Manager",
+  "lifecycle": "complete",
+  "amount": "1111.79",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000077",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-07T04:49:26+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "start",
+  "amount": "1111.79",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000077",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-07T05:21:39+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "complete",
+  "amount": "1111.79",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000077",
+  "activity": "Ship goods",
+  "timestamp": "2026-01-07T07:25:52+00:00",
+  "resource": "Logistics",
+  "lifecycle": "complete",
+  "amount": "1111.79",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000077",
+  "activity": "Send invoice",
+  "timestamp": "2026-01-07T07:33:55+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "1111.79",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000077",
+  "activity": "Receive payment",
+  "timestamp": "2026-01-31T16:10:35+00:00",
+  "resource": "Accounts Receivable",
+  "lifecycle": "complete",
+  "amount": "1111.79",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000078",
+  "activity": "Create order",
+  "timestamp": "2026-01-07T05:26:09+00:00",
+  "resource": "Sales",
+  "lifecycle": "complete",
+  "amount": "392.27",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000078",
+  "activity": "Approve order",
+  "timestamp": "2026-01-07T05:37:03+00:00",
+  "resource": "Sales Manager",
+  "lifecycle": "complete",
+  "amount": "392.27",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000078",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-07T06:37:20+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "start",
+  "amount": "392.27",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000078",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-07T08:16:32+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "complete",
+  "amount": "392.27",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000078",
+  "activity": "Ship goods",
+  "timestamp": "2026-01-07T13:39:12+00:00",
+  "resource": "Logistics",
+  "lifecycle": "complete",
+  "amount": "392.27",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000078",
+  "activity": "Send invoice",
+  "timestamp": "2026-01-07T13:52:00+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "392.27",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000078",
+  "activity": "Receive payment",
+  "timestamp": "2026-01-25T09:25:19+00:00",
+  "resource": "Accounts Receivable",
+  "lifecycle": "complete",
+  "amount": "392.27",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000079",
+  "activity": "Create order",
+  "timestamp": "2026-01-07T05:43:12+00:00",
+  "resource": "Sales",
+  "lifecycle": "complete",
+  "amount": "188.60",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000079",
+  "activity": "Approve order",
+  "timestamp": "2026-01-07T06:09:47+00:00",
+  "resource": "Sales Manager",
+  "lifecycle": "complete",
+  "amount": "188.60",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000079",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-07T07:30:44+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "start",
+  "amount": "188.60",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000079",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-07T08:11:45+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "complete",
+  "amount": "188.60",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000079",
+  "activity": "Ship goods",
+  "timestamp": "2026-01-07T12:04:50+00:00",
+  "resource": "Logistics",
+  "lifecycle": "complete",
+  "amount": "188.60",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000079",
+  "activity": "Send invoice",
+  "timestamp": "2026-01-07T12:13:02+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "188.60",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000079",
+  "activity": "Receive payment",
+  "timestamp": "2026-01-21T16:33:27+00:00",
+  "resource": "Accounts Receivable",
+  "lifecycle": "complete",
+  "amount": "188.60",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000080",
+  "activity": "Create order",
+  "timestamp": "2026-01-07T06:20:10+00:00",
+  "resource": "Sales",
+  "lifecycle": "complete",
+  "amount": "440.04",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000080",
+  "activity": "Approve order",
+  "timestamp": "2026-01-07T06:58:06+00:00",
+  "resource": "Sales Manager",
+  "lifecycle": "complete",
+  "amount": "440.04",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000080",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-07T09:45:28+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "start",
+  "amount": "440.04",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000080",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-07T10:50:13+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "complete",
+  "amount": "440.04",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000080",
+  "activity": "Ship goods",
+  "timestamp": "2026-01-07T13:27:01+00:00",
+  "resource": "Logistics",
+  "lifecycle": "complete",
+  "amount": "440.04",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000080",
+  "activity": "Send invoice",
+  "timestamp": "2026-01-07T13:42:09+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "440.04",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000080",
+  "activity": "Receive payment",
+  "timestamp": "2026-01-20T19:40:46+00:00",
+  "resource": "Accounts Receivable",
+  "lifecycle": "complete",
+  "amount": "440.04",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000081",
+  "activity": "Create order",
+  "timestamp": "2026-01-07T06:25:42+00:00",
+  "resource": "Sales",
+  "lifecycle": "complete",
+  "amount": "184.13",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000081",
+  "activity": "Approve order",
+  "timestamp": "2026-01-07T06:34:20+00:00",
+  "resource": "Sales Manager",
+  "lifecycle": "complete",
+  "amount": "184.13",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000081",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-07T07:28:28+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "start",
+  "amount": "184.13",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000081",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-07T09:02:45+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "complete",
+  "amount": "184.13",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000081",
+  "activity": "Ship goods",
+  "timestamp": "2026-01-07T14:39:57+00:00",
+  "resource": "Logistics",
+  "lifecycle": "complete",
+  "amount": "184.13",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000081",
+  "activity": "Send invoice",
+  "timestamp": "2026-01-07T15:04:31+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "184.13",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000081",
+  "activity": "Receive payment",
+  "timestamp": "2026-01-22T17:37:22+00:00",
+  "resource": "Accounts Receivable",
+  "lifecycle": "complete",
+  "amount": "184.13",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000082",
+  "activity": "Create order",
+  "timestamp": "2026-01-07T06:57:42+00:00",
+  "resource": "Sales",
+  "lifecycle": "complete",
+  "amount": "291.28",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000082",
+  "activity": "Approve order",
+  "timestamp": "2026-01-07T07:50:53+00:00",
+  "resource": "Sales Manager",
+  "lifecycle": "complete",
+  "amount": "291.28",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000082",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-07T08:43:21+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "start",
+  "amount": "291.28",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000082",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-07T09:59:49+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "complete",
+  "amount": "291.28",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000082",
+  "activity": "Ship goods",
+  "timestamp": "2026-01-07T15:14:33+00:00",
+  "resource": "Logistics",
+  "lifecycle": "complete",
+  "amount": "291.28",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000082",
+  "activity": "Send invoice",
+  "timestamp": "2026-01-07T15:23:52+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "291.28",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000082",
+  "activity": "Send payment reminder",
+  "timestamp": "2026-02-06T01:47:31+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "291.28",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000082",
+  "activity": "Receive payment",
+  "timestamp": "2026-02-11T14:11:55+00:00",
+  "resource": "Accounts Receivable",
+  "lifecycle": "complete",
+  "amount": "291.28",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000083",
+  "activity": "Create order",
+  "timestamp": "2026-01-07T07:54:44+00:00",
+  "resource": "Sales",
+  "lifecycle": "complete",
+  "amount": "180.90",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000083",
+  "activity": "Approve order",
+  "timestamp": "2026-01-07T08:39:33+00:00",
+  "resource": "Sales Manager",
+  "lifecycle": "complete",
+  "amount": "180.90",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000083",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-07T09:37:34+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "start",
+  "amount": "180.90",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000083",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-07T10:22:37+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "complete",
+  "amount": "180.90",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000083",
+  "activity": "Ship goods",
+  "timestamp": "2026-01-07T16:52:38+00:00",
+  "resource": "Logistics",
+  "lifecycle": "complete",
+  "amount": "180.90",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000083",
+  "activity": "Send invoice",
+  "timestamp": "2026-01-07T17:11:20+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "180.90",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000083",
+  "activity": "Receive payment",
+  "timestamp": "2026-01-11T09:13:03+00:00",
+  "resource": "Accounts Receivable",
+  "lifecycle": "complete",
+  "amount": "180.90",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000084",
+  "activity": "Create order",
+  "timestamp": "2026-01-07T08:01:03+00:00",
+  "resource": "Sales",
+  "lifecycle": "complete",
+  "amount": "1755.37",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000084",
+  "activity": "Check credit",
+  "timestamp": "2026-01-07T09:03:51+00:00",
+  "resource": "Credit Control",
+  "lifecycle": "complete",
+  "amount": "1755.37",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000084",
+  "activity": "Approve order",
+  "timestamp": "2026-01-07T12:48:03+00:00",
+  "resource": "Sales Manager",
+  "lifecycle": "complete",
+  "amount": "1755.37",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000084",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-07T13:29:23+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "start",
+  "amount": "1755.37",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000084",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-07T15:44:34+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "complete",
+  "amount": "1755.37",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000084",
+  "activity": "Ship goods",
+  "timestamp": "2026-01-07T18:39:15+00:00",
+  "resource": "Logistics",
+  "lifecycle": "complete",
+  "amount": "1755.37",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000084",
+  "activity": "Send invoice",
+  "timestamp": "2026-01-07T19:13:48+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "1755.37",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000084",
+  "activity": "Receive payment",
+  "timestamp": "2026-01-25T12:05:40+00:00",
+  "resource": "Accounts Receivable",
+  "lifecycle": "complete",
+  "amount": "1755.37",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000085",
+  "activity": "Create order",
+  "timestamp": "2026-01-07T08:11:30+00:00",
+  "resource": "Sales",
+  "lifecycle": "complete",
+  "amount": "144.17",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000085",
+  "activity": "Approve order",
+  "timestamp": "2026-01-07T09:03:20+00:00",
+  "resource": "Sales Manager",
+  "lifecycle": "complete",
+  "amount": "144.17",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000085",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-07T10:35:48+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "start",
+  "amount": "144.17",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000085",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-07T11:56:26+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "complete",
+  "amount": "144.17",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000085",
+  "activity": "Ship goods",
+  "timestamp": "2026-01-07T14:38:54+00:00",
+  "resource": "Logistics",
+  "lifecycle": "complete",
+  "amount": "144.17",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000085",
+  "activity": "Send invoice",
+  "timestamp": "2026-01-07T15:04:46+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "144.17",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000085",
+  "activity": "Receive payment",
+  "timestamp": "2026-01-16T03:55:01+00:00",
+  "resource": "Accounts Receivable",
+  "lifecycle": "complete",
+  "amount": "144.17",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000086",
+  "activity": "Create order",
+  "timestamp": "2026-01-07T08:14:36+00:00",
+  "resource": "Sales",
+  "lifecycle": "complete",
+  "amount": "1030.26",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000086",
+  "activity": "Approve order",
+  "timestamp": "2026-01-07T08:39:28+00:00",
+  "resource": "Sales Manager",
+  "lifecycle": "complete",
+  "amount": "1030.26",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000086",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-07T10:29:04+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "start",
+  "amount": "1030.26",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000086",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-07T13:20:09+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "complete",
+  "amount": "1030.26",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000086",
+  "activity": "Ship goods",
+  "timestamp": "2026-01-07T17:51:50+00:00",
+  "resource": "Logistics",
+  "lifecycle": "complete",
+  "amount": "1030.26",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000086",
+  "activity": "Send invoice",
+  "timestamp": "2026-01-07T18:11:44+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "1030.26",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000086",
+  "activity": "Receive payment",
+  "timestamp": "2026-01-21T23:42:33+00:00",
+  "resource": "Accounts Receivable",
+  "lifecycle": "complete",
+  "amount": "1030.26",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000087",
+  "activity": "Create order",
+  "timestamp": "2026-01-07T08:21:03+00:00",
+  "resource": "Sales",
+  "lifecycle": "complete",
+  "amount": "1857.00",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000087",
+  "activity": "Check credit",
+  "timestamp": "2026-01-07T08:58:00+00:00",
+  "resource": "Credit Control",
+  "lifecycle": "complete",
+  "amount": "1857.00",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000087",
+  "activity": "Approve order",
+  "timestamp": "2026-01-07T14:55:16+00:00",
+  "resource": "Sales Manager",
+  "lifecycle": "complete",
+  "amount": "1857.00",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000087",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-07T16:00:23+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "start",
+  "amount": "1857.00",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000087",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-07T17:41:44+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "complete",
+  "amount": "1857.00",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000087",
+  "activity": "Ship goods",
+  "timestamp": "2026-01-07T21:20:08+00:00",
+  "resource": "Logistics",
+  "lifecycle": "complete",
+  "amount": "1857.00",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000087",
+  "activity": "Send invoice",
+  "timestamp": "2026-01-07T21:34:20+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "1857.00",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000087",
+  "activity": "Receive payment",
+  "timestamp": "2026-01-16T00:50:17+00:00",
+  "resource": "Accounts Receivable",
+  "lifecycle": "complete",
+  "amount": "1857.00",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000088",
+  "activity": "Create order",
+  "timestamp": "2026-01-07T08:34:51+00:00",
+  "resource": "Sales",
+  "lifecycle": "complete",
+  "amount": "288.76",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000088",
+  "activity": "Approve order",
+  "timestamp": "2026-01-07T08:46:20+00:00",
+  "resource": "Sales Manager",
+  "lifecycle": "complete",
+  "amount": "288.76",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000088",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-07T09:41:50+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "start",
+  "amount": "288.76",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000088",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-07T10:46:09+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "complete",
+  "amount": "288.76",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000088",
+  "activity": "Ship goods",
+  "timestamp": "2026-01-07T15:26:40+00:00",
+  "resource": "Logistics",
+  "lifecycle": "complete",
+  "amount": "288.76",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000088",
+  "activity": "Send invoice",
+  "timestamp": "2026-01-07T16:07:08+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "288.76",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000088",
+  "activity": "Send payment reminder",
+  "timestamp": "2026-01-21T14:00:00+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "288.76",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000088",
+  "activity": "Receive payment",
+  "timestamp": "2026-01-27T21:41:26+00:00",
+  "resource": "Accounts Receivable",
+  "lifecycle": "complete",
+  "amount": "288.76",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000089",
+  "activity": "Create order",
+  "timestamp": "2026-01-07T10:03:19+00:00",
+  "resource": "Sales",
+  "lifecycle": "complete",
+  "amount": "599.38",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000089",
+  "activity": "Approve order",
+  "timestamp": "2026-01-07T10:33:26+00:00",
+  "resource": "Sales Manager",
+  "lifecycle": "complete",
+  "amount": "599.38",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000089",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-07T10:51:31+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "start",
+  "amount": "599.38",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000089",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-07T12:11:25+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "complete",
+  "amount": "599.38",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000089",
+  "activity": "Ship goods",
+  "timestamp": "2026-01-07T17:34:11+00:00",
+  "resource": "Logistics",
+  "lifecycle": "complete",
+  "amount": "599.38",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000089",
+  "activity": "Send invoice",
+  "timestamp": "2026-01-07T17:47:10+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "599.38",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000089",
+  "activity": "Send payment reminder",
+  "timestamp": "2026-01-18T21:05:44+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "599.38",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000089",
+  "activity": "Receive payment",
+  "timestamp": "2026-01-28T01:27:04+00:00",
+  "resource": "Accounts Receivable",
+  "lifecycle": "complete",
+  "amount": "599.38",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000090",
+  "activity": "Create order",
+  "timestamp": "2026-01-07T10:50:32+00:00",
+  "resource": "Sales",
+  "lifecycle": "complete",
+  "amount": "343.19",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000090",
+  "activity": "Approve order",
+  "timestamp": "2026-01-07T10:59:41+00:00",
+  "resource": "Sales Manager",
+  "lifecycle": "complete",
+  "amount": "343.19",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000090",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-07T11:54:44+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "start",
+  "amount": "343.19",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000090",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-07T13:10:51+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "complete",
+  "amount": "343.19",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000090",
+  "activity": "Ship goods",
+  "timestamp": "2026-01-07T17:08:22+00:00",
+  "resource": "Logistics",
+  "lifecycle": "complete",
+  "amount": "343.19",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000090",
+  "activity": "Send invoice",
+  "timestamp": "2026-01-07T17:21:31+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "343.19",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000090",
+  "activity": "Receive payment",
+  "timestamp": "2026-02-26T20:53:04+00:00",
+  "resource": "Accounts Receivable",
+  "lifecycle": "complete",
+  "amount": "343.19",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000091",
+  "activity": "Create order",
+  "timestamp": "2026-01-07T12:34:53+00:00",
+  "resource": "Sales",
+  "lifecycle": "complete",
+  "amount": "301.06"
+ },
+ {
+  "case_id": "SO-000091",
+  "activity": "Approve order",
+  "timestamp": "2026-01-07T12:54:12+00:00",
+  "resource": "Sales Manager",
+  "lifecycle": "complete",
+  "amount": "301.06"
+ },
+ {
+  "case_id": "SO-000091",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-07T13:51:07+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "start",
+  "amount": "301.06"
+ },
+ {
+  "case_id": "SO-000091",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-07T14:51:53+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "complete",
+  "amount": "301.06"
+ },
+ {
+  "case_id": "SO-000091",
+  "activity": "Ship goods",
+  "timestamp": "2026-01-07T18:03:02+00:00",
+  "resource": "Logistics",
+  "lifecycle": "complete",
+  "amount": "301.06"
+ },
+ {
+  "case_id": "SO-000091",
+  "activity": "Send invoice",
+  "timestamp": "2026-01-07T18:33:23+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "301.06"
+ },
+ {
+  "case_id": "SO-000091",
+  "activity": "Receive payment",
+  "timestamp": "2026-01-14T11:32:08+00:00",
+  "resource": "Accounts Receivable",
+  "lifecycle": "complete",
+  "amount": "301.06"
+ },
+ {
+  "case_id": "SO-000092",
+  "activity": "Create order",
+  "timestamp": "2026-01-07T13:18:49+00:00",
+  "resource": "Sales",
+  "lifecycle": "complete",
+  "amount": "375.38",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000092",
+  "activity": "Approve order",
+  "timestamp": "2026-01-07T14:01:06+00:00",
+  "resource": "Sales Manager",
+  "lifecycle": "complete",
+  "amount": "375.38",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000092",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-07T14:31:19+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "start",
+  "amount": "375.38",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000092",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-07T17:44:05+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "complete",
+  "amount": "375.38",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000092",
+  "activity": "Ship goods",
+  "timestamp": "2026-01-07T18:28:48+00:00",
+  "resource": "Logistics",
+  "lifecycle": "complete",
+  "amount": "375.38",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000092",
+  "activity": "Send invoice",
+  "timestamp": "2026-01-07T18:37:15+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "375.38",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000092",
+  "activity": "Receive payment",
+  "timestamp": "2026-01-18T23:30:36+00:00",
+  "resource": "Accounts Receivable",
+  "lifecycle": "complete",
+  "amount": "375.38",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000093",
+  "activity": "Create order",
+  "timestamp": "2026-01-07T13:27:30+00:00",
+  "resource": "Sales",
+  "lifecycle": "complete",
+  "amount": "267.22",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000093",
+  "activity": "Approve order",
+  "timestamp": "2026-01-07T14:12:43+00:00",
+  "resource": "Sales Manager",
+  "lifecycle": "complete",
+  "amount": "267.22",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000093",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-07T14:54:23+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "start",
+  "amount": "267.22",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000093",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-07T15:21:27+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "complete",
+  "amount": "267.22",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000093",
+  "activity": "Ship goods",
+  "timestamp": "2026-01-07T17:16:58+00:00",
+  "resource": "Logistics",
+  "lifecycle": "complete",
+  "amount": "267.22",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000093",
+  "activity": "Send invoice",
+  "timestamp": "2026-01-07T17:22:27+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "267.22",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000093",
+  "activity": "Receive payment",
+  "timestamp": "2026-01-23T04:37:17+00:00",
+  "resource": "Accounts Receivable",
+  "lifecycle": "complete",
+  "amount": "267.22",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000094",
+  "activity": "Create order",
+  "timestamp": "2026-01-07T13:48:04+00:00",
+  "resource": "Sales",
+  "lifecycle": "complete",
+  "amount": "521.19",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000094",
+  "activity": "Approve order",
+  "timestamp": "2026-01-07T14:37:58+00:00",
+  "resource": "Sales Manager",
+  "lifecycle": "complete",
+  "amount": "521.19",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000094",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-07T15:46:19+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "start",
+  "amount": "521.19",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000094",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-07T17:50:39+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "complete",
+  "amount": "521.19",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000094",
+  "activity": "Ship goods",
+  "timestamp": "2026-01-07T20:22:08+00:00",
+  "resource": "Logistics",
+  "lifecycle": "complete",
+  "amount": "521.19",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000094",
+  "activity": "Send invoice",
+  "timestamp": "2026-01-07T20:29:17+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "521.19",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000094",
+  "activity": "Receive payment",
+  "timestamp": "2026-01-30T06:03:07+00:00",
+  "resource": "Accounts Receivable",
+  "lifecycle": "complete",
+  "amount": "521.19",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000095",
+  "activity": "Create order",
+  "timestamp": "2026-01-07T13:48:17+00:00",
+  "resource": "Sales",
+  "lifecycle": "complete",
+  "amount": "133.35",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000095",
+  "activity": "Approve order",
+  "timestamp": "2026-01-07T14:22:08+00:00",
+  "resource": "Sales Manager",
+  "lifecycle": "complete",
+  "amount": "133.35",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000095",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-07T15:24:08+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "start",
+  "amount": "133.35",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000095",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-07T18:15:38+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "complete",
+  "amount": "133.35",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000095",
+  "activity": "Ship goods",
+  "timestamp": "2026-01-07T21:22:07+00:00",
+  "resource": "Logistics",
+  "lifecycle": "complete",
+  "amount": "133.35",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000095",
+  "activity": "Send invoice",
+  "timestamp": "2026-01-07T21:58:23+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "133.35",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000095",
+  "activity": "Receive payment",
+  "timestamp": "2026-02-02T22:53:20+00:00",
+  "resource": "Accounts Receivable",
+  "lifecycle": "complete",
+  "amount": "133.35",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000096",
+  "activity": "Create order",
+  "timestamp": "2026-01-07T14:35:00+00:00",
+  "resource": "Sales",
+  "lifecycle": "complete",
+  "amount": "694.57"
+ },
+ {
+  "case_id": "SO-000096",
+  "activity": "Approve order",
+  "timestamp": "2026-01-07T15:06:46+00:00",
+  "resource": "Sales Manager",
+  "lifecycle": "complete",
+  "amount": "694.57"
+ },
+ {
+  "case_id": "SO-000096",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-07T15:48:58+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "start",
+  "amount": "694.57"
+ },
+ {
+  "case_id": "SO-000096",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-07T16:55:35+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "complete",
+  "amount": "694.57"
+ },
+ {
+  "case_id": "SO-000096",
+  "activity": "Ship goods",
+  "timestamp": "2026-01-07T21:12:16+00:00",
+  "resource": "Logistics",
+  "lifecycle": "complete",
+  "amount": "694.57"
+ },
+ {
+  "case_id": "SO-000096",
+  "activity": "Send invoice",
+  "timestamp": "2026-01-07T21:32:08+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "694.57"
+ },
+ {
+  "case_id": "SO-000096",
+  "activity": "Receive payment",
+  "timestamp": "2026-01-18T12:45:09+00:00",
+  "resource": "Accounts Receivable",
+  "lifecycle": "complete",
+  "amount": "694.57"
+ },
+ {
+  "case_id": "SO-000097",
+  "activity": "Create order",
+  "timestamp": "2026-01-07T14:39:22+00:00",
+  "resource": "Sales",
+  "lifecycle": "complete",
+  "amount": "465.26",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000097",
+  "activity": "Approve order",
+  "timestamp": "2026-01-07T15:21:46+00:00",
+  "resource": "Sales Manager",
+  "lifecycle": "complete",
+  "amount": "465.26",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000097",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-07T16:09:20+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "start",
+  "amount": "465.26",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000097",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-07T19:02:52+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "complete",
+  "amount": "465.26",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000097",
+  "activity": "Ship goods",
+  "timestamp": "2026-01-07T21:06:37+00:00",
+  "resource": "Logistics",
+  "lifecycle": "complete",
+  "amount": "465.26",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000097",
+  "activity": "Send invoice",
+  "timestamp": "2026-01-07T21:50:18+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "465.26",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000097",
+  "activity": "Receive payment",
+  "timestamp": "2026-01-21T10:21:41+00:00",
+  "resource": "Accounts Receivable",
+  "lifecycle": "complete",
+  "amount": "465.26",
+  "region": "APAC"
+ },
+ {
+  "case_id": "SO-000098",
+  "activity": "Create order",
+  "timestamp": "2026-01-07T15:41:46+00:00",
+  "resource": "Sales",
+  "lifecycle": "complete",
+  "amount": "211.13"
+ },
+ {
+  "case_id": "SO-000098",
+  "activity": "Approve order",
+  "timestamp": "2026-01-07T16:45:53+00:00",
+  "resource": "Sales Manager",
+  "lifecycle": "complete",
+  "amount": "211.13"
+ },
+ {
+  "case_id": "SO-000098",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-07T17:47:56+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "start",
+  "amount": "211.13"
+ },
+ {
+  "case_id": "SO-000098",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-07T19:06:05+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "complete",
+  "amount": "211.13"
+ },
+ {
+  "case_id": "SO-000098",
+  "activity": "Ship goods",
+  "timestamp": "2026-01-08T01:09:53+00:00",
+  "resource": "Logistics",
+  "lifecycle": "complete",
+  "amount": "211.13"
+ },
+ {
+  "case_id": "SO-000098",
+  "activity": "Send invoice",
+  "timestamp": "2026-01-08T01:33:44+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "211.13"
+ },
+ {
+  "case_id": "SO-000098",
+  "activity": "Receive payment",
+  "timestamp": "2026-01-15T06:59:27+00:00",
+  "resource": "Accounts Receivable",
+  "lifecycle": "complete",
+  "amount": "211.13"
+ },
+ {
+  "case_id": "SO-000099",
+  "activity": "Create order",
+  "timestamp": "2026-01-07T16:55:45+00:00",
+  "resource": "Sales",
+  "lifecycle": "complete",
+  "amount": "184.53",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000099",
+  "activity": "Approve order",
+  "timestamp": "2026-01-07T17:17:16+00:00",
+  "resource": "Sales Manager",
+  "lifecycle": "complete",
+  "amount": "184.53",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000099",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-07T18:11:14+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "start",
+  "amount": "184.53",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000099",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-07T20:23:18+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "complete",
+  "amount": "184.53",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000099",
+  "activity": "Ship goods",
+  "timestamp": "2026-01-08T06:32:05+00:00",
+  "resource": "Logistics",
+  "lifecycle": "complete",
+  "amount": "184.53",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000099",
+  "activity": "Send invoice",
+  "timestamp": "2026-01-08T06:49:05+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "184.53",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000099",
+  "activity": "Receive payment",
+  "timestamp": "2026-01-22T09:26:22+00:00",
+  "resource": "Accounts Receivable",
+  "lifecycle": "complete",
+  "amount": "184.53",
+  "region": "AMER"
+ },
+ {
+  "case_id": "SO-000100",
+  "activity": "Create order",
+  "timestamp": "2026-01-07T17:12:26+00:00",
+  "resource": "Sales",
+  "lifecycle": "complete",
+  "amount": "490.36",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000100",
+  "activity": "Approve order",
+  "timestamp": "2026-01-07T18:31:35+00:00",
+  "resource": "Sales Manager",
+  "lifecycle": "complete",
+  "amount": "490.36",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000100",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-07T20:01:50+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "start",
+  "amount": "490.36",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000100",
+  "activity": "Pick goods",
+  "timestamp": "2026-01-08T00:08:04+00:00",
+  "resource": "Warehouse",
+  "lifecycle": "complete",
+  "amount": "490.36",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000100",
+  "activity": "Ship goods",
+  "timestamp": "2026-01-08T00:53:05+00:00",
+  "resource": "Logistics",
+  "lifecycle": "complete",
+  "amount": "490.36",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000100",
+  "activity": "Send invoice",
+  "timestamp": "2026-01-08T01:13:24+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "amount": "490.36",
+  "region": "EMEA"
+ },
+ {
+  "case_id": "SO-000100",
+  "activity": "Receive payment",
+  "timestamp": "2026-02-07T07:25:14+00:00",
+  "resource": "Accounts Receivable",
+  "lifecycle": "complete",
+  "amount": "490.36",
+  "region": "EMEA"
+ }
+]

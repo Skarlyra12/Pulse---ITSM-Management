@@ -1,0 +1,62 @@
+{
+  "dataset": "o2c-small",
+  "scenario": "o2c",
+  "description": "Order-to-Cash: order, credit check, approval, picking, shipping, invoicing, payment reminders and payment.",
+  "generator": "pulse-synth/1",
+  "seed": 20261214,
+  "cases": 100,
+  "files": {
+    "csv": {
+      "file": "events.csv",
+      "sha256": "f535749c7cf359a36066188de640bbba8debcae3246c8f394d8bcf619ec50c35"
+    },
+    "json": {
+      "file": "events.json",
+      "sha256": "629e553f8622a8f126c568b38d5caa8e99d671b4f9832cb22dee2f0bb69b8d0d"
+    },
+    "xes": {
+      "file": "events.xes",
+      "sha256": "ecfcd009ff82d1ecd7d838a6ce8632343544ea787544d54dce4f6d80ba206833"
+    }
+  },
+  "mapping": {
+    "csv_json": {
+      "case_id": "case_id",
+      "activity": "activity",
+      "timestamp": "timestamp",
+      "resource": "resource",
+      "lifecycle": "lifecycle",
+      "attributes": [
+        "amount",
+        "region"
+      ]
+    },
+    "xes": {
+      "case_id": "case:concept:name",
+      "activity": "concept:name",
+      "timestamp": "time:timestamp",
+      "resource": "org:resource",
+      "lifecycle": "lifecycle:transition",
+      "attributes": [
+        "amount",
+        "region"
+      ]
+    }
+  },
+  "expected": {
+    "events": 736,
+    "cases": 100,
+    "activities": 8,
+    "cases_with_repeated_activities": 100,
+    "ambiguous_ordering_groups": 0,
+    "cases_out_of_source_order": 4,
+    "events_without_resource": 130,
+    "events_missing_attribute": {
+      "amount": 0,
+      "region": 57
+    },
+    "earliest_timestamp": "2026-01-05T08:02:54+00:00",
+    "latest_timestamp": "2026-02-26T20:53:04+00:00"
+  },
+  "license": "CC0-1.0"
+}

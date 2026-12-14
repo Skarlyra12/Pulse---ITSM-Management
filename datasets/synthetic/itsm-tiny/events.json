@@ -1,0 +1,211 @@
+[
+ {
+  "case_id": "INC-1",
+  "activity": "Register incident",
+  "timestamp": "2026-03-02T09:00:00+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "priority": "P2",
+  "category": "network"
+ },
+ {
+  "case_id": "INC-1",
+  "activity": "Categorise",
+  "timestamp": "2026-03-02T09:00:00+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "priority": "P2",
+  "category": "network"
+ },
+ {
+  "case_id": "INC-1",
+  "activity": "Assign to group",
+  "timestamp": "2026-03-02T09:10:00+00:00",
+  "resource": "Service Desk L1",
+  "lifecycle": "complete",
+  "priority": "P2",
+  "category": "network"
+ },
+ {
+  "case_id": "INC-1",
+  "activity": "Resolve",
+  "timestamp": "2026-03-02T11:00:00+00:00",
+  "resource": "Network Ops",
+  "lifecycle": "complete",
+  "priority": "P2",
+  "category": "network"
+ },
+ {
+  "case_id": "INC-1",
+  "activity": "Close",
+  "timestamp": "2026-03-03T11:00:00+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "priority": "P2",
+  "category": "network"
+ },
+ {
+  "case_id": "INC-2",
+  "activity": "Register incident",
+  "timestamp": "2026-03-02T09:30:00+00:00",
+  "resource": "Service Desk L1",
+  "lifecycle": "complete",
+  "category": "database"
+ },
+ {
+  "case_id": "INC-2",
+  "activity": "Categorise",
+  "timestamp": "2026-03-02T09:34:00+00:00",
+  "resource": "Service Desk L1",
+  "lifecycle": "complete",
+  "category": "database"
+ },
+ {
+  "case_id": "INC-2",
+  "activity": "Assign to group",
+  "timestamp": "2026-03-02T09:45:00+00:00",
+  "resource": "Service Desk L1",
+  "lifecycle": "complete",
+  "category": "database"
+ },
+ {
+  "case_id": "INC-2",
+  "activity": "Reassign",
+  "timestamp": "2026-03-02T10:30:00+00:00",
+  "resource": "Database Team",
+  "lifecycle": "complete",
+  "category": "database"
+ },
+ {
+  "case_id": "INC-2",
+  "activity": "Reassign",
+  "timestamp": "2026-03-02T11:15:00+00:00",
+  "resource": "Network Ops",
+  "lifecycle": "complete",
+  "category": "database"
+ },
+ {
+  "case_id": "INC-2",
+  "activity": "Resolve",
+  "timestamp": "2026-03-02T13:00:00+00:00",
+  "resource": "Network Ops",
+  "lifecycle": "complete",
+  "category": "database"
+ },
+ {
+  "case_id": "INC-2",
+  "activity": "Close",
+  "timestamp": "2026-03-03T13:00:00+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "category": "database"
+ },
+ {
+  "case_id": "INC-3",
+  "activity": "Register incident",
+  "timestamp": "2026-03-02T10:00:00+00:00",
+  "resource": "Service Desk L1",
+  "lifecycle": "complete",
+  "priority": "P3",
+  "category": "hardware"
+ },
+ {
+  "case_id": "INC-3",
+  "activity": "Categorise",
+  "timestamp": "2026-03-02T10:05:00+00:00",
+  "resource": "Service Desk L1",
+  "lifecycle": "complete",
+  "priority": "P3",
+  "category": "hardware"
+ },
+ {
+  "case_id": "INC-3",
+  "activity": "Assign to group",
+  "timestamp": "2026-03-02T10:20:00+00:00",
+  "resource": "Service Desk L1",
+  "lifecycle": "complete",
+  "priority": "P3",
+  "category": "hardware"
+ },
+ {
+  "case_id": "INC-3",
+  "activity": "Resolve",
+  "timestamp": "2026-03-02T12:00:00+00:00",
+  "resource": "Workplace Support",
+  "lifecycle": "complete",
+  "priority": "P3",
+  "category": "hardware"
+ },
+ {
+  "case_id": "INC-3",
+  "activity": "Reopen",
+  "timestamp": "2026-03-02T16:00:00+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "priority": "P3",
+  "category": "hardware"
+ },
+ {
+  "case_id": "INC-3",
+  "activity": "Resolve",
+  "timestamp": "2026-03-02T17:30:00+00:00",
+  "resource": "Workplace Support",
+  "lifecycle": "complete",
+  "priority": "P3",
+  "category": "hardware"
+ },
+ {
+  "case_id": "INC-3",
+  "activity": "Close",
+  "timestamp": "2026-03-03T17:30:00+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "priority": "P3",
+  "category": "hardware"
+ },
+ {
+  "case_id": "INC-4",
+  "activity": "Register incident",
+  "timestamp": "2026-03-02T10:30:00+00:00",
+  "resource": "Service Desk L1",
+  "lifecycle": "complete",
+  "priority": "P1",
+  "category": "access"
+ },
+ {
+  "case_id": "INC-4",
+  "activity": "Assign to group",
+  "timestamp": "2026-03-02T10:50:00+00:00",
+  "resource": "Service Desk L1",
+  "lifecycle": "complete",
+  "priority": "P1",
+  "category": "access"
+ },
+ {
+  "case_id": "INC-4",
+  "activity": "Categorise",
+  "timestamp": "2026-03-02T10:35:00+00:00",
+  "resource": "Service Desk L1",
+  "lifecycle": "complete",
+  "priority": "P1",
+  "category": "access"
+ },
+ {
+  "case_id": "INC-4",
+  "activity": "Resolve",
+  "timestamp": "2026-03-02T12:30:00+00:00",
+  "resource": "Identity & Access",
+  "lifecycle": "complete",
+  "priority": "P1",
+  "category": "access"
+ },
+ {
+  "case_id": "INC-4",
+  "activity": "Close",
+  "timestamp": "2026-03-03T12:30:00+00:00",
+  "resource": null,
+  "lifecycle": "complete",
+  "priority": "P1",
+  "category": "access"
+ }
+]

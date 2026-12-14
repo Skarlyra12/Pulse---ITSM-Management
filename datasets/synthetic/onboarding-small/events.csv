@@ -1,0 +1,813 @@
+case_id,activity,timestamp,resource,lifecycle,department,location
+EMP-000001,Sign contract,2026-01-05T08:02:54+00:00,HR,complete,Operations,Lisbon
+EMP-000001,Create employee record,2026-01-06T15:33:37+00:00,HR,complete,Operations,Lisbon
+EMP-000001,Order equipment,2026-01-06T22:30:01+00:00,IT Logistics,complete,Operations,Lisbon
+EMP-000001,Prepare workplace,2026-01-07T03:57:58+00:00,Facilities,complete,Operations,Lisbon
+EMP-000001,Create accounts,2026-01-07T06:50:35+00:00,IT Service Desk,complete,Operations,Lisbon
+EMP-000001,Deliver equipment,2026-01-07T14:47:25+00:00,IT Logistics,complete,Operations,Lisbon
+EMP-000001,Grant access rights,2026-01-08T05:29:50+00:00,IT Service Desk,complete,Operations,Lisbon
+EMP-000001,First working day,2026-01-11T02:05:26+00:00,Manager,complete,Operations,Lisbon
+EMP-000002,Sign contract,2026-01-05T08:09:03+00:00,HR,complete,Operations,Lisbon
+EMP-000002,Create employee record,2026-01-07T11:23:54+00:00,HR,complete,Operations,Lisbon
+EMP-000002,Prepare workplace,2026-01-07T23:58:35+00:00,Facilities,complete,Operations,Lisbon
+EMP-000002,Create accounts,2026-01-08T11:21:39+00:00,IT Service Desk,complete,Operations,Lisbon
+EMP-000002,Order equipment,2026-01-08T19:24:45+00:00,IT Logistics,complete,Operations,Lisbon
+EMP-000002,Deliver equipment,2026-01-09T00:21:50+00:00,IT Logistics,complete,Operations,Lisbon
+EMP-000002,Grant access rights,2026-01-09T02:23:11+00:00,IT Service Desk,complete,Operations,Lisbon
+EMP-000002,First working day,2026-01-09T15:54:47+00:00,Manager,complete,Operations,Lisbon
+EMP-000003,Sign contract,2026-01-05T10:19:51+00:00,HR,complete,Finance,São Paulo
+EMP-000003,Create employee record,2026-01-05T22:40:45+00:00,HR,complete,Finance,São Paulo
+EMP-000003,Create accounts,2026-01-06T07:42:31+00:00,IT Service Desk,complete,Finance,São Paulo
+EMP-000003,Order equipment,2026-01-06T15:13:55+00:00,IT Logistics,complete,Finance,São Paulo
+EMP-000003,Prepare workplace,2026-01-06T18:26:39+00:00,Facilities,complete,Finance,São Paulo
+EMP-000003,Grant access rights,2026-01-07T00:44:01+00:00,IT Service Desk,complete,Finance,São Paulo
+EMP-000003,Deliver equipment,2026-01-09T08:22:09+00:00,IT Logistics,complete,Finance,São Paulo
+EMP-000003,First working day,2026-01-09T13:25:55+00:00,Manager,complete,Finance,São Paulo
+EMP-000004,Sign contract,2026-01-05T10:57:58+00:00,HR,complete,Sales,Berlin
+EMP-000004,Create employee record,2026-01-06T09:50:11+00:00,HR,complete,Sales,Berlin
+EMP-000004,Create accounts,2026-01-06T17:27:00+00:00,IT Service Desk,complete,Sales,Berlin
+EMP-000004,Grant access rights,2026-01-06T23:49:12+00:00,IT Service Desk,complete,Sales,Berlin
+EMP-000004,Prepare workplace,2026-01-06T23:54:51+00:00,Facilities,complete,Sales,Berlin
+EMP-000004,Order equipment,2026-01-07T01:13:28+00:00,IT Logistics,complete,Sales,Berlin
+EMP-000004,Deliver equipment,2026-01-07T05:56:13+00:00,IT Logistics,complete,Sales,Berlin
+EMP-000004,First working day,2026-01-07T19:26:34+00:00,Manager,complete,Sales,Berlin
+EMP-000005,Sign contract,2026-01-05T11:07:04+00:00,HR,complete,Finance,Berlin
+EMP-000005,Create employee record,2026-01-07T02:44:57+00:00,HR,complete,Finance,Berlin
+EMP-000005,Create accounts,2026-01-07T12:13:39+00:00,IT Service Desk,complete,Finance,Berlin
+EMP-000005,Prepare workplace,2026-01-07T14:14:01+00:00,Facilities,complete,Finance,Berlin
+EMP-000005,Order equipment,2026-01-07T16:50:21+00:00,IT Logistics,complete,Finance,Berlin
+EMP-000005,Grant access rights,2026-01-08T08:16:34+00:00,IT Service Desk,complete,Finance,Berlin
+EMP-000005,Deliver equipment,2026-01-11T10:19:14+00:00,IT Logistics,complete,Finance,Berlin
+EMP-000005,First working day,2026-01-11T22:20:27+00:00,Manager,complete,Finance,Berlin
+EMP-000006,Sign contract,2026-01-05T11:27:03+00:00,HR,complete,Engineering,Remote
+EMP-000006,Create employee record,2026-01-06T13:51:53+00:00,HR,complete,Engineering,Remote
+EMP-000006,Order equipment,2026-01-06T17:08:21+00:00,IT Logistics,complete,Engineering,Remote
+EMP-000006,Prepare workplace,2026-01-06T22:21:19+00:00,Facilities,complete,Engineering,Remote
+EMP-000006,Create accounts,2026-01-07T00:48:17+00:00,IT Service Desk,complete,Engineering,Remote
+EMP-000006,Grant access rights,2026-01-07T03:25:51+00:00,IT Service Desk,complete,Engineering,Remote
+EMP-000006,Deliver equipment,2026-01-08T04:17:06+00:00,IT Logistics,complete,Engineering,Remote
+EMP-000006,First working day,2026-01-09T02:31:57+00:00,Manager,complete,Engineering,Remote
+EMP-000007,Sign contract,2026-01-05T11:41:27+00:00,HR,complete,Finance,Remote
+EMP-000007,Create employee record,2026-01-06T02:28:54+00:00,HR,complete,Finance,Remote
+EMP-000007,Create accounts,2026-01-06T09:53:51+00:00,IT Service Desk,complete,Finance,Remote
+EMP-000007,Prepare workplace,2026-01-06T11:55:25+00:00,Facilities,complete,Finance,Remote
+EMP-000007,Grant access rights,2026-01-06T17:23:32+00:00,IT Service Desk,complete,Finance,Remote
+EMP-000007,Order equipment,2026-01-07T02:52:39+00:00,IT Logistics,complete,Finance,Remote
+EMP-000007,Deliver equipment,2026-01-07T22:19:07+00:00,IT Logistics,complete,Finance,Remote
+EMP-000007,First working day,2026-01-08T11:21:11+00:00,Manager,complete,Finance,Remote
+EMP-000008,Sign contract,2026-01-05T11:44:25+00:00,HR,complete,Sales,São Paulo
+EMP-000008,Create employee record,2026-01-07T14:17:20+00:00,HR,complete,Sales,São Paulo
+EMP-000008,Create accounts,2026-01-07T15:16:34+00:00,IT Service Desk,complete,Sales,São Paulo
+EMP-000008,Grant access rights,2026-01-08T00:09:05+00:00,IT Service Desk,complete,Sales,São Paulo
+EMP-000008,Order equipment,2026-01-08T00:54:35+00:00,IT Logistics,complete,Sales,São Paulo
+EMP-000008,Deliver equipment,2026-01-08T03:41:47+00:00,IT Logistics,complete,Sales,São Paulo
+EMP-000008,Prepare workplace,2026-01-08T07:53:55+00:00,Facilities,complete,Sales,São Paulo
+EMP-000008,Grant access rights,2026-01-08T10:17:23+00:00,IT Service Desk,complete,Sales,São Paulo
+EMP-000008,First working day,2026-01-09T16:27:42+00:00,Manager,complete,Sales,São Paulo
+EMP-000009,Sign contract,2026-01-05T12:00:49+00:00,HR,complete,Finance,São Paulo
+EMP-000009,Create employee record,2026-01-07T08:57:16+00:00,HR,complete,Finance,São Paulo
+EMP-000009,Create accounts,2026-01-07T12:12:55+00:00,IT Service Desk,complete,Finance,São Paulo
+EMP-000009,Prepare workplace,2026-01-07T12:59:35+00:00,Facilities,complete,Finance,São Paulo
+EMP-000009,Grant access rights,2026-01-07T17:12:15+00:00,IT Service Desk,complete,Finance,São Paulo
+EMP-000009,Order equipment,2026-01-07T17:41:39+00:00,IT Logistics,complete,Finance,São Paulo
+EMP-000009,Deliver equipment,2026-01-08T17:33:13+00:00,IT Logistics,complete,Finance,São Paulo
+EMP-000009,First working day,2026-01-09T10:47:47+00:00,Manager,complete,Finance,São Paulo
+EMP-000010,Sign contract,2026-01-05T12:00:54+00:00,HR,complete,Finance,Lisbon
+EMP-000010,Create employee record,2026-01-07T01:39:05+00:00,HR,complete,Finance,Lisbon
+EMP-000010,Order equipment,2026-01-07T04:43:09+00:00,IT Logistics,complete,Finance,Lisbon
+EMP-000010,Prepare workplace,2026-01-07T07:21:07+00:00,Facilities,complete,Finance,Lisbon
+EMP-000010,Deliver equipment,2026-01-07T13:20:13+00:00,IT Logistics,complete,Finance,Lisbon
+EMP-000010,Create accounts,2026-01-08T01:45:42+00:00,IT Service Desk,complete,Finance,Lisbon
+EMP-000010,Grant access rights,2026-01-08T03:28:34+00:00,IT Service Desk,complete,Finance,Lisbon
+EMP-000010,First working day,2026-01-09T02:45:32+00:00,Manager,complete,Finance,Lisbon
+EMP-000011,Sign contract,2026-01-05T12:19:40+00:00,HR,complete,Engineering,Remote
+EMP-000011,Create employee record,2026-01-07T05:24:58+00:00,HR,complete,Engineering,Remote
+EMP-000011,Create accounts,2026-01-07T15:05:51+00:00,IT Service Desk,complete,Engineering,Remote
+EMP-000011,Order equipment,2026-01-07T19:28:07+00:00,IT Logistics,complete,Engineering,Remote
+EMP-000011,Grant access rights,2026-01-08T03:44:49+00:00,IT Service Desk,complete,Engineering,Remote
+EMP-000011,Deliver equipment,2026-01-08T18:42:40+00:00,IT Logistics,complete,Engineering,Remote
+EMP-000011,Prepare workplace,2026-01-09T01:25:55+00:00,Facilities,complete,Engineering,Remote
+EMP-000011,First working day,2026-01-09T15:03:21+00:00,Manager,complete,Engineering,Remote
+EMP-000012,Sign contract,2026-01-05T12:47:36+00:00,HR,complete,Sales,Remote
+EMP-000012,Create employee record,2026-01-05T16:52:59+00:00,HR,complete,Sales,Remote
+EMP-000012,Create accounts,2026-01-05T18:50:33+00:00,IT Service Desk,complete,Sales,Remote
+EMP-000012,Order equipment,2026-01-06T20:16:07+00:00,IT Logistics,complete,Sales,Remote
+EMP-000012,Deliver equipment,2026-01-06T22:49:02+00:00,IT Logistics,complete,Sales,Remote
+EMP-000012,Grant access rights,2026-01-07T04:37:29+00:00,IT Service Desk,complete,Sales,Remote
+EMP-000012,Grant access rights,2026-01-07T11:05:16+00:00,IT Service Desk,complete,Sales,Remote
+EMP-000012,Prepare workplace,2026-01-08T18:57:19+00:00,Facilities,complete,Sales,Remote
+EMP-000012,First working day,2026-01-09T12:55:54+00:00,Manager,complete,Sales,Remote
+EMP-000013,Sign contract,2026-01-05T13:55:38+00:00,HR,complete,Sales,Lisbon
+EMP-000013,Create employee record,2026-01-08T14:51:40+00:00,HR,complete,Sales,Lisbon
+EMP-000013,Create accounts,2026-01-08T19:22:32+00:00,IT Service Desk,complete,Sales,Lisbon
+EMP-000013,Order equipment,2026-01-08T20:01:24+00:00,IT Logistics,complete,Sales,Lisbon
+EMP-000013,Deliver equipment,2026-01-09T03:27:33+00:00,IT Logistics,complete,Sales,Lisbon
+EMP-000013,Grant access rights,2026-01-09T05:07:13+00:00,IT Service Desk,complete,Sales,Lisbon
+EMP-000013,Prepare workplace,2026-01-09T14:57:55+00:00,Facilities,complete,Sales,Lisbon
+EMP-000013,First working day,2026-01-10T03:34:21+00:00,Manager,complete,Sales,Lisbon
+EMP-000014,Sign contract,2026-01-05T15:12:37+00:00,HR,complete,Engineering,São Paulo
+EMP-000014,Create employee record,2026-01-06T07:14:12+00:00,HR,complete,Engineering,São Paulo
+EMP-000014,Create accounts,2026-01-06T11:19:58+00:00,IT Service Desk,complete,Engineering,São Paulo
+EMP-000014,Order equipment,2026-01-06T13:00:30+00:00,IT Logistics,complete,Engineering,São Paulo
+EMP-000014,Grant access rights,2026-01-06T19:00:18+00:00,IT Service Desk,complete,Engineering,São Paulo
+EMP-000014,Deliver equipment,2026-01-07T04:09:02+00:00,IT Logistics,complete,Engineering,São Paulo
+EMP-000014,Prepare workplace,2026-01-07T07:11:42+00:00,Facilities,complete,Engineering,São Paulo
+EMP-000014,First working day,2026-01-08T18:40:35+00:00,Manager,complete,Engineering,São Paulo
+EMP-000015,Sign contract,2026-01-05T17:23:14+00:00,HR,complete,Finance,Berlin
+EMP-000015,Create employee record,2026-01-06T23:24:24+00:00,HR,complete,Finance,Berlin
+EMP-000015,Order equipment,2026-01-07T01:38:33+00:00,IT Logistics,complete,Finance,Berlin
+EMP-000015,Deliver equipment,2026-01-07T04:57:28+00:00,IT Logistics,complete,Finance,Berlin
+EMP-000015,Create accounts,2026-01-07T08:07:57+00:00,IT Service Desk,complete,Finance,Berlin
+EMP-000015,Prepare workplace,2026-01-07T19:55:33+00:00,Facilities,complete,Finance,Berlin
+EMP-000015,Grant access rights,2026-01-07T20:08:22+00:00,IT Service Desk,complete,Finance,Berlin
+EMP-000015,First working day,2026-01-08T19:50:12+00:00,Manager,complete,Finance,Berlin
+EMP-000016,Sign contract,2026-01-05T17:27:36+00:00,HR,complete,Finance,São Paulo
+EMP-000016,Create employee record,2026-01-09T06:05:29+00:00,HR,complete,Finance,São Paulo
+EMP-000016,Create accounts,2026-01-09T13:14:21+00:00,IT Service Desk,complete,Finance,São Paulo
+EMP-000016,Grant access rights,2026-01-09T18:33:52+00:00,IT Service Desk,complete,Finance,São Paulo
+EMP-000016,Order equipment,2026-01-09T21:38:03+00:00,IT Logistics,complete,Finance,São Paulo
+EMP-000016,Prepare workplace,2026-01-10T18:06:05+00:00,Facilities,complete,Finance,São Paulo
+EMP-000016,Deliver equipment,2026-01-11T10:53:00+00:00,IT Logistics,complete,Finance,São Paulo
+EMP-000016,First working day,2026-01-12T09:27:38+00:00,Manager,complete,Finance,São Paulo
+EMP-000017,Sign contract,2026-01-05T17:52:35+00:00,HR,complete,Finance,Lisbon
+EMP-000017,Create employee record,2026-01-06T05:55:55+00:00,HR,complete,Finance,Lisbon
+EMP-000017,Order equipment,2026-01-06T07:49:16+00:00,IT Logistics,complete,Finance,Lisbon
+EMP-000017,Create accounts,2026-01-07T06:05:13+00:00,IT Service Desk,complete,Finance,Lisbon
+EMP-000017,Grant access rights,2026-01-07T21:28:45+00:00,IT Service Desk,complete,Finance,Lisbon
+EMP-000017,Prepare workplace,2026-01-07T23:07:39+00:00,Facilities,complete,Finance,Lisbon
+EMP-000017,Deliver equipment,2026-01-08T08:14:45+00:00,IT Logistics,complete,Finance,Lisbon
+EMP-000017,First working day,2026-01-08T22:33:32+00:00,Manager,complete,Finance,Lisbon
+EMP-000018,Sign contract,2026-01-05T18:16:26+00:00,HR,complete,Operations,Lisbon
+EMP-000018,Create employee record,2026-01-06T22:23:03+00:00,HR,complete,Operations,Lisbon
+EMP-000018,Prepare workplace,2026-01-07T00:56:20+00:00,Facilities,complete,Operations,Lisbon
+EMP-000018,Order equipment,2026-01-07T08:40:10+00:00,IT Logistics,complete,Operations,Lisbon
+EMP-000018,Create accounts,2026-01-07T15:00:52+00:00,IT Service Desk,complete,Operations,Lisbon
+EMP-000018,Grant access rights,2026-01-07T18:04:32+00:00,IT Service Desk,complete,Operations,Lisbon
+EMP-000018,Deliver equipment,2026-01-07T19:20:27+00:00,IT Logistics,complete,Operations,Lisbon
+EMP-000018,First working day,2026-01-08T07:27:52+00:00,Manager,complete,Operations,Lisbon
+EMP-000019,Sign contract,2026-01-05T18:26:00+00:00,HR,complete,Engineering,São Paulo
+EMP-000019,Create employee record,2026-01-06T05:58:31+00:00,HR,complete,Engineering,São Paulo
+EMP-000019,Order equipment,2026-01-06T09:05:34+00:00,IT Logistics,complete,Engineering,São Paulo
+EMP-000019,Deliver equipment,2026-01-06T10:48:27+00:00,IT Logistics,complete,Engineering,São Paulo
+EMP-000019,Create accounts,2026-01-06T18:12:15+00:00,IT Service Desk,complete,Engineering,São Paulo
+EMP-000019,Grant access rights,2026-01-06T19:44:46+00:00,IT Service Desk,complete,Engineering,São Paulo
+EMP-000019,Prepare workplace,2026-01-07T14:21:05+00:00,Facilities,complete,Engineering,São Paulo
+EMP-000019,First working day,2026-01-08T12:07:25+00:00,Manager,complete,Engineering,São Paulo
+EMP-000020,Sign contract,2026-01-05T19:16:26+00:00,HR,complete,Sales,São Paulo
+EMP-000020,Create employee record,2026-01-06T05:39:17+00:00,HR,complete,Sales,São Paulo
+EMP-000020,Prepare workplace,2026-01-06T09:39:15+00:00,Facilities,complete,Sales,São Paulo
+EMP-000020,Order equipment,2026-01-06T11:33:00+00:00,IT Logistics,complete,Sales,São Paulo
+EMP-000020,Create accounts,2026-01-06T17:27:52+00:00,IT Service Desk,complete,Sales,São Paulo
+EMP-000020,Grant access rights,2026-01-07T06:12:51+00:00,IT Service Desk,complete,Sales,São Paulo
+EMP-000020,Deliver equipment,2026-01-08T03:09:53+00:00,IT Logistics,complete,Sales,São Paulo
+EMP-000020,First working day,2026-01-09T12:53:00+00:00,Manager,complete,Sales,São Paulo
+EMP-000021,Sign contract,2026-01-05T19:18:35+00:00,HR,complete,Sales,Berlin
+EMP-000021,Create employee record,2026-01-07T03:43:14+00:00,HR,complete,Sales,Berlin
+EMP-000021,Order equipment,2026-01-07T06:58:15+00:00,IT Logistics,complete,Sales,Berlin
+EMP-000021,Create accounts,2026-01-07T11:15:31+00:00,IT Service Desk,complete,Sales,Berlin
+EMP-000021,Deliver equipment,2026-01-07T23:05:39+00:00,IT Logistics,complete,Sales,Berlin
+EMP-000021,Prepare workplace,2026-01-08T02:08:26+00:00,Facilities,complete,Sales,Berlin
+EMP-000021,Grant access rights,2026-01-09T06:00:02+00:00,IT Service Desk,complete,Sales,Berlin
+EMP-000021,First working day,2026-01-10T03:24:30+00:00,Manager,complete,Sales,Berlin
+EMP-000022,Sign contract,2026-01-05T19:39:00+00:00,HR,complete,Sales,Lisbon
+EMP-000022,Create employee record,2026-01-06T10:44:52+00:00,HR,complete,Sales,Lisbon
+EMP-000022,Order equipment,2026-01-06T23:22:30+00:00,IT Logistics,complete,Sales,Lisbon
+EMP-000022,Prepare workplace,2026-01-07T02:36:58+00:00,Facilities,complete,Sales,Lisbon
+EMP-000022,Create accounts,2026-01-07T02:42:21+00:00,IT Service Desk,complete,Sales,Lisbon
+EMP-000022,Deliver equipment,2026-01-07T08:02:04+00:00,IT Logistics,complete,Sales,Lisbon
+EMP-000022,Grant access rights,2026-01-07T11:28:25+00:00,IT Service Desk,complete,Sales,Lisbon
+EMP-000022,First working day,2026-01-09T23:06:28+00:00,Manager,complete,Sales,Lisbon
+EMP-000023,Sign contract,2026-01-05T19:43:28+00:00,HR,complete,Finance,São Paulo
+EMP-000023,Create employee record,2026-01-07T22:36:33+00:00,HR,complete,Finance,São Paulo
+EMP-000023,Prepare workplace,2026-01-08T04:27:45+00:00,Facilities,complete,Finance,São Paulo
+EMP-000023,Create accounts,2026-01-08T06:38:34+00:00,IT Service Desk,complete,Finance,São Paulo
+EMP-000023,Grant access rights,2026-01-09T06:50:28+00:00,IT Service Desk,complete,Finance,São Paulo
+EMP-000023,Order equipment,2026-01-09T13:13:18+00:00,IT Logistics,complete,Finance,São Paulo
+EMP-000023,Deliver equipment,2026-01-10T08:30:34+00:00,IT Logistics,complete,Finance,São Paulo
+EMP-000023,First working day,2026-01-11T11:49:48+00:00,Manager,complete,Finance,São Paulo
+EMP-000024,Sign contract,2026-01-05T20:18:41+00:00,HR,complete,Engineering,São Paulo
+EMP-000024,Create employee record,2026-01-06T06:45:07+00:00,HR,complete,Engineering,São Paulo
+EMP-000024,Order equipment,2026-01-07T02:29:51+00:00,IT Logistics,complete,Engineering,São Paulo
+EMP-000024,Prepare workplace,2026-01-07T06:37:19+00:00,Facilities,complete,Engineering,São Paulo
+EMP-000024,Create accounts,2026-01-07T12:52:30+00:00,IT Service Desk,complete,Engineering,São Paulo
+EMP-000024,Deliver equipment,2026-01-07T16:30:38+00:00,IT Logistics,complete,Engineering,São Paulo
+EMP-000024,Grant access rights,2026-01-10T06:08:07+00:00,IT Service Desk,complete,Engineering,São Paulo
+EMP-000024,First working day,2026-01-11T12:08:34+00:00,Manager,complete,Engineering,São Paulo
+EMP-000025,Sign contract,2026-01-05T20:47:26+00:00,HR,complete,Engineering,Remote
+EMP-000025,Create employee record,2026-01-07T15:55:13+00:00,HR,complete,Engineering,Remote
+EMP-000025,Create accounts,2026-01-07T21:33:29+00:00,IT Service Desk,complete,Engineering,Remote
+EMP-000025,Prepare workplace,2026-01-08T00:08:54+00:00,Facilities,complete,Engineering,Remote
+EMP-000025,Order equipment,2026-01-08T12:19:33+00:00,IT Logistics,complete,Engineering,Remote
+EMP-000025,Grant access rights,2026-01-09T00:56:51+00:00,IT Service Desk,complete,Engineering,Remote
+EMP-000025,Deliver equipment,2026-01-10T00:56:31+00:00,IT Logistics,complete,Engineering,Remote
+EMP-000025,First working day,2026-01-10T20:12:34+00:00,Manager,complete,Engineering,Remote
+EMP-000026,Sign contract,2026-01-05T20:55:23+00:00,HR,complete,Operations,São Paulo
+EMP-000026,Create employee record,2026-01-06T18:23:48+00:00,HR,complete,Operations,São Paulo
+EMP-000026,Order equipment,2026-01-06T23:28:48+00:00,IT Logistics,complete,Operations,São Paulo
+EMP-000026,Prepare workplace,2026-01-07T01:36:23+00:00,Facilities,complete,Operations,São Paulo
+EMP-000026,Create accounts,2026-01-07T04:02:27+00:00,IT Service Desk,complete,Operations,São Paulo
+EMP-000026,Grant access rights,2026-01-07T11:32:13+00:00,IT Service Desk,complete,Operations,São Paulo
+EMP-000026,Deliver equipment,2026-01-07T18:06:39+00:00,IT Logistics,complete,Operations,São Paulo
+EMP-000026,First working day,2026-01-08T19:59:44+00:00,Manager,complete,Operations,São Paulo
+EMP-000027,Sign contract,2026-01-05T21:04:53+00:00,HR,complete,Engineering,Lisbon
+EMP-000027,Create employee record,2026-01-06T07:42:01+00:00,HR,complete,Engineering,Lisbon
+EMP-000027,Create accounts,2026-01-06T08:33:01+00:00,IT Service Desk,complete,Engineering,Lisbon
+EMP-000027,Grant access rights,2026-01-06T11:58:31+00:00,IT Service Desk,complete,Engineering,Lisbon
+EMP-000027,Prepare workplace,2026-01-06T14:01:33+00:00,Facilities,complete,Engineering,Lisbon
+EMP-000027,Order equipment,2026-01-07T14:55:58+00:00,IT Logistics,complete,Engineering,Lisbon
+EMP-000027,Deliver equipment,2026-01-08T05:18:59+00:00,IT Logistics,complete,Engineering,Lisbon
+EMP-000027,First working day,2026-01-09T19:33:54+00:00,Manager,complete,Engineering,Lisbon
+EMP-000028,Sign contract,2026-01-05T21:48:26+00:00,HR,complete,Operations,
+EMP-000028,Create employee record,2026-01-07T05:25:57+00:00,HR,complete,Operations,
+EMP-000028,Prepare workplace,2026-01-07T10:53:56+00:00,Facilities,complete,Operations,
+EMP-000028,Order equipment,2026-01-07T12:50:16+00:00,IT Logistics,complete,Operations,
+EMP-000028,Deliver equipment,2026-01-07T15:54:57+00:00,IT Logistics,complete,Operations,
+EMP-000028,Create accounts,2026-01-08T01:47:18+00:00,IT Service Desk,complete,Operations,
+EMP-000028,Grant access rights,2026-01-09T14:55:34+00:00,IT Service Desk,complete,Operations,
+EMP-000028,First working day,2026-01-10T06:52:23+00:00,Manager,complete,Operations,
+EMP-000029,Sign contract,2026-01-05T22:05:53+00:00,HR,complete,Finance,Lisbon
+EMP-000029,Create employee record,2026-01-06T09:39:19+00:00,HR,complete,Finance,Lisbon
+EMP-000029,Order equipment,2026-01-07T11:26:14+00:00,IT Logistics,complete,Finance,Lisbon
+EMP-000029,Prepare workplace,2026-01-08T00:04:56+00:00,Facilities,complete,Finance,Lisbon
+EMP-000029,Deliver equipment,2026-01-08T02:31:51+00:00,IT Logistics,complete,Finance,Lisbon
+EMP-000029,Create accounts,2026-01-08T16:31:04+00:00,IT Service Desk,complete,Finance,Lisbon
+EMP-000029,Grant access rights,2026-01-08T21:03:51+00:00,IT Service Desk,complete,Finance,Lisbon
+EMP-000029,Grant access rights,2026-01-09T06:13:00+00:00,IT Service Desk,complete,Finance,Lisbon
+EMP-000029,First working day,2026-01-10T23:57:13+00:00,Manager,complete,Finance,Lisbon
+EMP-000030,Sign contract,2026-01-05T22:11:28+00:00,HR,complete,Sales,Berlin
+EMP-000030,Create employee record,2026-01-07T18:33:10+00:00,HR,complete,Sales,Berlin
+EMP-000030,Create accounts,2026-01-07T23:53:26+00:00,IT Service Desk,complete,Sales,Berlin
+EMP-000030,Order equipment,2026-01-08T17:47:16+00:00,IT Logistics,complete,Sales,Berlin
+EMP-000030,Prepare workplace,2026-01-08T18:10:01+00:00,Facilities,complete,Sales,Berlin
+EMP-000030,Grant access rights,2026-01-09T09:48:05+00:00,IT Service Desk,complete,Sales,Berlin
+EMP-000030,Deliver equipment,2026-01-09T10:24:53+00:00,IT Logistics,complete,Sales,Berlin
+EMP-000030,First working day,2026-01-10T12:44:16+00:00,Manager,complete,Sales,Berlin
+EMP-000031,Sign contract,2026-01-05T22:15:51+00:00,HR,complete,Operations,São Paulo
+EMP-000031,Create employee record,2026-01-09T05:17:36+00:00,HR,complete,Operations,São Paulo
+EMP-000031,Create accounts,2026-01-09T20:11:53+00:00,IT Service Desk,complete,Operations,São Paulo
+EMP-000031,Grant access rights,2026-01-09T21:52:51+00:00,IT Service Desk,complete,Operations,São Paulo
+EMP-000031,Order equipment,2026-01-10T02:43:59+00:00,IT Logistics,complete,Operations,São Paulo
+EMP-000031,Prepare workplace,2026-01-10T04:44:20+00:00,Facilities,complete,Operations,São Paulo
+EMP-000031,Deliver equipment,2026-01-11T16:08:08+00:00,IT Logistics,complete,Operations,São Paulo
+EMP-000031,First working day,2026-01-12T08:55:00+00:00,Manager,complete,Operations,São Paulo
+EMP-000032,Sign contract,2026-01-05T22:35:04+00:00,HR,complete,Engineering,Remote
+EMP-000032,Create employee record,2026-01-06T09:05:41+00:00,HR,complete,Engineering,Remote
+EMP-000032,Prepare workplace,2026-01-06T14:46:34+00:00,Facilities,complete,Engineering,Remote
+EMP-000032,Create accounts,2026-01-06T14:53:19+00:00,IT Service Desk,complete,Engineering,Remote
+EMP-000032,Grant access rights,2026-01-06T20:05:21+00:00,IT Service Desk,complete,Engineering,Remote
+EMP-000032,Order equipment,2026-01-08T06:32:17+00:00,IT Logistics,complete,Engineering,Remote
+EMP-000032,Deliver equipment,2026-01-08T19:46:40+00:00,IT Logistics,complete,Engineering,Remote
+EMP-000032,First working day,2026-01-09T19:07:53+00:00,Manager,complete,Engineering,Remote
+EMP-000033,Sign contract,2026-01-05T22:51:01+00:00,HR,complete,Operations,Lisbon
+EMP-000033,Create employee record,2026-01-06T17:17:12+00:00,HR,complete,Operations,Lisbon
+EMP-000033,Prepare workplace,2026-01-06T22:30:55+00:00,Facilities,complete,Operations,Lisbon
+EMP-000033,Create accounts,2026-01-07T01:40:58+00:00,IT Service Desk,complete,Operations,Lisbon
+EMP-000033,Order equipment,2026-01-07T07:20:50+00:00,IT Logistics,complete,Operations,Lisbon
+EMP-000033,Deliver equipment,2026-01-07T15:52:16+00:00,IT Logistics,complete,Operations,Lisbon
+EMP-000033,Grant access rights,2026-01-08T11:44:07+00:00,IT Service Desk,complete,Operations,Lisbon
+EMP-000033,First working day,2026-01-09T03:39:27+00:00,Manager,complete,Operations,Lisbon
+EMP-000034,Sign contract,2026-01-05T22:53:50+00:00,HR,complete,Sales,São Paulo
+EMP-000034,Create employee record,2026-01-10T22:55:09+00:00,HR,complete,Sales,São Paulo
+EMP-000034,Order equipment,2026-01-11T02:57:24+00:00,IT Logistics,complete,Sales,São Paulo
+EMP-000034,Prepare workplace,2026-01-11T09:55:43+00:00,Facilities,complete,Sales,São Paulo
+EMP-000034,Create accounts,2026-01-11T14:43:44+00:00,IT Service Desk,complete,Sales,São Paulo
+EMP-000034,Deliver equipment,2026-01-11T17:49:00+00:00,IT Logistics,complete,Sales,São Paulo
+EMP-000034,Grant access rights,2026-01-12T17:14:12+00:00,IT Service Desk,complete,Sales,São Paulo
+EMP-000034,First working day,2026-01-14T02:57:20+00:00,Manager,complete,Sales,São Paulo
+EMP-000035,Sign contract,2026-01-06T01:13:01+00:00,HR,complete,Operations,Remote
+EMP-000035,Create employee record,2026-01-06T20:12:53+00:00,HR,complete,Operations,Remote
+EMP-000035,Prepare workplace,2026-01-06T22:27:53+00:00,Facilities,complete,Operations,Remote
+EMP-000035,Create accounts,2026-01-07T03:37:15+00:00,IT Service Desk,complete,Operations,Remote
+EMP-000035,Grant access rights,2026-01-07T06:53:24+00:00,IT Service Desk,complete,Operations,Remote
+EMP-000035,Order equipment,2026-01-07T21:15:54+00:00,IT Logistics,complete,Operations,Remote
+EMP-000035,Deliver equipment,2026-01-08T04:54:56+00:00,IT Logistics,complete,Operations,Remote
+EMP-000035,First working day,2026-01-08T14:31:28+00:00,Manager,complete,Operations,Remote
+EMP-000036,Sign contract,2026-01-06T01:33:29+00:00,HR,complete,Operations,Remote
+EMP-000036,Create employee record,2026-01-06T18:09:48+00:00,HR,complete,Operations,Remote
+EMP-000036,Prepare workplace,2026-01-06T22:34:54+00:00,Facilities,complete,Operations,Remote
+EMP-000036,Order equipment,2026-01-07T01:00:00+00:00,IT Logistics,complete,Operations,Remote
+EMP-000036,Create accounts,2026-01-07T01:07:40+00:00,IT Service Desk,complete,Operations,Remote
+EMP-000036,Deliver equipment,2026-01-07T04:32:17+00:00,IT Logistics,complete,Operations,Remote
+EMP-000036,Grant access rights,2026-01-08T01:36:53+00:00,IT Service Desk,complete,Operations,Remote
+EMP-000036,First working day,2026-01-09T03:40:32+00:00,Manager,complete,Operations,Remote
+EMP-000037,Sign contract,2026-01-06T01:41:03+00:00,HR,complete,Operations,São Paulo
+EMP-000037,Create employee record,2026-01-08T00:32:44+00:00,HR,complete,Operations,São Paulo
+EMP-000037,Prepare workplace,2026-01-08T04:10:50+00:00,Facilities,complete,Operations,São Paulo
+EMP-000037,Order equipment,2026-01-08T07:24:57+00:00,IT Logistics,complete,Operations,São Paulo
+EMP-000037,Create accounts,2026-01-08T18:35:37+00:00,IT Service Desk,complete,Operations,São Paulo
+EMP-000037,Deliver equipment,2026-01-08T21:30:19+00:00,IT Logistics,complete,Operations,São Paulo
+EMP-000037,Grant access rights,2026-01-10T04:42:29+00:00,IT Service Desk,complete,Operations,São Paulo
+EMP-000037,Grant access rights,2026-01-10T07:44:01+00:00,IT Service Desk,complete,Operations,São Paulo
+EMP-000037,First working day,2026-01-10T20:34:10+00:00,Manager,complete,Operations,São Paulo
+EMP-000038,Sign contract,2026-01-06T01:55:45+00:00,HR,complete,Engineering,São Paulo
+EMP-000038,Create employee record,2026-01-07T05:14:02+00:00,HR,complete,Engineering,São Paulo
+EMP-000038,Prepare workplace,2026-01-07T07:36:37+00:00,Facilities,complete,Engineering,São Paulo
+EMP-000038,Order equipment,2026-01-07T23:41:12+00:00,IT Logistics,complete,Engineering,São Paulo
+EMP-000038,Deliver equipment,2026-01-08T08:17:37+00:00,IT Logistics,complete,Engineering,São Paulo
+EMP-000038,Create accounts,2026-01-09T00:50:45+00:00,IT Service Desk,complete,Engineering,São Paulo
+EMP-000038,Grant access rights,2026-01-09T12:34:38+00:00,IT Service Desk,complete,Engineering,São Paulo
+EMP-000038,First working day,2026-01-09T23:31:10+00:00,Manager,complete,Engineering,São Paulo
+EMP-000039,Sign contract,2026-01-06T02:57:00+00:00,HR,complete,Operations,Lisbon
+EMP-000039,Create employee record,2026-01-06T12:09:56+00:00,HR,complete,Operations,Lisbon
+EMP-000039,Order equipment,2026-01-06T19:04:53+00:00,IT Logistics,complete,Operations,Lisbon
+EMP-000039,Prepare workplace,2026-01-07T06:20:01+00:00,Facilities,complete,Operations,Lisbon
+EMP-000039,Create accounts,2026-01-07T06:36:10+00:00,IT Service Desk,complete,Operations,Lisbon
+EMP-000039,Deliver equipment,2026-01-07T08:08:24+00:00,IT Logistics,complete,Operations,Lisbon
+EMP-000039,Grant access rights,2026-01-07T12:38:28+00:00,IT Service Desk,complete,Operations,Lisbon
+EMP-000039,First working day,2026-01-08T07:30:33+00:00,Manager,complete,Operations,Lisbon
+EMP-000040,Sign contract,2026-01-06T03:55:54+00:00,HR,complete,Finance,Lisbon
+EMP-000040,Create employee record,2026-01-08T07:52:06+00:00,HR,complete,Finance,Lisbon
+EMP-000040,Order equipment,2026-01-08T12:17:50+00:00,IT Logistics,complete,Finance,Lisbon
+EMP-000040,Create accounts,2026-01-09T03:15:09+00:00,IT Service Desk,complete,Finance,Lisbon
+EMP-000040,Prepare workplace,2026-01-09T06:25:00+00:00,Facilities,complete,Finance,Lisbon
+EMP-000040,Deliver equipment,2026-01-09T09:43:46+00:00,IT Logistics,complete,Finance,Lisbon
+EMP-000040,Grant access rights,2026-01-10T00:54:33+00:00,IT Service Desk,complete,Finance,Lisbon
+EMP-000040,First working day,2026-01-10T19:34:23+00:00,Manager,complete,Finance,Lisbon
+EMP-000041,Sign contract,2026-01-06T04:08:16+00:00,HR,complete,Finance,
+EMP-000041,Create employee record,2026-01-07T01:34:57+00:00,HR,complete,Finance,
+EMP-000041,Order equipment,2026-01-07T08:01:18+00:00,IT Logistics,complete,Finance,
+EMP-000041,Prepare workplace,2026-01-07T12:23:06+00:00,Facilities,complete,Finance,
+EMP-000041,Deliver equipment,2026-01-08T09:44:24+00:00,IT Logistics,complete,Finance,
+EMP-000041,Create accounts,2026-01-08T16:34:37+00:00,IT Service Desk,complete,Finance,
+EMP-000041,Grant access rights,2026-01-08T18:33:03+00:00,IT Service Desk,complete,Finance,
+EMP-000041,First working day,2026-01-09T22:23:54+00:00,Manager,complete,Finance,
+EMP-000042,Sign contract,2026-01-06T04:44:00+00:00,HR,complete,Sales,São Paulo
+EMP-000042,Create employee record,2026-01-07T14:45:02+00:00,HR,complete,Sales,São Paulo
+EMP-000042,Order equipment,2026-01-07T20:17:39+00:00,IT Logistics,complete,Sales,São Paulo
+EMP-000042,Prepare workplace,2026-01-08T00:57:30+00:00,Facilities,complete,Sales,São Paulo
+EMP-000042,Deliver equipment,2026-01-08T09:52:01+00:00,IT Logistics,complete,Sales,São Paulo
+EMP-000042,Create accounts,2026-01-10T19:41:44+00:00,IT Service Desk,complete,Sales,São Paulo
+EMP-000042,Grant access rights,2026-01-11T17:03:03+00:00,IT Service Desk,complete,Sales,São Paulo
+EMP-000042,First working day,2026-01-12T17:47:46+00:00,Manager,complete,Sales,São Paulo
+EMP-000043,Sign contract,2026-01-06T06:38:23+00:00,HR,complete,Finance,Remote
+EMP-000043,Create employee record,2026-01-08T00:56:12+00:00,HR,complete,Finance,Remote
+EMP-000043,Prepare workplace,2026-01-08T06:04:02+00:00,Facilities,complete,Finance,Remote
+EMP-000043,Create accounts,2026-01-08T15:39:16+00:00,IT Service Desk,complete,Finance,Remote
+EMP-000043,Order equipment,2026-01-09T16:07:24+00:00,IT Logistics,complete,Finance,Remote
+EMP-000043,Grant access rights,2026-01-09T17:34:22+00:00,IT Service Desk,complete,Finance,Remote
+EMP-000043,Deliver equipment,2026-01-10T20:01:11+00:00,IT Logistics,complete,Finance,Remote
+EMP-000043,First working day,2026-01-11T08:59:28+00:00,Manager,complete,Finance,Remote
+EMP-000044,Sign contract,2026-01-06T06:42:08+00:00,HR,complete,Operations,Remote
+EMP-000044,Create employee record,2026-01-07T12:28:50+00:00,HR,complete,Operations,Remote
+EMP-000044,Create accounts,2026-01-07T23:04:59+00:00,IT Service Desk,complete,Operations,Remote
+EMP-000044,Order equipment,2026-01-08T05:46:55+00:00,IT Logistics,complete,Operations,Remote
+EMP-000044,Deliver equipment,2026-01-08T14:58:56+00:00,IT Logistics,complete,Operations,Remote
+EMP-000044,Grant access rights,2026-01-08T22:43:18+00:00,IT Service Desk,complete,Operations,Remote
+EMP-000044,Grant access rights,2026-01-09T04:02:59+00:00,IT Service Desk,complete,Operations,Remote
+EMP-000044,Grant access rights,2026-01-09T07:58:33+00:00,IT Service Desk,complete,Operations,Remote
+EMP-000044,Prepare workplace,2026-01-10T13:02:00+00:00,Facilities,complete,Operations,Remote
+EMP-000044,First working day,2026-01-10T23:50:55+00:00,Manager,complete,Operations,Remote
+EMP-000045,Sign contract,2026-01-06T06:50:43+00:00,HR,complete,Engineering,Berlin
+EMP-000045,Create employee record,2026-01-07T21:07:46+00:00,HR,complete,Engineering,Berlin
+EMP-000045,Create accounts,2026-01-08T00:59:51+00:00,IT Service Desk,complete,Engineering,Berlin
+EMP-000045,Prepare workplace,2026-01-08T02:36:25+00:00,Facilities,complete,Engineering,Berlin
+EMP-000045,Order equipment,2026-01-08T07:44:55+00:00,IT Logistics,complete,Engineering,Berlin
+EMP-000045,Grant access rights,2026-01-08T12:50:46+00:00,IT Service Desk,complete,Engineering,Berlin
+EMP-000045,Deliver equipment,2026-01-08T22:09:26+00:00,IT Logistics,complete,Engineering,Berlin
+EMP-000045,First working day,2026-01-10T06:50:42+00:00,Manager,complete,Engineering,Berlin
+EMP-000046,Sign contract,2026-01-06T06:51:08+00:00,HR,complete,Sales,Berlin
+EMP-000046,Create employee record,2026-01-07T06:29:25+00:00,HR,complete,Sales,Berlin
+EMP-000046,Prepare workplace,2026-01-07T16:07:00+00:00,Facilities,complete,Sales,Berlin
+EMP-000046,Order equipment,2026-01-07T16:16:35+00:00,IT Logistics,complete,Sales,Berlin
+EMP-000046,Deliver equipment,2026-01-07T20:06:16+00:00,IT Logistics,complete,Sales,Berlin
+EMP-000046,Create accounts,2026-01-08T04:54:42+00:00,IT Service Desk,complete,Sales,Berlin
+EMP-000046,Grant access rights,2026-01-08T07:34:06+00:00,IT Service Desk,complete,Sales,Berlin
+EMP-000046,First working day,2026-01-09T04:21:35+00:00,Manager,complete,Sales,Berlin
+EMP-000047,Sign contract,2026-01-06T07:49:03+00:00,HR,complete,Sales,Remote
+EMP-000047,Create employee record,2026-01-07T04:15:08+00:00,HR,complete,Sales,Remote
+EMP-000047,Order equipment,2026-01-07T08:58:02+00:00,IT Logistics,complete,Sales,Remote
+EMP-000047,Prepare workplace,2026-01-07T12:50:22+00:00,Facilities,complete,Sales,Remote
+EMP-000047,Create accounts,2026-01-07T19:53:09+00:00,IT Service Desk,complete,Sales,Remote
+EMP-000047,Deliver equipment,2026-01-07T20:03:19+00:00,IT Logistics,complete,Sales,Remote
+EMP-000047,Grant access rights,2026-01-08T10:59:33+00:00,IT Service Desk,complete,Sales,Remote
+EMP-000047,First working day,2026-01-09T02:58:25+00:00,Manager,complete,Sales,Remote
+EMP-000048,Sign contract,2026-01-06T08:34:47+00:00,HR,complete,Engineering,Lisbon
+EMP-000048,Create employee record,2026-01-07T10:28:22+00:00,HR,complete,Engineering,Lisbon
+EMP-000048,Order equipment,2026-01-07T13:04:48+00:00,IT Logistics,complete,Engineering,Lisbon
+EMP-000048,Prepare workplace,2026-01-08T05:18:59+00:00,Facilities,complete,Engineering,Lisbon
+EMP-000048,Deliver equipment,2026-01-08T12:12:43+00:00,IT Logistics,complete,Engineering,Lisbon
+EMP-000048,Create accounts,2026-01-09T05:37:08+00:00,IT Service Desk,complete,Engineering,Lisbon
+EMP-000048,Grant access rights,2026-01-09T19:59:39+00:00,IT Service Desk,complete,Engineering,Lisbon
+EMP-000048,First working day,2026-01-10T12:01:14+00:00,Manager,complete,Engineering,Lisbon
+EMP-000049,Sign contract,2026-01-06T08:45:43+00:00,HR,complete,Operations,Berlin
+EMP-000049,Create employee record,2026-01-07T23:12:14+00:00,HR,complete,Operations,Berlin
+EMP-000049,Order equipment,2026-01-08T05:02:36+00:00,IT Logistics,complete,Operations,Berlin
+EMP-000049,Prepare workplace,2026-01-08T09:49:32+00:00,Facilities,complete,Operations,Berlin
+EMP-000049,Create accounts,2026-01-08T10:25:53+00:00,IT Service Desk,complete,Operations,Berlin
+EMP-000049,Deliver equipment,2026-01-08T22:44:59+00:00,IT Logistics,complete,Operations,Berlin
+EMP-000049,Grant access rights,2026-01-10T20:13:28+00:00,IT Service Desk,complete,Operations,Berlin
+EMP-000049,First working day,2026-01-12T10:46:05+00:00,Manager,complete,Operations,Berlin
+EMP-000050,Sign contract,2026-01-06T08:56:19+00:00,HR,complete,Finance,Remote
+EMP-000050,Create employee record,2026-01-08T07:43:11+00:00,HR,complete,Finance,Remote
+EMP-000050,Create accounts,2026-01-08T15:27:27+00:00,IT Service Desk,complete,Finance,Remote
+EMP-000050,Grant access rights,2026-01-08T20:11:30+00:00,IT Service Desk,complete,Finance,Remote
+EMP-000050,Order equipment,2026-01-09T00:20:08+00:00,IT Logistics,complete,Finance,Remote
+EMP-000050,Prepare workplace,2026-01-09T00:22:43+00:00,Facilities,complete,Finance,Remote
+EMP-000050,Deliver equipment,2026-01-09T04:24:56+00:00,IT Logistics,complete,Finance,Remote
+EMP-000050,First working day,2026-01-10T04:50:30+00:00,Manager,complete,Finance,Remote
+EMP-000051,Sign contract,2026-01-06T09:22:35+00:00,HR,complete,Engineering,Lisbon
+EMP-000051,Create employee record,2026-01-07T18:10:56+00:00,HR,complete,Engineering,Lisbon
+EMP-000051,Prepare workplace,2026-01-07T21:19:49+00:00,Facilities,complete,Engineering,Lisbon
+EMP-000051,Create accounts,2026-01-07T23:03:28+00:00,IT Service Desk,complete,Engineering,Lisbon
+EMP-000051,Grant access rights,2026-01-08T01:43:42+00:00,IT Service Desk,complete,Engineering,Lisbon
+EMP-000051,Order equipment,2026-01-08T03:28:58+00:00,IT Logistics,complete,Engineering,Lisbon
+EMP-000051,Deliver equipment,2026-01-08T09:55:26+00:00,IT Logistics,complete,Engineering,Lisbon
+EMP-000051,First working day,2026-01-09T21:10:18+00:00,Manager,complete,Engineering,Lisbon
+EMP-000052,Sign contract,2026-01-06T09:25:30+00:00,HR,complete,Sales,Remote
+EMP-000052,Create employee record,2026-01-07T23:09:38+00:00,HR,complete,Sales,Remote
+EMP-000052,Prepare workplace,2026-01-08T00:44:52+00:00,Facilities,complete,Sales,Remote
+EMP-000052,Create accounts,2026-01-08T04:43:26+00:00,IT Service Desk,complete,Sales,Remote
+EMP-000052,Grant access rights,2026-01-08T18:05:34+00:00,IT Service Desk,complete,Sales,Remote
+EMP-000052,Order equipment,2026-01-10T12:31:29+00:00,IT Logistics,complete,Sales,Remote
+EMP-000052,Deliver equipment,2026-01-10T18:12:42+00:00,IT Logistics,complete,Sales,Remote
+EMP-000052,First working day,2026-01-12T03:23:36+00:00,Manager,complete,Sales,Remote
+EMP-000053,Sign contract,2026-01-06T10:26:37+00:00,HR,complete,Operations,São Paulo
+EMP-000053,Create employee record,2026-01-07T08:22:58+00:00,HR,complete,Operations,São Paulo
+EMP-000053,Order equipment,2026-01-07T15:38:04+00:00,IT Logistics,complete,Operations,São Paulo
+EMP-000053,Create accounts,2026-01-07T16:01:38+00:00,IT Service Desk,complete,Operations,São Paulo
+EMP-000053,Deliver equipment,2026-01-08T02:42:57+00:00,IT Logistics,complete,Operations,São Paulo
+EMP-000053,Grant access rights,2026-01-08T14:12:05+00:00,IT Service Desk,complete,Operations,São Paulo
+EMP-000053,Prepare workplace,2026-01-10T10:38:37+00:00,Facilities,complete,Operations,São Paulo
+EMP-000053,First working day,2026-01-10T22:35:47+00:00,Manager,complete,Operations,São Paulo
+EMP-000054,Sign contract,2026-01-06T10:26:44+00:00,HR,complete,Finance,São Paulo
+EMP-000054,Create employee record,2026-01-06T22:04:43+00:00,HR,complete,Finance,São Paulo
+EMP-000054,Create accounts,2026-01-07T11:26:09+00:00,IT Service Desk,complete,Finance,São Paulo
+EMP-000054,Order equipment,2026-01-07T12:23:07+00:00,IT Logistics,complete,Finance,São Paulo
+EMP-000054,Deliver equipment,2026-01-07T15:41:32+00:00,IT Logistics,complete,Finance,São Paulo
+EMP-000054,Grant access rights,2026-01-07T15:43:47+00:00,IT Service Desk,complete,Finance,São Paulo
+EMP-000054,Prepare workplace,2026-01-08T16:12:14+00:00,Facilities,complete,Finance,São Paulo
+EMP-000054,First working day,2026-01-09T21:34:54+00:00,Manager,complete,Finance,São Paulo
+EMP-000055,Sign contract,2026-01-06T10:54:49+00:00,HR,complete,Finance,Lisbon
+EMP-000055,Create employee record,2026-01-07T07:48:49+00:00,HR,complete,Finance,Lisbon
+EMP-000055,Order equipment,2026-01-07T15:00:14+00:00,IT Logistics,complete,Finance,Lisbon
+EMP-000055,Prepare workplace,2026-01-08T10:17:03+00:00,Facilities,complete,Finance,Lisbon
+EMP-000055,Create accounts,2026-01-08T08:31:20+00:00,IT Service Desk,complete,Finance,Lisbon
+EMP-000055,Deliver equipment,2026-01-08T18:34:17+00:00,IT Logistics,complete,Finance,Lisbon
+EMP-000055,Grant access rights,2026-01-09T03:28:20+00:00,IT Service Desk,complete,Finance,Lisbon
+EMP-000055,First working day,2026-01-10T13:24:19+00:00,Manager,complete,Finance,Lisbon
+EMP-000056,Sign contract,2026-01-06T12:00:35+00:00,HR,complete,Engineering,Remote
+EMP-000056,Create employee record,2026-01-07T15:37:31+00:00,HR,complete,Engineering,Remote
+EMP-000056,Prepare workplace,2026-01-08T00:53:44+00:00,Facilities,complete,Engineering,Remote
+EMP-000056,Order equipment,2026-01-08T01:02:42+00:00,IT Logistics,complete,Engineering,Remote
+EMP-000056,Deliver equipment,2026-01-08T07:21:25+00:00,IT Logistics,complete,Engineering,Remote
+EMP-000056,Create accounts,2026-01-10T03:21:46+00:00,IT Service Desk,complete,Engineering,Remote
+EMP-000056,Grant access rights,2026-01-10T18:03:55+00:00,IT Service Desk,complete,Engineering,Remote
+EMP-000056,First working day,2026-01-11T15:53:05+00:00,Manager,complete,Engineering,Remote
+EMP-000057,Sign contract,2026-01-06T12:05:31+00:00,HR,complete,Operations,Berlin
+EMP-000057,Create employee record,2026-01-07T02:39:44+00:00,HR,complete,Operations,Berlin
+EMP-000057,Order equipment,2026-01-07T06:05:02+00:00,IT Logistics,complete,Operations,Berlin
+EMP-000057,Create accounts,2026-01-08T00:01:19+00:00,IT Service Desk,complete,Operations,Berlin
+EMP-000057,Prepare workplace,2026-01-08T00:21:11+00:00,Facilities,complete,Operations,Berlin
+EMP-000057,Grant access rights,2026-01-08T09:25:09+00:00,IT Service Desk,complete,Operations,Berlin
+EMP-000057,Deliver equipment,2026-01-08T12:20:12+00:00,IT Logistics,complete,Operations,Berlin
+EMP-000057,First working day,2026-01-09T17:13:21+00:00,Manager,complete,Operations,Berlin
+EMP-000058,Sign contract,2026-01-06T12:17:21+00:00,HR,complete,Operations,Lisbon
+EMP-000058,Create employee record,2026-01-07T17:53:00+00:00,HR,complete,Operations,Lisbon
+EMP-000058,Prepare workplace,2026-01-07T21:17:00+00:00,Facilities,complete,Operations,Lisbon
+EMP-000058,Create accounts,2026-01-07T21:37:49+00:00,IT Service Desk,complete,Operations,Lisbon
+EMP-000058,Grant access rights,2026-01-08T07:56:39+00:00,IT Service Desk,complete,Operations,Lisbon
+EMP-000058,Order equipment,2026-01-08T12:41:35+00:00,IT Logistics,complete,Operations,Lisbon
+EMP-000058,Deliver equipment,2026-01-08T19:42:41+00:00,IT Logistics,complete,Operations,Lisbon
+EMP-000058,First working day,2026-01-09T07:52:40+00:00,Manager,complete,Operations,Lisbon
+EMP-000059,Sign contract,2026-01-06T12:57:41+00:00,HR,complete,Finance,São Paulo
+EMP-000059,Create employee record,2026-01-08T06:00:51+00:00,HR,complete,Finance,São Paulo
+EMP-000059,Create accounts,2026-01-08T19:38:47+00:00,IT Service Desk,complete,Finance,São Paulo
+EMP-000059,Order equipment,2026-01-08T20:20:58+00:00,IT Logistics,complete,Finance,São Paulo
+EMP-000059,Prepare workplace,2026-01-10T00:20:11+00:00,Facilities,complete,Finance,São Paulo
+EMP-000059,Deliver equipment,2026-01-10T04:07:41+00:00,IT Logistics,complete,Finance,São Paulo
+EMP-000059,Grant access rights,2026-01-12T02:06:57+00:00,IT Service Desk,complete,Finance,São Paulo
+EMP-000059,First working day,2026-01-13T05:21:05+00:00,Manager,complete,Finance,São Paulo
+EMP-000060,Sign contract,2026-01-06T13:10:31+00:00,HR,complete,Engineering,Berlin
+EMP-000060,Create employee record,2026-01-07T17:48:14+00:00,HR,complete,Engineering,Berlin
+EMP-000060,Create accounts,2026-01-07T21:46:19+00:00,IT Service Desk,complete,Engineering,Berlin
+EMP-000060,Prepare workplace,2026-01-08T07:39:49+00:00,Facilities,complete,Engineering,Berlin
+EMP-000060,Grant access rights,2026-01-08T08:23:27+00:00,IT Service Desk,complete,Engineering,Berlin
+EMP-000060,Grant access rights,2026-01-08T10:51:02+00:00,IT Service Desk,complete,Engineering,Berlin
+EMP-000060,Grant access rights,2026-01-08T12:23:18+00:00,IT Service Desk,complete,Engineering,Berlin
+EMP-000060,Grant access rights,2026-01-08T13:59:56+00:00,IT Service Desk,complete,Engineering,Berlin
+EMP-000060,Order equipment,2026-01-09T08:06:34+00:00,IT Logistics,complete,Engineering,Berlin
+EMP-000060,Deliver equipment,2026-01-10T13:43:38+00:00,IT Logistics,complete,Engineering,Berlin
+EMP-000060,First working day,2026-01-11T14:11:54+00:00,Manager,complete,Engineering,Berlin
+EMP-000061,Sign contract,2026-01-06T13:26:18+00:00,HR,complete,Sales,Lisbon
+EMP-000061,Create employee record,2026-01-07T16:33:50+00:00,HR,complete,Sales,Lisbon
+EMP-000061,Prepare workplace,2026-01-07T18:18:30+00:00,Facilities,complete,Sales,Lisbon
+EMP-000061,Order equipment,2026-01-07T19:57:48+00:00,IT Logistics,complete,Sales,Lisbon
+EMP-000061,Create accounts,2026-01-07T22:57:44+00:00,IT Service Desk,complete,Sales,Lisbon
+EMP-000061,Deliver equipment,2026-01-07T23:45:50+00:00,IT Logistics,complete,Sales,Lisbon
+EMP-000061,Grant access rights,2026-01-08T06:21:31+00:00,IT Service Desk,complete,Sales,Lisbon
+EMP-000061,First working day,2026-01-09T14:48:09+00:00,Manager,complete,Sales,Lisbon
+EMP-000062,Sign contract,2026-01-06T13:55:47+00:00,HR,complete,Operations,São Paulo
+EMP-000062,Create employee record,2026-01-09T11:31:38+00:00,HR,complete,Operations,São Paulo
+EMP-000062,Order equipment,2026-01-09T19:35:07+00:00,IT Logistics,complete,Operations,São Paulo
+EMP-000062,Deliver equipment,2026-01-09T21:03:48+00:00,IT Logistics,complete,Operations,São Paulo
+EMP-000062,Create accounts,2026-01-10T00:33:06+00:00,IT Service Desk,complete,Operations,São Paulo
+EMP-000062,Prepare workplace,2026-01-10T15:06:23+00:00,Facilities,complete,Operations,São Paulo
+EMP-000062,Grant access rights,2026-01-12T05:23:20+00:00,IT Service Desk,complete,Operations,São Paulo
+EMP-000062,First working day,2026-01-13T09:26:06+00:00,Manager,complete,Operations,São Paulo
+EMP-000063,Sign contract,2026-01-06T14:35:39+00:00,HR,complete,Operations,São Paulo
+EMP-000063,Create employee record,2026-01-07T13:13:53+00:00,HR,complete,Operations,São Paulo
+EMP-000063,Order equipment,2026-01-07T22:50:43+00:00,IT Logistics,complete,Operations,São Paulo
+EMP-000063,Prepare workplace,2026-01-08T00:52:16+00:00,Facilities,complete,Operations,São Paulo
+EMP-000063,Create accounts,2026-01-08T23:53:53+00:00,IT Service Desk,complete,Operations,São Paulo
+EMP-000063,Deliver equipment,2026-01-09T00:45:13+00:00,IT Logistics,complete,Operations,São Paulo
+EMP-000063,Grant access rights,2026-01-10T03:18:27+00:00,IT Service Desk,complete,Operations,São Paulo
+EMP-000063,First working day,2026-01-10T11:50:48+00:00,Manager,complete,Operations,São Paulo
+EMP-000064,Sign contract,2026-01-06T14:44:56+00:00,HR,complete,Finance,Berlin
+EMP-000064,Create employee record,2026-01-08T16:40:33+00:00,HR,complete,Finance,Berlin
+EMP-000064,Create accounts,2026-01-09T16:03:54+00:00,IT Service Desk,complete,Finance,Berlin
+EMP-000064,Order equipment,2026-01-09T16:12:11+00:00,IT Logistics,complete,Finance,Berlin
+EMP-000064,Prepare workplace,2026-01-09T17:15:53+00:00,Facilities,complete,Finance,Berlin
+EMP-000064,Grant access rights,2026-01-10T01:03:54+00:00,IT Service Desk,complete,Finance,Berlin
+EMP-000064,Deliver equipment,2026-01-10T01:04:42+00:00,IT Logistics,complete,Finance,Berlin
+EMP-000064,First working day,2026-01-10T15:54:27+00:00,Manager,complete,Finance,Berlin
+EMP-000065,Sign contract,2026-01-06T15:35:42+00:00,HR,complete,Sales,Berlin
+EMP-000065,Create employee record,2026-01-09T02:27:11+00:00,HR,complete,Sales,Berlin
+EMP-000065,Prepare workplace,2026-01-09T05:51:48+00:00,Facilities,complete,Sales,Berlin
+EMP-000065,Order equipment,2026-01-09T09:05:18+00:00,IT Logistics,complete,Sales,Berlin
+EMP-000065,Deliver equipment,2026-01-09T10:20:11+00:00,IT Logistics,complete,Sales,Berlin
+EMP-000065,Create accounts,2026-01-11T00:58:57+00:00,IT Service Desk,complete,Sales,Berlin
+EMP-000065,Grant access rights,2026-01-11T09:32:27+00:00,IT Service Desk,complete,Sales,Berlin
+EMP-000065,First working day,2026-01-12T20:31:32+00:00,Manager,complete,Sales,Berlin
+EMP-000066,Sign contract,2026-01-06T15:50:20+00:00,HR,complete,Operations,
+EMP-000066,Create employee record,2026-01-08T21:55:16+00:00,HR,complete,Operations,
+EMP-000066,Create accounts,2026-01-09T00:09:57+00:00,IT Service Desk,complete,Operations,
+EMP-000066,Prepare workplace,2026-01-09T01:27:03+00:00,Facilities,complete,Operations,
+EMP-000066,Grant access rights,2026-01-09T08:27:31+00:00,IT Service Desk,complete,Operations,
+EMP-000066,Order equipment,2026-01-09T17:46:09+00:00,IT Logistics,complete,Operations,
+EMP-000066,Deliver equipment,2026-01-09T22:15:19+00:00,IT Logistics,complete,Operations,
+EMP-000066,First working day,2026-01-11T13:03:20+00:00,Manager,complete,Operations,
+EMP-000067,Sign contract,2026-01-06T17:08:26+00:00,HR,complete,Engineering,Remote
+EMP-000067,Create employee record,2026-01-10T14:43:57+00:00,HR,complete,Engineering,Remote
+EMP-000067,Prepare workplace,2026-01-10T18:36:19+00:00,Facilities,complete,Engineering,Remote
+EMP-000067,Order equipment,2026-01-10T21:02:39+00:00,IT Logistics,complete,Engineering,Remote
+EMP-000067,Deliver equipment,2026-01-11T06:50:55+00:00,IT Logistics,complete,Engineering,Remote
+EMP-000067,Create accounts,2026-01-11T14:14:45+00:00,IT Service Desk,complete,Engineering,Remote
+EMP-000067,Grant access rights,2026-01-13T03:19:14+00:00,IT Service Desk,complete,Engineering,Remote
+EMP-000067,First working day,2026-01-13T10:19:48+00:00,Manager,complete,Engineering,Remote
+EMP-000068,Sign contract,2026-01-06T17:22:41+00:00,HR,complete,Finance,Berlin
+EMP-000068,Create employee record,2026-01-07T17:04:40+00:00,HR,complete,Finance,Berlin
+EMP-000068,Order equipment,2026-01-07T23:43:39+00:00,IT Logistics,complete,Finance,Berlin
+EMP-000068,Create accounts,2026-01-08T01:11:20+00:00,IT Service Desk,complete,Finance,Berlin
+EMP-000068,Grant access rights,2026-01-08T02:59:36+00:00,IT Service Desk,complete,Finance,Berlin
+EMP-000068,Prepare workplace,2026-01-08T10:20:59+00:00,Facilities,complete,Finance,Berlin
+EMP-000068,Deliver equipment,2026-01-08T12:04:13+00:00,IT Logistics,complete,Finance,Berlin
+EMP-000068,First working day,2026-01-09T04:20:28+00:00,Manager,complete,Finance,Berlin
+EMP-000069,Sign contract,2026-01-06T19:32:05+00:00,HR,complete,Sales,Remote
+EMP-000069,Create employee record,2026-01-07T03:04:27+00:00,HR,complete,Sales,Remote
+EMP-000069,Create accounts,2026-01-07T21:50:37+00:00,IT Service Desk,complete,Sales,Remote
+EMP-000069,Order equipment,2026-01-08T05:39:29+00:00,IT Logistics,complete,Sales,Remote
+EMP-000069,Deliver equipment,2026-01-08T21:55:16+00:00,IT Logistics,complete,Sales,Remote
+EMP-000069,Grant access rights,2026-01-09T06:11:08+00:00,IT Service Desk,complete,Sales,Remote
+EMP-000069,Prepare workplace,2026-01-09T17:33:55+00:00,Facilities,complete,Sales,Remote
+EMP-000069,First working day,2026-01-10T12:36:30+00:00,Manager,complete,Sales,Remote
+EMP-000070,Sign contract,2026-01-06T19:33:45+00:00,HR,complete,Engineering,São Paulo
+EMP-000070,Create employee record,2026-01-08T01:25:16+00:00,HR,complete,Engineering,São Paulo
+EMP-000070,Create accounts,2026-01-08T08:02:53+00:00,IT Service Desk,complete,Engineering,São Paulo
+EMP-000070,Prepare workplace,2026-01-08T09:43:02+00:00,Facilities,complete,Engineering,São Paulo
+EMP-000070,Grant access rights,2026-01-09T05:46:04+00:00,IT Service Desk,complete,Engineering,São Paulo
+EMP-000070,Order equipment,2026-01-10T06:23:56+00:00,IT Logistics,complete,Engineering,São Paulo
+EMP-000070,Deliver equipment,2026-01-10T20:56:14+00:00,IT Logistics,complete,Engineering,São Paulo
+EMP-000070,First working day,2026-01-12T00:29:46+00:00,Manager,complete,Engineering,São Paulo
+EMP-000071,Sign contract,2026-01-06T20:13:53+00:00,HR,complete,Engineering,Berlin
+EMP-000071,Create employee record,2026-01-07T15:21:59+00:00,HR,complete,Engineering,Berlin
+EMP-000071,Prepare workplace,2026-01-07T17:33:45+00:00,Facilities,complete,Engineering,Berlin
+EMP-000071,Create accounts,2026-01-08T02:55:53+00:00,IT Service Desk,complete,Engineering,Berlin
+EMP-000071,Grant access rights,2026-01-08T11:33:07+00:00,IT Service Desk,complete,Engineering,Berlin
+EMP-000071,Order equipment,2026-01-08T14:25:01+00:00,IT Logistics,complete,Engineering,Berlin
+EMP-000071,Deliver equipment,2026-01-08T16:54:33+00:00,IT Logistics,complete,Engineering,Berlin
+EMP-000071,First working day,2026-01-09T06:10:35+00:00,Manager,complete,Engineering,Berlin
+EMP-000072,Sign contract,2026-01-06T20:15:01+00:00,HR,complete,Sales,Remote
+EMP-000072,Create employee record,2026-01-08T04:55:37+00:00,HR,complete,Sales,Remote
+EMP-000072,Prepare workplace,2026-01-08T11:19:21+00:00,Facilities,complete,Sales,Remote
+EMP-000072,Order equipment,2026-01-08T17:33:38+00:00,IT Logistics,complete,Sales,Remote
+EMP-000072,Deliver equipment,2026-01-08T18:43:16+00:00,IT Logistics,complete,Sales,Remote
+EMP-000072,Create accounts,2026-01-09T09:31:09+00:00,IT Service Desk,complete,Sales,Remote
+EMP-000072,Grant access rights,2026-01-09T17:17:58+00:00,IT Service Desk,complete,Sales,Remote
+EMP-000072,Grant access rights,2026-01-09T19:21:36+00:00,IT Service Desk,complete,Sales,Remote
+EMP-000072,First working day,2026-01-10T17:16:47+00:00,Manager,complete,Sales,Remote
+EMP-000073,Sign contract,2026-01-06T21:09:42+00:00,HR,complete,Operations,Lisbon
+EMP-000073,Create employee record,2026-01-07T19:55:09+00:00,HR,complete,Operations,Lisbon
+EMP-000073,Prepare workplace,2026-01-08T00:37:05+00:00,Facilities,complete,Operations,Lisbon
+EMP-000073,Order equipment,2026-01-08T00:45:12+00:00,IT Logistics,complete,Operations,Lisbon
+EMP-000073,Deliver equipment,2026-01-08T08:22:16+00:00,IT Logistics,complete,Operations,Lisbon
+EMP-000073,Create accounts,2026-01-08T09:26:19+00:00,IT Service Desk,complete,Operations,Lisbon
+EMP-000073,Grant access rights,2026-01-08T19:40:04+00:00,IT Service Desk,complete,Operations,Lisbon
+EMP-000073,First working day,2026-01-09T13:02:48+00:00,Manager,complete,Operations,Lisbon
+EMP-000074,Sign contract,2026-01-06T21:18:45+00:00,HR,complete,Finance,Remote
+EMP-000074,Create employee record,2026-01-07T23:55:21+00:00,HR,complete,Finance,Remote
+EMP-000074,Order equipment,2026-01-08T04:04:59+00:00,IT Logistics,complete,Finance,Remote
+EMP-000074,Prepare workplace,2026-01-08T08:11:24+00:00,Facilities,complete,Finance,Remote
+EMP-000074,Create accounts,2026-01-08T10:15:40+00:00,IT Service Desk,complete,Finance,Remote
+EMP-000074,Deliver equipment,2026-01-09T02:40:09+00:00,IT Logistics,complete,Finance,Remote
+EMP-000074,Grant access rights,2026-01-09T14:11:16+00:00,IT Service Desk,complete,Finance,Remote
+EMP-000074,First working day,2026-01-10T07:15:38+00:00,Manager,complete,Finance,Remote
+EMP-000075,Sign contract,2026-01-06T21:24:22+00:00,HR,complete,Finance,
+EMP-000075,Create employee record,2026-01-07T14:18:18+00:00,HR,complete,Finance,
+EMP-000075,Create accounts,2026-01-08T04:33:23+00:00,IT Service Desk,complete,Finance,
+EMP-000075,Grant access rights,2026-01-08T17:29:30+00:00,IT Service Desk,complete,Finance,
+EMP-000075,Prepare workplace,2026-01-08T19:17:56+00:00,Facilities,complete,Finance,
+EMP-000075,Order equipment,2026-01-09T03:50:34+00:00,IT Logistics,complete,Finance,
+EMP-000075,Deliver equipment,2026-01-09T23:53:49+00:00,IT Logistics,complete,Finance,
+EMP-000075,First working day,2026-01-10T22:02:19+00:00,Manager,complete,Finance,
+EMP-000076,Sign contract,2026-01-06T21:33:26+00:00,HR,complete,Engineering,Remote
+EMP-000076,Create employee record,2026-01-07T14:07:11+00:00,HR,complete,Engineering,Remote
+EMP-000076,Create accounts,2026-01-07T17:11:09+00:00,IT Service Desk,complete,Engineering,Remote
+EMP-000076,Order equipment,2026-01-07T17:19:56+00:00,IT Logistics,complete,Engineering,Remote
+EMP-000076,Prepare workplace,2026-01-08T01:44:49+00:00,Facilities,complete,Engineering,Remote
+EMP-000076,Grant access rights,2026-01-09T01:42:16+00:00,IT Service Desk,complete,Engineering,Remote
+EMP-000076,Deliver equipment,2026-01-09T19:06:07+00:00,IT Logistics,complete,Engineering,Remote
+EMP-000076,First working day,2026-01-10T09:36:14+00:00,Manager,complete,Engineering,Remote
+EMP-000077,Sign contract,2026-01-06T22:22:21+00:00,HR,complete,Finance,Berlin
+EMP-000077,Create employee record,2026-01-07T22:41:53+00:00,HR,complete,Finance,Berlin
+EMP-000077,Create accounts,2026-01-08T03:47:57+00:00,IT Service Desk,complete,Finance,Berlin
+EMP-000077,Prepare workplace,2026-01-08T11:14:02+00:00,Facilities,complete,Finance,Berlin
+EMP-000077,Order equipment,2026-01-08T20:32:33+00:00,IT Logistics,complete,Finance,Berlin
+EMP-000077,Grant access rights,2026-01-08T23:28:43+00:00,IT Service Desk,complete,Finance,Berlin
+EMP-000077,Deliver equipment,2026-01-10T19:35:20+00:00,IT Logistics,complete,Finance,Berlin
+EMP-000077,First working day,2026-01-11T22:49:35+00:00,Manager,complete,Finance,Berlin
+EMP-000078,Sign contract,2026-01-06T22:47:33+00:00,HR,complete,Operations,Lisbon
+EMP-000078,Create employee record,2026-01-08T07:05:41+00:00,HR,complete,Operations,Lisbon
+EMP-000078,Create accounts,2026-01-08T13:01:54+00:00,IT Service Desk,complete,Operations,Lisbon
+EMP-000078,Prepare workplace,2026-01-08T14:59:40+00:00,Facilities,complete,Operations,Lisbon
+EMP-000078,Order equipment,2026-01-08T17:57:40+00:00,IT Logistics,complete,Operations,Lisbon
+EMP-000078,Deliver equipment,2026-01-09T02:11:51+00:00,IT Logistics,complete,Operations,Lisbon
+EMP-000078,Grant access rights,2026-01-10T00:52:44+00:00,IT Service Desk,complete,Operations,Lisbon
+EMP-000078,First working day,2026-01-10T10:23:07+00:00,Manager,complete,Operations,Lisbon
+EMP-000079,Sign contract,2026-01-06T22:52:53+00:00,HR,complete,Sales,Lisbon
+EMP-000079,Create employee record,2026-01-08T04:28:02+00:00,HR,complete,Sales,Lisbon
+EMP-000079,Order equipment,2026-01-08T12:05:44+00:00,IT Logistics,complete,Sales,Lisbon
+EMP-000079,Create accounts,2026-01-08T14:55:51+00:00,IT Service Desk,complete,Sales,Lisbon
+EMP-000079,Grant access rights,2026-01-08T23:50:25+00:00,IT Service Desk,complete,Sales,Lisbon
+EMP-000079,Deliver equipment,2026-01-09T02:00:55+00:00,IT Logistics,complete,Sales,Lisbon
+EMP-000079,Prepare workplace,2026-01-11T08:04:11+00:00,Facilities,complete,Sales,Lisbon
+EMP-000079,First working day,2026-01-13T03:36:03+00:00,Manager,complete,Sales,Lisbon
+EMP-000080,Sign contract,2026-01-06T23:28:38+00:00,HR,complete,Operations,Remote
+EMP-000080,Create employee record,2026-01-07T22:31:59+00:00,HR,complete,Operations,Remote
+EMP-000080,Create accounts,2026-01-08T11:24:25+00:00,IT Service Desk,complete,Operations,Remote
+EMP-000080,Order equipment,2026-01-08T11:25:57+00:00,IT Logistics,complete,Operations,Remote
+EMP-000080,Grant access rights,2026-01-08T15:22:28+00:00,IT Service Desk,complete,Operations,Remote
+EMP-000080,Deliver equipment,2026-01-08T17:18:26+00:00,IT Logistics,complete,Operations,Remote
+EMP-000080,Grant access rights,2026-01-08T22:22:06+00:00,IT Service Desk,complete,Operations,Remote
+EMP-000080,Prepare workplace,2026-01-10T01:11:30+00:00,Facilities,complete,Operations,Remote
+EMP-000080,First working day,2026-01-10T20:27:24+00:00,Manager,complete,Operations,Remote
+EMP-000081,Sign contract,2026-01-06T23:41:40+00:00,HR,complete,Engineering,Lisbon
+EMP-000081,Create employee record,2026-01-07T20:03:29+00:00,HR,complete,Engineering,Lisbon
+EMP-000081,Create accounts,2026-01-08T01:18:45+00:00,IT Service Desk,complete,Engineering,Lisbon
+EMP-000081,Prepare workplace,2026-01-08T07:17:40+00:00,Facilities,complete,Engineering,Lisbon
+EMP-000081,Grant access rights,2026-01-08T18:45:03+00:00,IT Service Desk,complete,Engineering,Lisbon
+EMP-000081,Order equipment,2026-01-09T07:35:54+00:00,IT Logistics,complete,Engineering,Lisbon
+EMP-000081,Deliver equipment,2026-01-10T15:53:57+00:00,IT Logistics,complete,Engineering,Lisbon
+EMP-000081,First working day,2026-01-11T23:04:47+00:00,Manager,complete,Engineering,Lisbon
+EMP-000082,Sign contract,2026-01-06T23:51:05+00:00,HR,complete,Engineering,
+EMP-000082,Create employee record,2026-01-08T10:36:25+00:00,HR,complete,Engineering,
+EMP-000082,Order equipment,2026-01-09T03:08:31+00:00,IT Logistics,complete,Engineering,
+EMP-000082,Deliver equipment,2026-01-09T08:16:03+00:00,IT Logistics,complete,Engineering,
+EMP-000082,Prepare workplace,2026-01-10T03:34:59+00:00,Facilities,complete,Engineering,
+EMP-000082,Create accounts,2026-01-10T23:42:57+00:00,IT Service Desk,complete,Engineering,
+EMP-000082,Grant access rights,2026-01-11T20:15:55+00:00,IT Service Desk,complete,Engineering,
+EMP-000082,First working day,2026-01-12T02:20:57+00:00,Manager,complete,Engineering,
+EMP-000083,Sign contract,2026-01-07T01:30:57+00:00,HR,complete,Engineering,São Paulo
+EMP-000083,Create employee record,2026-01-09T08:38:21+00:00,HR,complete,Engineering,São Paulo
+EMP-000083,Order equipment,2026-01-09T12:55:37+00:00,IT Logistics,complete,Engineering,São Paulo
+EMP-000083,Prepare workplace,2026-01-09T15:05:30+00:00,Facilities,complete,Engineering,São Paulo
+EMP-000083,Create accounts,2026-01-09T21:47:14+00:00,IT Service Desk,complete,Engineering,São Paulo
+EMP-000083,Grant access rights,2026-01-10T10:19:38+00:00,IT Service Desk,complete,Engineering,São Paulo
+EMP-000083,Deliver equipment,2026-01-10T19:51:42+00:00,IT Logistics,complete,Engineering,São Paulo
+EMP-000083,First working day,2026-01-12T03:44:14+00:00,Manager,complete,Engineering,São Paulo
+EMP-000084,Sign contract,2026-01-07T01:49:23+00:00,HR,complete,Finance,Berlin
+EMP-000084,Create employee record,2026-01-09T07:00:08+00:00,HR,complete,Finance,Berlin
+EMP-000084,Order equipment,2026-01-09T14:17:30+00:00,IT Logistics,complete,Finance,Berlin
+EMP-000084,Create accounts,2026-01-09T19:50:56+00:00,IT Service Desk,complete,Finance,Berlin
+EMP-000084,Grant access rights,2026-01-10T04:31:48+00:00,IT Service Desk,complete,Finance,Berlin
+EMP-000084,Deliver equipment,2026-01-10T10:30:56+00:00,IT Logistics,complete,Finance,Berlin
+EMP-000084,Prepare workplace,2026-01-10T16:45:30+00:00,Facilities,complete,Finance,Berlin
+EMP-000084,First working day,2026-01-12T02:37:27+00:00,Manager,complete,Finance,Berlin
+EMP-000085,Sign contract,2026-01-07T02:17:19+00:00,HR,complete,Operations,Berlin
+EMP-000085,Create employee record,2026-01-08T20:11:15+00:00,HR,complete,Operations,Berlin
+EMP-000085,Order equipment,2026-01-08T22:40:25+00:00,IT Logistics,complete,Operations,Berlin
+EMP-000085,Create accounts,2026-01-08T23:03:31+00:00,IT Service Desk,complete,Operations,Berlin
+EMP-000085,Prepare workplace,2026-01-08T23:03:37+00:00,Facilities,complete,Operations,Berlin
+EMP-000085,Grant access rights,2026-01-09T12:37:29+00:00,IT Service Desk,complete,Operations,Berlin
+EMP-000085,Deliver equipment,2026-01-11T05:42:14+00:00,IT Logistics,complete,Operations,Berlin
+EMP-000085,First working day,2026-01-13T05:50:27+00:00,Manager,complete,Operations,Berlin
+EMP-000086,Sign contract,2026-01-07T02:21:24+00:00,HR,complete,Sales,Berlin
+EMP-000086,Create employee record,2026-01-09T08:02:58+00:00,HR,complete,Sales,Berlin
+EMP-000086,Order equipment,2026-01-09T18:12:08+00:00,IT Logistics,complete,Sales,Berlin
+EMP-000086,Prepare workplace,2026-01-09T18:53:09+00:00,Facilities,complete,Sales,Berlin
+EMP-000086,Create accounts,2026-01-09T22:30:53+00:00,IT Service Desk,complete,Sales,Berlin
+EMP-000086,Deliver equipment,2026-01-09T23:33:10+00:00,IT Logistics,complete,Sales,Berlin
+EMP-000086,Grant access rights,2026-01-10T01:21:31+00:00,IT Service Desk,complete,Sales,Berlin
+EMP-000086,First working day,2026-01-11T03:09:16+00:00,Manager,complete,Sales,Berlin
+EMP-000087,Sign contract,2026-01-07T02:26:14+00:00,HR,complete,Operations,Remote
+EMP-000087,Create employee record,2026-01-08T19:29:13+00:00,HR,complete,Operations,Remote
+EMP-000087,Prepare workplace,2026-01-09T05:31:25+00:00,Facilities,complete,Operations,Remote
+EMP-000087,Create accounts,2026-01-09T10:55:00+00:00,IT Service Desk,complete,Operations,Remote
+EMP-000087,Grant access rights,2026-01-09T17:12:45+00:00,IT Service Desk,complete,Operations,Remote
+EMP-000087,Order equipment,2026-01-10T00:18:04+00:00,IT Logistics,complete,Operations,Remote
+EMP-000087,Deliver equipment,2026-01-10T06:34:50+00:00,IT Logistics,complete,Operations,Remote
+EMP-000087,First working day,2026-01-11T00:49:13+00:00,Manager,complete,Operations,Remote
+EMP-000088,Sign contract,2026-01-07T02:26:30+00:00,HR,complete,Sales,Berlin
+EMP-000088,Create employee record,2026-01-08T01:52:16+00:00,HR,complete,Sales,Berlin
+EMP-000088,Prepare workplace,2026-01-08T03:53:28+00:00,Facilities,complete,Sales,Berlin
+EMP-000088,Create accounts,2026-01-08T11:04:37+00:00,IT Service Desk,complete,Sales,Berlin
+EMP-000088,Order equipment,2026-01-08T12:25:07+00:00,IT Logistics,complete,Sales,Berlin
+EMP-000088,Deliver equipment,2026-01-08T21:45:12+00:00,IT Logistics,complete,Sales,Berlin
+EMP-000088,Grant access rights,2026-01-09T09:50:11+00:00,IT Service Desk,complete,Sales,Berlin
+EMP-000088,First working day,2026-01-10T17:30:15+00:00,Manager,complete,Sales,Berlin
+EMP-000089,Sign contract,2026-01-07T02:36:00+00:00,HR,complete,Finance,Remote
+EMP-000089,Create employee record,2026-01-07T12:31:51+00:00,HR,complete,Finance,Remote
+EMP-000089,Prepare workplace,2026-01-07T15:37:42+00:00,Facilities,complete,Finance,Remote
+EMP-000089,Create accounts,2026-01-07T22:44:30+00:00,IT Service Desk,complete,Finance,Remote
+EMP-000089,Grant access rights,2026-01-08T04:56:37+00:00,IT Service Desk,complete,Finance,Remote
+EMP-000089,Order equipment,2026-01-09T00:24:14+00:00,IT Logistics,complete,Finance,Remote
+EMP-000089,Deliver equipment,2026-01-09T11:36:26+00:00,IT Logistics,complete,Finance,Remote
+EMP-000089,First working day,2026-01-10T04:04:40+00:00,Manager,complete,Finance,Remote
+EMP-000090,Sign contract,2026-01-07T03:04:08+00:00,HR,complete,Operations,São Paulo
+EMP-000090,Create employee record,2026-01-08T01:48:23+00:00,HR,complete,Operations,São Paulo
+EMP-000090,Create accounts,2026-01-08T07:40:32+00:00,IT Service Desk,complete,Operations,São Paulo
+EMP-000090,Order equipment,2026-01-08T13:15:32+00:00,IT Logistics,complete,Operations,São Paulo
+EMP-000090,Grant access rights,2026-01-08T14:49:17+00:00,IT Service Desk,complete,Operations,São Paulo
+EMP-000090,Deliver equipment,2026-01-08T15:30:51+00:00,IT Logistics,complete,Operations,São Paulo
+EMP-000090,Grant access rights,2026-01-08T21:58:55+00:00,IT Service Desk,complete,Operations,São Paulo
+EMP-000090,Prepare workplace,2026-01-10T13:32:05+00:00,Facilities,complete,Operations,São Paulo
+EMP-000090,First working day,2026-01-11T09:03:35+00:00,Manager,complete,Operations,São Paulo
+EMP-000091,Sign contract,2026-01-07T03:06:37+00:00,HR,complete,Engineering,Lisbon
+EMP-000091,Create employee record,2026-01-08T07:39:04+00:00,HR,complete,Engineering,Lisbon
+EMP-000091,Prepare workplace,2026-01-08T09:22:19+00:00,Facilities,complete,Engineering,Lisbon
+EMP-000091,Order equipment,2026-01-08T22:00:41+00:00,IT Logistics,complete,Engineering,Lisbon
+EMP-000091,Deliver equipment,2026-01-08T23:58:51+00:00,IT Logistics,complete,Engineering,Lisbon
+EMP-000091,Create accounts,2026-01-09T00:04:28+00:00,IT Service Desk,complete,Engineering,Lisbon
+EMP-000091,Grant access rights,2026-01-09T05:24:22+00:00,IT Service Desk,complete,Engineering,Lisbon
+EMP-000091,First working day,2026-01-10T05:18:33+00:00,Manager,complete,Engineering,Lisbon
+EMP-000092,Sign contract,2026-01-07T03:11:37+00:00,HR,complete,Sales,Lisbon
+EMP-000092,Create employee record,2026-01-07T17:50:04+00:00,HR,complete,Sales,Lisbon
+EMP-000092,Create accounts,2026-01-08T03:36:53+00:00,IT Service Desk,complete,Sales,Lisbon
+EMP-000092,Order equipment,2026-01-08T10:55:52+00:00,IT Logistics,complete,Sales,Lisbon
+EMP-000092,Deliver equipment,2026-01-08T16:39:22+00:00,IT Logistics,complete,Sales,Lisbon
+EMP-000092,Prepare workplace,2026-01-09T18:11:40+00:00,Facilities,complete,Sales,Lisbon
+EMP-000092,Grant access rights,2026-01-13T23:45:50+00:00,IT Service Desk,complete,Sales,Lisbon
+EMP-000092,First working day,2026-01-14T20:53:05+00:00,Manager,complete,Sales,Lisbon
+EMP-000093,Sign contract,2026-01-07T03:39:48+00:00,HR,complete,Finance,Remote
+EMP-000093,Create employee record,2026-01-08T01:46:05+00:00,HR,complete,Finance,Remote
+EMP-000093,Order equipment,2026-01-08T06:01:21+00:00,IT Logistics,complete,Finance,Remote
+EMP-000093,Deliver equipment,2026-01-08T10:32:44+00:00,IT Logistics,complete,Finance,Remote
+EMP-000093,Prepare workplace,2026-01-09T00:34:27+00:00,Facilities,complete,Finance,Remote
+EMP-000093,Create accounts,2026-01-09T01:36:37+00:00,IT Service Desk,complete,Finance,Remote
+EMP-000093,Grant access rights,2026-01-09T10:29:47+00:00,IT Service Desk,complete,Finance,Remote
+EMP-000093,First working day,2026-01-10T17:58:09+00:00,Manager,complete,Finance,Remote
+EMP-000094,Sign contract,2026-01-07T04:03:10+00:00,HR,complete,Operations,Lisbon
+EMP-000094,Create employee record,2026-01-08T14:16:37+00:00,HR,complete,Operations,Lisbon
+EMP-000094,Create accounts,2026-01-09T02:09:20+00:00,IT Service Desk,complete,Operations,Lisbon
+EMP-000094,Prepare workplace,2026-01-09T04:21:53+00:00,Facilities,complete,Operations,Lisbon
+EMP-000094,Order equipment,2026-01-09T09:03:36+00:00,IT Logistics,complete,Operations,Lisbon
+EMP-000094,Grant access rights,2026-01-09T09:28:14+00:00,IT Service Desk,complete,Operations,Lisbon
+EMP-000094,Deliver equipment,2026-01-11T04:57:40+00:00,IT Logistics,complete,Operations,Lisbon
+EMP-000094,First working day,2026-01-12T06:16:58+00:00,Manager,complete,Operations,Lisbon
+EMP-000095,Sign contract,2026-01-07T04:13:49+00:00,HR,complete,Finance,Remote
+EMP-000095,Create employee record,2026-01-09T08:39:01+00:00,HR,complete,Finance,Remote
+EMP-000095,Prepare workplace,2026-01-09T14:26:31+00:00,Facilities,complete,Finance,Remote
+EMP-000095,Order equipment,2026-01-09T15:57:37+00:00,IT Logistics,complete,Finance,Remote
+EMP-000095,Deliver equipment,2026-01-09T19:51:32+00:00,IT Logistics,complete,Finance,Remote
+EMP-000095,Create accounts,2026-01-09T19:55:21+00:00,IT Service Desk,complete,Finance,Remote
+EMP-000095,Grant access rights,2026-01-10T22:53:29+00:00,IT Service Desk,complete,Finance,Remote
+EMP-000095,First working day,2026-01-11T17:23:10+00:00,Manager,complete,Finance,Remote
+EMP-000096,Sign contract,2026-01-07T05:02:56+00:00,HR,complete,Engineering,Remote
+EMP-000096,Create employee record,2026-01-09T03:13:24+00:00,HR,complete,Engineering,Remote
+EMP-000096,Create accounts,2026-01-09T05:40:45+00:00,IT Service Desk,complete,Engineering,Remote
+EMP-000096,Prepare workplace,2026-01-09T09:31:51+00:00,Facilities,complete,Engineering,Remote
+EMP-000096,Grant access rights,2026-01-09T17:42:01+00:00,IT Service Desk,complete,Engineering,Remote
+EMP-000096,Order equipment,2026-01-09T19:09:44+00:00,IT Logistics,complete,Engineering,Remote
+EMP-000096,Deliver equipment,2026-01-09T23:23:03+00:00,IT Logistics,complete,Engineering,Remote
+EMP-000096,First working day,2026-01-11T00:50:21+00:00,Manager,complete,Engineering,Remote
+EMP-000097,Sign contract,2026-01-07T06:14:26+00:00,HR,complete,Engineering,Remote
+EMP-000097,Create employee record,2026-01-08T15:52:24+00:00,HR,complete,Engineering,Remote
+EMP-000097,Create accounts,2026-01-08T21:00:47+00:00,IT Service Desk,complete,Engineering,Remote
+EMP-000097,Prepare workplace,2026-01-09T02:09:47+00:00,Facilities,complete,Engineering,Remote
+EMP-000097,Order equipment,2026-01-09T08:35:50+00:00,IT Logistics,complete,Engineering,Remote
+EMP-000097,Deliver equipment,2026-01-10T12:08:22+00:00,IT Logistics,complete,Engineering,Remote
+EMP-000097,Grant access rights,2026-01-11T00:26:24+00:00,IT Service Desk,complete,Engineering,Remote
+EMP-000097,First working day,2026-01-13T09:40:35+00:00,Manager,complete,Engineering,Remote
+EMP-000098,Sign contract,2026-01-07T06:37:40+00:00,HR,complete,Finance,Berlin
+EMP-000098,Create employee record,2026-01-07T17:46:22+00:00,HR,complete,Finance,Berlin
+EMP-000098,Order equipment,2026-01-08T09:21:49+00:00,IT Logistics,complete,Finance,Berlin
+EMP-000098,Prepare workplace,2026-01-08T10:15:13+00:00,Facilities,complete,Finance,Berlin
+EMP-000098,Create accounts,2026-01-08T11:17:31+00:00,IT Service Desk,complete,Finance,Berlin
+EMP-000098,Grant access rights,2026-01-08T17:26:06+00:00,IT Service Desk,complete,Finance,Berlin
+EMP-000098,Deliver equipment,2026-01-08T20:59:43+00:00,IT Logistics,complete,Finance,Berlin
+EMP-000098,First working day,2026-01-10T09:11:18+00:00,Manager,complete,Finance,Berlin
+EMP-000099,Sign contract,2026-01-07T06:39:39+00:00,HR,complete,Sales,São Paulo
+EMP-000099,Create employee record,2026-01-07T21:27:21+00:00,HR,complete,Sales,São Paulo
+EMP-000099,Prepare workplace,2026-01-08T06:46:18+00:00,Facilities,complete,Sales,São Paulo
+EMP-000099,Order equipment,2026-01-08T03:59:06+00:00,IT Logistics,complete,Sales,São Paulo
+EMP-000099,Deliver equipment,2026-01-08T13:33:33+00:00,IT Logistics,complete,Sales,São Paulo
+EMP-000099,Create accounts,2026-01-09T21:20:38+00:00,IT Service Desk,complete,Sales,São Paulo
+EMP-000099,Grant access rights,2026-01-10T11:10:10+00:00,IT Service Desk,complete,Sales,São Paulo
+EMP-000099,First working day,2026-01-11T19:53:28+00:00,Manager,complete,Sales,São Paulo
+EMP-000100,Sign contract,2026-01-07T06:43:09+00:00,HR,complete,Engineering,Berlin
+EMP-000100,Create employee record,2026-01-08T04:26:54+00:00,HR,complete,Engineering,Berlin
+EMP-000100,Prepare workplace,2026-01-08T10:10:13+00:00,Facilities,complete,Engineering,Berlin
+EMP-000100,Create accounts,2026-01-08T10:30:15+00:00,IT Service Desk,complete,Engineering,Berlin
+EMP-000100,Order equipment,2026-01-08T13:13:14+00:00,IT Logistics,complete,Engineering,Berlin
+EMP-000100,Deliver equipment,2026-01-09T00:01:34+00:00,IT Logistics,complete,Engineering,Berlin
+EMP-000100,Grant access rights,2026-01-09T17:31:08+00:00,IT Service Desk,complete,Engineering,Berlin
+EMP-000100,First working day,2026-01-10T12:09:44+00:00,Manager,complete,Engineering,Berlin
