@@ -1,0 +1,93 @@
+.shell {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: var(--space-8) var(--space-6) var(--space-16);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-6);
+  padding-bottom: var(--space-6);
+  border-bottom: 2px solid var(--rule-strong);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  color: inherit;
+  text-decoration: none;
+}
+
+.name {
+  display: block;
+  font-size: 28px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.1;
+}
+
+.tagline {
+  display: block;
+  color: var(--ink-muted);
+  font-size: 15px;
+}
+
+.mark {
+  width: 48px;
+  height: 32px;
+  flex: none;
+}
+
+.mark rect {
+  fill: var(--ink);
+}
+
+.markFlow,
+.markLoop {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+
+.markLoop {
+  stroke: var(--ink-muted);
+}
+
+.nav {
+  display: flex;
+  gap: var(--space-6);
+  font-size: 15px;
+}
+
+.nav a {
+  color: var(--ink);
+  text-decoration: none;
+  border-bottom: 1px solid transparent;
+  transition: border-color 150ms var(--ease);
+}
+
+.nav a:hover {
+  border-bottom-color: var(--ink);
+}
+
+.main {
+  padding-top: var(--space-8);
+}
+
+.footer {
+  margin-top: var(--space-16);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--rule);
+  color: var(--ink-muted);
+  font-size: 13px;
+}
+
+@media (max-width: 640px) {
+  .header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

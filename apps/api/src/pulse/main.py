@@ -6,16 +6,38 @@ side effects: settings are read, and logging is configured, only when an app is 
 
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from functools import partial
 
 import structlog
 from fastapi import FastAPI
 from redis.asyncio import Redis
 
 from pulse import __version__, health
+from pulse.celery_app import create_celery_app
 from pulse.config import Settings, get_settings
-from pulse.database import create_engine
+from pulse.database import create_engine, create_sessionmaker
 from pulse.errors import PROBLEM_RESPONSES, document_problem_responses, install_error_handlers
+from pulse.http_limits import BodySizeLimitMiddleware
+from pulse.modules.event_logs.api import router as datasets_router
+from pulse.modules.ingestion.api import router as ingestion_router
+from pulse.modules.ingestion.queue import CeleryJobQueue
+from pulse.modules.ingestion.service import PREVIEW_MAX_BYTES
 from pulse.observability import RequestContextMiddleware, configure_logging
+from pulse.write_guard import WriteGuardMiddleware
+
+DEFAULT_BODY_LIMIT = 1024 * 1024
+MULTIPART_OVERHEAD = 128 * 1024  # options field (up to 64 KiB) + boundaries and headers
+
+
+def body_limit(settings: Settings, method: str, path: str) -> int:
+    """Largest request body each route accepts; everything else gets 1 MiB."""
+    del method
+    if path == "/api/v1/ingestions":
+        return settings.max_upload_bytes + MULTIPART_OVERHEAD
+    if path == "/api/v1/ingestions/preview":
+        return PREVIEW_MAX_BYTES + MULTIPART_OVERHEAD
+    return DEFAULT_BODY_LIMIT
+
 
 logger = structlog.get_logger("pulse")
 
@@ -37,6 +59,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         engine = create_engine(settings)
         redis = Redis.from_url(str(settings.redis_url))
+        app.state.sessionmaker = create_sessionmaker(engine)
+        app.state.job_queue = CeleryJobQueue(create_celery_app(settings))
         app.state.readiness_probes = health.build_probes(
             engine, redis, health.expected_schema_heads()
         )
@@ -61,8 +85,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         lifespan=lifespan,
     )
     app.state.settings = settings
+    # Added innermost first: request context wraps the write guard, which wraps body limits.
+    app.add_middleware(BodySizeLimitMiddleware, limit_for=partial(body_limit, settings))
+    app.add_middleware(WriteGuardMiddleware, settings=settings)
     app.add_middleware(RequestContextMiddleware)
     install_error_handlers(app)
     app.include_router(health.router)
+    app.include_router(datasets_router)
+    app.include_router(ingestion_router)
     document_problem_responses(app)
     return app

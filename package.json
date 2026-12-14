@@ -1,5 +1,6 @@
 {
   "name": "pulse",
+  "version": "0.1.0",
   "private": true,
   "description": "Pulse: discover how work actually flows.",
   "license": "Apache-2.0",

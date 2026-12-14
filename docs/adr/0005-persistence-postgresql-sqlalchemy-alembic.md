@@ -56,3 +56,9 @@ gives the readiness check a revision to compare against.
   forgotten migration into a visible deploy failure.
 - psycopg is LGPL-3.0, which is compatible with Pulse's license
   ([ADR-0004](0004-licensing-and-process-mining-engine.md)).
+
+## Implementation notes
+
+- 2026-12-14 (Phase 01): `pulse.modules.load_all_models()` discovers every module's
+  `models.py`; `migrations/env.py` calls it, so `alembic check` sees every table. A unit
+  test asserts that the registry finds all module tables.

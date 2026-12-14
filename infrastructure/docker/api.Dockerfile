@@ -27,9 +27,11 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 # --- Runtime: no build tools, no source tree, unprivileged user -------------------------
 FROM base AS runtime
 RUN groupadd --system --gid 10001 pulse \
- && useradd --system --uid 10001 --gid pulse --no-create-home --shell /usr/sbin/nologin pulse
+ && useradd --system --uid 10001 --gid pulse --no-create-home --shell /usr/sbin/nologin pulse \
+ && install -d -o pulse -g pulse -m 0700 /var/lib/pulse/uploads
 COPY --from=build /opt/venv /opt/venv
 COPY apps/api/alembic.ini /app/alembic.ini
+COPY LICENSE THIRD_PARTY_NOTICES.md /app/
 WORKDIR /app
 ENV PATH="/opt/venv/bin:${PATH}"
 USER pulse

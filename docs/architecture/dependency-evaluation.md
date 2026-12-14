@@ -69,8 +69,10 @@ Python 3.12.16:
 | react / react-dom | 19.3.1 | MIT | UI |
 
 The production npm tree also contains `sharp`'s platform-specific libvips binaries
-(LGPL-3.0-or-later, optional, used by Next.js image optimisation, dynamically linked) and
-`caniuse-lite` (CC-BY-4.0 data). Both are compatible with Pulse's license.
+(LGPL-3.0-or-later, used by Next.js image optimisation) and `caniuse-lite` (CC-BY-4.0
+data, used at build time). Neither is in the web image: Pulse turns image optimisation
+off and the image build removes sharp
+([license compliance](../engineering/license-compliance.md)).
 
 ### Infrastructure
 
@@ -80,6 +82,20 @@ The production npm tree also contains `sharp`'s platform-specific libvips binari
 | Redis | 8 (alpine image) | RSALv2 / SSPLv1 / AGPLv3 (choice) | Run unmodified as a separate service. **Valkey** (BSD-3-Clause) is a drop-in alternative if the license matters to a deployer |
 | Python base image | python:3.12-slim | PSF | — |
 | Node base image | node:24-alpine | MIT | — |
+
+### Added in Phase 01
+
+| Package | Locked | License | Role | Scope |
+| --- | --- | --- | --- | --- |
+| Polars | 2.2.0 | MIT | Quality report and event frames | Runtime |
+| defusedxml | 0.7.1 | PSF-2.0 | XES parsing with DTDs, entities and external references forbidden | Runtime |
+| python-multipart | 0.0.34 | Apache-2.0 | Multipart uploads in FastAPI | Runtime |
+| import-linter | 2.17 | BSD-2-Clause | Module boundary contracts ([ADR-0002](../adr/0002-modular-monolith.md)) | Development |
+| hypothesis | 6.173.3 | MPL-2.0 | Property-based tests | Development, never shipped |
+| jsonschema (+ types) | 4.26.0 | MIT | Contract tests against the OpenAPI document | Development |
+| types-defusedxml | 0.7.0 | Apache-2.0 | Type stubs | Development |
+
+NetworkX stays planned (Organizational Intelligence and graph algorithms).
 
 ## Development and quality tooling
 
@@ -102,15 +118,17 @@ The production npm tree also contains `sharp`'s platform-specific libvips binari
 
 Pulse is licensed under **Apache-2.0** ([ADR-0004](../adr/0004-licensing-and-process-mining-engine.md)).
 Every license in the installed Python and npm trees (direct and transitive, audited
-2026-12-14) is compatible with distributing Pulse under it:
+2026-12-14) is compatible with distributing Pulse under it. Compatible does not mean
+free of obligations: what redistributing the images requires is in
+[license compliance](../engineering/license-compliance.md).
 
 | License family | Examples | Compatible with distributing Pulse as Apache-2.0? |
 | --- | --- | --- |
 | MIT, BSD-2/3, ISC, 0BSD, BlueOak, PSF, Python-2.0 | most packages | Yes |
 | Apache-2.0 | Playwright, TypeScript, celery-types | Yes |
 | MPL-2.0 | pathspec (Python, dev only), axe-core (npm, dev only) | Yes; file-level copyleft, not shipped in images |
-| LGPL-3.0 | psycopg (runtime), sharp's libvips (optional, runtime) | Yes, used unmodified as dynamically loaded libraries |
-| CC-BY-4.0 (data) | caniuse-lite | Yes, attribution is kept in the package |
+| LGPL-3.0 | psycopg (runtime, API image); sharp's libvips (npm production tree, not in the web image) | Yes. psycopg is used unmodified and stays replaceable; publishing the image still requires the license texts and a source offer |
+| CC-BY-4.0 (data) | caniuse-lite (build time) | Yes, with attribution (`THIRD_PARTY_NOTICES.md`) |
 
 Redis 8 (RSALv2 / SSPLv1 / AGPLv3) runs as a separate, unmodified service from its
 official image and is not distributed by Pulse.
@@ -127,7 +145,6 @@ npm view <package> version license peerDependencies --json
 # Full future stack resolves and imports on Python 3.12
 uv pip compile requirements.in --python-version 3.12
 
-# Licenses of everything actually installed
-uv run --project apps/api python -c "import importlib.metadata as m; ..."
-node -e "..."   # reads the license fields of package-lock.json
+# Licenses of the runtime trees, written to THIRD_PARTY_NOTICES.md
+make notices
 ```

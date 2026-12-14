@@ -4,8 +4,17 @@ Domain modules define their tables on ``Base``. Alembic compares migrations agai
 ``Base.metadata``, so a model without a migration fails the ``alembic check`` gate.
 """
 
-from sqlalchemy import MetaData
-from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
+from collections.abc import AsyncIterator
+
+from fastapi import Request
+from sqlalchemy import Engine, MetaData
+from sqlalchemy import create_engine as create_sync_engine_
+from sqlalchemy.ext.asyncio import (
+    AsyncEngine,
+    AsyncSession,
+    async_sessionmaker,
+    create_async_engine,
+)
 from sqlalchemy.orm import DeclarativeBase
 
 from pulse.config import Settings
@@ -27,3 +36,19 @@ class Base(DeclarativeBase):
 def create_engine(settings: Settings) -> AsyncEngine:
     """Create the API's async engine. Connections are opened lazily, on first use."""
     return create_async_engine(str(settings.database_url), pool_pre_ping=True)
+
+
+def create_sync_engine(settings: Settings) -> Engine:
+    """Create a synchronous engine (worker processes, bulk loading). Same driver: psycopg 3."""
+    return create_sync_engine_(str(settings.database_url), pool_pre_ping=True)
+
+
+def create_sessionmaker(engine: AsyncEngine) -> async_sessionmaker[AsyncSession]:
+    return async_sessionmaker(engine, expire_on_commit=False)
+
+
+async def get_session(request: Request) -> AsyncIterator[AsyncSession]:
+    """FastAPI dependency: one session per request, closed afterwards."""
+    sessionmaker: async_sessionmaker[AsyncSession] = request.app.state.sessionmaker
+    async with sessionmaker() as session:
+        yield session

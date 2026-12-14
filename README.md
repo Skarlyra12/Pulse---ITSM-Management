@@ -11,9 +11,9 @@ Every figure Pulse reports is computed deterministically from source events and 
 traced back to them. There are no generative models in the engine and no placeholder
 metrics ([ADR-0012](docs/adr/0012-deterministic-traceable-analytics.md)).
 
-> **Status: Phase 00 (foundation).** This phase delivers the architecture, local stack,
-> CI and platform code: settings, logging, errors, database, health, worker and web shell.
-> Event log import arrives in Phase 01. See the [roadmap](docs/roadmap.md).
+> **Status: Phase 01 (event log ingestion), in review.** Pulse imports CSV, JSON and XES
+> event logs, validates every record, and shows a traceable quality report and the
+> imported events. Process discovery arrives in Phase 02. See the [roadmap](docs/roadmap.md).
 >
 > Pulse has **no accounts, by design**. Run it on your own machine; every port binds to
 > `127.0.0.1`. The planned public demo will be read-only, on synthetic data
@@ -41,7 +41,26 @@ Then open:
 | http://127.0.0.1:8000/health/live | Liveness |
 | http://127.0.0.1:8000/health/ready | Readiness: database, schema revision, Redis |
 
-Stop with `docker compose down`. Add `-v` to also delete the database volume.
+### Import an event log
+
+Open http://127.0.0.1:3000/import, choose a file, confirm the suggested field mapping and
+start. Example files ship with the repository:
+
+| File | Content |
+| --- | --- |
+| `datasets/synthetic/itsm-tiny/events.csv` | 4 incidents, 24 events, every value documented by hand |
+| `datasets/synthetic/{itsm,o2c,onboarding}-small/events.{csv,json,xes}` | 100 cases each: IT Service Management, Order-to-Cash, Employee Onboarding |
+| `apps/api/tests/fixtures/negative/malformed.csv` | Broken records, to see a strict import fail with its report |
+
+The same through the API:
+
+```sh
+curl -F file=@datasets/synthetic/itsm-tiny/events.csv \
+     -F 'options={"dataset_name":"incidents","mapping":{"case_id":"case_id","activity":"activity","timestamp":"timestamp","resource":"resource"}}' \
+     http://127.0.0.1:8000/api/v1/ingestions
+```
+
+Stop with `docker compose down`. Add `-v` to also delete the database and upload volumes.
 
 No `.env` file is needed for Docker Compose. Its defaults are local-development values;
 see [`.env.example`](.env.example) to override them.
@@ -56,11 +75,13 @@ flowchart LR
     api --> redis[("redis · Redis 8")]
     worker["worker · Celery"] --> redis
     worker --> db
+    scheduler["scheduler · Celery beat"] --> redis
     migrate["migrate · Alembic (one-shot)"] --> db
 ```
 
-`migrate` brings the schema to the latest revision and exits; `api` and `worker` start
-only after it succeeds. Details: [C4 container view](docs/architecture/c4-container.md).
+`migrate` brings the schema to the latest revision and exits; `api`, `worker` and
+`scheduler` start only after it succeeds. `scheduler` asks the worker every minute to
+recover stuck imports and remove orphaned uploads. Details: [C4 container view](docs/architecture/c4-container.md).
 
 ## Development
 
@@ -82,13 +103,20 @@ make web-dev        # web with hot reload on :3000
 
 | Command | Runs | Needs |
 | --- | --- | --- |
-| `make lint` | Ruff (lint and format check) and ESLint | — |
+| `make lint` | Ruff (lint and format check), import-linter module contracts, ESLint | — |
 | `make typecheck` | Mypy `--strict` and `tsc` in every workspace | — |
 | `make test-unit` | API unit tests | — |
 | `make test` | API unit and integration tests, with branch coverage | `make services` |
 | `make contracts-check` | OpenAPI document and TypeScript types match the code | — |
 | `make e2e` | Playwright tests across browser, web, API, database and Redis | `make up` |
 | `make check` | Lint, types, all API tests, contract check (CI additionally builds the web app, runs e2e and scans history for secrets) | `make services` |
+
+Other useful commands:
+
+```sh
+uv run --project apps/api python -m pulse.synthetic --scenario o2c --cases 500 --seed 1 --out datasets/generated/o2c-500
+uv run --project apps/api python scripts/benchmark_ingestion.py   # needs make services
+```
 
 Integration tests create and drop a throwaway database per test. They read
 `PULSE_TEST_DATABASE_URL` and `PULSE_TEST_REDIS_URL`, which default to the Compose
@@ -113,8 +141,8 @@ packages/contracts    Generated OpenAPI document and TypeScript types
 tests/e2e             Playwright end-to-end tests
 infrastructure        Dockerfiles (build context: repository root)
 compose.yaml          Local stack
-datasets/synthetic    Generated, license-clean event logs (from Phase 02)
-scripts               Repository scripts (OpenAPI export)
+datasets/synthetic    License-clean example event logs (generated and hand-written)
+scripts               Repository scripts (OpenAPI export, ingestion benchmark)
 docs                  Architecture, decision records, threat model, roadmap
 ```
 
@@ -127,6 +155,7 @@ docs                  Architecture, decision records, threat model, roadmap
 - [Dependency evaluation](docs/architecture/dependency-evaluation.md): versions, licenses, compatibility
 - [Glossary](docs/architecture/glossary.md): process mining terms and metric definitions
 - [Synthetic dataset strategy](docs/architecture/synthetic-dataset-strategy.md)
+- [Ingestion benchmark baseline](docs/benchmarks/phase-01-ingestion.md)
 - [Threat model](docs/security/threat-model.md)
 - [Accepted exceptions and public-release blockers](docs/engineering/exceptions-and-release-blockers.md)
 - [Roadmap](docs/roadmap.md)

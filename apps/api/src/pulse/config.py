@@ -8,8 +8,10 @@ message that names the offending variables but never echoes their values, becaus
 those values can contain credentials.
 """
 
+import tempfile
 from enum import StrEnum
 from functools import lru_cache
+from pathlib import Path
 from typing import Literal, Self
 
 from pydantic import Field, PostgresDsn, RedisDsn, ValidationError, field_validator, model_validator
@@ -33,6 +35,13 @@ class LogFormat(StrEnum):
     JSON = "json"
 
 
+class Mode(StrEnum):
+    """How Pulse is exposed (ADR-0013)."""
+
+    LOCAL = "local"  # single user on their own machine; everything allowed
+    DEMO = "demo"  # anonymous public visitors; read-only
+
+
 class ConfigurationError(RuntimeError):
     """Raised when the environment does not describe a valid configuration."""
 
@@ -51,6 +60,20 @@ class Settings(BaseSettings):
     redis_url: RedisDsn
     readiness_timeout_seconds: float = Field(default=2.0, gt=0, le=30)
     docs_enabled: bool = True
+    mode: Mode = Mode.LOCAL
+
+    # --- Ingestion limits: every input is bounded before it is processed. -------------
+    upload_dir: Path = Field(default_factory=lambda: Path(tempfile.gettempdir()) / "pulse-uploads")
+    max_upload_bytes: int = Field(default=200 * 1024 * 1024, ge=1024)
+    max_records: int = Field(default=2_000_000, ge=1)
+    max_field_length: int = Field(default=4096, ge=16)
+    max_nesting_depth: int = Field(default=16, ge=2, le=64)
+    ingestion_lease_seconds: int = Field(default=300, ge=5)
+    ingestion_max_attempts: int = Field(default=3, ge=1, le=10)
+    # --- Recovery (ADR-0015): how often, and after how long, stuck work is picked up. ---
+    reconcile_interval_seconds: int = Field(default=60, ge=5)
+    reconcile_pending_seconds: int = Field(default=300, ge=0)
+    orphan_upload_seconds: int = Field(default=3600, ge=60)
 
     @field_validator("database_url", mode="before")
     @classmethod
@@ -71,6 +94,15 @@ class Settings(BaseSettings):
             msg = "use a postgresql:// or postgresql+psycopg:// URL (Pulse runs on psycopg 3)"
             raise ValueError(msg)
         return value
+
+    @model_validator(mode="after")
+    def _enforce_demo_safety(self) -> Self:
+        # Release blocker RB-1: the docs page loads third-party assets, so the public demo
+        # may not serve it until those assets are self-hosted.
+        if self.mode is Mode.DEMO and self.docs_enabled:
+            msg = f"{ENV_PREFIX}DOCS_ENABLED must be false when {ENV_PREFIX}MODE is 'demo'"
+            raise ValueError(msg)
+        return self
 
     @model_validator(mode="after")
     def _enforce_production_safety(self) -> Self:

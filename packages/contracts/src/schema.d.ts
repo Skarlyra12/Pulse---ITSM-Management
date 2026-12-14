@@ -38,10 +38,179 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/datasets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List published datasets */
+        get: operations["list_datasets_api_v1_datasets_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/datasets/{dataset_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Dataset metadata and provenance */
+        get: operations["get_dataset_api_v1_datasets__dataset_id__get"];
+        put?: never;
+        post?: never;
+        /** Delete a dataset and its events (local mode only) */
+        delete: operations["delete_dataset_api_v1_datasets__dataset_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/datasets/{dataset_id}/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Events in canonical trace order, paginated */
+        get: operations["list_events_api_v1_datasets__dataset_id__events_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ingestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Recent ingestion jobs, newest first */
+        get: operations["list_ingestions_api_v1_ingestions_get"];
+        put?: never;
+        /**
+         * Upload a source file and start an ingestion job
+         * @description Stages the file and creates a `pending` job, then hands it to the worker queue. If the queue is unavailable, the job is still accepted and stays `pending`: it is handed over automatically within a few minutes of the queue recovering. Poll the job at `Location` for its state.
+         */
+        post: operations["create_ingestion_api_v1_ingestions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ingestions/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Inspect the structure of a source file without importing it */
+        post: operations["preview_source_api_v1_ingestions_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ingestions/{job_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ingestion job status and progress */
+        get: operations["get_ingestion_api_v1_ingestions__job_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ingestions/{job_id}/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Data quality report of a finished job */
+        get: operations["get_report_api_v1_ingestions__job_id__report_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ingestions/{job_id}/rejections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Rejected source records, by source position */
+        get: operations["list_rejections_api_v1_ingestions__job_id__rejections_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** Body_create_ingestion_api_v1_ingestions_post */
+        Body_create_ingestion_api_v1_ingestions_post: {
+            /**
+             * File
+             * Format: binary
+             * @description CSV, JSON or XES source.
+             */
+            file: string;
+            /**
+             * Options
+             * @description IngestionOptions as JSON: dataset_name, mapping, policy, csv, timestamp options.
+             */
+            options: string;
+        };
+        /** Body_preview_source_api_v1_ingestions_preview_post */
+        Body_preview_source_api_v1_ingestions_preview_post: {
+            /**
+             * File
+             * Format: binary
+             * @description The file, or its first megabytes.
+             */
+            file: string;
+            /**
+             * Options
+             * @default {}
+             */
+            options: string;
+        };
         /**
          * CheckStatus
          * @enum {string}
@@ -66,11 +235,150 @@ export interface components {
              */
             detail?: string | null;
         };
+        /** DatasetDetail */
+        DatasetDetail: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Version */
+            version: number;
+            source: components["schemas"]["DatasetSource"];
+            /** Event Count */
+            event_count: number;
+            /** Case Count */
+            case_count: number;
+            /** Activity Count */
+            activity_count: number;
+            /** Earliest Timestamp */
+            earliest_timestamp: string | null;
+            /** Latest Timestamp */
+            latest_timestamp: string | null;
+            /**
+             * Published At
+             * Format: date-time
+             */
+            published_at: string;
+            /** Parser Version */
+            parser_version: string;
+            /**
+             * Ingestion Settings
+             * @description Mapping and options the source was imported with.
+             */
+            ingestion_settings: {
+                [key: string]: unknown;
+            };
+        };
+        /** DatasetSource */
+        DatasetSource: {
+            /**
+             * Filename
+             * @description Display name as uploaded; never used as a path.
+             */
+            filename: string;
+            format: components["schemas"]["SourceFormat"];
+            /** Sha256 */
+            sha256: string;
+            /** Bytes */
+            bytes: number;
+        };
+        /** DatasetSummary */
+        DatasetSummary: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Version */
+            version: number;
+            source: components["schemas"]["DatasetSource"];
+            /** Event Count */
+            event_count: number;
+            /** Case Count */
+            case_count: number;
+            /** Activity Count */
+            activity_count: number;
+            /** Earliest Timestamp */
+            earliest_timestamp: string | null;
+            /** Latest Timestamp */
+            latest_timestamp: string | null;
+            /**
+             * Published At
+             * Format: date-time
+             */
+            published_at: string;
+        };
         /**
          * Environment
          * @enum {string}
          */
         Environment: "development" | "test" | "production";
+        /** EventPage */
+        EventPage: {
+            /** Items */
+            items: components["schemas"]["EventRecord"][];
+            /**
+             * Next Cursor
+             * @description Pass as `cursor` to get the next page; null on the last page.
+             */
+            next_cursor: string | null;
+        };
+        /** EventRecord */
+        EventRecord: {
+            /**
+             * Event Id
+             * Format: uuid
+             */
+            event_id: string;
+            /**
+             * Source Sequence
+             * @description 1-based position of the record in the source.
+             */
+            source_sequence: number;
+            /** Case Id */
+            case_id: string;
+            /** Activity */
+            activity: string;
+            /**
+             * Timestamp
+             * Format: date-time
+             * @description UTC.
+             */
+            timestamp: string;
+            /** Resource */
+            resource: string | null;
+            lifecycle: components["schemas"]["Lifecycle"] | null;
+            /** Attributes */
+            attributes: {
+                [key: string]: unknown;
+            } | null;
+        };
+        /**
+         * FieldMapping
+         * @description Names of the source fields that hold each canonical attribute.
+         *
+         *     For XES the defaults are the standard extension keys; trace attributes are addressed
+         *     as ``case:<key>``.
+         */
+        FieldMapping: {
+            /** Case Id */
+            case_id: string;
+            /** Activity */
+            activity: string;
+            /** Timestamp */
+            timestamp: string;
+            /** Resource */
+            resource?: string | null;
+            /** Lifecycle */
+            lifecycle?: string | null;
+            /** Attributes */
+            attributes?: string[];
+        };
         /**
          * FieldViolation
          * @description One invalid input. The submitted value is never echoed back.
@@ -89,6 +397,87 @@ export interface components {
              */
             code: string;
         };
+        /** GroupStatistic */
+        GroupStatistic: {
+            /** Groups */
+            groups: number;
+            /** Events */
+            events: number;
+            /**
+             * Samples
+             * @description Source sequences of up to 20 groups, ordered by their first member.
+             */
+            samples: number[][];
+        };
+        /** IngestionJobView */
+        IngestionJobView: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            status: components["schemas"]["JobStatus"];
+            /** Dataset Name */
+            dataset_name: string;
+            source: components["schemas"]["JobSource"];
+            /** Policy */
+            policy: string;
+            /** Attempts */
+            attempts: number;
+            /**
+             * Records Processed
+             * @description Source records read or events loaded so far.
+             */
+            records_processed: number;
+            error: components["schemas"]["JobError"] | null;
+            /**
+             * Dataset Id
+             * @description The published dataset, once completed.
+             */
+            dataset_id: string | null;
+            /** Report Available */
+            report_available: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Started At */
+            started_at: string | null;
+            /** Finished At */
+            finished_at: string | null;
+        };
+        /** JobError */
+        JobError: {
+            /**
+             * Code
+             * @example validation_failed
+             */
+            code: string;
+            /** Detail */
+            detail: string;
+        };
+        /** JobSource */
+        JobSource: {
+            /** Filename */
+            filename: string;
+            format: components["schemas"]["SourceFormat"];
+            /** Sha256 */
+            sha256: string;
+            /** Bytes */
+            bytes: number;
+        };
+        /**
+         * JobStatus
+         * @enum {string}
+         */
+        JobStatus: "pending" | "validating" | "processing" | "completed" | "failed";
+        /**
+         * Lifecycle
+         * @description The XES standard lifecycle model (IEEE 1849, ``lifecycle:transition``).
+         * @enum {string}
+         */
+        Lifecycle: "schedule" | "assign" | "reassign" | "start" | "suspend" | "resume" | "complete" | "autoskip" | "manualskip" | "withdraw" | "ate_abort" | "pi_abort" | "unknown";
         /** LivenessReport */
         LivenessReport: {
             /**
@@ -99,6 +488,20 @@ export interface components {
             status: string;
             /** Version */
             version: string;
+        };
+        /** PreviewResult */
+        PreviewResult: {
+            format: components["schemas"]["SourceFormat"];
+            /** Fields */
+            fields: string[];
+            /**
+             * Records
+             * @description The first records, values shown as text (truncated).
+             */
+            records: {
+                [key: string]: string | null;
+            }[];
+            suggested_mapping: components["schemas"]["FieldMapping"] | null;
         };
         /**
          * ProblemDetail
@@ -130,6 +533,66 @@ export interface components {
             /** Errors */
             errors?: components["schemas"]["FieldViolation"][] | null;
         };
+        /** QualityReport */
+        QualityReport: {
+            /** Parser Version */
+            parser_version: string;
+            source: components["schemas"]["ReportSource"];
+            /** Policy */
+            policy: string;
+            /**
+             * Settings
+             * @description Mapping and options used.
+             */
+            settings: {
+                [key: string]: unknown;
+            };
+            /** Records Total */
+            records_total: number;
+            /** Events Accepted */
+            events_accepted: number;
+            /** Records Rejected */
+            records_rejected: number;
+            /**
+             * Rejections By Reason
+             * @description Rejections per reason. A record with two problems counts under both.
+             */
+            rejections_by_reason: {
+                [key: string]: number;
+            };
+            /** Missing Required Fields */
+            missing_required_fields: {
+                [key: string]: number;
+            };
+            /** Invalid Timestamps */
+            invalid_timestamps: number;
+            /** Rejection Samples */
+            rejection_samples: components["schemas"]["RejectionSample"][];
+            /** Distinct Cases */
+            distinct_cases: number;
+            /** Distinct Activities */
+            distinct_activities: number;
+            /** @description Events identical in every canonical field except identity. Kept, not removed. */
+            duplicate_candidates: components["schemas"]["GroupStatistic"];
+            /** @description Events sharing a case and a timestamp. Ordered by source position, which does not establish causal order. */
+            ambiguous_ordering: components["schemas"]["GroupStatistic"];
+            /**
+             * Cases With Repeated Activities
+             * @description Cases that perform an activity more than once. Legitimate; not duplicates.
+             */
+            cases_with_repeated_activities: number;
+            /**
+             * Cases Out Of Source Order
+             * @description Cases whose source order differs from their time order.
+             */
+            cases_out_of_source_order: number;
+            /** Earliest Timestamp */
+            earliest_timestamp: string | null;
+            /** Latest Timestamp */
+            latest_timestamp: string | null;
+            /** Warnings */
+            warnings: components["schemas"]["ReportWarning"][];
+        };
         /** ReadinessReport */
         ReadinessReport: {
             status: components["schemas"]["ReadinessStatus"];
@@ -144,6 +607,61 @@ export interface components {
          * @enum {string}
          */
         ReadinessStatus: "ready" | "not_ready";
+        /** RejectionPage */
+        RejectionPage: {
+            /** Items */
+            items: components["schemas"]["RejectionView"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /** RejectionSample */
+        RejectionSample: {
+            /** Source Sequence */
+            source_sequence: number;
+            /** Reason */
+            reason: string;
+            /** Field */
+            field: string;
+        };
+        /** RejectionView */
+        RejectionView: {
+            /** Source Sequence */
+            source_sequence: number;
+            /** Reason */
+            reason: string;
+            /**
+             * Field
+             * @description Empty for record-level reasons.
+             */
+            field: string;
+        };
+        /** ReportSource */
+        ReportSource: {
+            /** Filename */
+            filename: string;
+            /** Format */
+            format: string;
+            /** Sha256 */
+            sha256: string;
+            /** Bytes */
+            bytes: number;
+        };
+        /** ReportWarning */
+        ReportWarning: {
+            /** Code */
+            code: string;
+            /** Count */
+            count: number;
+            /** Message */
+            message: string;
+            /** Sample Sequences */
+            sample_sequences: number[];
+        };
+        /**
+         * SourceFormat
+         * @enum {string}
+         */
+        SourceFormat: "csv" | "json" | "xes";
     };
     responses: never;
     parameters: never;
@@ -216,6 +734,414 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReadinessReport"];
+                };
+            };
+            /** @description Client error, as RFC 9457 problem details */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Server error, as RFC 9457 problem details */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    list_datasets_api_v1_datasets_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DatasetSummary"][];
+                };
+            };
+            /** @description Client error, as RFC 9457 problem details */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Server error, as RFC 9457 problem details */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    get_dataset_api_v1_datasets__dataset_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dataset_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DatasetDetail"];
+                };
+            };
+            /** @description Client error, as RFC 9457 problem details */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Server error, as RFC 9457 problem details */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    delete_dataset_api_v1_datasets__dataset_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dataset_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Client error, as RFC 9457 problem details */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Server error, as RFC 9457 problem details */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    list_events_api_v1_datasets__dataset_id__events_get: {
+        parameters: {
+            query?: {
+                case_id?: string | null;
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                dataset_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventPage"];
+                };
+            };
+            /** @description Client error, as RFC 9457 problem details */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Server error, as RFC 9457 problem details */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    list_ingestions_api_v1_ingestions_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IngestionJobView"][];
+                };
+            };
+            /** @description Client error, as RFC 9457 problem details */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Server error, as RFC 9457 problem details */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    create_ingestion_api_v1_ingestions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_create_ingestion_api_v1_ingestions_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IngestionJobView"];
+                };
+            };
+            /** @description Client error, as RFC 9457 problem details */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Server error, as RFC 9457 problem details */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    preview_source_api_v1_ingestions_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_preview_source_api_v1_ingestions_preview_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreviewResult"];
+                };
+            };
+            /** @description Client error, as RFC 9457 problem details */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Server error, as RFC 9457 problem details */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    get_ingestion_api_v1_ingestions__job_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IngestionJobView"];
+                };
+            };
+            /** @description Client error, as RFC 9457 problem details */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Server error, as RFC 9457 problem details */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    get_report_api_v1_ingestions__job_id__report_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QualityReport"];
+                };
+            };
+            /** @description Client error, as RFC 9457 problem details */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Server error, as RFC 9457 problem details */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    list_rejections_api_v1_ingestions__job_id__rejections_get: {
+        parameters: {
+            query?: {
+                reason?: string | null;
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RejectionPage"];
                 };
             };
             /** @description Client error, as RFC 9457 problem details */

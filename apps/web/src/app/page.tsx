@@ -1,8 +1,21 @@
-import { type ComponentCheck, getReadiness, type ReadinessReport } from "@/lib/api";
+import Link from "next/link";
+
+import { JobState } from "@/components/JobState";
+import {
+  type ApiResult,
+  apiGet,
+  type ComponentCheck,
+  type DatasetSummary,
+  getReadiness,
+  type IngestionJob,
+  type ReadinessReport,
+} from "@/lib/api";
+import { count, instant } from "@/lib/format";
 
 import styles from "./page.module.css";
+import ui from "./ui.module.css";
 
-// Readiness is live state: render on every request, never from a build-time cache.
+// Live state: render on every request, never from a build-time cache.
 export const dynamic = "force-dynamic";
 
 /** What each readiness check verifies, in plain words. Unknown checks show their name. */
@@ -29,12 +42,12 @@ function CheckRow({ check }: { check: ComponentCheck }) {
         {known ? <span className={styles.checkVerifies}>{known.verifies}</span> : null}
       </th>
       <td>
-        <span className={passed ? styles.pass : styles.fail}>
-          <span className={styles.marker} aria-hidden="true" />
+        <span className={passed ? ui.pass : ui.fail}>
+          <span className={ui.marker} aria-hidden="true" />
           {passed ? "Passing" : "Failing"}
         </span>
       </td>
-      <td className={styles.numeric}>{formatMs(check.duration_ms)} ms</td>
+      <td className={ui.numeric}>{formatMs(check.duration_ms)} ms</td>
       <td className={styles.detail}>{check.detail ?? ""}</td>
     </tr>
   );
@@ -45,14 +58,14 @@ function Summary({ report }: { report: ReadinessReport }) {
   const slowest = Math.max(0, ...report.checks.map((check) => check.duration_ms));
   if (failing === 0) {
     return (
-      <p className={styles.summary}>
+      <p className={ui.summary}>
         All {report.checks.length} dependency checks passed. The slowest took {formatMs(slowest)}{" "}
         ms.
       </p>
     );
   }
   return (
-    <p className={styles.summary}>
+    <p className={ui.summary}>
       {failing} of {report.checks.length} dependency checks failed. This instance should not
       receive traffic until they pass.
     </p>
@@ -62,8 +75,8 @@ function Summary({ report }: { report: ReadinessReport }) {
 function SystemStatus({ result }: { result: Awaited<ReturnType<typeof getReadiness>> }) {
   const checkedAt = `${new Date().toISOString().slice(11, 19)} UTC`;
   return (
-    <section className={styles.section} aria-labelledby="system-status">
-      <div className={styles.sectionHead}>
+    <section className={ui.section} aria-labelledby="system-status">
+      <div className={ui.sectionHead}>
         <h2 id="system-status">System status</h2>
         {result.kind === "report" ? (
           <span
@@ -78,7 +91,6 @@ function SystemStatus({ result }: { result: Awaited<ReturnType<typeof getReadine
           </span>
         )}
       </div>
-
       {result.kind === "report" ? (
         <>
           <Summary report={result.report} />
@@ -103,14 +115,14 @@ function SystemStatus({ result }: { result: Awaited<ReturnType<typeof getReadine
               ))}
             </tbody>
           </table>
-          <p className={styles.meta}>
+          <p className={ui.meta}>
             API {result.report.version} · {result.report.environment} · checked {checkedAt}
           </p>
         </>
       ) : (
         <>
-          <p className={styles.summary}>The web server could not reach the Pulse API</p>
-          <p className={styles.meta}>
+          <p className={ui.summary}>The web server could not reach the Pulse API</p>
+          <p className={ui.meta}>
             Start the full stack with <code>docker compose up --build --wait</code> · checked{" "}
             {checkedAt}
           </p>
@@ -120,42 +132,121 @@ function SystemStatus({ result }: { result: Awaited<ReturnType<typeof getReadine
   );
 }
 
-export default async function HomePage() {
-  const result = await getReadiness();
+function EventLogs({ datasets }: { datasets: ApiResult<DatasetSummary[]> }) {
   return (
-    <div className={styles.page}>
-      <header className={styles.header}>
-        {/* Three activities in sequence with a rework loop: a process map in miniature. */}
-        <svg className={styles.mark} viewBox="0 0 48 32" aria-hidden="true">
-          <path className={styles.markFlow} d="M12 12 H19 M29 12 H36" />
-          <path className={styles.markLoop} d="M41 17 V24 H24 V17" />
-          <rect x="2" y="7" width="10" height="10" />
-          <rect x="19" y="7" width="10" height="10" />
-          <rect x="36" y="7" width="10" height="10" />
-        </svg>
-        <div>
-          <h1>Pulse</h1>
-          <p className={styles.tagline}>Discover how work actually flows.</p>
-        </div>
-      </header>
-
-      <main className={styles.main}>
-        <SystemStatus result={result} />
-
-        <section className={styles.section} aria-labelledby="event-logs">
-          <div className={styles.sectionHead}>
-            <h2 id="event-logs">Event logs</h2>
-          </div>
-          <p className={styles.summary}>No event logs yet</p>
-          <p className={styles.body}>
-            Importing CSV and XES event logs is the next milestone. Pulse shows no process
-            metrics until there are events to compute them from, and every metric it shows
-            will trace back to those events.
+    <section className={ui.section} aria-labelledby="event-logs">
+      <div className={ui.sectionHead}>
+        <h2 id="event-logs">Event logs</h2>
+        <Link href="/import" className={ui.button}>
+          Import event log
+        </Link>
+      </div>
+      {datasets.kind !== "ok" ? (
+        <p className={ui.summary}>Event logs cannot be listed while the API is unavailable</p>
+      ) : datasets.data.length === 0 ? (
+        <>
+          <p className={ui.summary}>No event logs yet</p>
+          <p className={ui.body}>
+            Import a CSV, JSON or XES file to start. Pulse shows no process metrics until there
+            are events to compute them from, and every number it shows traces back to those
+            events.
           </p>
-        </section>
-      </main>
+        </>
+      ) : (
+        <div className={ui.tableWrap}>
+          <table className={ui.table}>
+            <thead>
+              <tr>
+                <th scope="col">Name</th>
+                <th scope="col" className={ui.numeric}>
+                  Events
+                </th>
+                <th scope="col" className={ui.numeric}>
+                  Cases
+                </th>
+                <th scope="col" className={ui.numeric}>
+                  Activities
+                </th>
+                <th scope="col">Time span</th>
+                <th scope="col">Source</th>
+              </tr>
+            </thead>
+            <tbody>
+              {datasets.data.map((dataset) => (
+                <tr key={dataset.id}>
+                  <th scope="row">
+                    <Link href={`/datasets/${dataset.id}`}>{dataset.name}</Link>{" "}
+                    <span className={ui.meta}>v{dataset.version}</span>
+                  </th>
+                  <td className={ui.numeric}>{count(dataset.event_count)}</td>
+                  <td className={ui.numeric}>{count(dataset.case_count)}</td>
+                  <td className={ui.numeric}>{count(dataset.activity_count)}</td>
+                  <td className={ui.mono}>
+                    {instant(dataset.earliest_timestamp)}
+                    <br />
+                    {instant(dataset.latest_timestamp)}
+                  </td>
+                  <td className={ui.mono}>
+                    {dataset.source.filename} · {dataset.source.format.toUpperCase()}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  );
+}
 
-      <footer className={styles.footer}>Open source under Apache-2.0</footer>
+function RecentImports({ jobs }: { jobs: ApiResult<IngestionJob[]> }) {
+  if (jobs.kind !== "ok" || jobs.data.length === 0) return null;
+  return (
+    <section className={ui.section} aria-labelledby="recent-imports">
+      <div className={ui.sectionHead}>
+        <h2 id="recent-imports">Recent imports</h2>
+      </div>
+      <div className={ui.tableWrap}>
+        <table className={ui.table}>
+          <thead>
+            <tr>
+              <th scope="col">Import</th>
+              <th scope="col">State</th>
+              <th scope="col">Started</th>
+            </tr>
+          </thead>
+          <tbody>
+            {jobs.data.map((job) => (
+              <tr key={job.id}>
+                <th scope="row">
+                  <Link href={`/ingestions/${job.id}`}>{job.dataset_name}</Link>{" "}
+                  <span className={ui.meta}>{job.source.filename}</span>
+                </th>
+                <td>
+                  <JobState status={job.status} />
+                </td>
+                <td className={ui.mono}>{instant(job.created_at)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  );
+}
+
+export default async function HomePage() {
+  const [readiness, datasets, jobs] = await Promise.all([
+    getReadiness(),
+    apiGet<DatasetSummary[]>("/api/v1/datasets"),
+    apiGet<IngestionJob[]>("/api/v1/ingestions?limit=5"),
+  ]);
+  return (
+    <div className={ui.stack}>
+      <h1 className={ui.visuallyHidden}>Pulse overview</h1>
+      <SystemStatus result={readiness} />
+      <EventLogs datasets={datasets} />
+      <RecentImports jobs={jobs} />
     </div>
   );
 }

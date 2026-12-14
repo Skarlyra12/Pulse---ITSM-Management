@@ -1,6 +1,6 @@
 # Threat model
 
-Scope: Pulse as built in Phase 00, plus the threats that the next phases (file import,
+Scope: Pulse as built through Phase 01, plus the threats that the next phases (file import,
 analytics, the public demo) introduce, so their controls are designed in rather than
 added later. The method is STRIDE per trust boundary. The model is reviewed at every
 phase boundary.
@@ -54,7 +54,7 @@ Status legend: **Implemented** (in this pull request), **Planned** (phase named)
 | STRIDE | Threat | Control | Status |
 | --- | --- | --- | --- |
 | S | Someone on the network uses a local instance | Ports bound to 127.0.0.1 | Implemented |
-| T, E | A demo visitor uploads, deletes or alters data | Demo mode rejects every write in the API's single write guard, not only in the UI; the demo is reset from its seed on redeploy ([ADR-0013](../adr/0013-public-demo-without-accounts.md)) | Planned: guard in phase 01, demo mode in phase 10 |
+| T, E | A demo visitor uploads, deletes or alters data | Demo mode rejects every write in the API's single write guard, not only in the UI; the demo is reset from its seed on redeploy ([ADR-0013](../adr/0013-public-demo-without-accounts.md)) | Guard implemented (Phase 01, middleware, tested on every write operation); demo deployment phase 10 |
 | T | Clickjacking of the web app | `X-Frame-Options: DENY` | Implemented |
 | T | Script injection into the web app | React escaping; no `dangerouslySetInnerHTML`; **a CSP with nonces is not yet set** | Partly implemented; CSP planned, phase 09 |
 | I | MIME sniffing, referrer leakage | `nosniff`, `strict-origin-when-cross-origin`; no `X-Powered-By` | Implemented |
@@ -90,18 +90,34 @@ Status legend: **Implemented** (in this pull request), **Planned** (phase named)
 | I | Database traffic unencrypted | Same network namespace locally; `sslmode=require` when deployed | Planned, phase 10 |
 | E | Container breakout impact | API and web images run as non-root; slim images without compilers | Implemented |
 
-### B5: uploaded event logs (from Phase 01)
+### B5: uploaded event logs (Phase 01)
 
-This is the largest new attack surface. Its controls are requirements for Phase 01.
+The largest attack surface. Phase 01 implemented the controls below; each is covered by
+a test named in parentheses.
 
 | STRIDE | Threat | Control | Status |
 | --- | --- | --- | --- |
-| T, I | XML external entities in XES | Parse with external entities and DTDs disabled (for example `defusedxml`, or lxml with `resolve_entities=False, no_network=True`) | Planned, phase 01 |
-| D | Entity expansion ("billion laughs"), zip bombs, huge files | Entity expansion disabled; upload size limit; decompressed-size limit; streaming parsers; job time limits | Planned, phase 01 |
+| T, I | XML external entities in XES | `defusedxml` with DTDs, entities and external references forbidden (`test_xml_entity_attacks_are_refused_before_parsing_content`) | Implemented |
+| D | Entity expansion ("billion laughs"), zip bombs, huge files | Entity expansion refused before parsing; compressed input refused by content; body limit enforced before reading (`Content-Length` required) and counted while reading (`test_bodies_longer_than_declared_are_cut_off`); upload limit while staging (`test_uploads_larger_than_the_setting_are_refused_while_staging`); record-count, field-length, nesting and JSON record-size limits; streaming readers (`test_sources.py`) | Implemented. Residual: Starlette spools a multipart body to a temporary file before the API stages it, so an accepted upload is written twice; no concurrency quota yet |
 | T | CSV formula injection when results are exported back to spreadsheets | Prefix-escape cells starting with `= + - @` on export | Planned, export phase |
-| I | Personal data in logs spreads into results and application logs | Event values are never logged; event logs can be deleted; pseudonymised resource views | Planned, phases 01 and 07 |
+| I | Personal data in logs spreads into results and application logs | Event values are never logged by Pulse code, and error details never echo submitted values (residual: the traceback of an unexpected database error, logged for operators, may quote a value); datasets can be deleted (local mode); pseudonymised resource views | Implemented (Phase 01) except pseudonymised views (phase 07) |
 | I, T | Demo visitors submit personal or unlawful data | Uploads disabled in demo mode; the demo holds synthetic data only | Planned, phase 10 |
-| T | Tampered input changes results unnoticed | SHA-256 of every source file is stored; results reference the event log version ([ADR-0012](../adr/0012-deterministic-traceable-analytics.md)) | Planned, phase 01 |
+| T | Tampered input changes results unnoticed | SHA-256 recorded at upload and re-verified by the worker before processing (`test_a_staged_file_that_changed_is_refused`); events immutable and no event can be added after publication, by trigger (`test_published_data_cannot_be_modified`, `test_no_event_can_be_added_to_a_published_dataset`); publication cross-checks database counts against the report (`test_publication_refuses_counts_that_disagree_with_the_report`) | Implemented |
+| T | Files disguised by extension | Format detected from content; a declared format must match the content (`test_binary_uploads_are_refused_by_content`) | Implemented |
+| T | Path tricks through file names | The stored name derives from the job ID; the user's file name is display data only; staged files are created exclusively, mode 0600, and deleted when the job ends | Implemented |
+| D | Partial or duplicate imports after crashes | Leases, idempotent claims, transactional publication ([ADR-0015](../adr/0015-ingestion-job-lifecycle.md)) | Implemented |
+| T | A stale worker (paused, or redelivered under the same name) writes over the current attempt | Fencing by (owner, attempt): every write transaction starts with a conditional lease renewal that also locks the job row (`test_a_stale_attempt_cannot_write_even_under_the_same_owner_name`, `test_a_stale_attempt_resuming_cannot_discard_the_current_staging_data`, `test_a_stale_worker_resuming_after_expiry_neither_publishes_nor_cleans_up`) | Implemented |
+| D | Jobs stranded by a lost queue message, and staged files left on the volume | Periodic reconciliation re-enqueues stale `pending` jobs and expired leases, and removes orphaned uploads (`test_reliability.py`) | Implemented |
+| D | Concurrent imports exhaust worker memory | Worker concurrency, per-child memory recycling and a container memory limit sized from measurements; a killed attempt is retried, then ends as `attempts_exhausted` ([resource budget](../operations/resource-budget.md)) | Implemented (Compose defaults; re-measure per host) |
+
+### B7: browsers, the web proxy and the API (Phase 01)
+
+| STRIDE | Threat | Control | Status |
+| --- | --- | --- | --- |
+| S, T | Another web page makes a visitor's browser post uploads to a local Pulse (cross-site request forgery; multipart forms skip CORS preflight) | State-changing requests carrying an `Origin` from another site are refused by the API's write guard and by the web proxy (which never forwards `Origin`) (`test_browsers_cannot_write_cross_site`, e2e `another site cannot make the browser upload through the proxy`) | Implemented |
+| E | The proxy is steered to API paths outside `/api/v1` | Segments `.`, `..` and segments hiding `/` or `\\` rejected; segments re-escaped ([ADR-0016](../adr/0016-browser-api-proxy.md)); Playwright test | Implemented |
+| I | An API redirect reveals the internal API address | Absolute `Location` headers reduced to their path by the proxy | Implemented |
+| I | Cookies or credentials forwarded to the API | Header allow-list in both directions | Implemented |
 
 ### B6: supply chain and CI
 
@@ -111,7 +127,8 @@ This is the largest new attack surface. Its controls are requirements for Phase 
 | E | Workflow token misuse | `permissions: contents: read`; `persist-credentials: false` on checkout | Implemented |
 | T | Dependency drift or confusion | Lockfiles (`uv.lock`, `package-lock.json`) installed with `--frozen` / `npm ci`; Dependabot for updates | Implemented |
 | T | Vulnerable dependencies | Dependabot alerts and update PRs; `npm install` reported 0 known vulnerabilities at creation | Implemented (monitoring) |
-| I | License contamination | License audit of installed trees in the [dependency evaluation](../architecture/dependency-evaluation.md) | Implemented (manual; automate later) |
+| I | License contamination | `THIRD_PARTY_NOTICES.md` generated from the lockfiles, verified by `make check` (`notices-check`); unreviewed licenses fail the generator | Implemented |
+| I | License obligations missed when images are distributed | Obligations recorded per license family, license files kept in both images, sharp's LGPL binaries removed from the web image ([license compliance](../engineering/license-compliance.md)); remaining items are release blocker RB-7 | Partly implemented |
 | T | Base image drift | Base images pinned by tag; Dependabot watches them. Digest pinning: planned | Partly implemented |
 
 ## Residual risks: decisions from the Phase 00 review (2026-12-14)

@@ -1,0 +1,337 @@
+/* Shared building blocks: sections, tables, forms, buttons, states. */
+
+.stack {
+  display: grid;
+  gap: var(--space-12);
+}
+
+.section {
+  display: grid;
+  gap: var(--space-3);
+  align-content: start;
+}
+
+.sectionHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.sectionHead h1,
+.sectionHead h2 {
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.pageTitle {
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.summary {
+  font-size: 17px;
+}
+
+.body {
+  max-width: 64ch;
+  color: var(--ink-muted);
+}
+
+.meta {
+  color: var(--ink-muted);
+  font-family: var(--font-data);
+  font-size: 13px;
+}
+
+.numeric {
+  font-family: var(--font-data);
+  font-variant-numeric: tabular-nums;
+  text-align: right !important;
+  white-space: nowrap;
+}
+
+.mono {
+  font-family: var(--font-data);
+  font-size: 14px;
+}
+
+/* ---- Tables --------------------------------------------------------------------- */
+
+.tableWrap {
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+}
+
+/* Rules on rows, not cells, so they run unbroken across column joins. */
+.table tr {
+  border-bottom: 1px solid var(--rule);
+}
+
+.table thead tr {
+  border-bottom-color: var(--rule-strong);
+}
+
+.table th,
+.table td {
+  padding: var(--space-2) var(--space-4) var(--space-2) 0;
+  text-align: left;
+  vertical-align: top;
+}
+
+.table th:last-child,
+.table td:last-child {
+  padding-right: 0;
+}
+
+/* Header cells stay in the text face, even above numeric columns. */
+.table thead th {
+  color: var(--ink-muted);
+  font-family: var(--font-text);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.table tbody th {
+  font-weight: 500;
+}
+
+.table a {
+  color: var(--ink);
+}
+
+/* ---- Key/value facts -------------------------------------------------------------- */
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: var(--space-4) var(--space-6);
+  margin: 0;
+}
+
+.facts div {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.facts dt {
+  color: var(--ink-muted);
+  font-size: 13px;
+}
+
+.facts dd {
+  margin: 0;
+  font-family: var(--font-data);
+  font-variant-numeric: tabular-nums;
+  font-size: 18px;
+}
+
+/* ---- Forms ------------------------------------------------------------------------- */
+
+.form {
+  display: grid;
+  gap: var(--space-6);
+}
+
+.fieldGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: var(--space-4) var(--space-6);
+}
+
+.field {
+  display: grid;
+  gap: var(--space-1);
+  align-content: start;
+}
+
+.label {
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.hint {
+  color: var(--ink-muted);
+  font-size: 13px;
+}
+
+.input,
+.select {
+  width: 100%;
+  min-height: 36px;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--rule-input);
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+}
+
+.input:focus-visible,
+.select:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 0;
+}
+
+.checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-6);
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.checks label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-family: var(--font-data);
+  font-size: 14px;
+}
+
+.fieldset {
+  display: grid;
+  gap: var(--space-2);
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.fieldset legend {
+  margin-bottom: var(--space-2);
+  padding: 0;
+}
+
+/* ---- Buttons ----------------------------------------------------------------------- */
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.button,
+.buttonPrimary,
+.buttonDanger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--ink);
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color 150ms var(--ease),
+    color 150ms var(--ease);
+}
+
+.buttonPrimary {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.buttonDanger {
+  border-color: var(--fail);
+  color: var(--fail);
+}
+
+.button:hover {
+  background: var(--paper-raised);
+}
+
+.buttonPrimary:hover {
+  background: #33312c;
+}
+
+.buttonDanger:hover {
+  background: var(--fail);
+  color: var(--paper);
+}
+
+.button:disabled,
+.buttonPrimary:disabled,
+.buttonDanger:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ---- States -------------------------------------------------------------------------- */
+
+.pass,
+.fail,
+.active {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-family: var(--font-data);
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.pass {
+  color: var(--pass);
+}
+
+.fail {
+  color: var(--fail);
+}
+
+.active {
+  color: var(--ink);
+}
+
+.marker {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  background: currentColor;
+}
+
+.notice {
+  padding: var(--space-3) var(--space-4);
+  border-left: 3px solid var(--fail);
+  background: var(--surface);
+}
+
+.notice p + p {
+  margin-top: var(--space-1);
+}
+
+.confirm {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--fail);
+  background: var(--surface);
+}
+
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Identifiers and instants are read as one token; never break them. */
+.nowrap {
+  white-space: nowrap;
+}

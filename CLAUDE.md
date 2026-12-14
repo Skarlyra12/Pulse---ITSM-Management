@@ -3,12 +3,12 @@
 ## Codebase overview
 
 Pulse is an open-source process intelligence platform: it turns event logs into process
-models and metrics that trace back to source events. Phase 00 contains only the
-foundation: platform code, the local stack, CI and architecture documents. No domain
-module exists yet.
+models and metrics that trace back to source events. Phase 01 is built: CSV, JSON and XES
+ingestion with traceable quality reports (modules `event_logs` and `ingestion`), seeded
+synthetic datasets, and the import UI. Process discovery (native, no PM4Py) is Phase 02.
 
-**Stack:** Python 3.12 (FastAPI, SQLAlchemy 2 + psycopg 3, Alembic, Celery, structlog;
-uv), Next.js 16 / React 19 / TypeScript 5.9 (npm workspaces), PostgreSQL 18, Redis 8,
+**Stack:** Python 3.12 (FastAPI, SQLAlchemy 2 + psycopg 3, Alembic, Celery, Polars,
+structlog; uv), Next.js 16 / React 19 / TypeScript 5.9 (npm workspaces), PostgreSQL 18, Redis 8,
 Docker Compose, Playwright.
 
 **Structure:** `apps/api` (package `pulse`), `apps/web`, `packages/contracts` (generated
@@ -25,3 +25,6 @@ For detailed architecture, see [docs/CODEBASE_MAP.md](docs/CODEBASE_MAP.md).
 - Significant decisions get an ADR in `docs/adr/` (see `docs/adr/README.md`).
 - No analytics without traceability to source events, and no generative models in the
   engine (ADR-0012). No fake data in the UI.
+- Module boundaries are enforced by import-linter; other modules use
+  `pulse.modules.<module>.service` only.
+- License: Apache-2.0 (ADR-0004). PM4Py is never a dependency.

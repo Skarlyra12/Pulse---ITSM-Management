@@ -5,10 +5,11 @@ proprietary or personal corporate data. Synthetic data generated from a known mo
 something real data cannot: **it comes with ground truth**, so tests can assert exact
 expected results instead of "looks plausible".
 
-Phase 00 defines the strategy. The seeded generators for the three scenarios are built
-in Phase 01, together with hand-verifiable fixtures. Ground-truth labels (the generating
+Phase 00 defined the strategy. Phase 01 built the seeded generators for the three
+scenarios (`python -m pulse.synthetic`), the hand-written `itsm-tiny` fixture and the
+committed `*-small` datasets; see [`datasets/synthetic/`](../../datasets/synthetic/README.md). Ground-truth labels (the generating
 model and per-case deviation labels) are added in Phase 02, when discovery and
-conformance first need them. No synthetic data is committed in Phase 00.
+conformance first need them.
 
 ## Goals
 

@@ -51,7 +51,8 @@ test.describe("Web", () => {
     await page.goto("/");
 
     await expect(page).toHaveTitle(/Pulse/);
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Pulse");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Pulse overview");
+    await expect(page.getByRole("link", { name: /^Pulse/ })).toBeVisible();
     const status = page.getByRole("region", { name: "System status" });
     await expect(status.getByTestId("overall-status")).toHaveText("Ready");
     await expect(status).toContainText(`API ${api.version}`);
@@ -61,12 +62,11 @@ test.describe("Web", () => {
     }
   });
 
-  test("states plainly that no event logs exist yet", async ({ page }) => {
+  test("offers to import an event log", async ({ page }) => {
     await page.goto("/");
 
-    await expect(page.getByRole("region", { name: "Event logs" })).toContainText(
-      "No event logs yet",
-    );
+    const logs = page.getByRole("region", { name: "Event logs" });
+    await expect(logs.getByRole("link", { name: "Import event log" })).toBeVisible();
   });
 
   test("sends baseline security headers", async ({ request }) => {

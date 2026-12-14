@@ -47,7 +47,36 @@ never silently.
 
 **Event log version**
 : An immutable snapshot of an event log. Corrections create a new version, so every
-  past result remains reproducible.
+  past result remains reproducible. Implemented as a **dataset**.
+
+**Dataset**
+: One imported event log: invisible while *staging*, immutable once *published*.
+  Importing the same name again creates version *n + 1*
+  ([ADR-0014](../adr/0014-event-storage-ordering-immutability.md)).
+
+**Source sequence**
+: The 1-based position of a record in its source file: the data row of a CSV, the
+  element of a JSON array, the event of an XES file in document order. It identifies
+  the event together with its dataset, and breaks timestamp ties.
+
+**Quality report**
+: The deterministic summary of an import: records read, events accepted, records
+  rejected (by reason, each traceable to its source sequence), distinct cases and
+  activities, duplicate candidates, ambiguous orderings, repeated activities, time span
+  and warnings.
+
+**Validation policy**
+: *Strict*: any rejected record fails the import and nothing is published.
+  *Permissive*: valid events are published and every rejected record is reported.
+  Records are never dropped silently.
+
+**Duplicate candidate**
+: Events of a dataset that are identical in every canonical field. They are reported and
+  kept, because two real occurrences can look identical.
+
+**Ambiguous ordering**
+: Events of one case that share a timestamp. Pulse orders them by source sequence, a
+  deterministic convention that does not establish which happened first.
 
 **Provenance**
 : For an event: the source file (name and SHA-256), and the row (CSV) or element

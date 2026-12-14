@@ -8,10 +8,11 @@ the URLs in ``PULSE_TEST_DATABASE_URL`` and ``PULSE_TEST_REDIS_URL``.
 import os
 import uuid
 from collections.abc import Callable, Iterator
+from pathlib import Path
 from typing import Any
 
 import pytest
-from sqlalchemy import create_engine, text
+from sqlalchemy import Engine, create_engine, text
 from sqlalchemy.engine import make_url
 
 # Read the integration targets, then remove every other PULSE_* variable so that a
@@ -75,3 +76,79 @@ def empty_database_url() -> Iterator[str]:
 @pytest.fixture
 def redis_url() -> str:
     return TEST_REDIS_URL
+
+
+# --- Phase 01: ingestion fixtures -------------------------------------------------------
+
+REPOSITORY_ROOT = Path(__file__).resolve().parents[3]
+DATASETS = REPOSITORY_ROOT / "datasets" / "synthetic"
+NEGATIVE_FIXTURES = Path(__file__).parent / "fixtures" / "negative"
+ALEMBIC_INI = Path(__file__).parents[1] / "alembic.ini"
+
+
+@pytest.fixture
+def migrated_database_url(empty_database_url: str) -> str:
+    from alembic import command  # noqa: PLC0415  # only integration tests need Alembic
+    from alembic.config import Config  # noqa: PLC0415
+
+    config = Config(str(ALEMBIC_INI))
+    config.attributes["database_url"] = empty_database_url
+    command.upgrade(config, "head")
+    return empty_database_url
+
+
+@pytest.fixture
+def sync_engine(migrated_database_url: str) -> Iterator[Engine]:
+    engine = create_engine(migrated_database_url)
+    yield engine
+    engine.dispose()
+
+
+@pytest.fixture
+def ingestion_settings(
+    make_settings: Callable[..., Settings],
+    migrated_database_url: str,
+    redis_url: str,
+    tmp_path: Path,
+) -> Settings:
+    return make_settings(
+        database_url=migrated_database_url, redis_url=redis_url, upload_dir=tmp_path / "uploads"
+    )
+
+
+@pytest.fixture
+def submit_job(sync_engine: Engine, ingestion_settings: Settings) -> Callable[..., uuid.UUID]:
+    """Create a pending job and its staged upload, as the API would."""
+    import hashlib  # noqa: PLC0415
+    import shutil  # noqa: PLC0415
+
+    from pulse.modules.ingestion.models import IngestionJob, JobStatus  # noqa: PLC0415
+    from pulse.modules.ingestion.options import IngestionOptions  # noqa: PLC0415
+    from pulse.modules.ingestion.uploads import staged_path  # noqa: PLC0415
+
+    def submit(
+        source: Path, options: dict[str, Any], source_format: str | None = None
+    ) -> uuid.UUID:
+        job_id = uuid.uuid4()
+        target = staged_path(ingestion_settings.upload_dir, job_id)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(source, target)
+        validated = IngestionOptions.model_validate(options)
+        with sync_engine.begin() as connection:
+            connection.execute(
+                IngestionJob.__table__.insert().values(  # type: ignore[attr-defined]
+                    id=job_id,
+                    status=JobStatus.PENDING,
+                    dataset_name=validated.dataset_name,
+                    source_filename=source.name,
+                    source_format=source_format or source.suffix.lstrip("."),
+                    source_sha256=hashlib.sha256(source.read_bytes()).hexdigest(),
+                    source_bytes=source.stat().st_size,
+                    options=validated.model_dump(mode="json"),
+                    attempts=0,
+                    records_processed=0,
+                )
+            )
+        return job_id
+
+    return submit
