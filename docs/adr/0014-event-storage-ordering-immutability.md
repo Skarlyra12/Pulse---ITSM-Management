@@ -1,6 +1,6 @@
 # ADR-0014: Event storage, identity, ordering and immutability
 
-- Status: Proposed
+- Status: Accepted (Phase 01 review, with the monotonic versioning correction)
 - Date: 2026-12-14
 
 ## Context
@@ -20,9 +20,20 @@ of truth. No other database (DuckDB, ClickHouse) is added without measurements; 
 
 **Datasets.** A dataset is one imported event log. It is written while `staging`
 (invisible), becomes `published` in one transaction, and is then immutable.
-Re-importing the same name creates version *n + 1*, where *n* is the highest surviving
-version; earlier versions stay unchanged and reproducible. The dataset ID is the stable
-identity: after the newest version is deleted, its number can be assigned again. Deletion (local mode only) removes a dataset and all its events.
+Deletion (local mode only) removes a dataset and all its events.
+
+**Versions.** The dataset ID is the stable identity. The version is a readable label,
+numbered per dataset name (the lineage), and **never reused**. `dataset_lineage` records
+the last version ever assigned to each name. Publication takes the next number with one
+atomic `INSERT … ON CONFLICT DO UPDATE … RETURNING`, so concurrent imports of one name
+get distinct versions. Deleting version 2 of 1, 2 leaves the next import at version 3,
+never 2 again. Earlier versions stay unchanged and reproducible.
+
+*Migration and its limit.* Migration `23ed9b22cdab` creates `dataset_lineage` and fills
+it with the highest version of each name that still exists. Nothing recorded deletions
+before it. If the newest version of a name had been deleted before the migration, that
+one number can be assigned once more. From the migration onwards, numbers are never
+reused.
 
 | Semantic | Rule |
 | --- | --- |
@@ -53,5 +64,7 @@ identity: after the newest version is deleted, its number can be assigned again.
 
 - Every figure in later phases can be traced to `(dataset_id, source_sequence)`.
 - Corrections mean importing a new version; nothing is edited in place.
+- A version number always names the same data. A gap in the sequence means a version was
+  deleted.
 - Tie order is stable across runs and machines, and the report says where ordering is
   only conventional.

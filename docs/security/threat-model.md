@@ -106,6 +106,9 @@ a test named in parentheses.
 | T | Files disguised by extension | Format detected from content; a declared format must match the content (`test_binary_uploads_are_refused_by_content`) | Implemented |
 | T | Path tricks through file names | The stored name derives from the job ID; the user's file name is display data only; staged files are created exclusively, mode 0600, and deleted when the job ends | Implemented |
 | D | Partial or duplicate imports after crashes | Leases, idempotent claims, transactional publication ([ADR-0015](../adr/0015-ingestion-job-lifecycle.md)) | Implemented |
+| T | A stale worker (paused, or redelivered under the same name) writes over the current attempt | Fencing by (owner, attempt): every write transaction starts with a conditional lease renewal that also locks the job row (`test_a_stale_attempt_cannot_write_even_under_the_same_owner_name`, `test_a_stale_attempt_resuming_cannot_discard_the_current_staging_data`, `test_a_stale_worker_resuming_after_expiry_neither_publishes_nor_cleans_up`) | Implemented |
+| D | Jobs stranded by a lost queue message, and staged files left on the volume | Periodic reconciliation re-enqueues stale `pending` jobs and expired leases, and removes orphaned uploads (`test_reliability.py`) | Implemented |
+| D | Concurrent imports exhaust worker memory | Worker concurrency, per-child memory recycling and a container memory limit sized from measurements; a killed attempt is retried, then ends as `attempts_exhausted` ([resource budget](../operations/resource-budget.md)) | Implemented (Compose defaults; re-measure per host) |
 
 ### B7: browsers, the web proxy and the API (Phase 01)
 
@@ -124,7 +127,8 @@ a test named in parentheses.
 | E | Workflow token misuse | `permissions: contents: read`; `persist-credentials: false` on checkout | Implemented |
 | T | Dependency drift or confusion | Lockfiles (`uv.lock`, `package-lock.json`) installed with `--frozen` / `npm ci`; Dependabot for updates | Implemented |
 | T | Vulnerable dependencies | Dependabot alerts and update PRs; `npm install` reported 0 known vulnerabilities at creation | Implemented (monitoring) |
-| I | License contamination | License audit of installed trees in the [dependency evaluation](../architecture/dependency-evaluation.md) | Implemented (manual; automate later) |
+| I | License contamination | `THIRD_PARTY_NOTICES.md` generated from the lockfiles, verified by `make check` (`notices-check`); unreviewed licenses fail the generator | Implemented |
+| I | License obligations missed when images are distributed | Obligations recorded per license family, license files kept in both images, sharp's LGPL binaries removed from the web image ([license compliance](../engineering/license-compliance.md)); remaining items are release blocker RB-7 | Partly implemented |
 | T | Base image drift | Base images pinned by tag; Dependabot watches them. Digest pinning: planned | Partly implemented |
 
 ## Residual risks: decisions from the Phase 00 review (2026-12-14)

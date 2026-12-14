@@ -1,6 +1,7 @@
 # ADR-0016: Browser access to the API through a same-origin proxy
 
-- Status: Proposed
+- Status: Accepted (Phase 01 review, subject to the proxy keeping its security checks and
+  the API's resource limits applying to proxied requests)
 - Date: 2026-12-14
 
 ## Context

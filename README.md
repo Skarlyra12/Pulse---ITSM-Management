@@ -75,11 +75,13 @@ flowchart LR
     api --> redis[("redis · Redis 8")]
     worker["worker · Celery"] --> redis
     worker --> db
+    scheduler["scheduler · Celery beat"] --> redis
     migrate["migrate · Alembic (one-shot)"] --> db
 ```
 
-`migrate` brings the schema to the latest revision and exits; `api` and `worker` start
-only after it succeeds. Details: [C4 container view](docs/architecture/c4-container.md).
+`migrate` brings the schema to the latest revision and exits; `api`, `worker` and
+`scheduler` start only after it succeeds. `scheduler` asks the worker every minute to
+recover stuck imports and remove orphaned uploads. Details: [C4 container view](docs/architecture/c4-container.md).
 
 ## Development
 
