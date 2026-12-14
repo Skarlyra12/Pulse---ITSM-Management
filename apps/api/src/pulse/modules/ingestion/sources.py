@@ -28,6 +28,9 @@ from pulse.modules.ingestion.options import CsvOptions
 
 PARSER_VERSION: Final = "pulse-ingest/1"
 SNIFF_BYTES: Final = 8192
+# A single JSON record larger than this cannot be valid event data; refusing it keeps
+# the streaming reader's memory and CPU bounded even on malformed input.
+MAX_JSON_RECORD_CHARS: Final = 1 << 20
 
 _COMPRESSED_MAGIC: Final = (
     b"\x1f\x8b",  # gzip
@@ -75,7 +78,7 @@ def detect_format(head: bytes, csv_encoding: str = "utf-8") -> SourceFormat:
         raise SourceError("empty_source", "the file is empty")
     if text.startswith("<"):
         return SourceFormat.XES
-    if text.startswith("["):
+    if text.startswith(("[", "{")):  # a top-level object is refused by the JSON reader
         return SourceFormat.JSON
     return SourceFormat.CSV
 
@@ -100,8 +103,14 @@ def source_fields(path: Path, source_format: SourceFormat, csv_options: CsvOptio
     """Column names of a CSV source (empty for schema-less formats)."""
     if source_format is not SourceFormat.CSV:
         return []
-    with path.open(encoding=csv_options.encoding, newline="") as handle:
-        return _read_header(csv.reader(handle, **_csv_dialect(csv_options)))
+    try:
+        with path.open(encoding=csv_options.encoding, newline="") as handle:
+            return _read_header(csv.reader(handle, **_csv_dialect(csv_options)))
+    except UnicodeDecodeError:
+        msg = f"the file is not valid {csv_options.encoding} text"
+        raise SourceError("decoding_error", msg) from None
+    except csv.Error:
+        raise SourceError("malformed_csv", "the header row cannot be read") from None
 
 
 # --- CSV ------------------------------------------------------------------------------------
@@ -209,6 +218,11 @@ def iter_json_array(stream: io.TextIOBase, chunk_size: int = 1 << 16) -> Iterato
             try:
                 value, end = decoder.raw_decode(buffer, position)
             except json.JSONDecodeError:
+                if len(buffer) - position > MAX_JSON_RECORD_CHARS:
+                    msg = (
+                        f"a record exceeds {MAX_JSON_RECORD_CHARS} characters or is not valid JSON"
+                    )
+                    raise SourceError("record_too_large", msg) from None
                 if eof or not fill():
                     raise SourceError("malformed_json", "a record is not valid JSON") from None
                 continue
@@ -278,13 +292,39 @@ def _xes_value(element: Element) -> Any:
     return raw  # string, id, date (normalised later)
 
 
+def _event_fields(element: Element) -> tuple[dict[str, Any], str | None]:
+    try:
+        fields = {
+            child.get("key", ""): _xes_value(child)
+            for child in element
+            if _local(child.tag) in _ATTRIBUTE_TAGS
+        }
+    except (ValueError, TypeError):
+        return {}, "invalid_value_type"
+    return fields, None
+
+
+def _trace_records(
+    events: list[tuple[int, dict[str, Any], str | None]],
+    trace_fields: dict[str, Any],
+    trace_error: str | None,
+) -> Iterator[SourceRecord]:
+    for sequence, fields, error in events:
+        problem = error or trace_error
+        if problem:
+            yield SourceRecord(sequence, error=problem)
+        else:
+            yield SourceRecord(sequence, {**trace_fields, **fields})
+
+
 def _iter_xes(path: Path, limits: Limits) -> Iterator[SourceRecord]:
     stack: list[str] = []
     root: Element | None = None
     trace_fields: dict[str, Any] = {}
     # Events wait until their trace closes, so trace attributes written after the events
     # still apply. Memory is bounded by the largest trace, not by the file.
-    trace_events: list[tuple[int, dict[str, Any]]] = []
+    trace_events: list[tuple[int, dict[str, Any], str | None]] = []
+    trace_error: str | None = None
     sequence = 0
     try:
         with path.open("rb") as handle:
@@ -299,24 +339,26 @@ def _iter_xes(path: Path, limits: Limits) -> Iterator[SourceRecord]:
                     if len(stack) > limits.max_nesting_depth + 3:
                         raise SourceError("nesting_too_deep", "XES attributes nest too deeply")
                     if tag == "trace":
-                        trace_fields, trace_events = {}, []
+                        trace_fields, trace_events, trace_error = {}, [], None
                     continue
                 stack.pop()
                 parent = stack[-1] if stack else None
                 if tag in _ATTRIBUTE_TAGS and parent == "trace":
-                    trace_fields[f"case:{element.get('key', '')}"] = _xes_value(element)
+                    try:
+                        trace_fields[f"case:{element.get('key', '')}"] = _xes_value(element)
+                    except (ValueError, TypeError):
+                        trace_error = "invalid_value_type"
+                elif tag == "event" and parent == "log":  # belongs to no case: reported
+                    sequence += 1
+                    element.clear()
+                    yield SourceRecord(sequence, error="event_outside_trace")
                 elif tag == "event" and parent == "trace":
                     sequence += 1
-                    fields = {
-                        child.get("key", ""): _xes_value(child)
-                        for child in element
-                        if _local(child.tag) in _ATTRIBUTE_TAGS
-                    }
-                    trace_events.append((sequence, fields))
+                    fields, error = _event_fields(element)
                     element.clear()
+                    trace_events.append((sequence, fields, error))
                 elif tag == "trace":
-                    for event_sequence, fields in trace_events:
-                        yield SourceRecord(event_sequence, {**trace_fields, **fields})
+                    yield from _trace_records(trace_events, trace_fields, trace_error)
                     trace_events = []
                     if root is not None:
                         root.clear()  # processed traces are no longer needed
@@ -327,10 +369,6 @@ def _iter_xes(path: Path, limits: Limits) -> Iterator[SourceRecord]:
     except ParseError as exc:
         line = exc.position[0] if exc.position else "?"
         raise SourceError("malformed_xes", f"invalid XML near line {line}") from None
-    except (ValueError, TypeError):
-        raise SourceError(
-            "malformed_xes", "an XES attribute value does not match its type"
-        ) from None
 
 
 def open_head(path: Path) -> bytes:

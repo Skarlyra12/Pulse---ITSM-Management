@@ -2,7 +2,9 @@
 
 The stored file name is derived from the job ID. The user's file name is display data and
 never touches the file system. Files are created exclusively (never overwritten),
-readable only by the service user, and removed when the job finishes.
+readable only by the service user, and removed when the job finishes. The upload
+directory must be private to the service user. Note: Starlette has already spooled the
+multipart body to a temporary file before ``stage`` copies it here.
 """
 
 import hashlib
@@ -39,8 +41,17 @@ def staged_path(upload_dir: Path, job_id: uuid.UUID) -> Path:
     return upload_dir / f"{job_id}.upload"
 
 
+def _private_directory(directory: Path) -> None:
+    """Create the upload directory, or refuse one that others could read or write."""
+    directory.mkdir(mode=0o700, parents=True, exist_ok=True)
+    info = directory.stat()
+    if info.st_uid != os.getuid() or info.st_mode & 0o077:
+        msg = f"upload directory {directory} must be owned by this user with mode 0700"
+        raise PermissionError(msg)
+
+
 async def stage(upload: UploadFile, destination: Path, max_bytes: int) -> StagedUpload:
-    destination.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    _private_directory(destination.parent)
     digest = hashlib.sha256()
     head = b""
     size = 0

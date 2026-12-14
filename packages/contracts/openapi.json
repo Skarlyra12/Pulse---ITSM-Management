@@ -271,7 +271,8 @@
               "anyOf": [
                 {
                   "type": "string",
-                  "maxLength": 4096
+                  "maxLength": 4096,
+                  "pattern": "^[^\\x00]*$"
                 },
                 {
                   "type": "null"
@@ -635,7 +636,8 @@
               "anyOf": [
                 {
                   "type": "string",
-                  "maxLength": 48
+                  "maxLength": 48,
+                  "pattern": "^[a-z_]+$"
                 },
                 {
                   "type": "null"

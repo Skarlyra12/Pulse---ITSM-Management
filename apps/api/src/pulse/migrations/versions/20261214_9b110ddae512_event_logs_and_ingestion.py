@@ -1,9 +1,9 @@
 """event logs and ingestion
 
 Tables of Event Log Management (dataset, event) and Data Ingestion (ingestion_job,
-ingestion_rejection), plus two triggers that make immutability a database guarantee
-rather than an application convention (ADR-0014): events can never be updated, and a
-published dataset can never be changed (only deleted, with its events).
+ingestion_rejection), plus triggers that make immutability a database guarantee rather
+than an application convention (ADR-0014): events can never be updated, no event can be
+added to a published dataset, and a published dataset row can never be updated.
 
 Revision ID: 9b110ddae512
 Revises: 933697ab63fd
@@ -83,8 +83,8 @@ def upgrade() -> None:
         sa.Column("event_id", sa.Uuid(), nullable=False),
         sa.Column("dataset_id", sa.Uuid(), nullable=False),
         sa.Column("source_sequence", sa.Integer(), nullable=False),
-        sa.Column("case_id", sa.Text(), nullable=False),
-        sa.Column("activity", sa.Text(), nullable=False),
+        sa.Column("case_id", sa.Text(collation="C"), nullable=False),
+        sa.Column("activity", sa.Text(collation="C"), nullable=False),
         sa.Column("timestamp", sa.DateTime(timezone=True), nullable=False),
         sa.Column("resource", sa.Text(), nullable=True),
         sa.Column(
@@ -193,6 +193,18 @@ def upgrade() -> None:
         CREATE TRIGGER event_immutable BEFORE UPDATE ON event
             FOR EACH ROW EXECUTE FUNCTION pulse_reject_event_update();
 
+        CREATE FUNCTION pulse_reject_insert_into_published() RETURNS trigger
+        LANGUAGE plpgsql AS $$
+        BEGIN
+            IF (SELECT state FROM dataset WHERE id = NEW.dataset_id) = 'published' THEN
+                RAISE EXCEPTION 'published datasets are immutable'
+                    USING ERRCODE = 'restrict_violation';
+            END IF;
+            RETURN NEW;
+        END $$;
+        CREATE TRIGGER event_no_insert_after_publication BEFORE INSERT ON event
+            FOR EACH ROW EXECUTE FUNCTION pulse_reject_insert_into_published();
+
         CREATE FUNCTION pulse_protect_published_dataset() RETURNS trigger LANGUAGE plpgsql AS $$
         BEGIN
             IF OLD.state = 'published' THEN
@@ -229,6 +241,8 @@ def downgrade() -> None:
         """
         DROP TRIGGER dataset_published_immutable ON dataset;
         DROP FUNCTION pulse_protect_published_dataset();
+        DROP TRIGGER event_no_insert_after_publication ON event;
+        DROP FUNCTION pulse_reject_insert_into_published();
         DROP TRIGGER event_immutable ON event;
         DROP FUNCTION pulse_reject_event_update();
         """

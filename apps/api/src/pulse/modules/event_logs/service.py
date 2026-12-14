@@ -87,7 +87,7 @@ class EventCursor:
         case_id, timestamp, sequence = decode_cursor(token, 3)
         try:
             return cls(str(case_id), datetime.fromisoformat(timestamp), int(sequence))
-        except (ValueError, TypeError) as exc:
+        except (ValueError, TypeError, OverflowError) as exc:
             raise InvalidCursorError("The cursor is not one this API issued.") from exc
 
 

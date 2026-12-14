@@ -83,7 +83,7 @@ async def get_report(job_id: uuid.UUID, session: Session) -> QualityReport:
 async def list_rejections(
     job_id: uuid.UUID,
     session: Session,
-    reason: Annotated[str | None, Query(max_length=48)] = None,
+    reason: Annotated[str | None, Query(max_length=48, pattern=r"^[a-z_]+$")] = None,
     cursor: Annotated[str | None, Query(max_length=4096)] = None,
     limit: Annotated[int, Query(ge=1, le=500)] = 100,
 ) -> RejectionPage:

@@ -14,12 +14,14 @@ Guarantees (ADR-0015):
   the job as ``internal_error`` and is logged.
 """
 
+import hashlib
 import os
 import socket
 import uuid
 from dataclasses import dataclass, field
 from enum import StrEnum
 from itertools import islice
+from pathlib import Path
 from typing import Any
 
 import polars as pl
@@ -57,6 +59,14 @@ HEARTBEAT_RECORDS = 10_000
 COPY_BATCH = 50_000
 
 
+def _sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        while chunk := handle.read(1 << 20):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
 def dataset_id_for(job_id: uuid.UUID) -> uuid.UUID:
     return uuid.uuid5(DATASET_NAMESPACE, str(job_id))
 
@@ -64,7 +74,8 @@ def dataset_id_for(job_id: uuid.UUID) -> uuid.UUID:
 class Outcome(StrEnum):
     COMPLETED = "completed"
     FAILED = "failed"
-    SKIPPED = "skipped"  # not claimable: finished already, or held by a live worker
+    SKIPPED = "skipped"  # nothing to do: finished already, or this worker lost the lease
+    BUSY = "busy"  # another worker holds a live lease; try again after it expires
 
 
 @dataclass
@@ -104,8 +115,10 @@ class IngestionPipeline:
         with self.engine.begin() as connection:
             job = jobs.claim(connection, job_id, self.owner, self.settings.ingestion_lease_seconds)
         if job is None:
-            logger.info("ingestion.skipped", job_id=str(job_id))
-            return Outcome.SKIPPED
+            with self.engine.connect() as connection:
+                busy = jobs.is_in_progress(connection, job_id)
+            logger.info("ingestion.busy" if busy else "ingestion.skipped", job_id=str(job_id))
+            return Outcome.BUSY if busy else Outcome.SKIPPED
         log = logger.bind(job_id=str(job_id), attempt=job.attempts)
         log.info("ingestion.claimed")
         try:
@@ -116,7 +129,9 @@ class IngestionPipeline:
                 )
             self._process(job)
         except IngestionFailedError as failure:
-            self._fail(job, failure)
+            if not self._fail(job, failure):
+                log.warning("ingestion.lease_lost")
+                return Outcome.SKIPPED
             log.info("ingestion.failed", code=failure.code)
             return Outcome.FAILED
         except LeaseLostError:
@@ -128,14 +143,14 @@ class IngestionPipeline:
             raise
         except Exception:
             log.exception("ingestion.internal_error")
-            self._fail(
+            failed = self._fail(
                 job,
                 IngestionFailedError(
                     "internal_error",
                     "an unexpected error occurred; quote the job ID when reporting",
                 ),
             )
-            return Outcome.FAILED
+            return Outcome.FAILED if failed else Outcome.SKIPPED
         log.info("ingestion.completed")
         return Outcome.COMPLETED
 
@@ -148,6 +163,7 @@ class IngestionPipeline:
 
         validated = self._validate(job)
         report = self._report(job, validated)
+        self._heartbeat(job, validated.records_total)
         if validated.rejections and job.options.policy == "strict":
             raise IngestionFailedError(
                 "validation_failed",
@@ -194,6 +210,7 @@ class IngestionPipeline:
                     self.settings.ingestion_lease_seconds,
                     records_processed=loaded,
                 )
+        self._heartbeat(job, loaded)
         with self.engine.begin() as connection:  # publication: one transaction
             stats = self.writer.publish(connection, dataset_id)
             expected = (report.events_accepted, report.distinct_cases, report.distinct_activities)
@@ -215,6 +232,10 @@ class IngestionPipeline:
         path = uploads.staged_path(self.settings.upload_dir, job.id)
         if not path.exists():
             raise IngestionFailedError("source_missing", "the uploaded file is no longer available")
+        if _sha256(path) != job.source_sha256:
+            raise IngestionFailedError(
+                "source_changed", "the staged file no longer matches the uploaded file"
+            )
         try:
             detected = detect_format(open_head(path), options.csv.encoding)
             if options.format is not None and options.format != detected:
@@ -285,19 +306,27 @@ class IngestionPipeline:
                 records_processed=records,
             )
 
-    def _fail(self, job: ClaimedJob, failure: IngestionFailedError) -> None:
+    def _fail(self, job: ClaimedJob, failure: IngestionFailedError) -> bool:
+        """Fail the job and clean up, but only while this worker still owns it.
+
+        A worker that lost its lease must not touch the staging data or the file that the
+        new owner is working with.
+        """
         with self.engine.begin() as connection:
-            self.writer.discard_staging(connection, dataset_id_for(job.id))
-            if jobs.fail(
+            owned = jobs.fail(
                 connection,
                 job.id,
                 self.owner,
                 code=failure.code,
                 detail=failure.detail,
                 report=failure.report.model_dump(mode="json") if failure.report else None,
-            ):
-                jobs.replace_rejections(connection, job.id, failure.rejections)
+            )
+            if not owned:
+                return False
+            self.writer.discard_staging(connection, dataset_id_for(job.id))
+            jobs.replace_rejections(connection, job.id, failure.rejections)
         uploads.remove(uploads.staged_path(self.settings.upload_dir, job.id))
+        return True
 
     def _release(self, job: ClaimedJob) -> None:
         try:

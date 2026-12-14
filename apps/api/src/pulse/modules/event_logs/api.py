@@ -29,7 +29,7 @@ async def get_dataset(dataset_id: uuid.UUID, session: Session) -> DatasetDetail:
 async def list_events(
     dataset_id: uuid.UUID,
     session: Session,
-    case_id: Annotated[str | None, Query(max_length=4096)] = None,
+    case_id: Annotated[str | None, Query(max_length=4096, pattern=r"^[^\x00]*$")] = None,
     cursor: Annotated[str | None, Query(max_length=8192)] = None,
     limit: Annotated[int, Query(ge=1, le=500)] = 100,
 ) -> EventPage:

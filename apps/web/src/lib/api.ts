@@ -46,7 +46,8 @@ async function request(path: string): Promise<{ response: Response; requestId: s
 export async function apiGet<T>(path: string): Promise<ApiResult<T>> {
   try {
     const { response, requestId } = await request(path);
-    if (response.status === 404) return { kind: "not_found" };
+    // 422: the identifier in the path is malformed, so the resource cannot exist.
+    if (response.status === 404 || response.status === 422) return { kind: "not_found" };
     if (!response.ok) {
       console.error(`pulse-api GET ${path} returned HTTP ${response.status}`, { requestId });
       return { kind: "unreachable" };

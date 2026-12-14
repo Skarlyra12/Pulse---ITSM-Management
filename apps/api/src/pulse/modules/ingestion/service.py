@@ -165,7 +165,7 @@ def decode_rejection_cursor(token: str) -> tuple[int, str, str]:
     sequence, reason, field = decode_cursor(token, 3)
     try:
         return int(sequence), str(reason), str(field)
-    except (ValueError, TypeError) as exc:
+    except (ValueError, TypeError, OverflowError) as exc:
         raise InvalidCursorError("The cursor is not one this API issued.") from exc
 
 
@@ -275,9 +275,12 @@ def suggest_mapping(fields: list[str], source_format: SourceFormat) -> FieldMapp
         if not (chosen["case_id"] and chosen["activity"] and chosen["timestamp"]):
             return None
     used = {value for value in chosen.values() if value}
-    return FieldMapping.model_validate(
-        {**chosen, "attributes": [name for name in fields if name not in used]}
-    )
+    try:
+        return FieldMapping.model_validate(
+            {**chosen, "attributes": [name for name in fields if name not in used][:256]}
+        )
+    except ValidationError:  # e.g. names over 255 characters: no suggestion, not an error
+        return None
 
 
 def _preview_file(path: Path, options: PreviewOptions) -> PreviewResult:

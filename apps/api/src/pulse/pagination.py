@@ -29,6 +29,10 @@ def decode_cursor(token: str, length: int) -> list[Any]:
         key = json.loads(base64.urlsafe_b64decode(token + "=" * (-len(token) % 4)))
     except (ValueError, binascii.Error) as exc:
         raise InvalidCursorError("The cursor is not one this API issued.") from exc
-    if not isinstance(key, list) or len(key) != length:
+    if (
+        not isinstance(key, list)
+        or len(key) != length
+        or any(isinstance(part, str) and "\x00" in part for part in key)
+    ):
         raise InvalidCursorError("The cursor is not one this API issued.")
     return key

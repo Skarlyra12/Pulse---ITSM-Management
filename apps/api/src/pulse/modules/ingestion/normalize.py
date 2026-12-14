@@ -12,6 +12,8 @@ problem found. Nothing is dropped silently and nothing is guessed:
 """
 
 import json
+import math
+import re
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from enum import StrEnum
@@ -22,6 +24,19 @@ from pulse.modules.event_logs.service import Lifecycle
 from pulse.modules.ingestion.options import FieldMapping
 
 _LIFECYCLES = frozenset(member.value for member in Lifecycle)
+# NUL and unpaired surrogates cannot be stored by PostgreSQL (text or JSONB).
+_UNSTORABLE = re.compile("[\x00\ud800-\udfff]")
+
+
+def _storable(value: Any) -> bool:
+    """True if every string inside ``value`` (keys included) can be stored."""
+    if isinstance(value, str):
+        return _UNSTORABLE.search(value) is None
+    if isinstance(value, dict):
+        return all(_storable(key) and _storable(item) for key, item in value.items())
+    if isinstance(value, list):
+        return all(_storable(item) for item in value)
+    return True
 
 
 class Reason(StrEnum):
@@ -38,6 +53,8 @@ class Reason(StrEnum):
     TIMESTAMP_WITHOUT_TIMEZONE = "timestamp_without_timezone"
     NONEXISTENT_LOCAL_TIME = "nonexistent_local_time"
     INVALID_LIFECYCLE = "invalid_lifecycle"
+    INVALID_CHARACTER = "invalid_character"
+    EVENT_OUTSIDE_TRACE = "event_outside_trace"
 
 
 @dataclass(frozen=True)
@@ -133,10 +150,15 @@ class Normalizer:
         required: bool,
     ) -> str | None:
         value = fields.get(name)
-        if isinstance(value, bool | dict | list):
+        if isinstance(value, bool | dict | list) or (
+            isinstance(value, float) and not math.isfinite(value)
+        ):
             rejections.append(Rejection(sequence, Reason.INVALID_VALUE_TYPE, name))
             return None
         text = "" if value is None else str(value).strip()
+        if not _storable(text):
+            rejections.append(Rejection(sequence, Reason.INVALID_CHARACTER, name))
+            return None
         if not text:
             if required:
                 rejections.append(Rejection(sequence, Reason.MISSING_REQUIRED_FIELD, name))
@@ -166,17 +188,32 @@ class Normalizer:
                 if self.timestamp_format
                 else datetime.fromisoformat(text)
             )
-        except ValueError:
+            if parsed.tzinfo is not None:
+                return parsed.astimezone(UTC)
+        except (ValueError, OverflowError):  # unparseable, or outside year 1..9999 in UTC
             rejections.append(Rejection(sequence, Reason.INVALID_TIMESTAMP, name))
             return None
-        if parsed.tzinfo is not None:
-            return parsed.astimezone(UTC)
         if self.zone is None:
             rejections.append(Rejection(sequence, Reason.TIMESTAMP_WITHOUT_TIMEZONE, name))
             return None
-        local = parsed.replace(tzinfo=self.zone)
-        # A local time skipped by a DST transition does not survive a round trip.
-        if local.astimezone(UTC).astimezone(self.zone).replace(tzinfo=None) != parsed:
+        return self._localize(sequence, parsed, self.zone, name, rejections)
+
+    def _localize(
+        self,
+        sequence: int,
+        parsed: datetime,
+        zone: ZoneInfo,
+        name: str,
+        rejections: list[Rejection],
+    ) -> datetime | None:
+        """Read a naive time in the declared zone; refuse times a DST change skips."""
+        local = parsed.replace(tzinfo=zone)
+        try:
+            round_trip = local.astimezone(UTC).astimezone(zone).replace(tzinfo=None)
+        except OverflowError:
+            rejections.append(Rejection(sequence, Reason.INVALID_TIMESTAMP, name))
+            return None
+        if round_trip != parsed:
             rejections.append(Rejection(sequence, Reason.NONEXISTENT_LOCAL_TIME, name))
             return None
         if local.utcoffset() != local.replace(fold=1).utcoffset():
@@ -193,7 +230,7 @@ class Normalizer:
         value = fields.get(name)
         if value is None or (isinstance(value, str) and not value.strip()):
             return None
-        text = str(value).strip().lower()
+        text = str(value).strip().lower() if isinstance(value, str | int) else ""
         if text not in _LIFECYCLES:
             rejections.append(Rejection(sequence, Reason.INVALID_LIFECYCLE, name))
             return None
@@ -209,6 +246,9 @@ class Normalizer:
                 continue
             if isinstance(value, str) and len(value) > self.max_field_length:
                 rejections.append(Rejection(sequence, Reason.FIELD_TOO_LONG, name))
+                continue
+            if not _storable(value):
+                rejections.append(Rejection(sequence, Reason.INVALID_CHARACTER, name))
                 continue
             try:
                 # JSON has no NaN/Infinity; PostgreSQL would refuse them at publication.

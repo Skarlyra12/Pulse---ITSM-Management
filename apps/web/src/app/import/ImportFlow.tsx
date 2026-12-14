@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { type FormEvent, useCallback, useId, useMemo, useState } from "react";
+import { type FormEvent, useCallback, useId, useMemo, useRef, useState } from "react";
 
 import type { IngestionJob, Schemas } from "@/lib/api";
 import { ApiProblem, callApi } from "@/lib/client";
@@ -84,8 +84,11 @@ export function ImportFlow() {
   const [assumeTimezone, setAssumeTimezone] = useState("");
   const [problem, setProblem] = useState<ApiProblem | string | null>(null);
   const [busy, setBusy] = useState<"preview" | "upload" | null>(null);
+  // Only the latest preview request may update the form; earlier answers are stale.
+  const latestPreview = useRef(0);
 
   const inspect = useCallback(async (chosen: File, csvOptions: CsvOptions) => {
+    const request = ++latestPreview.current;
     setBusy("preview");
     setProblem(null);
     const form = new FormData();
@@ -96,6 +99,7 @@ export function ImportFlow() {
         method: "POST",
         body: form,
       });
+      if (request !== latestPreview.current) return;
       setPreview(result);
       const suggested = result.suggested_mapping;
       setMapping(
@@ -110,10 +114,11 @@ export function ImportFlow() {
           : emptyMapping(),
       );
     } catch (error) {
+      if (request !== latestPreview.current) return;
       setPreview(null);
       setProblem(error instanceof ApiProblem ? error : "The file could not be inspected.");
     } finally {
-      setBusy(null);
+      if (request === latestPreview.current) setBusy(null);
     }
   }, []);
 

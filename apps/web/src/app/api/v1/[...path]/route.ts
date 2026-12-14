@@ -11,6 +11,7 @@ import type { NextRequest } from "next/server";
 import { apiUrl, newRequestId } from "@/lib/api";
 
 const REQUEST_HEADERS = ["accept", "content-type", "content-length"];
+const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 const RESPONSE_HEADERS = ["content-type", "location", "x-request-id", "allow"];
 const TRUSTED_REQUEST_ID = /^[A-Za-z0-9._-]{1,128}$/;
 
@@ -25,9 +26,23 @@ function problem(status: number, title: string, detail: string): Response {
 
 async function proxy(request: NextRequest, context: Context): Promise<Response> {
   const { path } = await context.params;
-  // "." and ".." would be normalised away by URL parsing and could leave /api/v1.
-  if (path.some((segment) => segment === "." || segment === "..")) {
-    return problem(400, "Bad Request", "Path segments '.' and '..' are not allowed.");
+  // "." and "..", or separators hidden inside a decoded segment, could leave /api/v1.
+  if (path.some((segment) => segment === "." || segment === ".." || /[/\\]/.test(segment))) {
+    return problem(400, "Bad Request", "This path is not allowed.");
+  }
+  // Without accounts, a page on another site could otherwise make a visitor's browser
+  // post uploads through this proxy (the API never sees the browser's Origin).
+  const origin = request.headers.get("origin");
+  if (!SAFE_METHODS.has(request.method) && origin) {
+    let sameOrigin = false;
+    try {
+      sameOrigin = new URL(origin).host === request.headers.get("host");
+    } catch {
+      sameOrigin = false;
+    }
+    if (!sameOrigin) {
+      return problem(403, "Cross-origin request refused", "Changes are accepted only from Pulse itself.");
+    }
   }
   const target = new URL(`/api/v1/${path.map(encodeURIComponent).join("/")}`, apiUrl());
   target.search = request.nextUrl.search;
@@ -68,6 +83,12 @@ async function proxy(request: NextRequest, context: Context): Promise<Response> 
   for (const name of RESPONSE_HEADERS) {
     const value = upstream.headers.get(name);
     if (value) responseHeaders.set(name, value);
+  }
+  // Never reveal the API's internal address: keep only the path of an absolute Location.
+  const location = responseHeaders.get("location");
+  if (location && /^https?:\/\//.test(location)) {
+    const parsed = new URL(location);
+    responseHeaders.set("location", `${parsed.pathname}${parsed.search}`);
   }
   return new Response(upstream.body, { status: upstream.status, headers: responseHeaders });
 }

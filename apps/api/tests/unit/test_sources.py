@@ -216,3 +216,50 @@ def test_xes_root_must_be_log(tmp_path: Path) -> None:
 
     with pytest.raises(SourceError, match="malformed_xes"):
         _records(path, SourceFormat.XES)
+
+
+# --- review regressions ---------------------------------------------------------------
+
+
+def test_a_header_in_the_wrong_encoding_is_a_source_error_not_a_crash(tmp_path: Path) -> None:
+    path = tmp_path / "latin-header.csv"
+    path.write_bytes("caso,atividade,descrição\nC1,A,x\n".encode("latin-1"))
+
+    with pytest.raises(SourceError, match="decoding_error"):
+        source_fields(path, SourceFormat.CSV, CsvOptions())
+
+
+def test_an_oversized_or_unterminated_json_record_is_refused_early() -> None:
+    from pulse.modules.ingestion.sources import MAX_JSON_RECORD_CHARS  # noqa: PLC0415
+
+    document = '[{"case": "' + "x" * (MAX_JSON_RECORD_CHARS + 10)  # never closes
+    with pytest.raises(SourceError, match="record_too_large"):
+        list(iter_json_array(io.StringIO(document), 1 << 16))
+
+
+def test_a_top_level_json_object_is_detected_as_json_and_explained() -> None:
+    assert detect_format(b'{"events": []}') is SourceFormat.JSON
+    with pytest.raises(SourceError, match="array of records"):
+        list(iter_json_array(io.StringIO('{"events": []}')))
+
+
+def test_xes_events_outside_traces_and_bad_typed_values_are_reported(tmp_path: Path) -> None:
+    path = tmp_path / "odd.xes"
+    path.write_text(
+        """<log>
+  <event><string key="concept:name" value="orphan"/></event>
+  <trace>
+    <string key="concept:name" value="c1"/>
+    <event><int key="cost" value="not-a-number"/></event>
+    <event><string key="concept:name" value="ok"/></event>
+  </trace>
+</log>"""
+    )
+
+    records = _records(path, SourceFormat.XES)
+
+    assert [(r.sequence, r.error) for r in records] == [
+        (1, "event_outside_trace"),
+        (2, "invalid_value_type"),
+        (3, None),
+    ]

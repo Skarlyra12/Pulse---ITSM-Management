@@ -1,5 +1,6 @@
 """The ingestion pipeline against a real PostgreSQL: correctness, idempotency, safety."""
 
+import dataclasses
 import threading
 import uuid
 from collections.abc import Callable
@@ -125,15 +126,17 @@ def test_the_quality_report_matches_the_hand_verified_fixture(
     assert report["source"]["sha256"] == _job(sync_engine, job_id).source_sha256
 
 
+@pytest.mark.parametrize("fmt", ["csv", "json", "xes"])
 @pytest.mark.parametrize("scenario", ["itsm", "o2c", "onboarding"])
 def test_generated_scenarios_import_with_their_documented_properties(
-    sync_engine: Engine, ingestion_settings: Settings, submit_job: Submit, scenario: str
+    sync_engine: Engine, ingestion_settings: Settings, submit_job: Submit, scenario: str, fmt: str
 ) -> None:
     import json  # noqa: PLC0415
 
     directory = DATASETS / f"{scenario}-small"
     manifest = json.loads((directory / "manifest.json").read_text())
-    job_id = submit_job(directory / "events.xes", _options(scenario, manifest["mapping"]["xes"]))
+    mapping = manifest["mapping"]["xes" if fmt == "xes" else "csv_json"]
+    job_id = submit_job(directory / f"events.{fmt}", _options(scenario, mapping))
 
     assert IngestionPipeline(sync_engine, ingestion_settings).run(job_id) is Outcome.COMPLETED
     report = _job(sync_engine, job_id).report
@@ -253,7 +256,9 @@ def test_concurrent_workers_cannot_both_process_a_job(
     for thread in threads:
         thread.join()
 
-    assert sorted(outcomes) == sorted([Outcome.COMPLETED] + [Outcome.SKIPPED] * 3)
+    # One worker completes; the others find it busy (lease held) or already finished.
+    assert outcomes.count(Outcome.COMPLETED) == 1
+    assert set(outcomes) - {Outcome.COMPLETED} <= {Outcome.BUSY, Outcome.SKIPPED}
     assert _datasets(sync_engine) == [("race", 1, "published")]
     assert len(_events(sync_engine, dataset_id_for(job_id))) == 24
 
@@ -276,8 +281,8 @@ def test_a_crashed_attempt_is_recovered_without_duplicates(
     assert _job(sync_engine, job_id).status is JobStatus.PROCESSING
     assert _datasets(sync_engine) == [("recovered", None, "staging")]
 
-    # A live lease blocks a second worker...
-    assert IngestionPipeline(sync_engine, ingestion_settings).run(job_id) is Outcome.SKIPPED
+    # A live lease blocks a second worker, which reports BUSY so the task retries later...
+    assert IngestionPipeline(sync_engine, ingestion_settings).run(job_id) is Outcome.BUSY
     # ...until it expires, as it does when the crashed worker never renews it.
     with sync_engine.begin() as connection:
         connection.execute(
@@ -400,3 +405,120 @@ def test_staged_uploads_are_removed_when_jobs_finish(
     pipeline.run(bad)
 
     assert not any(Path(ingestion_settings.upload_dir).iterdir())
+
+
+# --- review regressions ------------------------------------------------------------------
+
+
+class _HijackedWriter(DatasetWriter):
+    """Another worker takes the job over mid-load; then this worker hits an error."""
+
+    def __init__(self, engine: Engine) -> None:
+        self.engine = engine
+
+    def copy_events(self, connection: Any, dataset_id: uuid.UUID, rows: Any) -> int:
+        with self.engine.begin() as other:
+            other.execute(text("UPDATE ingestion_job SET lease_owner = 'new-owner'"))
+        raise RuntimeError("worker failed after losing its lease")
+
+
+def test_a_worker_that_lost_its_lease_leaves_the_new_owners_work_alone(
+    sync_engine: Engine, ingestion_settings: Settings, submit_job: Submit
+) -> None:
+    job_id = submit_job(TINY / "events.csv", _options("hijacked"))
+
+    outcome = IngestionPipeline(
+        sync_engine, ingestion_settings, writer=_HijackedWriter(sync_engine)
+    ).run(job_id)
+
+    assert outcome is Outcome.SKIPPED
+    job = _job(sync_engine, job_id)
+    assert (job.status, job.lease_owner) == (JobStatus.PROCESSING, "new-owner")
+    assert _datasets(sync_engine) == [("hijacked", None, "staging")]  # not discarded
+    assert staged_path(ingestion_settings.upload_dir, job_id).exists()  # not removed
+
+
+def test_a_staged_file_that_changed_is_refused(
+    sync_engine: Engine, ingestion_settings: Settings, submit_job: Submit
+) -> None:
+    job_id = submit_job(TINY / "events.csv", _options("tampered"))
+    staged = staged_path(ingestion_settings.upload_dir, job_id)
+    staged.write_bytes(staged.read_bytes() + b"INC-9,Injected,2026-03-02T09:00:00+00:00,,,,\n")
+
+    assert IngestionPipeline(sync_engine, ingestion_settings).run(job_id) is Outcome.FAILED
+    assert _job(sync_engine, job_id).error_code == "source_changed"
+
+
+class _MiscountingWriter(DatasetWriter):
+    def publish(self, connection: Any, dataset_id: uuid.UUID) -> Any:
+        stats = super().publish(connection, dataset_id)
+        return dataclasses.replace(stats, event_count=stats.event_count + 1)
+
+
+def test_publication_refuses_counts_that_disagree_with_the_report(
+    sync_engine: Engine, ingestion_settings: Settings, submit_job: Submit
+) -> None:
+    job_id = submit_job(TINY / "events.csv", _options("miscounted"))
+
+    outcome = IngestionPipeline(sync_engine, ingestion_settings, writer=_MiscountingWriter()).run(
+        job_id
+    )
+
+    assert outcome is Outcome.FAILED
+    assert _job(sync_engine, job_id).error_code == "internal_error"
+    assert _datasets(sync_engine) == []
+
+
+def test_no_event_can_be_added_to_a_published_dataset(
+    sync_engine: Engine, ingestion_settings: Settings, submit_job: Submit
+) -> None:
+    job_id = submit_job(TINY / "events.csv", _options("closed"))
+    IngestionPipeline(sync_engine, ingestion_settings).run(job_id)
+
+    with pytest.raises(DBAPIError, match="immutable"), sync_engine.begin() as connection:
+        connection.execute(
+            text(
+                "INSERT INTO event (event_id, dataset_id, source_sequence, case_id, activity, "
+                "timestamp) VALUES (gen_random_uuid(), :d, 999, 'X', 'Y', now())"
+            ),
+            {"d": dataset_id_for(job_id)},
+        )
+
+
+def test_one_out_of_range_timestamp_is_a_rejection_not_a_failed_import(
+    sync_engine: Engine, ingestion_settings: Settings, submit_job: Submit, tmp_path: Path
+) -> None:
+    source = tmp_path / "edge.csv"
+    source.write_text(
+        "case_id,activity,timestamp\n"
+        "C1,Start,2026-03-02T09:00:00+00:00\n"
+        "C1,Ancient,0001-01-01T00:00:00+05:00\n"
+        "C1,End,9999-12-31T23:59:59-05:00\n"
+    )
+    mapping = {"case_id": "case_id", "activity": "activity", "timestamp": "timestamp"}
+    job_id = submit_job(source, _options("edge", mapping, policy="permissive"))
+
+    assert IngestionPipeline(sync_engine, ingestion_settings).run(job_id) is Outcome.COMPLETED
+    report = _job(sync_engine, job_id).report
+    assert report is not None
+    assert report["rejections_by_reason"] == {"invalid_timestamp": 2}
+
+
+def test_canonical_order_is_byte_order_whatever_the_server_locale(
+    sync_engine: Engine, ingestion_settings: Settings, submit_job: Submit, tmp_path: Path
+) -> None:
+    source = tmp_path / "order.csv"
+    source.write_text(
+        "case_id,activity,timestamp\n"
+        "b,A,2026-03-02T09:00:00+00:00\nB,A,2026-03-02T09:00:00+00:00\n"
+        "a,A,2026-03-02T09:00:00+00:00\nÄ,A,2026-03-02T09:00:00+00:00\n"
+    )
+    mapping = {"case_id": "case_id", "activity": "activity", "timestamp": "timestamp"}
+    job_id = submit_job(source, _options("order", mapping))
+    IngestionPipeline(sync_engine, ingestion_settings).run(job_id)
+
+    with sync_engine.connect() as connection:
+        cases = connection.scalars(
+            select(Event.case_id).order_by(Event.case_id, Event.timestamp, Event.source_sequence)
+        ).all()
+    assert cases == sorted(["b", "B", "a", "Ä"])  # Python sorts by code point: B, a, b, Ä

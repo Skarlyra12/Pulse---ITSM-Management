@@ -26,7 +26,7 @@ from pulse.observability import RequestContextMiddleware, configure_logging
 from pulse.write_guard import WriteGuardMiddleware
 
 DEFAULT_BODY_LIMIT = 1024 * 1024
-MULTIPART_OVERHEAD = 64 * 1024
+MULTIPART_OVERHEAD = 128 * 1024  # options field (up to 64 KiB) + boundaries and headers
 
 
 def body_limit(settings: Settings, method: str, path: str) -> int:

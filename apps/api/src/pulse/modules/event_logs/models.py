@@ -113,8 +113,10 @@ class Event(Base):
     event_id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True)
     dataset_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("dataset.id", ondelete="CASCADE"))
     source_sequence: Mapped[int] = mapped_column(Integer)
-    case_id: Mapped[str] = mapped_column(Text)
-    activity: Mapped[str] = mapped_column(Text)
+    # "C" collation: canonical order is byte (code point) order on every server,
+    # independent of the database's locale (ADR-0014).
+    case_id: Mapped[str] = mapped_column(Text(collation="C"))
+    activity: Mapped[str] = mapped_column(Text(collation="C"))
     timestamp: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     resource: Mapped[str | None] = mapped_column(Text)
     lifecycle: Mapped[Lifecycle | None] = mapped_column(_enum(Lifecycle, "lifecycle"))

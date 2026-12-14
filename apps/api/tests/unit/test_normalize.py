@@ -213,3 +213,39 @@ def test_event_identity_is_deterministic_and_unique_per_source_position(
 
     assert first == second
     assert len(set(first)) == len(sequences)
+
+
+# --- review regressions ---------------------------------------------------------------
+
+
+@pytest.mark.parametrize("value", ["0001-01-01T00:00:00+05:00", "9999-12-31T23:59:59-05:00"])
+def test_instants_outside_the_representable_range_are_rejected(value: str) -> None:
+    assert _normalizer().normalize(1, _record(time=value)) == [
+        Rejection(1, Reason.INVALID_TIMESTAMP, "time")
+    ]
+
+
+def test_assumed_zones_near_the_range_limits_are_rejected() -> None:
+    # Tokyo's historical offset is +09:18:59, so local midnight of year 1 is in year 0 UTC.
+    result = _normalizer(assume_timezone="Asia/Tokyo").normalize(
+        1, _record(time="0001-01-01T00:00:00")
+    )
+
+    assert result == [Rejection(1, Reason.INVALID_TIMESTAMP, "time")]
+
+
+@pytest.mark.parametrize("bad", ["C\x00", "C\ud800"])
+def test_characters_postgresql_cannot_store_are_rejected(bad: str) -> None:
+    result = _normalizer().normalize(1, _record(case=bad, details={"k": bad}))
+
+    assert result == [
+        Rejection(1, Reason.INVALID_CHARACTER, "case"),
+        Rejection(1, Reason.INVALID_CHARACTER, "details"),
+    ]
+
+
+@pytest.mark.parametrize("value", [float("nan"), float("inf")])
+def test_non_finite_numbers_are_not_identifiers(value: float) -> None:
+    assert _normalizer().normalize(1, _record(activity=value)) == [
+        Rejection(1, Reason.INVALID_VALUE_TYPE, "activity")
+    ]

@@ -17,7 +17,7 @@ from dataclasses import dataclass
 from datetime import timedelta
 from typing import Any, cast
 
-from sqlalchemy import Connection, Table, and_, delete, func, or_, update
+from sqlalchemy import Connection, Table, and_, delete, func, or_, select, update
 
 from pulse.modules.ingestion.models import IngestionJob, IngestionRejection, JobStatus
 from pulse.modules.ingestion.normalize import Rejection
@@ -196,3 +196,9 @@ def replace_rejections(
             copy.write_row(
                 (job_id, rejection.source_sequence, rejection.reason.value, rejection.field)
             )
+
+
+def is_in_progress(connection: Connection, job_id: uuid.UUID) -> bool:
+    """True if another worker currently holds the job (validating/processing)."""
+    status = connection.scalar(select(JOB.c.status).where(JOB.c.id == job_id))
+    return status in {JobStatus.VALIDATING, JobStatus.PROCESSING}

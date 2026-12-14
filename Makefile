@@ -61,9 +61,10 @@ migration: ## Create a migration from model changes: make migration name="add ev
 # --- Quality gates -----------------------------------------------------------------
 
 .PHONY: lint
-lint: ## Ruff (lint + format check) and ESLint
+lint: ## Ruff (lint + format check), import contracts and ESLint
 	$(UV) ruff check $(API) scripts
 	$(UV) ruff format --check $(API) scripts
+	cd $(API) && uv run lint-imports
 	npm run lint
 
 .PHONY: format

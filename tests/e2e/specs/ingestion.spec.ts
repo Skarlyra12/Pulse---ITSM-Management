@@ -5,6 +5,7 @@ import { expect, test } from "@playwright/test";
 const REPOSITORY = path.resolve(__dirname, "../../..");
 const TINY_CSV = path.join(REPOSITORY, "datasets/synthetic/itsm-tiny/events.csv");
 const MALFORMED_CSV = path.join(REPOSITORY, "apps/api/tests/fixtures/negative/malformed.csv");
+const ONBOARDING_XES = path.join(REPOSITORY, "datasets/synthetic/onboarding-small/events.xes");
 
 // One import at a time: each test creates and removes its own data.
 test.describe.configure({ mode: "serial" });
@@ -67,12 +68,42 @@ test("a strict import of malformed records fails with a traceable report", async
 });
 
 test("the browser-facing proxy cannot be steered outside /api/v1", async ({ request }) => {
-  for (const path of [
-    "/api/v1/%2e%2e/health/live", // normalised by Next.js before routing: never proxied
-    "/api/v1/datasets%2F..%2F..%2Fhealth%2Flive", // one segment, re-escaped by the proxy
-  ]) {
-    const response = await request.get(path);
-    expect([400, 404], path).toContain(response.status());
-    expect(await response.text(), path).not.toContain('"alive"');
-  }
+  // Normalised by Next.js before routing, so the proxy never sees it.
+  const dotted = await request.get("/api/v1/%2e%2e/health/live");
+  expect(dotted.status()).toBe(404);
+  expect(await dotted.text()).not.toContain('"alive"');
+  // A separator hidden inside one segment is refused by the proxy itself.
+  const hidden = await request.get("/api/v1/datasets%2F..%2F..%2Fhealth%2Flive");
+  expect(hidden.status()).toBe(400);
+});
+
+test("another site cannot make the browser upload through the proxy", async ({ request }) => {
+  const response = await request.post("/api/v1/ingestions/preview", {
+    headers: { origin: "https://evil.example" },
+    multipart: { file: { name: "x.csv", mimeType: "text/csv", buffer: Buffer.from("a,b\n") } },
+  });
+
+  expect(response.status()).toBe(403);
+});
+
+test("an XES import works through the UI", async ({ page }) => {
+  const name = `e2e-xes-${Date.now()}`;
+  await page.goto("/import");
+  await page.getByLabel("Event log (CSV, JSON or XES)").setInputFiles(ONBOARDING_XES);
+  await expect(page.getByText(/^XES · /)).toBeVisible();
+  await expect(page.getByLabel("Case ID")).toHaveValue("case:concept:name");
+  await page.getByLabel("Dataset name").fill(name);
+  await page.getByRole("button", { name: "Start import" }).click();
+
+  await expect(page.getByTestId("job-state")).toHaveText("Completed", { timeout: 30_000 });
+  const report = page.getByRole("region", { name: "Quality report" });
+  await expect(report.getByText("Accepted events", { exact: true }).locator("..")).toContainText(
+    "812",
+  );
+});
+
+test("a malformed dataset address is a not-found page, not an outage", async ({ page }) => {
+  const response = await page.goto("/datasets/not-a-uuid");
+
+  expect(response?.status()).toBe(404);
 });
