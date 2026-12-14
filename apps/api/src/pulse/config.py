@@ -1,0 +1,107 @@
+"""Runtime configuration.
+
+All settings come from ``PULSE_*`` environment variables and are validated once, at
+startup. There is deliberately no implicit ``.env`` lookup: Docker Compose sets the
+variables for containers, and the Makefile exports the repository's root ``.env`` for
+commands run on the host. Invalid configuration stops the process with a
+message that names the offending variables but never echoes their values, because
+those values can contain credentials.
+"""
+
+from enum import StrEnum
+from functools import lru_cache
+from typing import Literal, Self
+
+from pydantic import Field, PostgresDsn, RedisDsn, ValidationError, field_validator, model_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+ENV_PREFIX = "PULSE_"
+
+# Credentials used by the local Docker Compose stack. They are fine on a laptop and
+# never acceptable in production.
+DEVELOPMENT_PASSWORDS = frozenset({"pulse", "postgres", "password"})
+
+
+class Environment(StrEnum):
+    DEVELOPMENT = "development"
+    TEST = "test"
+    PRODUCTION = "production"
+
+
+class LogFormat(StrEnum):
+    CONSOLE = "console"
+    JSON = "json"
+
+
+class ConfigurationError(RuntimeError):
+    """Raised when the environment does not describe a valid configuration."""
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_prefix=ENV_PREFIX,
+        extra="ignore",
+        frozen=True,
+    )
+
+    environment: Environment = Environment.DEVELOPMENT
+    log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
+    log_format: LogFormat = LogFormat.CONSOLE
+    database_url: PostgresDsn
+    redis_url: RedisDsn
+    readiness_timeout_seconds: float = Field(default=2.0, gt=0, le=30)
+    docs_enabled: bool = True
+
+    @field_validator("database_url", mode="before")
+    @classmethod
+    def _use_psycopg3_driver(cls, value: object) -> object:
+        """Accept plain ``postgresql://`` URLs and pin the psycopg 3 driver.
+
+        Pulse uses psycopg 3 for both the async API engine and the sync engines
+        (Alembic, workers); any other driver would silently change behaviour.
+        """
+        if not isinstance(value, str):
+            return value
+        scheme, separator, rest = value.partition("://")
+        if not separator:
+            return value
+        if scheme in {"postgres", "postgresql"}:
+            return f"postgresql+psycopg://{rest}"
+        if scheme != "postgresql+psycopg":
+            msg = "use a postgresql:// or postgresql+psycopg:// URL (Pulse runs on psycopg 3)"
+            raise ValueError(msg)
+        return value
+
+    @model_validator(mode="after")
+    def _enforce_production_safety(self) -> Self:
+        if self.environment is not Environment.PRODUCTION:
+            return self
+        problems: list[str] = []
+        if self.log_format is not LogFormat.JSON:
+            problems.append(f"{ENV_PREFIX}LOG_FORMAT must be 'json' in production")
+        database_passwords = {host["password"] for host in self.database_url.hosts()}
+        if database_passwords & (DEVELOPMENT_PASSWORDS | {None, ""}):
+            problems.append(f"{ENV_PREFIX}DATABASE_URL uses a missing or development-only password")
+        if problems:
+            raise ValueError("; ".join(problems))
+        return self
+
+
+def load_settings() -> Settings:
+    """Build settings from the environment, converting failures to ``ConfigurationError``."""
+    try:
+        return Settings()
+    except ValidationError as exc:
+        reasons = []
+        for error in exc.errors(include_input=False, include_url=False):
+            location = "".join(str(part) for part in error["loc"][:1]).upper()
+            variable = f"{ENV_PREFIX}{location}" if location else "settings"
+            reasons.append(f"{variable}: {error['msg']}")
+        # `from None` drops the original ValidationError, whose text includes input values.
+        raise ConfigurationError("Invalid configuration. " + "; ".join(reasons)) from None
+
+
+@lru_cache(maxsize=1)
+def get_settings() -> Settings:
+    """Process-wide settings, loaded on first use."""
+    return load_settings()
