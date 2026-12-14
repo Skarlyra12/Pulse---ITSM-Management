@@ -1,0 +1,27 @@
+# Pulse
+
+## Codebase overview
+
+Pulse is an open-source process intelligence platform: it turns event logs into process
+models and metrics that trace back to source events. Phase 00 contains only the
+foundation: platform code, the local stack, CI and architecture documents. No domain
+module exists yet.
+
+**Stack:** Python 3.12 (FastAPI, SQLAlchemy 2 + psycopg 3, Alembic, Celery, structlog;
+uv), Next.js 16 / React 19 / TypeScript 5.9 (npm workspaces), PostgreSQL 18, Redis 8,
+Docker Compose, Playwright.
+
+**Structure:** `apps/api` (package `pulse`), `apps/web`, `packages/contracts` (generated
+OpenAPI + types), `tests/e2e`, `infrastructure/docker`, `docs/` (architecture, ADRs,
+threat model, roadmap).
+
+For detailed architecture, see [docs/CODEBASE_MAP.md](docs/CODEBASE_MAP.md).
+
+## Working rules
+
+- Run `make help` for commands; `make check` before committing, `make e2e` with the stack up.
+- Changing an API response model requires `make contracts` and committing the result.
+- Changing tables requires a reviewed Alembic migration (`make migration name="..."`).
+- Significant decisions get an ADR in `docs/adr/` (see `docs/adr/README.md`).
+- No analytics without traceability to source events, and no generative models in the
+  engine (ADR-0012). No fake data in the UI.
