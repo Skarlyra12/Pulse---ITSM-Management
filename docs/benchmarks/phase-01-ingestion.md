@@ -30,6 +30,21 @@ later changes can be measured against it.
 Polars, SQLAlchemy, and (for the largest file) the source read once to compute its
 checksum.
 
+### Two imports at once
+
+`--parallel 2` runs two imports of the same file at the same time, each in its own
+process, into one database: the shape of the default worker concurrency of 2.
+
+| Events per import | Wall time for both | Throughput per import | Peak RSS per import | Sum of peaks |
+| ---: | ---: | ---: | ---: | ---: |
+| 99,144 | 3.04 s | 38,359 to 39,222 events/s | 237 to 238 MiB | 474 MiB |
+| 991,640 | 34.45 s | 29,641 to 32,164 events/s | 702 to 706 MiB | 1,408 MiB |
+
+Each process's peak matches a single import, so memory adds up with concurrency.
+Throughput does not: two 1M-event imports together took twice as long as one alone,
+because both write to the same PostgreSQL. Both received distinct versions (1 and 2).
+[The worker resource budget](../operations/resource-budget.md) uses these figures.
+
 ## Environment
 
 | | |
@@ -64,4 +79,5 @@ dedicated storage, will differ.
 ```sh
 make services
 uv run --project apps/api python scripts/benchmark_ingestion.py --sizes 10000 100000 1000000
+uv run --project apps/api python scripts/benchmark_ingestion.py --sizes 100000 1000000 --parallel 2
 ```

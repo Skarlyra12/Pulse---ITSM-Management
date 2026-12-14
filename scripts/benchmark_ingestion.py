@@ -8,9 +8,14 @@ For each size this script:
 3. runs the production ``IngestionPipeline`` in a fresh subprocess, so that peak memory
    reflects one import only, and records wall time, throughput and peak RSS.
 
+With ``--parallel N``, N imports of each size run at the same time, each in its own
+process, against one database: the shape of N worker processes busy at once. Every
+process reports its own peak; their sum is the resident memory to budget for.
+
 Usage (from the repository root, with ``make services`` running):
 
-    uv run --project apps/api python scripts/benchmark_ingestion.py [--sizes 10000 100000 1000000]
+    uv run --project apps/api python scripts/benchmark_ingestion.py \\
+        [--sizes 10000 100000 1000000] [--parallel 2]
 
 Prints a JSON report. Nothing here is a target; it records a baseline.
 """
@@ -131,7 +136,13 @@ def _run_one(source: Path, database_url: str, upload_dir: Path) -> dict[str, Any
     elapsed = time.perf_counter() - started
     peak_rss = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
     with engine.connect() as connection:
-        events = connection.scalar(text("SELECT count(*) FROM event"))
+        events = connection.scalar(
+            text(
+                "SELECT count(*) FROM event e JOIN ingestion_job j ON e.dataset_id = j.dataset_id"
+                " WHERE j.id = :job_id"
+            ),
+            {"job_id": job_id},
+        )
     engine.dispose()
     scale = 1 if sys.platform == "darwin" else 1024  # ru_maxrss: bytes on macOS, KiB on Linux
     return {
@@ -182,9 +193,25 @@ def _environment(database_url: str) -> dict[str, Any]:
     }
 
 
+def _measure(source: Path, url: str, parallel: int) -> list[dict[str, Any]]:
+    command_line = [sys.executable, __file__, "--run", str(source), url, str(GENERATED / "uploads")]
+    processes = [
+        subprocess.Popen(command_line, stdout=subprocess.PIPE, text=True)  # noqa: S603
+        for _ in range(parallel)
+    ]
+    measured = []
+    for process in processes:
+        stdout, _ = process.communicate()
+        if process.returncode != 0:
+            raise subprocess.CalledProcessError(process.returncode, command_line)
+        measured.append(json.loads(stdout.strip().splitlines()[-1]))
+    return measured
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--sizes", type=int, nargs="+", default=[10_000, 100_000, 1_000_000])
+    parser.add_argument("--parallel", type=int, default=1, help="concurrent imports per size")
     parser.add_argument("--run", nargs=3, metavar=("SOURCE", "DATABASE_URL", "UPLOAD_DIR"))
     args = parser.parse_args()
     if args.run:  # subprocess mode
@@ -199,21 +226,24 @@ def main() -> int:
         name, url = _fresh_database()
         try:
             environment = environment or _environment(url)
-            completed = subprocess.run(  # noqa: S603
-                [sys.executable, __file__, "--run", str(source), url, str(GENERATED / "uploads")],
-                capture_output=True,
-                text=True,
-                check=True,
-            )
-            measured = json.loads(completed.stdout.strip().splitlines()[-1])
-            results.append(
-                {
-                    "requested_events": size,
-                    "file_mib": round(source.stat().st_size / 2**20, 1),
-                    **measured,
+            started = time.perf_counter()
+            imports = _measure(source, url, args.parallel)
+            elapsed = time.perf_counter() - started
+            result: dict[str, Any] = {
+                "requested_events": size,
+                "file_mib": round(source.stat().st_size / 2**20, 1),
+            }
+            if args.parallel == 1:
+                result |= imports[0]
+            else:
+                result |= {
+                    "parallel": args.parallel,
+                    "wall_seconds": round(elapsed, 2),
+                    "sum_of_peak_rss_mib": round(sum(i["peak_rss_mib"] for i in imports), 1),
+                    "imports": imports,
                 }
-            )
-            sys.stderr.write(f"{size}: {measured}\n")
+            results.append(result)
+            sys.stderr.write(f"{size}: {result}\n")
         finally:
             _drop_database(name)
     sys.stdout.write(json.dumps({"environment": environment, "results": results}, indent=2) + "\n")

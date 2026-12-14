@@ -1,0 +1,106 @@
+# Worker resource budget
+
+How much memory and disk the ingestion worker needs, what bounds it, and what happens when
+a bound is hit. The figures come from
+[the ingestion baseline](../benchmarks/phase-01-ingestion.md), measured on one developer
+laptop. Treat them as a starting point to re-measure on the target host, not as
+guarantees.
+
+## Settings
+
+| Setting | Default | Where | Effect |
+| --- | --- | --- | --- |
+| `PULSE_WORKER_CONCURRENCY` | 2 | `compose.yaml` (worker) | Pool processes, so imports running at once |
+| `PULSE_WORKER_MAX_MEMORY_PER_CHILD_KIB` | 1572864 (1.5 GiB) | `compose.yaml` (worker) | A pool process above this is replaced **after** its current task |
+| `PULSE_WORKER_MEMORY_LIMIT` | 3g | `compose.yaml` (worker) | Container memory limit; the kernel enforces it |
+| `PULSE_MAX_RECORDS` | 2,000,000 | API and worker | Largest accepted log; imports above it are refused |
+| `PULSE_MAX_UPLOAD_BYTES` | 200 MiB | API | Largest accepted file |
+| `PULSE_INGESTION_LEASE_SECONDS` | 300 | worker | How long a silent worker keeps a job |
+| `PULSE_INGESTION_MAX_ATTEMPTS` | 3 | worker | Claims before a job ends as `attempts_exhausted` |
+| `PULSE_RECONCILE_INTERVAL_SECONDS` | 60 | scheduler | How often stuck jobs and orphaned files are checked |
+
+`--max-memory-per-child` is a guard against slow growth across many tasks. It never stops
+a running import: Celery lets the task finish and then replaces the process. The container
+limit is the only hard bound.
+
+## Memory per import
+
+Peak resident memory of one import is roughly a fixed base plus about 0.5 KiB per accepted
+event. Validated events stay in a Polars frame until loading, so the quality report can be
+computed and a strict import refused before anything is written.
+
+| Events | Peak RSS of one import | Two imports at once (sum of peaks) |
+| ---: | ---: | ---: |
+| 99,144 | 240 MiB | 474 MiB |
+| 991,640 | 702 MiB | 1,408 MiB |
+| 2,000,000 (record limit) | about 1.2 GiB, extrapolated | about 2.4 GiB, extrapolated |
+
+The two-import column is two separate processes importing the same file into one database
+at the same time (`scripts/benchmark_ingestion.py --parallel 2`). Each process's peak
+matched the single-import figure, so the budget is additive: concurrency × per-import
+peak, plus the Celery main process.
+
+The 2,000,000-event rows are extrapolated from the slope, not measured.
+
+## Sizing rule
+
+```text
+container limit  >  concurrency × peak(PULSE_MAX_RECORDS)  +  main process
+```
+
+The Celery main process measured 120 MiB resident, idle in the Compose container. At the
+defaults that is 2 × 1.2 GiB + 0.12 GiB ≈ 2.5 GiB, inside the 3 GiB limit. If you
+raise the concurrency or the record limit, raise the container limit with it, or lower
+the other. With a 16 GiB host and PostgreSQL on the same machine, a concurrency of 2 to 4
+leaves room for the database's own cache.
+
+Throughput does not scale with concurrency on one machine. Two concurrent 1M-event
+imports finished in 34 s, against 17 s for one alone, because both were writing to the same
+PostgreSQL. More concurrency shortens the queue for small imports. It does not make one
+large import faster.
+
+## Disk
+
+- Every upload is staged on the `uploads` volume until its job ends, at most
+  `PULSE_MAX_UPLOAD_BYTES` per job. Budget for the number of jobs you allow to queue.
+- Staged files of completed or failed jobs are deleted when the job ends. Any that
+  survive a crash, and abandoned preview files, are removed by the reconciler after
+  `PULSE_ORPHAN_UPLOAD_SECONDS` (one hour by default).
+- Event storage in PostgreSQL is outside this budget. Each published dataset is
+  immutable and kept until deleted.
+
+## When a bound is hit
+
+| What happens | Result |
+| --- | --- |
+| A log has more than `PULSE_MAX_RECORDS` records | The import fails with `too_many_records` before loading. Nothing is written |
+| A pool process exceeds the per-child limit | Its task finishes, then Celery replaces the process. No job is affected |
+| The container reaches its memory limit | The kernel kills a process, usually the largest pool process, mid-import |
+| A pool process is killed mid-import | `task_reject_on_worker_lost` returns the message to the broker. The redelivery finds the lease still held and retries after the lease period (`Outcome.BUSY`). Then it claims the job as a new attempt and starts over from the staged file. The killed attempt's staging dataset is discarded and never published |
+| The whole worker container is killed | Unacknowledged messages come back when the broker restores them. Independently, the reconciler re-enqueues every job whose lease has expired, within one lease period plus one reconcile interval (about 6 minutes at the defaults) |
+| An import is killed every time it runs | Each run is a new claim. After `PULSE_INGESTION_MAX_ATTEMPTS` claims the job ends as `attempts_exhausted` instead of looping |
+
+## Recovery after worker termination
+
+Nothing needs to be done by hand. When the worker comes back:
+
+1. Jobs whose message is still in the broker are redelivered and resume as a new
+   attempt.
+2. Jobs whose message was lost are found by the reconciler. It re-enqueues them when
+   they are `pending` beyond `PULSE_RECONCILE_PENDING_SECONDS`, or when their lease has
+   expired.
+3. A stale worker that wakes up later cannot write. Every write is fenced by the
+   job's owner and attempt number, so only the current attempt can renew, fail,
+   complete or publish ([ADR-0015](../adr/0015-ingestion-job-lifecycle.md)).
+
+To see what happened, read the worker logs for `ingestion.claimed`, `ingestion.busy`,
+`ingestion.lease_lost` and `ingestion.failed`, and the scheduler logs for
+`ingestion.reconciled`.
+
+## Not covered yet
+
+- Polars uses a thread pool sized to the CPU count in every process. With several pool
+  processes on one host, `POLARS_MAX_THREADS` may need lowering. This has not been
+  measured.
+- No budget exists yet for discovery jobs (Phase 02). They will get their own section
+  once measured.
