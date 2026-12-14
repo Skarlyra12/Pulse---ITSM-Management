@@ -5,7 +5,15 @@
     "moduleResolution": "Bundler",
     "strict": true,
     "noEmit": true,
-    "types": ["node"]
+    "types": [
+      "node"
+    ]
   },
-  "include": ["playwright.config.ts", "specs"]
+  "include": [
+    "playwright.config.ts",
+    "playwright.bench.config.ts",
+    "specs",
+    "support",
+    "benchmarks"
+  ]
 }
