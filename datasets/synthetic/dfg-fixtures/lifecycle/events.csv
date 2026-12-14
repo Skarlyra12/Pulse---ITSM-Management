@@ -1,0 +1,7 @@
+case_id,activity,timestamp,lifecycle
+P1,Approve order,2026-03-02T09:00:00+00:00,complete
+P1,Pick goods,2026-03-02T10:00:00+00:00,start
+P1,Pick goods,2026-03-02T11:00:00+00:00,complete
+P1,Ship goods,2026-03-02T12:00:00+00:00,complete
+P2,Approve order,2026-03-02T09:00:00+00:00,complete
+P2,Ship goods,2026-03-02T13:00:00+00:00,complete

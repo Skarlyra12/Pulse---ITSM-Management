@@ -1,0 +1,56 @@
+"""Scoped keyset cursors (review finding F-10)."""
+
+import base64
+import json
+
+import pytest
+
+from pulse.pagination import (
+    CursorMismatchError,
+    InvalidCursorError,
+    cursor_scope,
+    decode_cursor,
+    encode_cursor,
+)
+
+ACTIVITIES = cursor_scope("model-activities/1", "model-a", None)
+
+
+def test_a_cursor_round_trips_within_its_scope() -> None:
+    token = encode_cursor([7], scope=ACTIVITIES)
+
+    assert decode_cursor(token, 1, scope=ACTIVITIES) == [7]
+
+
+@pytest.mark.parametrize(
+    "other",
+    [
+        cursor_scope("model-transitions/1", "model-a"),  # another list
+        cursor_scope("model-activities/1", "model-b", None),  # another model
+        cursor_scope("model-activities/1", "model-a", "start"),  # another filter
+        cursor_scope("model-activities/2", "model-a", None),  # another sort contract
+    ],
+)
+def test_a_cursor_is_refused_by_any_other_list(other: str) -> None:
+    token = encode_cursor([7], scope=ACTIVITIES)
+
+    with pytest.raises(CursorMismatchError):
+        decode_cursor(token, 1, scope=other)
+
+
+def test_none_and_empty_parameters_are_different_scopes() -> None:
+    assert cursor_scope("dataset-events/1", "d", None) != cursor_scope("dataset-events/1", "d", "")
+
+
+def test_a_cursor_in_the_earlier_unscoped_format_is_refused_not_reinterpreted() -> None:
+    legacy = base64.urlsafe_b64encode(json.dumps([7]).encode()).decode().rstrip("=")
+
+    with pytest.raises(InvalidCursorError, match="first page"):
+        decode_cursor(legacy, 1, scope=ACTIVITIES)
+
+
+def test_the_scope_is_not_readable_from_the_token() -> None:
+    token = encode_cursor([7], scope=cursor_scope("dataset-events/1", "secret-case"))
+    payload = base64.urlsafe_b64decode(token + "=" * (-len(token) % 4)).decode()
+
+    assert "secret-case" not in payload

@@ -17,6 +17,7 @@ from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 
 from pulse.config import Settings
+from pulse.leasing import Outcome
 from pulse.main import create_app
 from pulse.modules.event_logs.models import Dataset
 from pulse.modules.event_logs.service import DatasetWriter, SourceFormat, StagingDataset
@@ -24,7 +25,7 @@ from pulse.modules.ingestion import jobs, tasks
 from pulse.modules.ingestion.api import get_job_queue
 from pulse.modules.ingestion.jobs import Lease, LeaseLostError
 from pulse.modules.ingestion.models import IngestionJob, JobStatus
-from pulse.modules.ingestion.pipeline import IngestionPipeline, Outcome, dataset_id_for
+from pulse.modules.ingestion.pipeline import IngestionPipeline, dataset_id_for
 from pulse.modules.ingestion.reconcile import _older_than, reconcile
 from pulse.modules.ingestion.uploads import staged_path
 

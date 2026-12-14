@@ -72,7 +72,6 @@ class IngestionJob(Base):
         ForeignKey("dataset.id", ondelete="SET NULL")
     )
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
-    # When the job was last handed to the broker; null if that has not happened yet.
     # Last hand-over by the reconciler. NULL: only the API's enqueue at creation.
     enqueued_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

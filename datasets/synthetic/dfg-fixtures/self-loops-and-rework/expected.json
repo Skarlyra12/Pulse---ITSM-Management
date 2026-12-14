@@ -1,0 +1,211 @@
+{
+  "description": "A self-loop repeated twice in one case (A -> A counts 2 transitions but 1 case) and a rework loop B -> C -> B -> C.",
+  "covers": [
+    "self-loops",
+    "rework loops",
+    "repeated activities",
+    "transition frequency vs case frequency"
+  ],
+  "expected": {
+    "activity_lifecycle": {
+      "events": 12,
+      "cases": 3,
+      "nodes": [
+        {
+          "activity": "A",
+          "lifecycle": null,
+          "occurrences": 5,
+          "cases": 3,
+          "starts": 3,
+          "ends": 0
+        },
+        {
+          "activity": "B",
+          "lifecycle": null,
+          "occurrences": 4,
+          "cases": 3,
+          "starts": 0,
+          "ends": 2
+        },
+        {
+          "activity": "C",
+          "lifecycle": null,
+          "occurrences": 2,
+          "cases": 1,
+          "starts": 0,
+          "ends": 0
+        },
+        {
+          "activity": "D",
+          "lifecycle": null,
+          "occurrences": 1,
+          "cases": 1,
+          "starts": 0,
+          "ends": 1
+        }
+      ],
+      "edges": [
+        {
+          "source": [
+            "A",
+            null
+          ],
+          "target": [
+            "A",
+            null
+          ],
+          "occurrences": 2,
+          "cases": 1
+        },
+        {
+          "source": [
+            "A",
+            null
+          ],
+          "target": [
+            "B",
+            null
+          ],
+          "occurrences": 3,
+          "cases": 3
+        },
+        {
+          "source": [
+            "B",
+            null
+          ],
+          "target": [
+            "C",
+            null
+          ],
+          "occurrences": 2,
+          "cases": 1
+        },
+        {
+          "source": [
+            "C",
+            null
+          ],
+          "target": [
+            "B",
+            null
+          ],
+          "occurrences": 1,
+          "cases": 1
+        },
+        {
+          "source": [
+            "C",
+            null
+          ],
+          "target": [
+            "D",
+            null
+          ],
+          "occurrences": 1,
+          "cases": 1
+        }
+      ]
+    },
+    "activity": {
+      "events": 12,
+      "cases": 3,
+      "nodes": [
+        {
+          "activity": "A",
+          "lifecycle": null,
+          "occurrences": 5,
+          "cases": 3,
+          "starts": 3,
+          "ends": 0
+        },
+        {
+          "activity": "B",
+          "lifecycle": null,
+          "occurrences": 4,
+          "cases": 3,
+          "starts": 0,
+          "ends": 2
+        },
+        {
+          "activity": "C",
+          "lifecycle": null,
+          "occurrences": 2,
+          "cases": 1,
+          "starts": 0,
+          "ends": 0
+        },
+        {
+          "activity": "D",
+          "lifecycle": null,
+          "occurrences": 1,
+          "cases": 1,
+          "starts": 0,
+          "ends": 1
+        }
+      ],
+      "edges": [
+        {
+          "source": [
+            "A",
+            null
+          ],
+          "target": [
+            "A",
+            null
+          ],
+          "occurrences": 2,
+          "cases": 1
+        },
+        {
+          "source": [
+            "A",
+            null
+          ],
+          "target": [
+            "B",
+            null
+          ],
+          "occurrences": 3,
+          "cases": 3
+        },
+        {
+          "source": [
+            "B",
+            null
+          ],
+          "target": [
+            "C",
+            null
+          ],
+          "occurrences": 2,
+          "cases": 1
+        },
+        {
+          "source": [
+            "C",
+            null
+          ],
+          "target": [
+            "B",
+            null
+          ],
+          "occurrences": 1,
+          "cases": 1
+        },
+        {
+          "source": [
+            "C",
+            null
+          ],
+          "target": [
+            "D",
+            null
+          ],
+          "occurrences": 1,
+          "cases": 1
+        }
+      ]
+    }
+  }
+}

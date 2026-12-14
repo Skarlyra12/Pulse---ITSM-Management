@@ -107,8 +107,20 @@ never silently.
 
 **Directly-follows graph (DFG)**
 : Nodes are activities; an edge `A → B` carries the number of times `B` directly follows
-  `A` across all traces, plus artificial start and end nodes. Every edge count in Pulse
-  links to the event pairs that produced it.
+  `A` within a case (its *occurrences*) and the number of cases where it does (its
+  *cases*). Pulse records each node's observed starts and ends as counts on the node
+  rather than as artificial start and end nodes. Every count links to the events or event
+  pairs that produced it ([ADR-0018](../adr/0018-dfg-semantics-and-limitations.md)).
+
+**Projection**
+: The rule that turns an event into a graph node. `activity_lifecycle` (the default)
+  keys a node by activity and lifecycle transition; `activity` by activity alone, so a
+  start and a complete event of one activity become two occurrences of one node, and a
+  self-loop wherever one directly follows the other.
+
+**Observed start and end**
+: A case's first and last recorded events. They mark where the log begins and ends the
+  case, not necessarily where the business process did.
 
 **Process discovery**
 : Building a process model from an event log without a prior model.

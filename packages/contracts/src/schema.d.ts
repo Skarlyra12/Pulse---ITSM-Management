@@ -179,10 +179,273 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/datasets/{dataset_id}/discoveries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Discover a process model from a dataset
+         * @description Returns the job for this dataset, algorithm and configuration: a new one (202), one already pending or running (202), or the completed one whose model already exists (200). Identical requests never compute a model twice. Poll the job at `Location`.
+         */
+        post: operations["request_discovery_api_v1_datasets__dataset_id__discoveries_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/discoveries/{job_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Discovery job status */
+        get: operations["get_discovery_api_v1_discoveries__job_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/datasets/{dataset_id}/models": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Process models of a dataset, newest first */
+        get: operations["list_models_api_v1_datasets__dataset_id__models_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/models/{model_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A process model's identity and totals */
+        get: operations["get_model_api_v1_models__model_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/models/{model_id}/activities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Activities, most frequent first */
+        get: operations["list_activities_api_v1_models__model_id__activities_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/models/{model_id}/transitions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Transitions, most frequent first */
+        get: operations["list_transitions_api_v1_models__model_id__transitions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/models/{model_id}/activities/{node_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One activity of a model */
+        get: operations["get_activity_api_v1_models__model_id__activities__node_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/models/{model_id}/transitions/{edge_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One transition of a model */
+        get: operations["get_transition_api_v1_models__model_id__transitions__edge_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/models/{model_id}/activities/{node_id}/cases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Cases containing an activity, by case ID */
+        get: operations["activity_cases_api_v1_models__model_id__activities__node_id__cases_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/models/{model_id}/activities/{node_id}/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Events counted for an activity, in canonical trace order */
+        get: operations["activity_events_api_v1_models__model_id__activities__node_id__events_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/models/{model_id}/transitions/{edge_id}/cases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Cases containing a transition, by case ID */
+        get: operations["transition_cases_api_v1_models__model_id__transitions__edge_id__cases_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/models/{model_id}/transitions/{edge_id}/pairs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Adjacent event pairs counted for a transition, in canonical trace order */
+        get: operations["transition_pairs_api_v1_models__model_id__transitions__edge_id__pairs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** ActivityPage */
+        ActivityPage: {
+            /** Items */
+            items: components["schemas"]["ActivityView"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /** ActivityRef */
+        ActivityRef: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Activity */
+            activity: string;
+            /** Lifecycle */
+            lifecycle: string | null;
+        };
+        /** ActivityView */
+        ActivityView: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Activity */
+            activity: string;
+            /** Lifecycle */
+            lifecycle: string | null;
+            /**
+             * Rank
+             * @description 1 = most frequent.
+             */
+            rank: number;
+            /**
+             * Occurrences
+             * @description Events projected onto this activity.
+             */
+            occurrences: number;
+            /**
+             * Cases
+             * @description Distinct cases containing it.
+             */
+            cases: number;
+            /**
+             * Starts
+             * @description Cases whose first observed event it is.
+             */
+            starts: number;
+            /**
+             * Ends
+             * @description Cases whose last observed event it is.
+             */
+            ends: number;
+        };
         /** Body_create_ingestion_api_v1_ingestions_post */
         Body_create_ingestion_api_v1_ingestions_post: {
             /**
@@ -210,6 +473,23 @@ export interface components {
              * @default {}
              */
             options: string;
+        };
+        /** CaseCountPage */
+        CaseCountPage: {
+            /** Items */
+            items: components["schemas"]["CaseCountView"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /** CaseCountView */
+        CaseCountView: {
+            /** Case Id */
+            case_id: string;
+            /**
+             * Count
+             * @description Matching events (activity) or pairs (transition) in the case.
+             */
+            count: number;
         };
         /**
          * CheckStatus
@@ -313,6 +593,85 @@ export interface components {
              */
             published_at: string;
         };
+        /** DiscoveryError */
+        DiscoveryError: {
+            /**
+             * Code
+             * @example too_many_activities
+             */
+            code: string;
+            /** Detail */
+            detail: string;
+        };
+        /** DiscoveryJobView */
+        DiscoveryJobView: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Dataset Id
+             * Format: uuid
+             */
+            dataset_id: string;
+            status: components["schemas"]["DiscoveryStatus"];
+            /** Algorithm */
+            algorithm: string;
+            /** Algorithm Version */
+            algorithm_version: string;
+            /**
+             * Config
+             * @description The normalized configuration.
+             */
+            config: {
+                [key: string]: unknown;
+            };
+            /** Attempts */
+            attempts: number;
+            /**
+             * Model Id
+             * @description The process model, once completed.
+             */
+            model_id: string | null;
+            error: components["schemas"]["DiscoveryError"] | null;
+            /**
+             * Timings
+             * @description Milliseconds per stage of the attempt that completed. Execution metadata: never part of the model's identity or checksum.
+             */
+            timings: {
+                [key: string]: number;
+            } | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Started At */
+            started_at: string | null;
+            /** Finished At */
+            finished_at: string | null;
+        };
+        /** DiscoveryRequest */
+        DiscoveryRequest: {
+            /**
+             * Algorithm
+             * @description Directly-follows graph, the only algorithm so far.
+             * @default dfg
+             * @constant
+             */
+            algorithm: "dfg";
+            /**
+             * @description `activity_lifecycle` (default): one node per activity and lifecycle transition, so start and complete events stay apart. `activity`: one node per activity; a start and a complete event of the same activity become two occurrences of one node, and a self-loop wherever one directly follows the other.
+             * @default activity_lifecycle
+             */
+            projection: components["schemas"]["Projection"];
+        };
+        /**
+         * DiscoveryStatus
+         * @enum {string}
+         */
+        DiscoveryStatus: "pending" | "running" | "completed" | "failed";
         /**
          * Environment
          * @enum {string}
@@ -327,6 +686,21 @@ export interface components {
              * @description Pass as `cursor` to get the next page; null on the last page.
              */
             next_cursor: string | null;
+        };
+        /** EventPairPage */
+        EventPairPage: {
+            /** Items */
+            items: components["schemas"]["EventPairView"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /** EventPairView */
+        EventPairView: {
+            /** Case Id */
+            case_id: string;
+            source: components["schemas"]["ProvenanceEvent"];
+            /** @description The event directly after the source. */
+            target: components["schemas"]["ProvenanceEvent"];
         };
         /** EventRecord */
         EventRecord: {
@@ -533,6 +907,172 @@ export interface components {
             /** Errors */
             errors?: components["schemas"]["FieldViolation"][] | null;
         };
+        /** ProcessModelSummary */
+        ProcessModelSummary: {
+            /**
+             * Id
+             * Format: uuid
+             * @description Process model identity: one computation for one dataset, algorithm version, schema version and configuration.
+             */
+            id: string;
+            /**
+             * Dataset Id
+             * Format: uuid
+             */
+            dataset_id: string;
+            /** Algorithm */
+            algorithm: string;
+            /** Algorithm Version */
+            algorithm_version: string;
+            /**
+             * Current
+             * @description Computed by the algorithm version and model schema this server runs.
+             */
+            current: boolean;
+            /** Schema Version */
+            schema_version: number;
+            /** Config */
+            config: {
+                [key: string]: unknown;
+            };
+            /**
+             * Events
+             * @description Events counted (every event of the dataset).
+             */
+            events: number;
+            /** Cases */
+            cases: number;
+            /**
+             * Activities
+             * @description Distinct nodes.
+             */
+            activities: number;
+            /**
+             * Transitions
+             * @description Distinct directly-follows pairs (edges).
+             */
+            transitions: number;
+            /**
+             * Checksum
+             * @description Graph checksum: SHA-256 of the canonical graph, independent of the dataset. Identical graphs from different datasets share it; it never identifies a model.
+             */
+            checksum: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** ProcessModelView */
+        ProcessModelView: {
+            /**
+             * Id
+             * Format: uuid
+             * @description Process model identity: one computation for one dataset, algorithm version, schema version and configuration.
+             */
+            id: string;
+            /**
+             * Dataset Id
+             * Format: uuid
+             */
+            dataset_id: string;
+            /** Algorithm */
+            algorithm: string;
+            /** Algorithm Version */
+            algorithm_version: string;
+            /**
+             * Current
+             * @description Computed by the algorithm version and model schema this server runs.
+             */
+            current: boolean;
+            /** Schema Version */
+            schema_version: number;
+            /** Config */
+            config: {
+                [key: string]: unknown;
+            };
+            /**
+             * Events
+             * @description Events counted (every event of the dataset).
+             */
+            events: number;
+            /** Cases */
+            cases: number;
+            /**
+             * Activities
+             * @description Distinct nodes.
+             */
+            activities: number;
+            /**
+             * Transitions
+             * @description Distinct directly-follows pairs (edges).
+             */
+            transitions: number;
+            /**
+             * Checksum
+             * @description Graph checksum: SHA-256 of the canonical graph, independent of the dataset. Identical graphs from different datasets share it; it never identifies a model.
+             */
+            checksum: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Dataset Fingerprint
+             * @description Identity of the dataset analysed; part of the model's identity.
+             */
+            dataset_fingerprint: string;
+            /**
+             * Start Activities
+             * @description Activities that start at least one case.
+             */
+            start_activities: number;
+            /**
+             * End Activities
+             * @description Activities that end at least one case.
+             */
+            end_activities: number;
+        };
+        /**
+         * Projection
+         * @description How events become graph nodes (ADR-0018). Every event is counted under both.
+         * @enum {string}
+         */
+        Projection: "activity_lifecycle" | "activity";
+        /** ProvenanceEvent */
+        ProvenanceEvent: {
+            /**
+             * Event Id
+             * Format: uuid
+             */
+            event_id: string;
+            /** Case Id */
+            case_id: string;
+            /** Activity */
+            activity: string;
+            lifecycle: components["schemas"]["Lifecycle"] | null;
+            /**
+             * Timestamp
+             * Format: date-time
+             * @description UTC.
+             */
+            timestamp: string;
+            /**
+             * Source Sequence
+             * @description 1-based position of the record in the source.
+             */
+            source_sequence: number;
+            /** Resource */
+            resource: string | null;
+        };
+        /** ProvenanceEventPage */
+        ProvenanceEventPage: {
+            /** Items */
+            items: components["schemas"]["ProvenanceEvent"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
         /** QualityReport */
         QualityReport: {
             /** Parser Version */
@@ -662,6 +1202,38 @@ export interface components {
          * @enum {string}
          */
         SourceFormat: "csv" | "json" | "xes";
+        /** TransitionPage */
+        TransitionPage: {
+            /** Items */
+            items: components["schemas"]["TransitionView"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /** TransitionView */
+        TransitionView: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Rank
+             * @description 1 = most frequent.
+             */
+            rank: number;
+            source: components["schemas"]["ActivityRef"];
+            target: components["schemas"]["ActivityRef"];
+            /**
+             * Occurrences
+             * @description Adjacent event pairs within a case.
+             */
+            occurrences: number;
+            /**
+             * Cases
+             * @description Distinct cases with at least one such pair.
+             */
+            cases: number;
+        };
     };
     responses: never;
     parameters: never;
@@ -1142,6 +1714,525 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RejectionPage"];
+                };
+            };
+            /** @description Client error, as RFC 9457 problem details */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Server error, as RFC 9457 problem details */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    request_discovery_api_v1_datasets__dataset_id__discoveries_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dataset_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DiscoveryRequest"];
+            };
+        };
+        responses: {
+            /** @description Already computed. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DiscoveryJobView"];
+                };
+            };
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DiscoveryJobView"];
+                };
+            };
+            /** @description Client error, as RFC 9457 problem details */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Server error, as RFC 9457 problem details */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    get_discovery_api_v1_discoveries__job_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DiscoveryJobView"];
+                };
+            };
+            /** @description Client error, as RFC 9457 problem details */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Server error, as RFC 9457 problem details */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    list_models_api_v1_datasets__dataset_id__models_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dataset_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProcessModelSummary"][];
+                };
+            };
+            /** @description Client error, as RFC 9457 problem details */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Server error, as RFC 9457 problem details */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    get_model_api_v1_models__model_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                model_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProcessModelView"];
+                };
+            };
+            /** @description Client error, as RFC 9457 problem details */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Server error, as RFC 9457 problem details */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    list_activities_api_v1_models__model_id__activities_get: {
+        parameters: {
+            query?: {
+                cursor?: string | null;
+                limit?: number;
+                /** @description Only activities that start (or end) at least one case. */
+                boundary?: ("start" | "end") | null;
+            };
+            header?: never;
+            path: {
+                model_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActivityPage"];
+                };
+            };
+            /** @description Client error, as RFC 9457 problem details */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Server error, as RFC 9457 problem details */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    list_transitions_api_v1_models__model_id__transitions_get: {
+        parameters: {
+            query?: {
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                model_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransitionPage"];
+                };
+            };
+            /** @description Client error, as RFC 9457 problem details */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Server error, as RFC 9457 problem details */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    get_activity_api_v1_models__model_id__activities__node_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                model_id: string;
+                node_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActivityView"];
+                };
+            };
+            /** @description Client error, as RFC 9457 problem details */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Server error, as RFC 9457 problem details */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    get_transition_api_v1_models__model_id__transitions__edge_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                model_id: string;
+                edge_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransitionView"];
+                };
+            };
+            /** @description Client error, as RFC 9457 problem details */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Server error, as RFC 9457 problem details */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    activity_cases_api_v1_models__model_id__activities__node_id__cases_get: {
+        parameters: {
+            query?: {
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                model_id: string;
+                node_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaseCountPage"];
+                };
+            };
+            /** @description Client error, as RFC 9457 problem details */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Server error, as RFC 9457 problem details */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    activity_events_api_v1_models__model_id__activities__node_id__events_get: {
+        parameters: {
+            query?: {
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                model_id: string;
+                node_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProvenanceEventPage"];
+                };
+            };
+            /** @description Client error, as RFC 9457 problem details */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Server error, as RFC 9457 problem details */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    transition_cases_api_v1_models__model_id__transitions__edge_id__cases_get: {
+        parameters: {
+            query?: {
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                model_id: string;
+                edge_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaseCountPage"];
+                };
+            };
+            /** @description Client error, as RFC 9457 problem details */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Server error, as RFC 9457 problem details */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    transition_pairs_api_v1_models__model_id__transitions__edge_id__pairs_get: {
+        parameters: {
+            query?: {
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                model_id: string;
+                edge_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventPairPage"];
                 };
             };
             /** @description Client error, as RFC 9457 problem details */

@@ -178,6 +178,26 @@ def _onboarding(case: CaseBuilder) -> None:
     case.emit("First working day", "Manager", department=department, location=location)
 
 
+# --- High cardinality: a stress log, not a business process --------------------------------
+
+HIGH_CARDINALITY_ACTIVITIES = 2_000
+
+
+def _high_cardinality(case: CaseBuilder) -> None:
+    """A random walk over 2,000 activities, each followed by one of 40 neighbours.
+
+    Up to 80,000 distinct transitions are possible, so large logs stress the graph size
+    (activities, edges), not the event count. There is no generating model to compare
+    with: the walk is the model.
+    """
+    rng = case.rng
+    step = rng.randrange(HIGH_CARDINALITY_ACTIVITIES)
+    for _ in range(max(1, round(rng.lognormvariate(2.2, 0.5)))):
+        case.emit(f"Step {step:04d}", None)
+        case.wait(5)
+        step = (step + rng.randrange(1, 41)) % HIGH_CARDINALITY_ACTIVITIES
+
+
 SCENARIOS: dict[str, Scenario] = {
     "itsm": Scenario(
         "itsm",
@@ -202,5 +222,13 @@ SCENARIOS: dict[str, Scenario] = {
         "EMP",
         ("department", "location"),
         _onboarding,
+    ),
+    "high-cardinality": Scenario(
+        "high-cardinality",
+        "Stress log: random walks over 2,000 activities with up to 80,000 distinct "
+        "transitions. Not a business process.",
+        "HC",
+        (),
+        _high_cardinality,
     ),
 }

@@ -32,7 +32,7 @@ from pulse.modules.ingestion.sources import (
     iter_records,
     source_fields,
 )
-from pulse.pagination import InvalidCursorError, decode_cursor, encode_cursor
+from pulse.pagination import InvalidCursorError, cursor_scope, decode_cursor, encode_cursor
 
 logger = structlog.get_logger("pulse.ingestion")
 
@@ -151,8 +151,8 @@ async def get_report(session: AsyncSession, job_id: uuid.UUID) -> QualityReport:
     return QualityReport.model_validate(job.report)
 
 
-def decode_rejection_cursor(token: str) -> tuple[int, str, str]:
-    sequence, reason, field = decode_cursor(token, 3)
+def decode_rejection_cursor(token: str, scope: str) -> tuple[int, str, str]:
+    sequence, reason, field = decode_cursor(token, 3, scope=scope)
     try:
         return int(sequence), str(reason), str(field)
     except (ValueError, TypeError, OverflowError) as exc:
@@ -168,17 +168,18 @@ async def list_rejections(
     limit: int,
 ) -> tuple[Sequence[IngestionRejection], str | None]:
     await get_job(session, job_id)
+    scope = cursor_scope("ingestion-rejections/1", job_id, reason)
     key = (IngestionRejection.source_sequence, IngestionRejection.reason, IngestionRejection.field)
     query = select(IngestionRejection).where(IngestionRejection.job_id == job_id)
     if reason is not None:
         query = query.where(IngestionRejection.reason == reason)
     if cursor is not None:
-        query = query.where(tuple_(*key) > tuple_(*decode_rejection_cursor(cursor)))
+        query = query.where(tuple_(*key) > tuple_(*decode_rejection_cursor(cursor, scope)))
     rows = (await session.scalars(query.order_by(*key).limit(limit + 1))).all()
     page = rows[:limit]
     last = page[-1] if page else None
     next_cursor = (
-        encode_cursor([last.source_sequence, last.reason, last.field])
+        encode_cursor([last.source_sequence, last.reason, last.field], scope=scope)
         if len(rows) > limit and last
         else None
     )

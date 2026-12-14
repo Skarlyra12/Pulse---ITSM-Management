@@ -1,4 +1,4 @@
-import type { IngestionJob } from "@/lib/api";
+import type { DiscoveryJob, IngestionJob } from "@/lib/api";
 
 import ui from "../app/ui.module.css";
 
@@ -17,6 +17,23 @@ export function JobState({ status }: { status: IngestionJob["status"] }) {
     <span className={tone} data-status={status}>
       <span className={ui.marker} aria-hidden="true" />
       {LABELS[status]}
+    </span>
+  );
+}
+
+const DISCOVERY_LABELS: Record<DiscoveryJob["status"], string> = {
+  pending: "Waiting for a worker",
+  running: "Discovering",
+  completed: "Completed",
+  failed: "Failed",
+};
+
+export function DiscoveryState({ status }: { status: DiscoveryJob["status"] }) {
+  const tone = status === "completed" ? ui.pass : status === "failed" ? ui.fail : ui.active;
+  return (
+    <span className={tone} data-status={status}>
+      <span className={ui.marker} aria-hidden="true" />
+      {DISCOVERY_LABELS[status]}
     </span>
   );
 }

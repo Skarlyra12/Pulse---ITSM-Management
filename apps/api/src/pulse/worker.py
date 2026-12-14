@@ -10,9 +10,11 @@ from celery.signals import setup_logging
 
 from pulse.celery_app import create_celery_app
 from pulse.config import get_settings
+from pulse.modules.discovery.jobs import RECONCILE_TASK_NAME as DISCOVERY_RECONCILE_TASK
+from pulse.modules.ingestion.tasks import RECONCILE_TASK_NAME as INGESTION_RECONCILE_TASK
 from pulse.observability import configure_logging
 
-TASK_MODULES = ("pulse.modules.ingestion.tasks",)
+TASK_MODULES = ("pulse.modules.ingestion.tasks", "pulse.modules.discovery.tasks")
 
 
 @setup_logging.connect
@@ -28,10 +30,15 @@ celery_app.conf.imports = TASK_MODULES
 # idempotent, so an accidental second scheduler only repeats harmless work.
 celery_app.conf.beat_schedule = {
     "reconcile-ingestion": {
-        "task": "pulse.ingestion.reconcile",
+        "task": INGESTION_RECONCILE_TASK,
         "schedule": settings.reconcile_interval_seconds,
         # A run that waited longer than one interval behind long imports is superseded
         # by the next one: drop it instead of running a backlog of identical runs.
         "options": {"expires": settings.reconcile_interval_seconds},
-    }
+    },
+    "reconcile-discovery": {
+        "task": DISCOVERY_RECONCILE_TASK,
+        "schedule": settings.reconcile_interval_seconds,
+        "options": {"expires": settings.reconcile_interval_seconds},
+    },
 }

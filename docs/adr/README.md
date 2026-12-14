@@ -25,6 +25,12 @@ start a new record.
 | [0014](0014-event-storage-ordering-immutability.md) | Event storage, identity, ordering and immutability | Accepted (Phase 01 review, with corrections) |
 | [0015](0015-ingestion-job-lifecycle.md) | Ingestion job lifecycle: state machine, leases, idempotency | Accepted (Phase 01 review, with corrections) |
 | [0016](0016-browser-api-proxy.md) | Browser access to the API through a same-origin proxy | Accepted (Phase 01 review, with corrections) |
+| [0017](0017-discovery-engine-architecture.md) | Discovery engine architecture | Accepted (Phase 02 review, with corrections) |
+| [0018](0018-dfg-semantics-and-limitations.md) | Directly-follows graph semantics and limitations | Accepted (Phase 02 review, with corrections) |
+| [0019](0019-process-model-identity.md) | Process model identity, versioning and canonical form | Accepted (Phase 02 review, with corrections) |
+| [0020](0020-provenance-and-drill-down.md) | Provenance and drill-down | Accepted (Phase 02 review, with corrections) |
+| [0021](0021-discovery-execution-and-caching.md) | Discovery execution lifecycle and caching | Accepted (Phase 02 review, with corrections) |
+| [0022](0022-discovery-limits-and-complexity.md) | Discovery resource limits and analytical complexity | Accepted (Phase 02 review, with corrections) |
 
 ADRs 0001–0013 were reviewed at the Phase 00 architectural review (2026-12-14). All were
 accepted; 0011 with a restriction on rolling deployments; 0004 after revision to

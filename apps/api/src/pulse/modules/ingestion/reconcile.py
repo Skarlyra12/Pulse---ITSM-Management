@@ -28,15 +28,14 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import structlog
-from sqlalchemy import DateTime, Engine, and_, func, literal, or_, select, update
+from sqlalchemy import Engine, select
 
 from pulse.config import Settings
-from pulse.modules.ingestion.models import TERMINAL_STATUSES, IngestionJob, JobStatus
-from pulse.modules.ingestion.queue import JobQueue
+from pulse.leasing import JobQueue
+from pulse.modules.ingestion.jobs import JOBS
+from pulse.modules.ingestion.models import TERMINAL_STATUSES, IngestionJob
 
 logger = structlog.get_logger("pulse.ingestion.reconcile")
-
-BATCH = 100
 
 
 @dataclass(frozen=True)
@@ -44,32 +43,6 @@ class ReconcileReport:
     requeued_pending: int
     requeued_expired: int
     removed_files: int
-
-
-def _requeue(engine: Engine, queue: JobQueue, condition: object) -> int:
-    with engine.begin() as connection:
-        job_ids = connection.scalars(
-            select(IngestionJob.id)
-            .where(condition)  # type: ignore[arg-type]
-            .order_by(IngestionJob.created_at)
-            .limit(BATCH)
-            .with_for_update(skip_locked=True)
-        ).all()
-        if job_ids:
-            connection.execute(
-                update(IngestionJob)
-                .where(IngestionJob.id.in_(job_ids))
-                .values(enqueued_at=func.now())
-            )
-    sent = 0
-    for job_id in job_ids:
-        try:
-            queue.enqueue(job_id)
-        except Exception:  # broker trouble: retried after the grace period
-            logger.warning("ingestion.reconcile_enqueue_failed", job_id=str(job_id), exc_info=True)
-        else:
-            sent += 1
-    return sent
 
 
 def _older_than(path: Path, cutoff: datetime) -> bool:
@@ -106,31 +79,8 @@ def _remove_orphans(engine: Engine, upload_dir: Path, older_than: datetime) -> i
 def reconcile(
     engine: Engine, settings: Settings, queue: JobQueue, *, now: datetime | None = None
 ) -> ReconcileReport:
-    # Job timestamps come from PostgreSQL's clock, so they are compared with it too: a
-    # worker whose clock drifts cannot shift the grace periods. File ages use this
-    # machine's clock, like the file system that records them.
-    db_now = func.now() if now is None else literal(now, DateTime(timezone=True))
-    # The API's own enqueue happens when the job is created, so created_at stands in for
-    # a hand-over the reconciler has not recorded.
-    handed_over = func.coalesce(IngestionJob.enqueued_at, IngestionJob.created_at)
-    grace_ended = db_now - timedelta(seconds=settings.reconcile_pending_seconds)
-    pending = _requeue(
-        engine,
-        queue,
-        and_(IngestionJob.status == JobStatus.PENDING, handed_over < grace_ended),
-    )
-    expired = _requeue(
-        engine,
-        queue,
-        and_(
-            IngestionJob.status.in_([JobStatus.VALIDATING, JobStatus.PROCESSING]),
-            IngestionJob.lease_expires_at < db_now,
-            or_(
-                IngestionJob.enqueued_at.is_(None),  # never handed over since its claim
-                IngestionJob.enqueued_at < IngestionJob.lease_expires_at,
-                IngestionJob.enqueued_at < grace_ended,  # that hand-over was lost too
-            ),
-        ),
+    pending, expired = JOBS.requeue_stale(
+        engine, queue, grace_seconds=settings.reconcile_pending_seconds, now=now
     )
     file_cutoff = (now or datetime.now(UTC)) - timedelta(seconds=settings.orphan_upload_seconds)
     removed = _remove_orphans(engine, settings.upload_dir, file_cutoff)

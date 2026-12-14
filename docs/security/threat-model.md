@@ -119,6 +119,19 @@ a test named in parentheses.
 | I | An API redirect reveals the internal API address | Absolute `Location` headers reduced to their path by the proxy | Implemented |
 | I | Cookies or credentials forwarded to the API | Header allow-list in both directions | Implemented |
 
+### B8: process discovery (Phase 02)
+
+| STRIDE | Threat | Control | Status |
+| --- | --- | --- | --- |
+| D | A log with huge activity or transition cardinality exhausts a worker or the database | Explicit limits on events (checked at request time and by the worker), activities and transitions; exceeding one fails the job with a stable code, and no partial model is stored (`test_too_many_activities_fails_the_job_without_a_model`, `test_a_dataset_over_the_event_limit_is_refused_at_request_time`) | Implemented |
+| D | Unbounded provenance queries or responses | Keyset pagination (≤ 500 rows), indexed queries, and a statement timeout answered with `503 provenance-timeout` (`test_a_slow_provenance_query_is_stopped_with_a_problem`); model responses hold totals only, elements are paged | Implemented |
+| D | Repeated requests recompute the same model | One live job per cache key (partial unique index); a completed model is returned without reading events (`test_concurrent_identical_requests_share_one_job`) | Implemented |
+| T | A stale or duplicated worker publishes a model or overwrites a newer attempt | Fenced writes on the shared lease protocol; publication in one transaction (`test_a_stale_attempt_never_publishes`, `test_a_duplicate_delivery_is_skipped`) | Implemented |
+| T | A model is altered after publication, or silently differs from what the code computes | Triggers refuse updates; deterministic identities and a checksum over the canonical form, reproducible from the stored rows (`test_stored_models_are_immutable`, `test_stored_models_reproduce_the_hand_calculated_graphs_and_their_checksums`) | Implemented |
+| T | A wrong model is published because of an engine defect | Invariants checked before publication; differential tests against an independent reference; hand-calculated fixtures (`test_a_model_that_breaks_an_invariant_is_never_stored`) | Implemented |
+| I | A model outlives its deleted dataset, or a deletion races a publication | Models and jobs cascade with their dataset; publication holds the dataset `FOR KEY SHARE`, so a deletion waits, then removes the model (three race tests) | Implemented |
+| E | Demo visitors start analytical jobs | The central write guard refuses `POST /datasets/{id}/discoveries` in demo mode like every write (enumerated by the demo-mode route test) | Implemented |
+
 ### B6: supply chain and CI
 
 | STRIDE | Threat | Control | Status |

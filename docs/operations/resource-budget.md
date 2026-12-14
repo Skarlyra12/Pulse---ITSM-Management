@@ -59,6 +59,25 @@ imports finished in 34 s, against 17 s for one alone, because both were writing 
 PostgreSQL. More concurrency shortens the queue for small imports. It does not make one
 large import faster.
 
+## Discovery jobs (Phase 02)
+
+Discovery runs in the same worker pool as ingestion, so the sizing rule covers both. One
+attempt holds every event of the dataset in memory while it orders and aggregates them
+([discovery baseline](../benchmarks/phase-02-discovery.md)):
+
+| Events | Activities, transitions | Peak RSS of one attempt |
+| ---: | --- | ---: |
+| 99,144 | 8, 12 | 198 MiB |
+| 991,640 | 8, 12 | 587 MiB |
+| 1,003,536 | 2,000, 80,000 | 573 MiB |
+| 2,000,000 (`PULSE_DISCOVERY_MAX_EVENTS`) | | about 1.03 GiB, extrapolated |
+
+That is about 0.48 KiB per event above the 120 MiB base, a little below an import of
+the same size. The worst case of two concurrent jobs at the event limit is therefore the
+same as for ingestion, and fits the 3 GiB default. The graph's size (activities and
+transitions) adds little memory; it adds time, and is capped by
+`PULSE_DISCOVERY_MAX_ACTIVITIES` and `PULSE_DISCOVERY_MAX_TRANSITIONS`.
+
 ## Disk
 
 - Every upload is staged on the `uploads` volume until its job ends, at most
@@ -102,5 +121,4 @@ runs in the worker; the scheduler only sends it (`Sending due task reconcile-ing
 - Polars uses a thread pool sized to the CPU count in every process. With several pool
   processes on one host, `POLARS_MAX_THREADS` may need lowering. This has not been
   measured.
-- No budget exists yet for discovery jobs (Phase 02). They will get their own section
-  once measured.
+
