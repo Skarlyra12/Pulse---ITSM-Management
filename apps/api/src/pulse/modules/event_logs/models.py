@@ -127,6 +127,10 @@ class Event(Base):
         CheckConstraint("source_sequence >= 1", name="source_sequence_positive"),
         # Canonical trace order: (case, time, source position). See ADR-0014.
         Index("ix_event_trace_order", "dataset_id", "case_id", "timestamp", "source_sequence"),
+        # Provenance by activity (ADR-0020): an activity's events, already in trace order.
+        Index(
+            "ix_event_activity", "dataset_id", "activity", "case_id", "timestamp", "source_sequence"
+        ),
     )
 
 

@@ -12,7 +12,7 @@ from pulse.celery_app import create_celery_app
 from pulse.config import get_settings
 from pulse.observability import configure_logging
 
-TASK_MODULES = ("pulse.modules.ingestion.tasks",)
+TASK_MODULES = ("pulse.modules.ingestion.tasks", "pulse.modules.discovery.tasks")
 
 
 @setup_logging.connect
@@ -33,5 +33,10 @@ celery_app.conf.beat_schedule = {
         # A run that waited longer than one interval behind long imports is superseded
         # by the next one: drop it instead of running a backlog of identical runs.
         "options": {"expires": settings.reconcile_interval_seconds},
-    }
+    },
+    "reconcile-discovery": {
+        "task": "pulse.discovery.reconcile",
+        "schedule": settings.reconcile_interval_seconds,
+        "options": {"expires": settings.reconcile_interval_seconds},
+    },
 }

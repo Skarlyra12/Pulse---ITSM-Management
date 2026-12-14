@@ -1,0 +1,740 @@
+"""Process discovery against real PostgreSQL: API, provenance, identity, concurrency,
+fencing, deletion races and limits (ADR-0017 to ADR-0022)."""
+
+import asyncio
+import json
+import threading
+import uuid
+from collections.abc import Callable, Iterator
+from pathlib import Path
+from typing import Any
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import Engine, func, select, text, update
+from sqlalchemy.exc import DBAPIError, OperationalError
+from sqlalchemy.orm import Session
+from test_ingestion_api import ContractClient
+
+from pulse.config import Settings
+from pulse.database import create_engine as create_async_engine
+from pulse.database import create_sessionmaker, create_sync_engine
+from pulse.main import create_app
+from pulse.modules.discovery import pipeline as discovery_pipeline
+from pulse.modules.discovery import service, tasks
+from pulse.modules.discovery.api import get_discovery_queue
+from pulse.modules.discovery.engine import DiscoveryConfig
+from pulse.modules.discovery.jobs import JOBS, claim
+from pulse.modules.discovery.models import (
+    DiscoveryJob,
+    DiscoveryStatus,
+    ModelActivity,
+    ProcessModel,
+)
+from pulse.modules.discovery.pipeline import DiscoveryPipeline, Outcome
+from pulse.modules.event_logs.service import ProvenanceTimeoutError, read_trace_events
+from pulse.modules.ingestion.models import IngestionJob
+from pulse.modules.ingestion.pipeline import IngestionPipeline
+
+pytestmark = pytest.mark.integration
+
+REPOSITORY = Path(__file__).resolve().parents[4]
+FIXTURES = REPOSITORY / "datasets" / "synthetic" / "dfg-fixtures"
+SYNTHETIC = REPOSITORY / "datasets" / "synthetic"
+MAPPING = {
+    "case_id": "case_id",
+    "activity": "activity",
+    "timestamp": "timestamp",
+    "lifecycle": "lifecycle",
+}
+BRIEF_CHECKSUM = "9e401b0643a7002f40854bc9841b7161714b84df4a44ffa1c705e617b845fe49"
+Submit = Callable[..., uuid.UUID]
+
+
+class InlineDiscoveryQueue:
+    """Runs the discovery job immediately, in-process, as a worker would."""
+
+    def __init__(self, settings: Settings) -> None:
+        self.engine = create_sync_engine(settings)
+        self.settings = settings
+        self.sent: list[uuid.UUID] = []
+
+    def enqueue(self, job_id: uuid.UUID) -> None:
+        self.sent.append(job_id)
+        DiscoveryPipeline(self.engine, self.settings).run(job_id)
+
+
+class RecordingQueue:
+    def __init__(self) -> None:
+        self.sent: list[uuid.UUID] = []
+
+    def enqueue(self, job_id: uuid.UUID) -> None:
+        self.sent.append(job_id)
+
+
+@pytest.fixture
+def import_dataset(
+    sync_engine: Engine, ingestion_settings: Settings, submit_job: Submit
+) -> Callable[..., uuid.UUID]:
+    def run(path: Path, name: str, mapping: dict[str, Any] | None = None) -> uuid.UUID:
+        job_id = submit_job(path, {"dataset_name": name, "mapping": mapping or MAPPING})
+        IngestionPipeline(sync_engine, ingestion_settings).run(job_id)
+        with Session(sync_engine) as session:
+            job = session.get(IngestionJob, job_id)
+            assert job is not None
+            assert job.dataset_id is not None, job.error_detail
+            return job.dataset_id
+
+    return run
+
+
+@pytest.fixture
+def queue(ingestion_settings: Settings) -> Iterator[InlineDiscoveryQueue]:
+    inline = InlineDiscoveryQueue(ingestion_settings)
+    yield inline
+    inline.engine.dispose()
+
+
+def _client(settings: Settings, queue: Any) -> Iterator[ContractClient]:
+    app = create_app(settings)
+    app.dependency_overrides[get_discovery_queue] = lambda: queue
+    with TestClient(app) as client:
+        yield ContractClient(client)
+
+
+@pytest.fixture
+def api(ingestion_settings: Settings, queue: InlineDiscoveryQueue) -> Iterator[ContractClient]:
+    yield from _client(ingestion_settings, queue)
+
+
+def _discover(api: ContractClient, dataset_id: uuid.UUID, **body: Any) -> Any:
+    return api.call(
+        "POST",
+        "/api/v1/datasets/{dataset_id}/discoveries",
+        f"/api/v1/datasets/{dataset_id}/discoveries",
+        json=body,
+    )
+
+
+def _all(api: ContractClient, template: str, path: str, **params: Any) -> list[dict[str, Any]]:
+    """Every item of a paginated endpoint, two at a time, so cursors are exercised."""
+    items: list[dict[str, Any]] = []
+    cursor = None
+    while True:
+        query = {"limit": 2, **params, **({"cursor": cursor} if cursor else {})}
+        page = api.call("GET", template, path, params=query).json()
+        items += page["items"]
+        cursor = page["next_cursor"]
+        if cursor is None:
+            return items
+
+
+def _expected(name: str, projection: str = "activity_lifecycle") -> dict[str, Any]:
+    document = json.loads((FIXTURES / name / "expected.json").read_text())
+    expected: dict[str, Any] = document["expected"][projection]
+    return expected
+
+
+# --- the API, end to end --------------------------------------------------------------------
+
+
+def test_the_briefs_example_through_the_api(
+    api: ContractClient, import_dataset: Callable[..., uuid.UUID]
+) -> None:
+    dataset = import_dataset(FIXTURES / "four-incidents" / "events.csv", "incidents")
+
+    created = _discover(api, dataset)
+    assert created.status_code == 202
+    job = api.call("GET", "/api/v1/discoveries/{job_id}", created.headers["Location"]).json()
+    assert job["status"] == "completed", job["error"]
+    assert set(job["timings"]) >= {"retrieval_ms", "ordering_ms", "algorithm_ms", "persistence_ms"}
+
+    model_id = job["model_id"]
+    model = api.call("GET", "/api/v1/models/{model_id}", f"/api/v1/models/{model_id}").json()
+    assert (model["events"], model["cases"], model["activities"], model["transitions"]) == (
+        15,
+        4,
+        4,
+        5,
+    )
+    assert (model["start_activities"], model["end_activities"]) == (1, 1)
+    assert model["checksum"] == BRIEF_CHECKSUM  # the same bytes as the engine on its own
+    assert model["current"] is True
+
+    activities = _all(
+        api, "/api/v1/models/{model_id}/activities", f"/api/v1/models/{model_id}/activities"
+    )
+    assert [(a["activity"], a["occurrences"], a["rank"]) for a in activities] == [
+        ("Assign", 5, 1),
+        ("Open", 4, 2),
+        ("Resolve", 4, 3),
+        ("Escalate", 2, 4),
+    ]
+    transitions = _all(
+        api, "/api/v1/models/{model_id}/transitions", f"/api/v1/models/{model_id}/transitions"
+    )
+    assert sum(t["occurrences"] for t in transitions) == 11
+    assert {
+        (t["source"]["activity"], t["target"]["activity"]): t["occurrences"] for t in transitions
+    } == {
+        ("Open", "Assign"): 4,
+        ("Assign", "Resolve"): 3,
+        ("Assign", "Escalate"): 2,
+        ("Escalate", "Resolve"): 1,
+        ("Escalate", "Assign"): 1,
+    }
+    starts = api.call(
+        "GET",
+        "/api/v1/models/{model_id}/activities",
+        f"/api/v1/models/{model_id}/activities",
+        params={"boundary": "start"},
+    ).json()["items"]
+    assert [a["activity"] for a in starts] == ["Open"]
+    listed = api.call(
+        "GET", "/api/v1/datasets/{dataset_id}/models", f"/api/v1/datasets/{dataset}/models"
+    )
+    assert [m["id"] for m in listed.json()] == [model_id]
+
+
+def test_an_identical_request_returns_the_existing_model(
+    api: ContractClient, queue: InlineDiscoveryQueue, import_dataset: Callable[..., uuid.UUID]
+) -> None:
+    dataset = import_dataset(FIXTURES / "four-incidents" / "events.csv", "incidents")
+    first = _discover(api, dataset).json()
+
+    again = _discover(api, dataset, projection="activity_lifecycle")
+    other = _discover(api, dataset, projection="activity")
+
+    assert again.status_code == 200
+    assert again.json()["id"] == first["id"]
+    assert other.status_code == 202
+    assert other.json()["model_id"] != first["model_id"]
+    assert len(queue.sent) == 2  # computed once per configuration
+
+
+@pytest.mark.parametrize("name", sorted(path.name for path in FIXTURES.iterdir() if path.is_dir()))
+def test_stored_models_reproduce_the_hand_calculated_graphs_and_their_checksums(
+    name: str,
+    api: ContractClient,
+    import_dataset: Callable[..., uuid.UUID],
+    ingestion_settings: Settings,
+) -> None:
+    dataset = import_dataset(FIXTURES / name / "events.csv", name)
+    for projection in json.loads((FIXTURES / name / "expected.json").read_text())["expected"]:
+        model_id = _discover(api, dataset, projection=projection).json()["model_id"]
+        expected = _expected(name, projection)
+        activities = _all(
+            api, "/api/v1/models/{model_id}/activities", f"/api/v1/models/{model_id}/activities"
+        )
+        transitions = _all(
+            api, "/api/v1/models/{model_id}/transitions", f"/api/v1/models/{model_id}/transitions"
+        )
+
+        assert {
+            (a["activity"], a["lifecycle"]): (a["occurrences"], a["cases"], a["starts"], a["ends"])
+            for a in activities
+        } == {
+            (n["activity"], n["lifecycle"]): (n["occurrences"], n["cases"], n["starts"], n["ends"])
+            for n in expected["nodes"]
+        }
+        assert {
+            (
+                (t["source"]["activity"], t["source"]["lifecycle"]),
+                (t["target"]["activity"], t["target"]["lifecycle"]),
+            ): (t["occurrences"], t["cases"])
+            for t in transitions
+        } == {
+            (tuple(e["source"]), tuple(e["target"])): (e["occurrences"], e["cases"])
+            for e in expected["edges"]
+        }
+        assert (
+            asyncio.run(_stored_checksum(ingestion_settings, uuid.UUID(model_id)))
+            == (
+                api.call("GET", "/api/v1/models/{model_id}", f"/api/v1/models/{model_id}").json()[
+                    "checksum"
+                ]
+            )
+        )
+
+
+async def _stored_checksum(settings: Settings, model_id: uuid.UUID) -> str:
+    engine = create_async_engine(settings)
+    try:
+        async with create_sessionmaker(engine)() as session:
+            return (await service.stored_graph(session, model_id)).checksum()
+    finally:
+        await engine.dispose()
+
+
+# --- provenance -----------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "name", ["four-incidents", "self-loops-and-rework", "ties-and-source-order", "lifecycle"]
+)
+@pytest.mark.parametrize("projection", ["activity_lifecycle", "activity"])
+def test_provenance_accounts_for_every_count(
+    name: str, projection: str, api: ContractClient, import_dataset: Callable[..., uuid.UUID]
+) -> None:
+    dataset = import_dataset(FIXTURES / name / "events.csv", name)
+    model_id = _discover(api, dataset, projection=projection).json()["model_id"]
+    base = f"/api/v1/models/{model_id}"
+
+    for activity in _all(api, "/api/v1/models/{model_id}/activities", f"{base}/activities"):
+        node = activity["id"]
+        events = _all(
+            api,
+            "/api/v1/models/{model_id}/activities/{node_id}/events",
+            f"{base}/activities/{node}/events",
+        )
+        cases = _all(
+            api,
+            "/api/v1/models/{model_id}/activities/{node_id}/cases",
+            f"{base}/activities/{node}/cases",
+        )
+        assert len(events) == activity["occurrences"]
+        assert {event["activity"] for event in events} == {activity["activity"]}
+        if projection == "activity_lifecycle":
+            assert {event["lifecycle"] for event in events} == {activity["lifecycle"]}
+        assert len(cases) == activity["cases"]
+        assert sum(case["count"] for case in cases) == activity["occurrences"]
+
+    for transition in _all(api, "/api/v1/models/{model_id}/transitions", f"{base}/transitions"):
+        edge = transition["id"]
+        pairs = _all(
+            api,
+            "/api/v1/models/{model_id}/transitions/{edge_id}/pairs",
+            f"{base}/transitions/{edge}/pairs",
+        )
+        cases = _all(
+            api,
+            "/api/v1/models/{model_id}/transitions/{edge_id}/cases",
+            f"{base}/transitions/{edge}/cases",
+        )
+        assert len(pairs) == transition["occurrences"]
+        assert len(cases) == transition["cases"]
+        assert sum(case["count"] for case in cases) == transition["occurrences"]
+        for pair in pairs:
+            assert pair["source"]["case_id"] == pair["target"]["case_id"] == pair["case_id"]
+            assert pair["source"]["activity"] == transition["source"]["activity"]
+            assert pair["target"]["activity"] == transition["target"]["activity"]
+            # The target directly follows the source in canonical order (same instant: by
+            # source position).
+            assert (pair["source"]["timestamp"], pair["source"]["source_sequence"]) < (
+                pair["target"]["timestamp"],
+                pair["target"]["source_sequence"],
+            )
+
+
+def test_under_the_activity_projection_provenance_includes_every_lifecycle(
+    api: ContractClient, import_dataset: Callable[..., uuid.UUID]
+) -> None:
+    dataset = import_dataset(FIXTURES / "lifecycle" / "events.csv", "orders")
+    model_id = _discover(api, dataset, projection="activity").json()["model_id"]
+    base = f"/api/v1/models/{model_id}"
+    pick = next(
+        a
+        for a in _all(api, "/api/v1/models/{model_id}/activities", f"{base}/activities")
+        if a["activity"] == "Pick goods"
+    )
+
+    events = _all(
+        api,
+        "/api/v1/models/{model_id}/activities/{node_id}/events",
+        f"{base}/activities/{pick['id']}/events",
+    )
+
+    assert pick["lifecycle"] is None
+    assert [event["lifecycle"] for event in events] == ["start", "complete"]
+
+
+def test_a_slow_provenance_query_is_stopped_with_a_problem(
+    ingestion_settings: Settings,
+) -> None:
+    from pulse.modules.event_logs import service as event_logs  # noqa: PLC0415
+
+    async def run() -> None:
+        engine = create_async_engine(ingestion_settings)
+        try:
+            async with create_sessionmaker(engine)() as session:
+                await event_logs._bounded(session, 100, select(func.pg_sleep(1)))
+        finally:
+            await engine.dispose()
+
+    with pytest.raises(ProvenanceTimeoutError):
+        asyncio.run(run())
+
+
+def test_unknown_models_elements_and_jobs_are_problems(
+    api: ContractClient, import_dataset: Callable[..., uuid.UUID]
+) -> None:
+    dataset = import_dataset(FIXTURES / "four-incidents" / "events.csv", "incidents")
+    model_id = _discover(api, dataset).json()["model_id"]
+    missing = uuid.uuid4()
+
+    responses = [
+        api.call("GET", "/api/v1/discoveries/{job_id}", f"/api/v1/discoveries/{missing}"),
+        api.call("GET", "/api/v1/models/{model_id}", f"/api/v1/models/{missing}"),
+        api.call(
+            "GET",
+            "/api/v1/models/{model_id}/activities/{node_id}/events",
+            f"/api/v1/models/{model_id}/activities/{missing}/events",
+        ),
+        api.call(
+            "GET",
+            "/api/v1/models/{model_id}/transitions/{edge_id}/pairs",
+            f"/api/v1/models/{model_id}/transitions/{missing}/pairs",
+        ),
+        _discover(api, missing),
+    ]
+    bad_cursor = api.call(
+        "GET",
+        "/api/v1/models/{model_id}/activities",
+        f"/api/v1/models/{model_id}/activities",
+        params={"cursor": "not-a-cursor"},
+    )
+    unknown_field = _discover(api, dataset, projection="activity", extra=1)
+
+    assert [response.status_code for response in responses] == [404] * 5
+    assert bad_cursor.status_code == 400
+    assert unknown_field.status_code == 422
+
+
+# --- cross-format identity ------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("scenario", ["itsm", "o2c", "onboarding"])
+def test_the_same_log_in_three_formats_gives_one_checksum(
+    scenario: str, api: ContractClient, import_dataset: Callable[..., uuid.UUID]
+) -> None:
+    directory = SYNTHETIC / f"{scenario}-small"
+    manifest = json.loads((directory / "manifest.json").read_text())
+    checksums = set()
+    for fmt in ("csv", "json", "xes"):
+        mapping = manifest["mapping"]["xes" if fmt == "xes" else "csv_json"]
+        dataset = import_dataset(directory / f"events.{fmt}", f"{scenario}-{fmt}", mapping)
+        model_id = _discover(api, dataset).json()["model_id"]
+        model = api.call("GET", "/api/v1/models/{model_id}", f"/api/v1/models/{model_id}").json()
+        assert model["events"] == manifest["expected"]["events"]
+        checksums.add(model["checksum"])
+
+    assert len(checksums) == 1  # different datasets, one graph: identical canonical bytes
+
+
+# --- concurrency, delivery and fencing ------------------------------------------------------
+
+
+def test_concurrent_identical_requests_share_one_job(
+    ingestion_settings: Settings, import_dataset: Callable[..., uuid.UUID], sync_engine: Engine
+) -> None:
+    dataset = import_dataset(FIXTURES / "four-incidents" / "events.csv", "incidents")
+    queue = RecordingQueue()
+
+    async def request() -> uuid.UUID:
+        engine = create_async_engine(ingestion_settings)
+        try:
+            async with create_sessionmaker(engine)() as session:
+                job, _created = await service.request_discovery(
+                    session, ingestion_settings, queue, dataset, DiscoveryConfig()
+                )
+                return job.id
+        finally:
+            await engine.dispose()
+
+    async def race() -> set[uuid.UUID]:
+        return set(await asyncio.gather(*(request() for _ in range(8))))
+
+    assert len(asyncio.run(race())) == 1
+    assert len(queue.sent) == 1
+    with Session(sync_engine) as session:
+        assert session.scalar(select(func.count()).select_from(DiscoveryJob)) == 1
+
+
+def _pending_job(
+    settings: Settings, dataset: uuid.UUID, config: DiscoveryConfig | None = None
+) -> uuid.UUID:
+    async def run() -> uuid.UUID:
+        engine = create_async_engine(settings)
+        try:
+            async with create_sessionmaker(engine)() as session:
+                job, _ = await service.request_discovery(
+                    session, settings, RecordingQueue(), dataset, config or DiscoveryConfig()
+                )
+                return job.id
+        finally:
+            await engine.dispose()
+
+    return asyncio.run(run())
+
+
+def _job(engine: Engine, job_id: uuid.UUID) -> DiscoveryJob | None:
+    with Session(engine) as session:
+        return session.get(DiscoveryJob, job_id)
+
+
+def _model_count(engine: Engine) -> int:
+    with Session(engine) as session:
+        return int(session.scalar(select(func.count()).select_from(ProcessModel)) or 0)
+
+
+def test_a_duplicate_delivery_is_skipped(
+    ingestion_settings: Settings, import_dataset: Callable[..., uuid.UUID], sync_engine: Engine
+) -> None:
+    job_id = _pending_job(
+        ingestion_settings, import_dataset(FIXTURES / "boundaries" / "events.csv", "b")
+    )
+    pipeline = DiscoveryPipeline(sync_engine, ingestion_settings)
+
+    assert (pipeline.run(job_id), pipeline.run(job_id)) == (Outcome.COMPLETED, Outcome.SKIPPED)
+    assert _model_count(sync_engine) == 1
+
+
+class _TakenOver(DiscoveryPipeline):
+    """Another attempt claims the job right after this one has read the events."""
+
+    calls = 0
+
+    def _heartbeat(self, job: Any) -> None:
+        with self.engine.begin() as connection:
+            connection.execute(
+                update(DiscoveryJob).values(
+                    lease_expires_at=func.now() - text("interval '1 second'")
+                )
+            )
+            assert claim(connection, job.id, self.owner, 300) is not None  # same owner name
+        super()._heartbeat(job)
+
+
+def test_a_stale_attempt_never_publishes(
+    ingestion_settings: Settings, import_dataset: Callable[..., uuid.UUID], sync_engine: Engine
+) -> None:
+    job_id = _pending_job(
+        ingestion_settings, import_dataset(FIXTURES / "boundaries" / "events.csv", "b")
+    )
+
+    outcome = _TakenOver(sync_engine, ingestion_settings, owner="same").run(job_id)
+
+    assert outcome is Outcome.SKIPPED
+    job = _job(sync_engine, job_id)
+    assert job is not None
+    assert (job.status, job.attempts, job.model_id) == (DiscoveryStatus.RUNNING, 2, None)
+    assert _model_count(sync_engine) == 0
+
+
+def test_a_transient_error_releases_the_job_for_the_retry(
+    ingestion_settings: Settings,
+    import_dataset: Callable[..., uuid.UUID],
+    sync_engine: Engine,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    job_id = _pending_job(
+        ingestion_settings, import_dataset(FIXTURES / "boundaries" / "events.csv", "b")
+    )
+    real = read_trace_events
+
+    def flaky(*args: Any) -> Any:
+        monkeypatch.setattr(discovery_pipeline, "read_trace_events", real)
+        raise OperationalError("COPY", {}, Exception("connection reset"))
+
+    monkeypatch.setattr(discovery_pipeline, "read_trace_events", flaky)
+    with pytest.raises(OperationalError):
+        DiscoveryPipeline(sync_engine, ingestion_settings).run(job_id)
+
+    assert DiscoveryPipeline(sync_engine, ingestion_settings).run(job_id) is Outcome.COMPLETED
+
+
+# --- deletion races -------------------------------------------------------------------------
+
+
+def _delete_dataset(engine: Engine, dataset: uuid.UUID) -> None:
+    with engine.begin() as connection:
+        connection.execute(text("DELETE FROM dataset WHERE id = :id"), {"id": dataset})
+
+
+def test_a_dataset_deleted_before_discovery_leaves_nothing(
+    ingestion_settings: Settings, import_dataset: Callable[..., uuid.UUID], sync_engine: Engine
+) -> None:
+    dataset = import_dataset(FIXTURES / "boundaries" / "events.csv", "b")
+    job_id = _pending_job(ingestion_settings, dataset)
+    _delete_dataset(sync_engine, dataset)
+
+    assert DiscoveryPipeline(sync_engine, ingestion_settings).run(job_id) is Outcome.SKIPPED
+    assert _job(sync_engine, job_id) is None  # the job went with its dataset
+    assert _model_count(sync_engine) == 0
+
+
+class _DeletedMidway(DiscoveryPipeline):
+    """The dataset is deleted while the events are being analysed."""
+
+    dataset: uuid.UUID
+
+    def _heartbeat(self, job: Any) -> None:
+        _delete_dataset(self.engine, self.dataset)
+        super()._heartbeat(job)
+
+
+def test_a_dataset_deleted_during_discovery_leaves_no_model(
+    ingestion_settings: Settings, import_dataset: Callable[..., uuid.UUID], sync_engine: Engine
+) -> None:
+    dataset = import_dataset(FIXTURES / "boundaries" / "events.csv", "b")
+    job_id = _pending_job(ingestion_settings, dataset)
+    pipeline = _DeletedMidway(sync_engine, ingestion_settings)
+    pipeline.dataset = dataset
+
+    assert pipeline.run(job_id) is Outcome.SKIPPED
+    assert _model_count(sync_engine) == 0
+
+
+class _DeletionWaits(DiscoveryPipeline):
+    """A deletion arrives while the model is being published: it must wait, then cascade."""
+
+    dataset: uuid.UUID
+    deleter: threading.Thread | None = None
+
+    def _publish(self, connection: Any, job: Any, graph: Any, checksum: str) -> uuid.UUID:
+        self.deleter = threading.Thread(target=_delete_dataset, args=(self.engine, self.dataset))
+        self.deleter.start()
+        self.deleter.join(timeout=1)
+        assert self.deleter.is_alive()  # blocked by the dataset lock held here
+        return super()._publish(connection, job, graph, checksum)
+
+
+def test_a_deletion_during_publication_waits_and_then_removes_the_model(
+    ingestion_settings: Settings, import_dataset: Callable[..., uuid.UUID], sync_engine: Engine
+) -> None:
+    dataset = import_dataset(FIXTURES / "boundaries" / "events.csv", "b")
+    job_id = _pending_job(ingestion_settings, dataset)
+    pipeline = _DeletionWaits(sync_engine, ingestion_settings)
+    pipeline.dataset = dataset
+
+    assert pipeline.run(job_id) is Outcome.COMPLETED
+    assert pipeline.deleter is not None
+    pipeline.deleter.join(timeout=10)
+    assert _model_count(sync_engine) == 0
+    with Session(sync_engine) as session:
+        assert session.scalar(select(func.count()).select_from(ModelActivity)) == 0
+
+
+# --- limits, versions and guards ------------------------------------------------------------
+
+
+def test_too_many_activities_fails_the_job_without_a_model(
+    ingestion_settings: Settings, import_dataset: Callable[..., uuid.UUID], sync_engine: Engine
+) -> None:
+    settings = ingestion_settings.model_copy(update={"discovery_max_activities": 3})
+    job_id = _pending_job(settings, import_dataset(FIXTURES / "four-incidents" / "events.csv", "i"))
+
+    assert DiscoveryPipeline(sync_engine, settings).run(job_id) is Outcome.FAILED
+    job = _job(sync_engine, job_id)
+    assert job is not None
+    assert job.error_code == "too_many_activities"
+    assert job.error_detail == "4 distinct activities exceed the limit of 3"
+    assert _model_count(sync_engine) == 0
+
+
+def test_too_many_transitions_fails_the_job_without_a_model(
+    ingestion_settings: Settings, import_dataset: Callable[..., uuid.UUID], sync_engine: Engine
+) -> None:
+    settings = ingestion_settings.model_copy(update={"discovery_max_transitions": 4})
+    job_id = _pending_job(settings, import_dataset(FIXTURES / "four-incidents" / "events.csv", "i"))
+
+    assert DiscoveryPipeline(sync_engine, settings).run(job_id) is Outcome.FAILED
+    assert (_job(sync_engine, job_id) or DiscoveryJob()).error_code == "too_many_transitions"
+
+
+def test_a_dataset_over_the_event_limit_is_refused_at_request_time(
+    ingestion_settings: Settings,
+    queue: InlineDiscoveryQueue,
+    import_dataset: Callable[..., uuid.UUID],
+) -> None:
+    dataset = import_dataset(FIXTURES / "four-incidents" / "events.csv", "i")
+    settings = ingestion_settings.model_copy(update={"discovery_max_events": 10})
+    for api in _client(settings, queue):
+        response = _discover(api, dataset)
+
+        assert response.status_code == 422
+        assert response.json()["type"] == "urn:pulse:problem:dataset-too-large"
+
+
+def test_a_job_for_another_algorithm_version_fails_explicitly(
+    ingestion_settings: Settings, import_dataset: Callable[..., uuid.UUID], sync_engine: Engine
+) -> None:
+    job_id = _pending_job(
+        ingestion_settings, import_dataset(FIXTURES / "boundaries" / "events.csv", "b")
+    )
+    with sync_engine.begin() as connection:
+        connection.execute(update(DiscoveryJob).values(algorithm_version="0.9.0"))
+
+    assert DiscoveryPipeline(sync_engine, ingestion_settings).run(job_id) is Outcome.FAILED
+    assert (_job(sync_engine, job_id) or DiscoveryJob()).error_code == "algorithm_version_mismatch"
+
+
+def test_a_model_that_breaks_an_invariant_is_never_stored(
+    ingestion_settings: Settings,
+    import_dataset: Callable[..., uuid.UUID],
+    sync_engine: Engine,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    job_id = _pending_job(
+        ingestion_settings, import_dataset(FIXTURES / "boundaries" / "events.csv", "b")
+    )
+    monkeypatch.setattr(discovery_pipeline, "violations", lambda graph: ["edge sums are off"])
+
+    assert DiscoveryPipeline(sync_engine, ingestion_settings).run(job_id) is Outcome.FAILED
+    assert (_job(sync_engine, job_id) or DiscoveryJob()).error_code == "invariant_violation"
+    assert _model_count(sync_engine) == 0
+
+
+def test_stored_models_are_immutable(
+    api: ContractClient, import_dataset: Callable[..., uuid.UUID], sync_engine: Engine
+) -> None:
+    _discover(api, import_dataset(FIXTURES / "boundaries" / "events.csv", "b"))
+
+    for statement in (
+        "UPDATE process_model SET events = 0",
+        "UPDATE process_model_activity SET occurrences = 0",
+        "UPDATE process_model_transition SET occurrences = 0",
+    ):
+        with pytest.raises(DBAPIError, match="immutable"), sync_engine.begin() as connection:
+            connection.execute(text(statement))
+
+
+# --- recovery and the Celery tasks ----------------------------------------------------------
+
+
+def test_a_lost_discovery_message_is_handed_over_by_the_reconciler(
+    ingestion_settings: Settings, import_dataset: Callable[..., uuid.UUID], sync_engine: Engine
+) -> None:
+    job_id = _pending_job(
+        ingestion_settings, import_dataset(FIXTURES / "boundaries" / "events.csv", "b")
+    )
+    queue = RecordingQueue()
+
+    pending, expired = JOBS.requeue_stale(sync_engine, queue, grace_seconds=0)
+
+    assert (pending, expired, queue.sent) == (1, 0, [job_id])
+
+
+@pytest.fixture
+def task_env(
+    monkeypatch: pytest.MonkeyPatch, sync_engine: Engine, ingestion_settings: Settings
+) -> None:
+    monkeypatch.setattr(tasks, "_engine", lambda: sync_engine)
+    monkeypatch.setattr(tasks, "get_settings", lambda: ingestion_settings)
+
+
+@pytest.mark.usefixtures("task_env")
+def test_the_tasks_run_discovery_and_reconciliation(
+    ingestion_settings: Settings,
+    import_dataset: Callable[..., uuid.UUID],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    job_id = _pending_job(
+        ingestion_settings, import_dataset(FIXTURES / "boundaries" / "events.csv", "b")
+    )
+    queue = RecordingQueue()
+    monkeypatch.setattr(tasks, "DiscoveryQueue", lambda _app: queue)
+
+    assert tasks.run_discovery.apply(args=(str(job_id),)).get() == "completed"
+    assert tasks.run_discovery.apply(args=(str(job_id),)).get() == "skipped"
+    assert tasks.reconcile_discovery.apply().get() == {"requeued_pending": 0, "requeued_expired": 0}

@@ -115,6 +115,8 @@ filterwarnings = ["error"]
 [tool.coverage.run]
 source = ["pulse"]
 branch = true
+# SQLAlchemy's async layer runs code after each `await` in greenlets: trace them too.
+concurrency = ["thread", "greenlet"]
 
 [tool.coverage.report]
 show_missing = true
@@ -123,6 +125,7 @@ skip_covered = true
 # --- Import Linter: module boundaries (ADR-0002) ----------------------------------------
 [tool.importlinter]
 root_package = "pulse"
+include_external_packages = true
 
 [[tool.importlinter.contracts]]
 name = "Platform code depends on no domain module, entrypoint or tooling"
@@ -130,7 +133,7 @@ type = "forbidden"
 source_modules = [
     "pulse.config", "pulse.database", "pulse.errors", "pulse.observability",
     "pulse.pagination", "pulse.http_limits", "pulse.write_guard", "pulse.dependencies",
-    "pulse.celery_app",
+    "pulse.celery_app", "pulse.leasing",
 ]
 forbidden_modules = ["pulse.modules", "pulse.main", "pulse.worker", "pulse.health", "pulse.synthetic"]
 
@@ -141,10 +144,39 @@ source_modules = ["pulse.modules"]
 forbidden_modules = ["pulse.main", "pulse.worker", "pulse.health", "pulse.synthetic"]
 
 [[tool.importlinter.contracts]]
-name = "Event Log Management does not depend on Data Ingestion"
+name = "Event Log Management depends on no other domain module"
 type = "forbidden"
 source_modules = ["pulse.modules.event_logs"]
-forbidden_modules = ["pulse.modules.ingestion"]
+forbidden_modules = ["pulse.modules.ingestion", "pulse.modules.discovery"]
+
+[[tool.importlinter.contracts]]
+name = "Data Ingestion and Process Discovery are independent of each other"
+type = "independence"
+modules = ["pulse.modules.ingestion", "pulse.modules.discovery"]
+
+[[tool.importlinter.contracts]]
+name = "Process Discovery reaches Event Log Management only through its public interface"
+type = "forbidden"
+source_modules = ["pulse.modules.discovery"]
+forbidden_modules = [
+    "pulse.modules.event_logs.models", "pulse.modules.event_logs.api",
+    "pulse.modules.event_logs.schemas",
+]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "The discovery engine is pure computation: no database, HTTP, queue or other module"
+type = "forbidden"
+source_modules = ["pulse.modules.discovery.engine"]
+forbidden_modules = [
+    "sqlalchemy", "fastapi", "starlette", "celery", "psycopg", "redis", "pydantic",
+    "pulse.config", "pulse.database", "pulse.leasing", "pulse.errors",
+    "pulse.modules.event_logs", "pulse.modules.ingestion",
+    "pulse.modules.discovery.models", "pulse.modules.discovery.service",
+    "pulse.modules.discovery.api", "pulse.modules.discovery.pipeline",
+    "pulse.modules.discovery.tasks", "pulse.modules.discovery.jobs",
+    "pulse.modules.discovery.identity", "pulse.modules.discovery.schemas",
+]
 
 [[tool.importlinter.contracts]]
 name = "Data Ingestion reaches Event Log Management only through its public interface"

@@ -1,0 +1,405 @@
+"""Public interface of Process Discovery (ADR-0017 to ADR-0022).
+
+Requests, models and provenance for the HTTP API. Events are reached only through Event
+Log Management's public service; the engine never sees the database.
+"""
+
+import uuid
+from collections.abc import Sequence
+from dataclasses import dataclass
+from http import HTTPStatus
+
+import structlog
+from fastapi.concurrency import run_in_threadpool
+from sqlalchemy import func, select, text
+from sqlalchemy.dialects.postgresql import insert as pg_insert
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import aliased
+
+from pulse.config import Settings
+from pulse.errors import PulseError
+from pulse.leasing import JobQueue
+from pulse.modules.discovery.engine import (
+    ALGORITHM,
+    ALGORITHM_VERSION,
+    MODEL_SCHEMA_VERSION,
+    ActivityNode,
+    DiscoveryConfig,
+    ProcessGraph,
+    Projection,
+    TransitionEdge,
+)
+from pulse.modules.discovery.identity import cache_key
+from pulse.modules.discovery.models import (
+    DiscoveryJob,
+    DiscoveryStatus,
+    ModelActivity,
+    ModelTransition,
+    ProcessModel,
+)
+from pulse.modules.event_logs import service as event_logs
+from pulse.modules.event_logs.service import (
+    ActivityMatch,
+    CaseCount,
+    EventCursor,
+    EventFacts,
+    EventPair,
+    Lifecycle,
+)
+
+logger = structlog.get_logger("pulse.discovery")
+
+__all__ = [
+    "DatasetTooLargeError",
+    "DiscoveryJobNotFoundError",
+    "ElementNotFoundError",
+    "ModelNotFoundError",
+    "activity_cases",
+    "activity_events",
+    "get_job",
+    "get_model",
+    "list_activities",
+    "list_models",
+    "list_transitions",
+    "request_discovery",
+    "stored_graph",
+    "transition_cases",
+    "transition_pairs",
+]
+
+
+class DiscoveryJobNotFoundError(PulseError):
+    status = HTTPStatus.NOT_FOUND
+    title = "Discovery job not found"
+    code = "discovery-not-found"
+
+
+class ModelNotFoundError(PulseError):
+    status = HTTPStatus.NOT_FOUND
+    title = "Process model not found"
+    code = "model-not-found"
+
+
+class ElementNotFoundError(PulseError):
+    status = HTTPStatus.NOT_FOUND
+    title = "No such activity or transition in this model"
+    code = "model-element-not-found"
+
+
+class DatasetTooLargeError(PulseError):
+    status = HTTPStatus.UNPROCESSABLE_ENTITY
+    title = "Dataset exceeds the discovery limit"
+    code = "dataset-too-large"
+
+
+# --- requests ------------------------------------------------------------------------------
+
+
+async def request_discovery(
+    session: AsyncSession,
+    settings: Settings,
+    queue: JobQueue,
+    dataset_id: uuid.UUID,
+    config: DiscoveryConfig,
+) -> tuple[DiscoveryJob, bool]:
+    """The live job for these inputs, created if needed; (job, created).
+
+    Identical concurrent requests share one job (a partial unique index on the cache
+    key), so a model is computed once. A failed job does not block a new request.
+    """
+    identity = await event_logs.get_dataset_identity(session, dataset_id)
+    if identity.event_count > settings.discovery_max_events:
+        raise DatasetTooLargeError(
+            f"The dataset has {identity.event_count} events; the limit is "
+            f"{settings.discovery_max_events}."
+        )
+    fingerprint = identity.fingerprint()
+    key = cache_key(fingerprint, config)
+    for _ in range(3):  # a live job can fail between our insert and our read
+        job_id = uuid.uuid4()
+        inserted = await session.scalar(
+            pg_insert(DiscoveryJob)
+            .values(
+                id=job_id,
+                dataset_id=dataset_id,
+                status=DiscoveryStatus.PENDING,
+                cache_key=key,
+                dataset_fingerprint=fingerprint,
+                algorithm=ALGORITHM,
+                algorithm_version=ALGORITHM_VERSION,
+                config=config.normalized(),
+                attempts=0,
+            )
+            .on_conflict_do_nothing(
+                index_elements=[DiscoveryJob.cache_key], index_where=text("status <> 'failed'")
+            )
+            .returning(DiscoveryJob.id)
+        )
+        await session.commit()
+        if inserted is not None:
+            try:
+                await run_in_threadpool(queue.enqueue, job_id)
+            except Exception:  # broker down: the reconciler hands the job over later
+                logger.warning("discovery.enqueue_deferred", job_id=str(job_id), exc_info=True)
+            return await get_job(session, job_id), True
+        existing = await session.scalar(
+            select(DiscoveryJob).where(
+                DiscoveryJob.cache_key == key, DiscoveryJob.status != DiscoveryStatus.FAILED
+            )
+        )
+        if existing is not None:
+            return existing, False
+    msg = "could not settle on a discovery job"
+    raise RuntimeError(msg)
+
+
+async def get_job(session: AsyncSession, job_id: uuid.UUID) -> DiscoveryJob:
+    job = await session.get(DiscoveryJob, job_id, populate_existing=True)
+    if job is None:
+        raise DiscoveryJobNotFoundError(f"No discovery job with id {job_id}.")
+    return job
+
+
+# --- models --------------------------------------------------------------------------------
+
+
+async def list_models(session: AsyncSession, dataset_id: uuid.UUID) -> Sequence[ProcessModel]:
+    await event_logs.get_dataset_identity(session, dataset_id)
+    result = await session.scalars(
+        select(ProcessModel)
+        .where(ProcessModel.dataset_id == dataset_id)
+        .order_by(ProcessModel.created_at.desc(), ProcessModel.id)
+    )
+    return result.all()
+
+
+@dataclass(frozen=True)
+class ModelFacts:
+    model: ProcessModel
+    start_activities: int
+    end_activities: int
+
+
+async def get_model(session: AsyncSession, model_id: uuid.UUID) -> ModelFacts:
+    model = await _model(session, model_id)
+    starts = await session.scalar(
+        select(func.count()).where(ModelActivity.model_id == model_id, ModelActivity.starts > 0)
+    )
+    ends = await session.scalar(
+        select(func.count()).where(ModelActivity.model_id == model_id, ModelActivity.ends > 0)
+    )
+    return ModelFacts(model, int(starts or 0), int(ends or 0))
+
+
+async def _model(session: AsyncSession, model_id: uuid.UUID) -> ProcessModel:
+    model = await session.get(ProcessModel, model_id)
+    if model is None:
+        raise ModelNotFoundError(f"No process model with id {model_id}.")
+    return model
+
+
+async def list_activities(
+    session: AsyncSession,
+    model_id: uuid.UUID,
+    *,
+    after_rank: int | None,
+    limit: int,
+    boundary: str | None = None,
+) -> tuple[Sequence[ModelActivity], int | None]:
+    """Activities, most frequent first. ``boundary`` keeps observed starts or ends."""
+    await _model(session, model_id)
+    query = select(ModelActivity).where(ModelActivity.model_id == model_id)
+    if boundary == "start":
+        query = query.where(ModelActivity.starts > 0)
+    elif boundary == "end":
+        query = query.where(ModelActivity.ends > 0)
+    if after_rank is not None:
+        query = query.where(ModelActivity.rank > after_rank)
+    rows = (await session.scalars(query.order_by(ModelActivity.rank).limit(limit + 1))).all()
+    page = rows[:limit]
+    return page, (page[-1].rank if len(rows) > limit and page else None)
+
+
+async def list_transitions(
+    session: AsyncSession, model_id: uuid.UUID, *, after_rank: int | None, limit: int
+) -> tuple[list[tuple[ModelTransition, ModelActivity, ModelActivity]], int | None]:
+    """Transitions with their endpoints, most frequent first."""
+    await _model(session, model_id)
+    source, target = aliased(ModelActivity), aliased(ModelActivity)
+    query = (
+        select(ModelTransition, source, target)
+        .join(
+            source,
+            (source.model_id == ModelTransition.model_id)
+            & (source.node_id == ModelTransition.source_node_id),
+        )
+        .join(
+            target,
+            (target.model_id == ModelTransition.model_id)
+            & (target.node_id == ModelTransition.target_node_id),
+        )
+        .where(ModelTransition.model_id == model_id)
+    )
+    if after_rank is not None:
+        query = query.where(ModelTransition.rank > after_rank)
+    rows = (await session.execute(query.order_by(ModelTransition.rank).limit(limit + 1))).all()
+    page = [(edge, source_node, target_node) for edge, source_node, target_node in rows[:limit]]
+    return page, (page[-1][0].rank if len(rows) > limit and page else None)
+
+
+async def stored_graph(session: AsyncSession, model_id: uuid.UUID) -> ProcessGraph:
+    """Rebuild the engine's graph from the stored rows: its checksum must match."""
+    model = await _model(session, model_id)
+    nodes = (
+        await session.scalars(
+            select(ModelActivity)
+            .where(ModelActivity.model_id == model_id)
+            .order_by(ModelActivity.position)
+        )
+    ).all()
+    edges = (
+        await session.scalars(
+            select(ModelTransition)
+            .where(ModelTransition.model_id == model_id)
+            .order_by(ModelTransition.position)
+        )
+    ).all()
+    return ProcessGraph(
+        config=DiscoveryConfig(Projection(model.config["projection"])),
+        events=model.events,
+        cases=model.cases,
+        nodes=tuple(
+            ActivityNode(
+                n.node_id, n.activity, n.lifecycle, n.occurrences, n.cases, n.starts, n.ends
+            )
+            for n in nodes
+        ),
+        edges=tuple(
+            TransitionEdge(e.edge_id, e.source_node_id, e.target_node_id, e.occurrences, e.cases)
+            for e in edges
+        ),
+    )
+
+
+def is_current(model: ProcessModel) -> bool:
+    """Computed by the running algorithm version and model schema."""
+    return (
+        model.algorithm_version == ALGORITHM_VERSION
+        and model.schema_version == MODEL_SCHEMA_VERSION
+    )
+
+
+# --- provenance ----------------------------------------------------------------------------
+
+
+async def _activity(
+    session: AsyncSession, model_id: uuid.UUID, node_id: uuid.UUID
+) -> tuple[ProcessModel, ActivityMatch]:
+    model = await _model(session, model_id)
+    node = await session.get(ModelActivity, (model_id, node_id))
+    if node is None:
+        raise ElementNotFoundError(f"Model {model_id} has no activity {node_id}.")
+    return model, _match(model, node)
+
+
+def _match(model: ProcessModel, node: ModelActivity) -> ActivityMatch:
+    """The same projection as the model: provenance selects exactly the counted events."""
+    if model.config["projection"] == Projection.ACTIVITY:
+        return ActivityMatch(node.activity, any_lifecycle=True)
+    return ActivityMatch(node.activity, Lifecycle(node.lifecycle) if node.lifecycle else None)
+
+
+async def _transition(
+    session: AsyncSession, model_id: uuid.UUID, edge_id: uuid.UUID
+) -> tuple[ProcessModel, ActivityMatch, ActivityMatch]:
+    model = await _model(session, model_id)
+    edge = await session.get(ModelTransition, (model_id, edge_id))
+    if edge is None:
+        raise ElementNotFoundError(f"Model {model_id} has no transition {edge_id}.")
+    source = await session.get(ModelActivity, (model_id, edge.source_node_id))
+    target = await session.get(ModelActivity, (model_id, edge.target_node_id))
+    if source is None or target is None:  # impossible: foreign keys
+        raise ElementNotFoundError(f"Model {model_id} has no transition {edge_id}.")
+    return model, _match(model, source), _match(model, target)
+
+
+async def activity_events(
+    session: AsyncSession,
+    settings: Settings,
+    model_id: uuid.UUID,
+    node_id: uuid.UUID,
+    *,
+    after: EventCursor | None,
+    limit: int,
+) -> tuple[list[EventFacts], EventCursor | None]:
+    model, match = await _activity(session, model_id, node_id)
+    return await event_logs.activity_events(
+        session,
+        model.dataset_id,
+        match,
+        after=after,
+        limit=limit,
+        timeout_ms=settings.provenance_timeout_ms,
+    )
+
+
+async def activity_cases(
+    session: AsyncSession,
+    settings: Settings,
+    model_id: uuid.UUID,
+    node_id: uuid.UUID,
+    *,
+    after: str | None,
+    limit: int,
+) -> tuple[list[CaseCount], str | None]:
+    model, match = await _activity(session, model_id, node_id)
+    return await event_logs.activity_cases(
+        session,
+        model.dataset_id,
+        match,
+        after=after,
+        limit=limit,
+        timeout_ms=settings.provenance_timeout_ms,
+    )
+
+
+async def transition_pairs(
+    session: AsyncSession,
+    settings: Settings,
+    model_id: uuid.UUID,
+    edge_id: uuid.UUID,
+    *,
+    after: EventCursor | None,
+    limit: int,
+) -> tuple[list[EventPair], EventCursor | None]:
+    model, source, target = await _transition(session, model_id, edge_id)
+    return await event_logs.transition_pairs(
+        session,
+        model.dataset_id,
+        source,
+        target,
+        after=after,
+        limit=limit,
+        timeout_ms=settings.provenance_timeout_ms,
+    )
+
+
+async def transition_cases(
+    session: AsyncSession,
+    settings: Settings,
+    model_id: uuid.UUID,
+    edge_id: uuid.UUID,
+    *,
+    after: str | None,
+    limit: int,
+) -> tuple[list[CaseCount], str | None]:
+    model, source, target = await _transition(session, model_id, edge_id)
+    return await event_logs.transition_cases(
+        session,
+        model.dataset_id,
+        source,
+        target,
+        after=after,
+        limit=limit,
+        timeout_ms=settings.provenance_timeout_ms,
+    )

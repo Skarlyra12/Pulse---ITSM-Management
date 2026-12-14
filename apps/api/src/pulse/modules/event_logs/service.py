@@ -6,15 +6,33 @@
   connection that the caller owns, so the caller decides the transaction boundaries.
 """
 
+import hashlib
+import io
+import json
 import uuid
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from http import HTTPStatus
-from typing import Any
+from typing import Any, cast
 
-from sqlalchemy import Connection, delete, func, insert, select, tuple_, update
+import polars as pl
+from psycopg.errors import QueryCanceled
+from sqlalchemy import (
+    Connection,
+    Table,
+    and_,
+    delete,
+    func,
+    insert,
+    literal,
+    select,
+    text,
+    tuple_,
+    update,
+)
 from sqlalchemy.dialects.postgresql import insert as pg_insert
+from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from pulse.errors import PulseError
@@ -31,17 +49,31 @@ from pulse.modules.event_logs.models import (
 # Part of this module's public interface: other modules use these, never ``models``.
 __all__ = [
     "EVENT_COLUMNS",
+    "ActivityMatch",
+    "CaseCount",
+    "DatasetIdentity",
     "DatasetNotFoundError",
     "DatasetWriter",
     "EventCursor",
+    "EventFacts",
+    "EventPair",
     "Lifecycle",
+    "ProvenanceTimeoutError",
     "PublishedStats",
     "SourceFormat",
     "StagingDataset",
+    "activity_cases",
+    "activity_events",
     "delete_dataset",
     "get_dataset",
+    "get_dataset_identity",
     "list_datasets",
     "list_events",
+    "lock_published_dataset",
+    "read_dataset_identity",
+    "read_trace_events",
+    "transition_cases",
+    "transition_pairs",
 ]
 from pulse.pagination import InvalidCursorError, decode_cursor, encode_cursor
 
@@ -248,3 +280,344 @@ class DatasetWriter:
             )
         )
         return PublishedStats(version, stats[0], stats[1], stats[2], stats[3], stats[4])
+
+
+# --- Reads for analysis (Process Discovery) -----------------------------------------------
+#
+# Other modules analyse events through these functions only. Bulk reads are synchronous
+# (workers); provenance reads are async, paginated and bounded (the HTTP API).
+
+
+@dataclass(frozen=True)
+class DatasetIdentity:
+    """What identifies a published dataset's content. Published datasets are immutable
+    (database triggers), so the ID determines the events; the rest guards against a
+    mistaken identity."""
+
+    id: uuid.UUID
+    name: str
+    version: int
+    source_sha256: str
+    parser_version: str
+    event_count: int
+    case_count: int
+    activity_count: int
+
+    def fingerprint(self) -> str:
+        content = {
+            "dataset_id": str(self.id),
+            "source_sha256": self.source_sha256,
+            "parser_version": self.parser_version,
+            "event_count": self.event_count,
+        }
+        raw = json.dumps(content, sort_keys=True, separators=(",", ":"))
+        return hashlib.sha256(raw.encode()).hexdigest()
+
+
+def _identity_query(dataset_id: uuid.UUID) -> Any:
+    return select(
+        Dataset.id,
+        Dataset.name,
+        Dataset.version,
+        Dataset.source_sha256,
+        Dataset.parser_version,
+        Dataset.event_count,
+        Dataset.case_count,
+        Dataset.activity_count,
+    ).where(Dataset.id == dataset_id, Dataset.state == DatasetState.PUBLISHED)
+
+
+async def get_dataset_identity(session: AsyncSession, dataset_id: uuid.UUID) -> DatasetIdentity:
+    row = (await session.execute(_identity_query(dataset_id))).one_or_none()
+    if row is None:
+        raise DatasetNotFoundError(f"No published dataset with id {dataset_id}.")
+    return DatasetIdentity(*row)
+
+
+def read_dataset_identity(connection: Connection, dataset_id: uuid.UUID) -> DatasetIdentity | None:
+    row = connection.execute(_identity_query(dataset_id)).one_or_none()
+    return DatasetIdentity(*row) if row is not None else None
+
+
+def lock_published_dataset(connection: Connection, dataset_id: uuid.UUID) -> bool:
+    """Hold the dataset until the caller's transaction ends; False if it no longer exists.
+
+    ``FOR KEY SHARE`` lets readers through but makes a deletion wait, so results derived
+    from the dataset can be stored without racing its removal.
+    """
+    found = connection.scalar(
+        select(Dataset.id)
+        .where(Dataset.id == dataset_id, Dataset.state == DatasetState.PUBLISHED)
+        .with_for_update(key_share=True)
+    )
+    return found is not None
+
+
+TRACE_EVENT_SCHEMA = {
+    "case_id": pl.String(),
+    "activity": pl.String(),
+    "lifecycle": pl.String(),
+    "timestamp_us": pl.Int64(),
+    "source_sequence": pl.Int64(),
+}
+
+
+def read_trace_events(connection: Connection, dataset_id: uuid.UUID) -> pl.DataFrame:
+    """Every event of a dataset, in no particular order, as a Polars frame.
+
+    Columns: case_id, activity, lifecycle (text or null), timestamp (UTC, microseconds)
+    and source_sequence. Streamed with ``COPY … TO STDOUT``; ordering is left to the
+    caller, so its cost can be measured separately. Run it in a REPEATABLE READ
+    transaction for a consistent snapshot.
+    """
+    statement = (
+        "COPY (SELECT case_id, activity, lifecycle,"
+        " (extract(epoch FROM timestamp) * 1000000)::bigint, source_sequence"
+        " FROM event WHERE dataset_id = %s) TO STDOUT (FORMAT csv)"
+    )
+    buffer = io.BytesIO()
+    raw = connection.connection.driver_connection
+    with raw.cursor() as cursor, cursor.copy(statement, (dataset_id,)) as copy:  # type: ignore[union-attr]
+        for chunk in copy:
+            buffer.write(chunk)
+    if buffer.tell() == 0:
+        frame = pl.DataFrame(schema=TRACE_EVENT_SCHEMA)
+    else:
+        buffer.seek(0)
+        frame = pl.read_csv(
+            buffer,
+            has_header=False,
+            new_columns=list(TRACE_EVENT_SCHEMA),
+            schema=TRACE_EVENT_SCHEMA,
+        )
+    return frame.select(
+        "case_id",
+        "activity",
+        "lifecycle",
+        pl.col("timestamp_us").cast(pl.Datetime("us", "UTC")).alias("timestamp"),
+        "source_sequence",
+    )
+
+
+class ProvenanceTimeoutError(PulseError):
+    status = HTTPStatus.SERVICE_UNAVAILABLE
+    title = "Provenance query took too long"
+    code = "provenance-timeout"
+
+
+@dataclass(frozen=True)
+class ActivityMatch:
+    """Events of one activity: with one lifecycle transition (``None`` meaning events
+    without one), or with any (``any_lifecycle``)."""
+
+    activity: str
+    lifecycle: Lifecycle | None = None
+    any_lifecycle: bool = False
+
+    def condition(self, table: Any) -> Any:
+        clauses = [table.c.activity == self.activity]
+        if not self.any_lifecycle:
+            clauses.append(
+                table.c.lifecycle.is_(None)
+                if self.lifecycle is None
+                else table.c.lifecycle == self.lifecycle
+            )
+        return and_(*clauses)
+
+
+@dataclass(frozen=True)
+class EventFacts:
+    event_id: uuid.UUID
+    case_id: str
+    activity: str
+    lifecycle: Lifecycle | None
+    timestamp: datetime
+    source_sequence: int
+    resource: str | None
+
+
+@dataclass(frozen=True)
+class CaseCount:
+    case_id: str
+    count: int
+
+
+@dataclass(frozen=True)
+class EventPair:
+    case_id: str
+    source: EventFacts
+    target: EventFacts
+
+
+_EVENT = cast(Table, Event.__table__)
+_FACT_COLUMNS = (
+    "event_id",
+    "case_id",
+    "activity",
+    "lifecycle",
+    "timestamp",
+    "source_sequence",
+    "resource",
+)
+
+
+def _facts(row: Any, prefix: str = "") -> EventFacts:
+    return EventFacts(*(row._mapping[f"{prefix}{name}"] for name in _FACT_COLUMNS))
+
+
+async def _bounded(session: AsyncSession, timeout_ms: int, query: Any) -> Sequence[Any]:
+    """Run a provenance query under a statement timeout (this transaction only)."""
+    await session.execute(text(f"SET LOCAL statement_timeout = {int(timeout_ms)}"))
+    try:
+        return (await session.execute(query)).all()
+    except DBAPIError as exc:
+        if isinstance(exc.orig, QueryCanceled):
+            raise ProvenanceTimeoutError(
+                f"The query was stopped after {timeout_ms} ms; try a smaller page."
+            ) from exc
+        raise
+
+
+def _next_event(source: Any) -> Any:
+    """The event that directly follows ``source`` in its case (canonical order)."""
+    following = _EVENT.alias("following")
+    return (
+        select(*(following.c[name] for name in _FACT_COLUMNS))
+        .where(
+            following.c.dataset_id == source.c.dataset_id,
+            following.c.case_id == source.c.case_id,
+            tuple_(following.c.timestamp, following.c.source_sequence)
+            > tuple_(source.c.timestamp, source.c.source_sequence),
+        )
+        .order_by(following.c.timestamp, following.c.source_sequence)
+        .limit(1)
+        .lateral("next_event")
+    )
+
+
+async def activity_events(
+    session: AsyncSession,
+    dataset_id: uuid.UUID,
+    match: ActivityMatch,
+    *,
+    after: EventCursor | None,
+    limit: int,
+    timeout_ms: int,
+) -> tuple[list[EventFacts], EventCursor | None]:
+    """The events of an activity, in canonical trace order."""
+    order = (_EVENT.c.case_id, _EVENT.c.timestamp, _EVENT.c.source_sequence)
+    query = select(*(_EVENT.c[name] for name in _FACT_COLUMNS)).where(
+        _EVENT.c.dataset_id == dataset_id, match.condition(_EVENT)
+    )
+    if after is not None:
+        query = query.where(
+            tuple_(*order) > tuple_(after.case_id, after.timestamp, after.source_sequence)
+        )
+    rows = await _bounded(session, timeout_ms, query.order_by(*order).limit(limit + 1))
+    page = [_facts(row) for row in rows[:limit]]
+    more = len(rows) > limit
+    cursor = (
+        EventCursor(page[-1].case_id, page[-1].timestamp, page[-1].source_sequence)
+        if more
+        else None
+    )
+    return page, cursor
+
+
+async def activity_cases(
+    session: AsyncSession,
+    dataset_id: uuid.UUID,
+    match: ActivityMatch,
+    *,
+    after: str | None,
+    limit: int,
+    timeout_ms: int,
+) -> tuple[list[CaseCount], str | None]:
+    """Cases with at least one event of the activity, and how many, by case ID."""
+    query = (
+        select(_EVENT.c.case_id, func.count())
+        .where(_EVENT.c.dataset_id == dataset_id, match.condition(_EVENT))
+        .group_by(_EVENT.c.case_id)
+        .order_by(_EVENT.c.case_id)
+        .limit(limit + 1)
+    )
+    if after is not None:
+        query = query.where(_EVENT.c.case_id > after)
+    rows = await _bounded(session, timeout_ms, query)
+    page = [CaseCount(row[0], row[1]) for row in rows[:limit]]
+    return page, (page[-1].case_id if len(rows) > limit else None)
+
+
+def _pairs_query(dataset_id: uuid.UUID, source: ActivityMatch, target: ActivityMatch) -> Any:
+    following = _next_event(_EVENT)
+    return following, (
+        _EVENT.c.dataset_id == dataset_id,
+        source.condition(_EVENT),
+        target.condition(following),
+    )
+
+
+async def transition_pairs(
+    session: AsyncSession,
+    dataset_id: uuid.UUID,
+    source: ActivityMatch,
+    target: ActivityMatch,
+    *,
+    after: EventCursor | None,
+    limit: int,
+    timeout_ms: int,
+) -> tuple[list[EventPair], EventCursor | None]:
+    """Adjacent event pairs (source, then directly target) in canonical order of the source.
+
+    Uses the same adjacency as discovery: the next event of the same case in canonical
+    order, whatever its activity.
+    """
+    following, conditions = _pairs_query(dataset_id, source, target)
+    order = (_EVENT.c.case_id, _EVENT.c.timestamp, _EVENT.c.source_sequence)
+    query = (
+        select(
+            *(_EVENT.c[name].label(f"s_{name}") for name in _FACT_COLUMNS),
+            *(following.c[name].label(f"t_{name}") for name in _FACT_COLUMNS),
+        )
+        .select_from(_EVENT.join(following, literal(True)))
+        .where(*conditions)
+    )
+    if after is not None:
+        query = query.where(
+            tuple_(*order) > tuple_(after.case_id, after.timestamp, after.source_sequence)
+        )
+    rows = await _bounded(session, timeout_ms, query.order_by(*order).limit(limit + 1))
+    page = [EventPair(row.s_case_id, _facts(row, "s_"), _facts(row, "t_")) for row in rows[:limit]]
+    more = len(rows) > limit
+    last = page[-1].source if page else None
+    cursor = (
+        EventCursor(last.case_id, last.timestamp, last.source_sequence) if more and last else None
+    )
+    return page, cursor
+
+
+async def transition_cases(
+    session: AsyncSession,
+    dataset_id: uuid.UUID,
+    source: ActivityMatch,
+    target: ActivityMatch,
+    *,
+    after: str | None,
+    limit: int,
+    timeout_ms: int,
+) -> tuple[list[CaseCount], str | None]:
+    """Cases with at least one such adjacent pair, and how many, by case ID."""
+    following, conditions = _pairs_query(dataset_id, source, target)
+    query = (
+        select(_EVENT.c.case_id, func.count())
+        .select_from(_EVENT.join(following, literal(True)))
+        .where(*conditions)
+        .group_by(_EVENT.c.case_id)
+        .order_by(_EVENT.c.case_id)
+        .limit(limit + 1)
+    )
+    if after is not None:
+        query = query.where(_EVENT.c.case_id > after)
+    rows = await _bounded(session, timeout_ms, query)
+    page = [CaseCount(row[0], row[1]) for row in rows[:limit]]
+    return page, (page[-1].case_id if len(rows) > limit else None)

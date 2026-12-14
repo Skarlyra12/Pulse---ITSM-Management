@@ -74,6 +74,13 @@ class Settings(BaseSettings):
     reconcile_interval_seconds: int = Field(default=60, ge=5)
     reconcile_pending_seconds: int = Field(default=300, ge=0)
     orphan_upload_seconds: int = Field(default=3600, ge=60)
+    # --- Discovery limits (ADR-0022): exceeding one is an error, never a smaller graph.
+    discovery_max_events: int = Field(default=2_000_000, ge=1)
+    discovery_max_activities: int = Field(default=5_000, ge=1)
+    discovery_max_transitions: int = Field(default=100_000, ge=1)
+    discovery_lease_seconds: int = Field(default=300, ge=5)
+    discovery_max_attempts: int = Field(default=3, ge=1, le=10)
+    provenance_timeout_ms: int = Field(default=5_000, ge=100, le=60_000)
 
     @field_validator("database_url", mode="before")
     @classmethod

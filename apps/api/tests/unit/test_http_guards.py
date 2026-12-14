@@ -85,8 +85,15 @@ def test_upload_limit_follows_the_setting(make_settings: Callable[..., Settings]
 def test_the_model_registry_finds_every_module_table() -> None:
     loaded = {module.__name__ for module in load_all_models()}
 
-    assert loaded == {"pulse.modules.event_logs.models", "pulse.modules.ingestion.models"}
-    assert {"dataset", "event", "ingestion_job", "ingestion_rejection"} <= set(Base.metadata.tables)
+    assert loaded == {
+        "pulse.modules.discovery.models",
+        "pulse.modules.event_logs.models",
+        "pulse.modules.ingestion.models",
+    }
+    assert {
+        "dataset", "event", "ingestion_job", "ingestion_rejection", "discovery_job",
+        "process_model", "process_model_activity", "process_model_transition",
+    } <= set(Base.metadata.tables)  # fmt: skip
 
 
 # --- review regressions ---------------------------------------------------------------
