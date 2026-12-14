@@ -1,0 +1,17 @@
+# Build contexts are the repository root; send only what the Dockerfiles copy.
+**/.git
+**/node_modules
+**/.next
+**/.venv
+**/__pycache__
+**/.mypy_cache
+**/.ruff_cache
+**/.pytest_cache
+**/test-results
+**/playwright-report
+**/*.tsbuildinfo
+**/.env
+**/.env.*
+docs
+datasets
+.github
