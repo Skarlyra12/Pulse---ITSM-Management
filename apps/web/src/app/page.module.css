@@ -1,93 +1,4 @@
-.page {
-  max-width: 880px;
-  margin: 0 auto;
-  padding: var(--space-12) var(--space-6) var(--space-16);
-}
-
-/* ---- Header ---------------------------------------------------------------- */
-
-.header {
-  display: flex;
-  align-items: center;
-  gap: var(--space-4);
-  padding-bottom: var(--space-6);
-  border-bottom: 2px solid var(--rule-strong);
-}
-
-.header h1 {
-  font-size: 28px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  line-height: 1.1;
-}
-
-.tagline {
-  color: var(--ink-muted);
-  font-size: 15px;
-}
-
-.mark {
-  width: 48px;
-  height: 32px;
-  flex: none;
-}
-
-.mark rect {
-  fill: var(--ink);
-}
-
-.markFlow,
-.markLoop {
-  fill: none;
-  stroke: var(--ink);
-  stroke-width: 2;
-}
-
-.markLoop {
-  stroke: var(--ink-muted);
-}
-
-/* ---- Sections -------------------------------------------------------------- */
-
-.main {
-  display: grid;
-  gap: var(--space-12);
-  padding-top: var(--space-8);
-}
-
-.section {
-  display: grid;
-  gap: var(--space-3);
-}
-
-.sectionHead {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-4);
-}
-
-.sectionHead h2 {
-  font-size: 18px;
-  font-weight: 600;
-}
-
-.summary {
-  font-size: 17px;
-}
-
-.body {
-  max-width: 62ch;
-  color: var(--ink-muted);
-}
-
-.meta {
-  color: var(--ink-muted);
-  font-size: 13px;
-  font-family: var(--font-data);
-}
-
-/* ---- Overall state --------------------------------------------------------- */
+/* System status: overall state and the readiness checks table. */
 
 .statePass,
 .stateFail {
@@ -103,8 +14,6 @@
 .stateFail {
   color: var(--fail);
 }
-
-/* ---- Checks table ---------------------------------------------------------- */
 
 /* Fixed layout with whole-pixel columns: fractional column edges make the
    collapsed row rules render with seams at each join. */
@@ -127,7 +36,6 @@
   width: 240px;
 }
 
-/* Rules sit on rows, not cells, so they run unbroken across column joins. */
 .checks tr {
   border-bottom: 1px solid var(--rule);
 }
@@ -171,15 +79,9 @@
   font-size: 14px;
 }
 
-.numeric,
 .alignEnd {
   text-align: right !important;
   white-space: nowrap;
-}
-
-.numeric {
-  font-family: var(--font-data);
-  font-variant-numeric: tabular-nums;
 }
 
 .detail {
@@ -188,43 +90,7 @@
   font-size: 14px;
 }
 
-.pass,
-.fail {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  white-space: nowrap;
-}
-
-.pass {
-  color: var(--pass);
-}
-
-.fail {
-  color: var(--fail);
-}
-
-.marker {
-  width: 8px;
-  height: 8px;
-  background: currentColor;
-}
-
-/* ---- Footer ---------------------------------------------------------------- */
-
-.footer {
-  margin-top: var(--space-16);
-  padding-top: var(--space-4);
-  border-top: 1px solid var(--rule);
-  color: var(--ink-muted);
-  font-size: 13px;
-}
-
 @media (max-width: 600px) {
-  .page {
-    padding-top: var(--space-8);
-  }
-
   .checks thead {
     display: none;
   }
@@ -234,7 +100,6 @@
     grid-template-columns: 1fr auto;
     gap: var(--space-1) var(--space-4);
     padding: var(--space-3) 0;
-    border-bottom: 1px solid var(--rule);
   }
 
   .checks th,

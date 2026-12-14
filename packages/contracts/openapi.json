@@ -102,10 +102,660 @@
           }
         }
       }
+    },
+    "/api/v1/datasets": {
+      "get": {
+        "tags": [
+          "datasets"
+        ],
+        "summary": "List published datasets",
+        "operationId": "list_datasets_api_v1_datasets_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DatasetSummary"
+                  },
+                  "type": "array",
+                  "title": "Response List Datasets Api V1 Datasets Get"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/datasets/{dataset_id}": {
+      "get": {
+        "tags": [
+          "datasets"
+        ],
+        "summary": "Dataset metadata and provenance",
+        "operationId": "get_dataset_api_v1_datasets__dataset_id__get",
+        "parameters": [
+          {
+            "name": "dataset_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Dataset Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DatasetDetail"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "datasets"
+        ],
+        "summary": "Delete a dataset and its events (local mode only)",
+        "operationId": "delete_dataset_api_v1_datasets__dataset_id__delete",
+        "parameters": [
+          {
+            "name": "dataset_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Dataset Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "description": "Client error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/datasets/{dataset_id}/events": {
+      "get": {
+        "tags": [
+          "datasets"
+        ],
+        "summary": "Events in canonical trace order, paginated",
+        "operationId": "list_events_api_v1_datasets__dataset_id__events_get",
+        "parameters": [
+          {
+            "name": "dataset_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Dataset Id"
+            }
+          },
+          {
+            "name": "case_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 4096
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Case Id"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 8192
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1,
+              "default": 100,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventPage"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ingestions": {
+      "post": {
+        "tags": [
+          "ingestion"
+        ],
+        "summary": "Upload a source file and start an ingestion job",
+        "operationId": "create_ingestion_api_v1_ingestions_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_create_ingestion_api_v1_ingestions_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IngestionJobView"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "ingestion"
+        ],
+        "summary": "Recent ingestion jobs, newest first",
+        "operationId": "list_ingestions_api_v1_ingestions_get",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/IngestionJobView"
+                  },
+                  "title": "Response List Ingestions Api V1 Ingestions Get"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ingestions/preview": {
+      "post": {
+        "tags": [
+          "ingestion"
+        ],
+        "summary": "Inspect the structure of a source file without importing it",
+        "operationId": "preview_source_api_v1_ingestions_preview_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_preview_source_api_v1_ingestions_preview_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreviewResult"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ingestions/{job_id}": {
+      "get": {
+        "tags": [
+          "ingestion"
+        ],
+        "summary": "Ingestion job status and progress",
+        "operationId": "get_ingestion_api_v1_ingestions__job_id__get",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Job Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IngestionJobView"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ingestions/{job_id}/report": {
+      "get": {
+        "tags": [
+          "ingestion"
+        ],
+        "summary": "Data quality report of a finished job",
+        "operationId": "get_report_api_v1_ingestions__job_id__report_get",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Job Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QualityReport"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ingestions/{job_id}/rejections": {
+      "get": {
+        "tags": [
+          "ingestion"
+        ],
+        "summary": "Rejected source records, by source position",
+        "operationId": "list_rejections_api_v1_ingestions__job_id__rejections_get",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Job Id"
+            }
+          },
+          {
+            "name": "reason",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 48
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Reason"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 4096
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1,
+              "default": 100,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RejectionPage"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
+      "Body_create_ingestion_api_v1_ingestions_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "format": "binary",
+            "contentMediaType": "application/octet-stream",
+            "title": "File",
+            "description": "CSV, JSON or XES source."
+          },
+          "options": {
+            "type": "string",
+            "maxLength": 65536,
+            "title": "Options",
+            "description": "IngestionOptions as JSON: dataset_name, mapping, policy, csv, timestamp options."
+          }
+        },
+        "type": "object",
+        "required": [
+          "file",
+          "options"
+        ],
+        "title": "Body_create_ingestion_api_v1_ingestions_post"
+      },
+      "Body_preview_source_api_v1_ingestions_preview_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "format": "binary",
+            "contentMediaType": "application/octet-stream",
+            "title": "File",
+            "description": "The file, or its first megabytes."
+          },
+          "options": {
+            "type": "string",
+            "maxLength": 8192,
+            "title": "Options",
+            "default": "{}"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_preview_source_api_v1_ingestions_preview_post"
+      },
       "CheckStatus": {
         "type": "string",
         "enum": [
@@ -152,6 +802,196 @@
         ],
         "title": "ComponentCheck"
       },
+      "DatasetDetail": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "source": {
+            "$ref": "#/components/schemas/DatasetSource"
+          },
+          "event_count": {
+            "type": "integer",
+            "title": "Event Count"
+          },
+          "case_count": {
+            "type": "integer",
+            "title": "Case Count"
+          },
+          "activity_count": {
+            "type": "integer",
+            "title": "Activity Count"
+          },
+          "earliest_timestamp": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Earliest Timestamp"
+          },
+          "latest_timestamp": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latest Timestamp"
+          },
+          "published_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Published At"
+          },
+          "parser_version": {
+            "type": "string",
+            "title": "Parser Version"
+          },
+          "ingestion_settings": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Ingestion Settings",
+            "description": "Mapping and options the source was imported with."
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "version",
+          "source",
+          "event_count",
+          "case_count",
+          "activity_count",
+          "earliest_timestamp",
+          "latest_timestamp",
+          "published_at",
+          "parser_version",
+          "ingestion_settings"
+        ],
+        "title": "DatasetDetail"
+      },
+      "DatasetSource": {
+        "properties": {
+          "filename": {
+            "type": "string",
+            "title": "Filename",
+            "description": "Display name as uploaded; never used as a path."
+          },
+          "format": {
+            "$ref": "#/components/schemas/SourceFormat"
+          },
+          "sha256": {
+            "type": "string",
+            "title": "Sha256"
+          },
+          "bytes": {
+            "type": "integer",
+            "title": "Bytes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "filename",
+          "format",
+          "sha256",
+          "bytes"
+        ],
+        "title": "DatasetSource"
+      },
+      "DatasetSummary": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "source": {
+            "$ref": "#/components/schemas/DatasetSource"
+          },
+          "event_count": {
+            "type": "integer",
+            "title": "Event Count"
+          },
+          "case_count": {
+            "type": "integer",
+            "title": "Case Count"
+          },
+          "activity_count": {
+            "type": "integer",
+            "title": "Activity Count"
+          },
+          "earliest_timestamp": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Earliest Timestamp"
+          },
+          "latest_timestamp": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latest Timestamp"
+          },
+          "published_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Published At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "version",
+          "source",
+          "event_count",
+          "case_count",
+          "activity_count",
+          "earliest_timestamp",
+          "latest_timestamp",
+          "published_at"
+        ],
+        "title": "DatasetSummary"
+      },
       "Environment": {
         "type": "string",
         "enum": [
@@ -160,6 +1000,173 @@
           "production"
         ],
         "title": "Environment"
+      },
+      "EventPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/EventRecord"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor",
+            "description": "Pass as `cursor` to get the next page; null on the last page."
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "EventPage"
+      },
+      "EventRecord": {
+        "properties": {
+          "event_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Event Id"
+          },
+          "source_sequence": {
+            "type": "integer",
+            "title": "Source Sequence",
+            "description": "1-based position of the record in the source."
+          },
+          "case_id": {
+            "type": "string",
+            "title": "Case Id"
+          },
+          "activity": {
+            "type": "string",
+            "title": "Activity"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Timestamp",
+            "description": "UTC."
+          },
+          "resource": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resource"
+          },
+          "lifecycle": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Lifecycle"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "attributes": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Attributes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "event_id",
+          "source_sequence",
+          "case_id",
+          "activity",
+          "timestamp",
+          "resource",
+          "lifecycle",
+          "attributes"
+        ],
+        "title": "EventRecord"
+      },
+      "FieldMapping": {
+        "properties": {
+          "case_id": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Case Id"
+          },
+          "activity": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Activity"
+          },
+          "timestamp": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Timestamp"
+          },
+          "resource": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 255,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resource"
+          },
+          "lifecycle": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 255,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lifecycle"
+          },
+          "attributes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 256,
+            "title": "Attributes"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "case_id",
+          "activity",
+          "timestamp"
+        ],
+        "title": "FieldMapping",
+        "description": "Names of the source fields that hold each canonical attribute.\n\nFor XES the defaults are the standard extension keys; trace attributes are addressed\nas ``case:<key>``."
       },
       "FieldViolation": {
         "properties": {
@@ -191,6 +1198,220 @@
         "title": "FieldViolation",
         "description": "One invalid input. The submitted value is never echoed back."
       },
+      "GroupStatistic": {
+        "properties": {
+          "groups": {
+            "type": "integer",
+            "title": "Groups"
+          },
+          "events": {
+            "type": "integer",
+            "title": "Events"
+          },
+          "samples": {
+            "items": {
+              "items": {
+                "type": "integer"
+              },
+              "type": "array"
+            },
+            "type": "array",
+            "title": "Samples",
+            "description": "Source sequences of up to 20 groups, ordered by their first member."
+          }
+        },
+        "type": "object",
+        "required": [
+          "groups",
+          "events",
+          "samples"
+        ],
+        "title": "GroupStatistic"
+      },
+      "IngestionJobView": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "status": {
+            "$ref": "#/components/schemas/JobStatus"
+          },
+          "dataset_name": {
+            "type": "string",
+            "title": "Dataset Name"
+          },
+          "source": {
+            "$ref": "#/components/schemas/JobSource"
+          },
+          "policy": {
+            "type": "string",
+            "title": "Policy"
+          },
+          "attempts": {
+            "type": "integer",
+            "title": "Attempts"
+          },
+          "records_processed": {
+            "type": "integer",
+            "title": "Records Processed",
+            "description": "Source records read or events loaded so far."
+          },
+          "error": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/JobError"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "dataset_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dataset Id",
+            "description": "The published dataset, once completed."
+          },
+          "report_available": {
+            "type": "boolean",
+            "title": "Report Available"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "status",
+          "dataset_name",
+          "source",
+          "policy",
+          "attempts",
+          "records_processed",
+          "error",
+          "dataset_id",
+          "report_available",
+          "created_at",
+          "started_at",
+          "finished_at"
+        ],
+        "title": "IngestionJobView"
+      },
+      "JobError": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "examples": [
+              "validation_failed"
+            ]
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "detail"
+        ],
+        "title": "JobError"
+      },
+      "JobSource": {
+        "properties": {
+          "filename": {
+            "type": "string",
+            "title": "Filename"
+          },
+          "format": {
+            "$ref": "#/components/schemas/SourceFormat"
+          },
+          "sha256": {
+            "type": "string",
+            "title": "Sha256"
+          },
+          "bytes": {
+            "type": "integer",
+            "title": "Bytes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "filename",
+          "format",
+          "sha256",
+          "bytes"
+        ],
+        "title": "JobSource"
+      },
+      "JobStatus": {
+        "type": "string",
+        "enum": [
+          "pending",
+          "validating",
+          "processing",
+          "completed",
+          "failed"
+        ],
+        "title": "JobStatus"
+      },
+      "Lifecycle": {
+        "type": "string",
+        "enum": [
+          "schedule",
+          "assign",
+          "reassign",
+          "start",
+          "suspend",
+          "resume",
+          "complete",
+          "autoskip",
+          "manualskip",
+          "withdraw",
+          "ate_abort",
+          "pi_abort",
+          "unknown"
+        ],
+        "title": "Lifecycle",
+        "description": "The XES standard lifecycle model (IEEE 1849, ``lifecycle:transition``)."
+      },
       "LivenessReport": {
         "properties": {
           "status": {
@@ -211,6 +1432,56 @@
           "version"
         ],
         "title": "LivenessReport"
+      },
+      "PreviewResult": {
+        "properties": {
+          "format": {
+            "$ref": "#/components/schemas/SourceFormat"
+          },
+          "fields": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Fields"
+          },
+          "records": {
+            "items": {
+              "additionalProperties": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Records",
+            "description": "The first records, values shown as text (truncated)."
+          },
+          "suggested_mapping": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FieldMapping"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "format",
+          "fields",
+          "records",
+          "suggested_mapping"
+        ],
+        "title": "PreviewResult"
       },
       "ProblemDetail": {
         "properties": {
@@ -286,6 +1557,146 @@
         "title": "ProblemDetail",
         "description": "RFC 9457 problem details, with Pulse extension members."
       },
+      "QualityReport": {
+        "properties": {
+          "parser_version": {
+            "type": "string",
+            "title": "Parser Version"
+          },
+          "source": {
+            "$ref": "#/components/schemas/ReportSource"
+          },
+          "policy": {
+            "type": "string",
+            "title": "Policy"
+          },
+          "settings": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Settings",
+            "description": "Mapping and options used."
+          },
+          "records_total": {
+            "type": "integer",
+            "title": "Records Total"
+          },
+          "events_accepted": {
+            "type": "integer",
+            "title": "Events Accepted"
+          },
+          "records_rejected": {
+            "type": "integer",
+            "title": "Records Rejected"
+          },
+          "rejections_by_reason": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Rejections By Reason",
+            "description": "Rejections per reason. A record with two problems counts under both."
+          },
+          "missing_required_fields": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Missing Required Fields"
+          },
+          "invalid_timestamps": {
+            "type": "integer",
+            "title": "Invalid Timestamps"
+          },
+          "rejection_samples": {
+            "items": {
+              "$ref": "#/components/schemas/RejectionSample"
+            },
+            "type": "array",
+            "title": "Rejection Samples"
+          },
+          "distinct_cases": {
+            "type": "integer",
+            "title": "Distinct Cases"
+          },
+          "distinct_activities": {
+            "type": "integer",
+            "title": "Distinct Activities"
+          },
+          "duplicate_candidates": {
+            "$ref": "#/components/schemas/GroupStatistic",
+            "description": "Events identical in every canonical field except identity. Kept, not removed."
+          },
+          "ambiguous_ordering": {
+            "$ref": "#/components/schemas/GroupStatistic",
+            "description": "Events sharing a case and a timestamp. Ordered by source position, which does not establish causal order."
+          },
+          "cases_with_repeated_activities": {
+            "type": "integer",
+            "title": "Cases With Repeated Activities",
+            "description": "Cases that perform an activity more than once. Legitimate; not duplicates."
+          },
+          "cases_out_of_source_order": {
+            "type": "integer",
+            "title": "Cases Out Of Source Order",
+            "description": "Cases whose source order differs from their time order."
+          },
+          "earliest_timestamp": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Earliest Timestamp"
+          },
+          "latest_timestamp": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latest Timestamp"
+          },
+          "warnings": {
+            "items": {
+              "$ref": "#/components/schemas/ReportWarning"
+            },
+            "type": "array",
+            "title": "Warnings"
+          }
+        },
+        "type": "object",
+        "required": [
+          "parser_version",
+          "source",
+          "policy",
+          "settings",
+          "records_total",
+          "events_accepted",
+          "records_rejected",
+          "rejections_by_reason",
+          "missing_required_fields",
+          "invalid_timestamps",
+          "rejection_samples",
+          "distinct_cases",
+          "distinct_activities",
+          "duplicate_candidates",
+          "ambiguous_ordering",
+          "cases_with_repeated_activities",
+          "cases_out_of_source_order",
+          "earliest_timestamp",
+          "latest_timestamp",
+          "warnings"
+        ],
+        "title": "QualityReport"
+      },
       "ReadinessReport": {
         "properties": {
           "status": {
@@ -322,6 +1733,149 @@
           "not_ready"
         ],
         "title": "ReadinessStatus"
+      },
+      "RejectionPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RejectionView"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "RejectionPage"
+      },
+      "RejectionSample": {
+        "properties": {
+          "source_sequence": {
+            "type": "integer",
+            "title": "Source Sequence"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "field": {
+            "type": "string",
+            "title": "Field"
+          }
+        },
+        "type": "object",
+        "required": [
+          "source_sequence",
+          "reason",
+          "field"
+        ],
+        "title": "RejectionSample"
+      },
+      "RejectionView": {
+        "properties": {
+          "source_sequence": {
+            "type": "integer",
+            "title": "Source Sequence"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "field": {
+            "type": "string",
+            "title": "Field",
+            "description": "Empty for record-level reasons."
+          }
+        },
+        "type": "object",
+        "required": [
+          "source_sequence",
+          "reason",
+          "field"
+        ],
+        "title": "RejectionView"
+      },
+      "ReportSource": {
+        "properties": {
+          "filename": {
+            "type": "string",
+            "title": "Filename"
+          },
+          "format": {
+            "type": "string",
+            "title": "Format"
+          },
+          "sha256": {
+            "type": "string",
+            "title": "Sha256"
+          },
+          "bytes": {
+            "type": "integer",
+            "title": "Bytes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "filename",
+          "format",
+          "sha256",
+          "bytes"
+        ],
+        "title": "ReportSource"
+      },
+      "ReportWarning": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "sample_sequences": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Sample Sequences"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "count",
+          "message",
+          "sample_sequences"
+        ],
+        "title": "ReportWarning"
+      },
+      "SourceFormat": {
+        "type": "string",
+        "enum": [
+          "csv",
+          "json",
+          "xes"
+        ],
+        "title": "SourceFormat"
       }
     }
   }

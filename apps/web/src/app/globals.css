@@ -6,6 +6,10 @@
   --rule-strong: #1b1a17;
   --pass: #1d6b40;
   --fail: #b0341c;
+  --surface: #fbfaf6;
+  --paper-raised: #ebe7dd;
+  --rule-input: #b9b3a6;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
 
   --font-text: ui-sans-serif, -apple-system, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
   --font-data: ui-monospace, "SF Mono", "Cascadia Mono", "JetBrains Mono", Menlo, Consolas,
@@ -45,13 +49,23 @@ body {
 
 h1,
 h2,
+h3,
 p {
   margin: 0;
+}
+
+a {
+  color: inherit;
 }
 
 code {
   font-family: var(--font-data);
   font-size: inherit;
+}
+
+input[type="checkbox"],
+input[type="radio"] {
+  accent-color: var(--ink);
 }
 
 :focus-visible {
