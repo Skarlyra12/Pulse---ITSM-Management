@@ -17,6 +17,9 @@ const nextConfig: NextConfig = {
   // Pulse serves no raster images. With the optimiser off, /_next/image answers 404 and
   // sharp is never loaded, so the image build can drop it (see web.Dockerfile).
   images: { unoptimized: true },
+  // `next dev` would otherwise write an AGENTS.md of its own into the project.
+  agentRules: false,
+  experimental: { agentUpgrade: false },
   poweredByHeader: false,
   reactStrictMode: true,
   async headers() {
