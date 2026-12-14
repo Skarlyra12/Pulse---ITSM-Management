@@ -2,7 +2,7 @@
 # Image for the Next.js web app (standalone server output).
 # Build context: repository root (the app depends on the @pulse/contracts workspace).
 
-FROM node:24-alpine AS base
+FROM node:26-alpine AS base
 ENV NEXT_TELEMETRY_DISABLED=1
 
 # --- Dependencies: only the web app and the contract package -----------------------------
