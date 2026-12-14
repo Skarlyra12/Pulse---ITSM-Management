@@ -20,7 +20,6 @@ from pulse.errors import PROBLEM_RESPONSES, document_problem_responses, install_
 from pulse.http_limits import BodySizeLimitMiddleware
 from pulse.modules.event_logs.api import router as datasets_router
 from pulse.modules.ingestion.api import router as ingestion_router
-from pulse.modules.ingestion.queue import CeleryJobQueue
 from pulse.modules.ingestion.service import PREVIEW_MAX_BYTES
 from pulse.observability import RequestContextMiddleware, configure_logging
 from pulse.write_guard import WriteGuardMiddleware
@@ -60,7 +59,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         engine = create_engine(settings)
         redis = Redis.from_url(str(settings.redis_url))
         app.state.sessionmaker = create_sessionmaker(engine)
-        app.state.job_queue = CeleryJobQueue(create_celery_app(settings))
+        app.state.celery = create_celery_app(settings)
         app.state.readiness_probes = health.build_probes(
             engine, redis, health.expected_schema_heads()
         )

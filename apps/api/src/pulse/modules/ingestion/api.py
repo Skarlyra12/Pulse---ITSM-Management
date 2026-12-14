@@ -11,7 +11,7 @@ from pulse.database import get_session
 from pulse.dependencies import get_app_settings
 from pulse.modules.ingestion import service
 from pulse.modules.ingestion.quality import QualityReport
-from pulse.modules.ingestion.queue import JobQueue
+from pulse.modules.ingestion.queue import CeleryJobQueue, JobQueue
 from pulse.modules.ingestion.schemas import (
     IngestionJobView,
     PreviewResult,
@@ -26,8 +26,7 @@ AppSettings = Annotated[Settings, Depends(get_app_settings)]
 
 
 def get_job_queue(request: Request) -> JobQueue:
-    queue: JobQueue = request.app.state.job_queue
-    return queue
+    return CeleryJobQueue(request.app.state.celery)
 
 
 Queue = Annotated[JobQueue, Depends(get_job_queue)]
