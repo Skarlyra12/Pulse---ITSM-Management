@@ -1,0 +1,22 @@
+{
+  "name": "pulse",
+  "private": true,
+  "description": "Pulse: discover how work actually flows.",
+  "license": "AGPL-3.0-or-later",
+  "workspaces": [
+    "apps/web",
+    "packages/contracts",
+    "tests/e2e"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "npm run dev -w @pulse/web",
+    "build": "npm run build -w @pulse/web",
+    "lint": "npm run lint -w @pulse/web",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "contracts:generate": "npm run generate -w @pulse/contracts",
+    "e2e": "npm run test -w @pulse/e2e"
+  }
+}
