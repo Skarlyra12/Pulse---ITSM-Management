@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { projectionLabel } from "@/components/ActivityName";
 import { DiscoveryState } from "@/components/JobState";
 import type { DiscoveryJob } from "@/lib/api";
-import { callApi } from "@/lib/client";
+import { ApiProblem, callApi } from "@/lib/client";
 import { count, instant } from "@/lib/format";
 
 import ui from "../../ui.module.css";
@@ -31,20 +31,25 @@ function Timings({ timings }: { timings: Record<string, number> }) {
 export function DiscoveryProgress({ initial }: { initial: DiscoveryJob }) {
   const [job, setJob] = useState(initial);
   const [pollFailed, setPollFailed] = useState(false);
+  const [gone, setGone] = useState(false);
 
   useEffect(() => {
-    if (FINISHED.has(job.status)) return;
+    if (FINISHED.has(job.status) || gone) return;
     const timer = setTimeout(async () => {
       try {
         setJob(await callApi<DiscoveryJob>(`/api/v1/discoveries/${job.id}`));
         setPollFailed(false);
-      } catch {
+      } catch (problem) {
+        if (problem instanceof ApiProblem && problem.status === 404) {
+          setGone(true); // deleted with its dataset: nothing left to wait for
+          return;
+        }
         setPollFailed(true);
         setJob((current) => ({ ...current })); // schedule another attempt
       }
     }, POLL_MS);
     return () => clearTimeout(timer);
-  }, [job]);
+  }, [job, gone]);
 
   return (
     <section className={ui.section} aria-labelledby="discovery-title">
@@ -61,6 +66,11 @@ export function DiscoveryProgress({ initial }: { initial: DiscoveryJob }) {
         {job.attempts} · requested {instant(job.created_at)}
       </p>
       {pollFailed ? <p className={ui.meta}>Lost contact with the API; retrying</p> : null}
+      {gone ? (
+        <div className={ui.notice} role="alert">
+          <p>This discovery no longer exists: its dataset was deleted</p>
+        </div>
+      ) : null}
       {job.status === "failed" && job.error ? (
         <div className={ui.notice} role="alert">
           <p>
@@ -79,9 +89,11 @@ export function DiscoveryProgress({ initial }: { initial: DiscoveryJob }) {
           </div>
         </>
       ) : null}
-      <div className={ui.actions}>
-        <Link href={`/datasets/${job.dataset_id}`}>Back to the dataset</Link>
-      </div>
+      {gone ? null : (
+        <div className={ui.actions}>
+          <Link href={`/datasets/${job.dataset_id}`}>Back to the dataset</Link>
+        </div>
+      )}
     </section>
   );
 }

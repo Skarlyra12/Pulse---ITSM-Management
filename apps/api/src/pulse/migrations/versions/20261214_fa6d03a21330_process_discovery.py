@@ -5,7 +5,8 @@
 * ``process_model`` and its activities and transitions: immutable results (ADR-0019).
   Triggers refuse every UPDATE; rows go only when their dataset is deleted (cascade).
 * ``ix_event_activity``: provenance by activity (ADR-0020). Built over existing events
-  when the migration runs, which takes time proportional to the event table.
+  when the migration runs, which takes time proportional to the event table and blocks
+  writes to ``event`` (imports) until it finishes; run it before starting workers.
 
 Revision ID: fa6d03a21330
 Revises: 23ed9b22cdab

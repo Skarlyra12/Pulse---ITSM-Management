@@ -54,7 +54,7 @@ export function RequestDiscovery({ datasetId }: { datasetId: string }) {
         </select>
         <p className={ui.hint}>
           With one node per activity, a start and a complete event of the same activity count as
-          two occurrences of one node, joined by a self-loop
+          two occurrences of one node, and as a self-loop where one directly follows the other
         </p>
       </div>
       <div className={ui.actions}>

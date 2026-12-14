@@ -115,7 +115,8 @@ never silently.
 **Projection**
 : The rule that turns an event into a graph node. `activity_lifecycle` (the default)
   keys a node by activity and lifecycle transition; `activity` by activity alone, so a
-  start and a complete event of one activity become a self-loop.
+  start and a complete event of one activity become two occurrences of one node, and a
+  self-loop wherever one directly follows the other.
 
 **Observed start and end**
 : A case's first and last recorded events. They mark where the log begins and ends the

@@ -101,6 +101,7 @@ class DiscoveryPipeline:
             log.warning("discovery.lease_lost")
             return Outcome.SKIPPED
         except TRANSIENT_ERRORS:
+            log.warning("discovery.transient_error", exc_info=True)
             with self.engine.begin() as connection:
                 jobs.JOBS.release(connection, job.id, job.lease)
             raise

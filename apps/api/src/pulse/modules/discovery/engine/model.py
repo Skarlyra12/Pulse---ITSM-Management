@@ -29,7 +29,8 @@ class Projection(StrEnum):
     # "Pick goods · complete" stay apart. Nothing is merged. The default.
     ACTIVITY_LIFECYCLE = "activity_lifecycle"
     # One node per activity: a start and a complete event of the same activity are two
-    # occurrences of one node, joined by a self-loop. Chosen explicitly, never implied.
+    # occurrences of one node, and a self-loop wherever one directly follows the other.
+    # Chosen explicitly, never implied.
     ACTIVITY = "activity"
 
 

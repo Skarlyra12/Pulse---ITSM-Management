@@ -79,5 +79,14 @@ same database. That seeding step is part of the demo deployment (phase 10).
 - An identical request is answered from the stored model in milliseconds (measured in
   the [benchmark](../benchmarks/phase-02-discovery.md)).
 - Delivery is at least once, and processing is idempotent; it is never exactly once.
+- Each Celery retry claims the job again, so the effective bound on retries is
+  `PULSE_DISCOVERY_MAX_ATTEMPTS`, as for ingestion.
+- The lease is renewed between stages, not within them. A stage that outlasted the
+  lease (300 s; measured stages take about a second at 1M events) would let a second
+  worker start; the first would then be refused at publication, so the result stays
+  correct but the work is done twice.
+- The two job runners, ingestion and discovery, share the lease protocol but still
+  repeat their claim-and-outcome skeleton. Extracting it is a follow-up, not needed for
+  correctness.
 - Discovery and ingestion share the worker pool; the
   [resource budget](../operations/resource-budget.md) covers both.

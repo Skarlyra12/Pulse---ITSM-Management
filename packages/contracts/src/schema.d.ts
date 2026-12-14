@@ -662,7 +662,7 @@ export interface components {
              */
             algorithm: "dfg";
             /**
-             * @description `activity_lifecycle` (default): one node per activity and lifecycle transition, so start and complete events stay apart. `activity`: one node per activity; a start and a complete event of the same activity become two occurrences of one node, joined by a self-loop.
+             * @description `activity_lifecycle` (default): one node per activity and lifecycle transition, so start and complete events stay apart. `activity`: one node per activity; a start and a complete event of the same activity become two occurrences of one node, and a self-loop wherever one directly follows the other.
              * @default activity_lifecycle
              */
             projection: components["schemas"]["Projection"];

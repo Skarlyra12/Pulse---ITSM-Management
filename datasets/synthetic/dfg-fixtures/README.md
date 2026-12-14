@@ -15,9 +15,12 @@ pipeline in the integration tests.
 | `alternative-paths` | Exclusive alternatives, recorded as successions only |
 
 `events.csv` has the columns `case_id,activity,timestamp,lifecycle`; the source sequence
-is the row number. In `expected.json`, nodes are `[activity, lifecycle]` pairs, and every
-count can be checked by reading the CSV: occurrences and distinct cases per node,
-observed starts and ends, and adjacent pairs within each case per edge.
+is the row number. `expected.json` holds one expected graph per projection. Each node
+names its activity and lifecycle and gives its occurrences, distinct cases, observed
+starts and ends; each edge names its endpoints as `[activity, lifecycle]` pairs and gives
+its occurrences and distinct cases. Every count can be checked by reading the CSV. In
+logs without lifecycle values the two projections coincide, so their expectations are
+the same.
 
 High-cardinality behaviour is not hand-calculated: it is checked against the invariants
 and the independent reference implementation on generated logs.

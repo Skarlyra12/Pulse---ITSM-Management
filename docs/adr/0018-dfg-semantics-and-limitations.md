@@ -22,7 +22,7 @@ or merged into another.
 | Projection | Node | Start and complete of one activity |
 | --- | --- | --- |
 | `activity_lifecycle` (default) | (activity, lifecycle transition); events without one form their own node | Two nodes, joined by an edge |
-| `activity` | activity | Two occurrences of one node, joined by a self-loop |
+| `activity` | activity | Two occurrences of one node; a self-loop wherever one directly follows the other |
 
 The projection is part of the configuration, so it enters the model's identity
 ([ADR-0019](0019-process-model-identity.md)). Provenance applies the same projection

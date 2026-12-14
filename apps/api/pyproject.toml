@@ -170,7 +170,10 @@ type = "forbidden"
 source_modules = ["pulse.modules.discovery.engine"]
 forbidden_modules = [
     "sqlalchemy", "fastapi", "starlette", "celery", "psycopg", "redis", "pydantic",
-    "pulse.config", "pulse.database", "pulse.leasing", "pulse.errors",
+    "structlog", "httpx", "numpy",
+    "pulse.config", "pulse.database", "pulse.leasing", "pulse.errors", "pulse.pagination",
+    "pulse.observability", "pulse.http_limits", "pulse.write_guard", "pulse.dependencies",
+    "pulse.health", "pulse.main", "pulse.worker", "pulse.synthetic",
     "pulse.modules.event_logs", "pulse.modules.ingestion",
     "pulse.modules.discovery.models", "pulse.modules.discovery.service",
     "pulse.modules.discovery.api", "pulse.modules.discovery.pipeline",

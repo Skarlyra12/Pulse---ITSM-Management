@@ -116,6 +116,118 @@
           "cases": 1
         }
       ]
+    },
+    "activity": {
+      "events": 8,
+      "cases": 2,
+      "nodes": [
+        {
+          "activity": "Approve",
+          "lifecycle": null,
+          "occurrences": 2,
+          "cases": 2,
+          "starts": 0,
+          "ends": 0
+        },
+        {
+          "activity": "Check",
+          "lifecycle": null,
+          "occurrences": 2,
+          "cases": 2,
+          "starts": 0,
+          "ends": 0
+        },
+        {
+          "activity": "Close",
+          "lifecycle": null,
+          "occurrences": 2,
+          "cases": 2,
+          "starts": 0,
+          "ends": 2
+        },
+        {
+          "activity": "Start",
+          "lifecycle": null,
+          "occurrences": 2,
+          "cases": 2,
+          "starts": 2,
+          "ends": 0
+        }
+      ],
+      "edges": [
+        {
+          "source": [
+            "Approve",
+            null
+          ],
+          "target": [
+            "Check",
+            null
+          ],
+          "occurrences": 1,
+          "cases": 1
+        },
+        {
+          "source": [
+            "Approve",
+            null
+          ],
+          "target": [
+            "Close",
+            null
+          ],
+          "occurrences": 1,
+          "cases": 1
+        },
+        {
+          "source": [
+            "Check",
+            null
+          ],
+          "target": [
+            "Approve",
+            null
+          ],
+          "occurrences": 1,
+          "cases": 1
+        },
+        {
+          "source": [
+            "Check",
+            null
+          ],
+          "target": [
+            "Close",
+            null
+          ],
+          "occurrences": 1,
+          "cases": 1
+        },
+        {
+          "source": [
+            "Start",
+            null
+          ],
+          "target": [
+            "Approve",
+            null
+          ],
+          "occurrences": 1,
+          "cases": 1
+        },
+        {
+          "source": [
+            "Start",
+            null
+          ],
+          "target": [
+            "Check",
+            null
+          ],
+          "occurrences": 1,
+          "cases": 1
+        }
+      ]
     }
   }
 }

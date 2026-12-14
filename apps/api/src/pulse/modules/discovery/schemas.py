@@ -18,8 +18,8 @@ from pulse.modules.event_logs.service import EventFacts, EventPair, Lifecycle
 PROJECTION_HELP = (
     "`activity_lifecycle` (default): one node per activity and lifecycle transition, so "
     "start and complete events stay apart. `activity`: one node per activity; a start "
-    "and a complete event of the same activity become two occurrences of one node, "
-    "joined by a self-loop."
+    "and a complete event of the same activity become two occurrences of one node, and "
+    "a self-loop wherever one directly follows the other."
 )
 
 

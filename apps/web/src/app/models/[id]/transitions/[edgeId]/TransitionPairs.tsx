@@ -24,11 +24,11 @@ export function TransitionPairs({ path }: { path: string }) {
               <th scope="col">Case</th>
               <th scope="col">From</th>
               <th scope="col" className={ui.numeric}>
-                Record
+                Record<span className={ui.visuallyHidden}> of the first event</span>
               </th>
               <th scope="col">To</th>
               <th scope="col" className={ui.numeric}>
-                Record
+                Record<span className={ui.visuallyHidden}> of the next event</span>
               </th>
             </tr>
           </thead>

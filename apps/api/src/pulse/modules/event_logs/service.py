@@ -366,9 +366,10 @@ def read_trace_events(connection: Connection, dataset_id: uuid.UUID) -> pl.DataF
     """Every event of a dataset, in no particular order, as a Polars frame.
 
     Columns: case_id, activity, lifecycle (text or null), timestamp (UTC, microseconds)
-    and source_sequence. Streamed with ``COPY … TO STDOUT``; ordering is left to the
-    caller, so its cost can be measured separately. Run it in a REPEATABLE READ
-    transaction for a consistent snapshot.
+    and source_sequence. Read with ``COPY … TO STDOUT`` into an in-memory CSV buffer,
+    which is parsed once it is complete: peak memory holds the buffer and the frame.
+    Ordering is left to the caller, so its cost can be measured separately. Run it in a
+    REPEATABLE READ transaction for a consistent snapshot.
     """
     statement = (
         "COPY (SELECT case_id, activity, lifecycle,"
@@ -548,7 +549,7 @@ async def activity_cases(
     return page, (page[-1].case_id if len(rows) > limit else None)
 
 
-def _pairs_query(dataset_id: uuid.UUID, source: ActivityMatch, target: ActivityMatch) -> Any:
+def _adjacent_pairs(dataset_id: uuid.UUID, source: ActivityMatch, target: ActivityMatch) -> Any:
     following = _next_event(_EVENT)
     return following, (
         _EVENT.c.dataset_id == dataset_id,
@@ -572,7 +573,7 @@ async def transition_pairs(
     Uses the same adjacency as discovery: the next event of the same case in canonical
     order, whatever its activity.
     """
-    following, conditions = _pairs_query(dataset_id, source, target)
+    following, conditions = _adjacent_pairs(dataset_id, source, target)
     order = (_EVENT.c.case_id, _EVENT.c.timestamp, _EVENT.c.source_sequence)
     query = (
         select(
@@ -607,7 +608,7 @@ async def transition_cases(
     timeout_ms: int,
 ) -> tuple[list[CaseCount], str | None]:
     """Cases with at least one such adjacent pair, and how many, by case ID."""
-    following, conditions = _pairs_query(dataset_id, source, target)
+    following, conditions = _adjacent_pairs(dataset_id, source, target)
     query = (
         select(_EVENT.c.case_id, func.count())
         .select_from(_EVENT.join(following, literal(True)))

@@ -104,6 +104,106 @@
           "cases": 1
         }
       ]
+    },
+    "activity": {
+      "events": 11,
+      "cases": 4,
+      "nodes": [
+        {
+          "activity": "A",
+          "lifecycle": null,
+          "occurrences": 4,
+          "cases": 4,
+          "starts": 4,
+          "ends": 0
+        },
+        {
+          "activity": "B",
+          "lifecycle": null,
+          "occurrences": 2,
+          "cases": 2,
+          "starts": 0,
+          "ends": 0
+        },
+        {
+          "activity": "C",
+          "lifecycle": null,
+          "occurrences": 1,
+          "cases": 1,
+          "starts": 0,
+          "ends": 0
+        },
+        {
+          "activity": "D",
+          "lifecycle": null,
+          "occurrences": 4,
+          "cases": 4,
+          "starts": 0,
+          "ends": 4
+        }
+      ],
+      "edges": [
+        {
+          "source": [
+            "A",
+            null
+          ],
+          "target": [
+            "B",
+            null
+          ],
+          "occurrences": 2,
+          "cases": 2
+        },
+        {
+          "source": [
+            "A",
+            null
+          ],
+          "target": [
+            "C",
+            null
+          ],
+          "occurrences": 1,
+          "cases": 1
+        },
+        {
+          "source": [
+            "A",
+            null
+          ],
+          "target": [
+            "D",
+            null
+          ],
+          "occurrences": 1,
+          "cases": 1
+        },
+        {
+          "source": [
+            "B",
+            null
+          ],
+          "target": [
+            "D",
+            null
+          ],
+          "occurrences": 2,
+          "cases": 2
+        },
+        {
+          "source": [
+            "C",
+            null
+          ],
+          "target": [
+            "D",
+            null
+          ],
+          "occurrences": 1,
+          "cases": 1
+        }
+      ]
     }
   }
 }
