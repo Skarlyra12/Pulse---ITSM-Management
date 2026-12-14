@@ -882,6 +882,13 @@ export interface components {
             max_transitions: number;
             /** @description The least strict filter at or above the requested one that fits. */
             suggested_filter: components["schemas"]["ViewFilterView"];
+            /**
+             * Suggested Visible Activities
+             * @description Activities the suggested filter shows. 0 when more activities share the count at the cut-off than the budget allows: no filter both fits and shows any.
+             */
+            suggested_visible_activities: number;
+            /** Suggested Visible Transitions */
+            suggested_visible_transitions: number;
         };
         /** GroupStatistic */
         GroupStatistic: {

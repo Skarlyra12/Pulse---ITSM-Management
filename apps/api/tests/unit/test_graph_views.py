@@ -99,6 +99,20 @@ def test_an_oversized_view_is_refused_with_a_filter_that_fits() -> None:
     assert (refused.value.visible_nodes, refused.value.visible_edges) == (4, 5)
     assert refused.value.suggestion == ViewFilter(min_activity_occurrences=5)
     assert len(build_view(MODEL, graph, refused.value.suggestion, budget).nodes) == 1
+    # The refusal says what its suggestion shows.
+    assert (refused.value.suggested_nodes, refused.value.suggested_edges) == (1, 0)
+
+
+def test_a_refusal_says_when_every_filter_that_fits_shows_nothing() -> None:
+    # A and D tie at 4, the most frequent: with room for one activity, any threshold that
+    # keeps one keeps both, so the least strict filter that fits shows none.
+    graph = _fixture("alternative-paths")
+
+    with pytest.raises(ViewTooLargeError) as refused:
+        build_view(MODEL, graph, ViewFilter(), Budget(max_activities=1, max_transitions=10))
+
+    assert refused.value.suggestion == ViewFilter(min_activity_occurrences=5)
+    assert (refused.value.suggested_nodes, refused.value.suggested_edges) == (0, 0)
 
 
 def test_thresholds_are_counts_of_at_least_one() -> None:
@@ -192,3 +206,11 @@ def test_the_suggested_filter_fits_and_is_the_least_strict_that_does(
     if suggestion.min_activity_occurrences > current.min_activity_occurrences:
         looser = sum(n.occurrences >= suggestion.min_activity_occurrences - 1 for n in graph.nodes)
         assert looser > budget.max_activities  # one step looser would not fit
+    if suggestion.min_transition_occurrences > current.min_transition_occurrences:
+        shown = {v.node.id for v in view.nodes}
+        looser_edges = sum(
+            e.occurrences >= suggestion.min_transition_occurrences - 1
+            for e in graph.edges
+            if e.source in shown and e.target in shown
+        )
+        assert looser_edges > budget.max_transitions  # the same, for transitions

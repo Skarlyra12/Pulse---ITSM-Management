@@ -990,12 +990,12 @@ def test_a_filtered_view_says_what_it_hides_and_keeps_global_counts(
     assert view["complete"] is False
     assert view["view_id"] != complete["view_id"]
     assert view["filter"] == {"min_activity_occurrences": 3, "min_transition_occurrences": 1}
-    assert view["counts"] | {"visible_activities": 0} == {
+    assert view["counts"] == {
         "model_events": 15,
         "model_cases": 4,
         "total_activities": 4,
         "total_transitions": 5,
-        "visible_activities": 0,
+        "visible_activities": 3,
         "visible_transitions": 2,
         "hidden_activities": 1,
         "hidden_transitions": 3,
@@ -1026,8 +1026,44 @@ def test_an_oversized_view_is_refused_with_a_filter_that_fits(
         assert refused.json()["type"] == "urn:pulse:problem:graph-view-too-large"
         assert (refused.json()["visible_activities"], refused.json()["max_activities"]) == (4, 2)
         assert suggested == {"min_activity_occurrences": 5, "min_transition_occurrences": 1}
+        assert (
+            refused.json()["suggested_visible_activities"],
+            refused.json()["suggested_visible_transitions"],
+        ) == (1, 0)
         assert accepted.status_code == 200
         assert accepted.json()["counts"]["visible_activities"] == 1
+        assert accepted.json()["budget"] == {"max_activities": 2, "max_transitions": 1_500}
+
+
+def test_views_of_identical_datasets_are_distinct_and_hold_only_their_models_elements(
+    api: ContractClient, import_dataset: Callable[..., uuid.UUID]
+) -> None:
+    first = import_dataset(FIXTURES / "four-incidents" / "events.csv", "first")
+    second = import_dataset(FIXTURES / "four-incidents" / "events.csv", "second")
+    model_a, model_b = (_discover(api, d).json()["model_id"] for d in (first, second))
+
+    view_a, view_b = (
+        _graph(api, m, min_transition_occurrences=2).json() for m in (model_a, model_b)
+    )
+
+    def own(model: str) -> set[str]:
+        return {
+            element["id"]
+            for path in ("activities", "transitions")
+            for element in _all(
+                api, f"/api/v1/models/{{model_id}}/{path}", f"/api/v1/models/{model}/{path}"
+            )
+        }
+
+    shown_a = {e["id"] for e in view_a["activities"] + view_a["transitions"]}
+    shown_b = {e["id"] for e in view_b["activities"] + view_b["transitions"]}
+    assert view_a["view_id"] != view_b["view_id"]  # the same filter on two models: two views
+    assert view_a["counts"] == view_b["counts"]  # the same graph content
+    assert shown_a <= own(model_a)
+    assert shown_b <= own(model_b)
+    # Element identities come from the graph's content (ADR-0019), so identical graphs share
+    # them; the model in every path scopes them, and their evidence stays apart (F-07 test).
+    assert shown_a == shown_b
 
 
 def test_invalid_view_filters_are_problems(
@@ -1035,9 +1071,20 @@ def test_invalid_view_filters_are_problems(
 ) -> None:
     dataset = import_dataset(FIXTURES / "boundaries" / "events.csv", "b")
     model_id = _discover(api, dataset).json()["model_id"]
+    path = f"/api/v1/models/{model_id}/graph"
 
     assert _graph(api, model_id, min_activity_occurrences=0).status_code == 422
     assert _graph(api, model_id, min_transition_occurrences=-1).status_code == 422
+    assert _graph(api, model_id, min_transition_occurrences=2**31).status_code == 422
+    for raw in ("abc", "1.5", "1e3"):
+        refused = api.call(
+            "GET", "/api/v1/models/{model_id}/graph", path, params={"min_activity_occurrences": raw}
+        )
+        assert refused.status_code == 422
+        assert [e["location"] for e in refused.json()["errors"]] == [
+            "query.min_activity_occurrences"
+        ]
+        assert "select" not in refused.text.lower()  # no database internals in the problem
     assert (
         api.call(
             "GET", "/api/v1/models/{model_id}/graph", f"/api/v1/models/{uuid.uuid4()}/graph"

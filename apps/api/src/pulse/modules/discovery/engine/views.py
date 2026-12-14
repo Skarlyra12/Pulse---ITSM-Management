@@ -71,6 +71,7 @@ class VisibleNode:
 class GraphView:
     view_id: uuid.UUID
     filter: ViewFilter
+    budget: Budget  # the budget the view was checked against
     nodes: tuple[VisibleNode, ...]  # in the model's canonical order
     edges: tuple[TransitionEdge, ...]
     total_nodes: int
@@ -93,7 +94,13 @@ class GraphView:
 
 class ViewTooLargeError(Exception):
     def __init__(
-        self, visible_nodes: int, visible_edges: int, budget: Budget, suggestion: ViewFilter
+        self,
+        visible_nodes: int,
+        visible_edges: int,
+        budget: Budget,
+        suggestion: ViewFilter,
+        suggested_nodes: int,
+        suggested_edges: int,
     ) -> None:
         super().__init__(
             f"the view would show {visible_nodes} activities and {visible_edges} transitions;"
@@ -103,6 +110,10 @@ class ViewTooLargeError(Exception):
         self.visible_edges = visible_edges
         self.budget = budget
         self.suggestion = suggestion
+        # What the suggestion shows. When more activities tie at the cut-off than the budget
+        # allows, the least strict filter that fits shows none: the caller must say so.
+        self.suggested_nodes = suggested_nodes
+        self.suggested_edges = suggested_edges
 
 
 def view_id(model_id: uuid.UUID, view_filter: ViewFilter) -> uuid.UUID:
@@ -133,8 +144,15 @@ def build_view(
 ) -> GraphView:
     nodes, edges, below, with_hidden_end = _visible(graph, view_filter)
     if len(nodes) > budget.max_activities or len(edges) > budget.max_transitions:
+        suggestion = suggest_filter(graph, view_filter, budget)
+        suggested_nodes, suggested_edges, _, _ = _visible(graph, suggestion)
         raise ViewTooLargeError(
-            len(nodes), len(edges), budget, suggest_filter(graph, view_filter, budget)
+            len(nodes),
+            len(edges),
+            budget,
+            suggestion,
+            len(suggested_nodes),
+            len(suggested_edges),
         )
     shown_edges = {edge.id for edge in edges}
     hidden_in: dict[uuid.UUID, int] = {}
@@ -146,6 +164,7 @@ def build_view(
     return GraphView(
         view_id=view_id(model_id, view_filter),
         filter=view_filter,
+        budget=budget,
         nodes=tuple(VisibleNode(n, hidden_in.get(n.id, 0), hidden_out.get(n.id, 0)) for n in nodes),
         edges=tuple(edges),
         total_nodes=len(graph.nodes),
@@ -183,13 +202,6 @@ def suggest_filter(graph: ProcessGraph, current: ViewFilter, budget: Budget) -> 
     return ViewFilter(activity, transition)
 
 
-def thresholds_in_use(graph: ProcessGraph) -> tuple[list[int], list[int]]:
-    """Distinct activity and transition counts, ascending: the thresholds worth offering."""
-    activities = sorted({n.occurrences for n in graph.nodes})
-    transitions = sorted({e.occurrences for e in graph.edges})
-    return activities, transitions
-
-
 __all__ = [
     "VIEW_CONTRACT_VERSION",
     "Budget",
@@ -199,6 +211,5 @@ __all__ = [
     "VisibleNode",
     "build_view",
     "suggest_filter",
-    "thresholds_in_use",
     "view_id",
 ]

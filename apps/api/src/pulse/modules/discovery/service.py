@@ -294,34 +294,38 @@ async def get_transition(
 async def stored_graph(session: AsyncSession, model_id: uuid.UUID) -> ProcessGraph:
     """Rebuild the engine's graph from the stored rows: its checksum must match."""
     model = await _model(session, model_id)
-    nodes = (
-        await session.scalars(
-            select(ModelActivity)
-            .where(ModelActivity.model_id == model_id)
-            .order_by(ModelActivity.position)
+    # Plain columns, not ORM entities: a large model has up to 100,000 rows, and building
+    # an entity for each dominated the cost of every view of it.
+    nodes = await session.execute(
+        select(
+            ModelActivity.node_id,
+            ModelActivity.activity,
+            ModelActivity.lifecycle,
+            ModelActivity.occurrences,
+            ModelActivity.cases,
+            ModelActivity.starts,
+            ModelActivity.ends,
         )
-    ).all()
-    edges = (
-        await session.scalars(
-            select(ModelTransition)
-            .where(ModelTransition.model_id == model_id)
-            .order_by(ModelTransition.position)
+        .where(ModelActivity.model_id == model_id)
+        .order_by(ModelActivity.position)
+    )
+    edges = await session.execute(
+        select(
+            ModelTransition.edge_id,
+            ModelTransition.source_node_id,
+            ModelTransition.target_node_id,
+            ModelTransition.occurrences,
+            ModelTransition.cases,
         )
-    ).all()
+        .where(ModelTransition.model_id == model_id)
+        .order_by(ModelTransition.position)
+    )
     return ProcessGraph(
         config=DiscoveryConfig(Projection(model.config["projection"])),
         events=model.events,
         cases=model.cases,
-        nodes=tuple(
-            ActivityNode(
-                n.node_id, n.activity, n.lifecycle, n.occurrences, n.cases, n.starts, n.ends
-            )
-            for n in nodes
-        ),
-        edges=tuple(
-            TransitionEdge(e.edge_id, e.source_node_id, e.target_node_id, e.occurrences, e.cases)
-            for e in edges
-        ),
+        nodes=tuple(ActivityNode(*row) for row in nodes),
+        edges=tuple(TransitionEdge(*row) for row in edges),
         algorithm_version=model.algorithm_version,
         schema_version=model.schema_version,
     )
@@ -349,6 +353,8 @@ async def get_graph_view(
                 "max_activities": budget.max_activities,
                 "max_transitions": budget.max_transitions,
                 "suggested_filter": refused.suggestion.normalized(),
+                "suggested_visible_activities": refused.suggested_nodes,
+                "suggested_visible_transitions": refused.suggested_edges,
             },
         ) from None
 

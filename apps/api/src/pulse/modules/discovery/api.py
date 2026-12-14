@@ -197,8 +197,8 @@ async def get_graph_view(
             hidden_transitions_with_hidden_activity=view.hidden_edges_with_hidden_activity,
         ),
         budget=ViewBudget(
-            max_activities=settings.graph_view_max_activities,
-            max_transitions=settings.graph_view_max_transitions,
+            max_activities=view.budget.max_activities,
+            max_transitions=view.budget.max_transitions,
         ),
         activities=[
             ViewActivity(

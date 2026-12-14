@@ -315,3 +315,10 @@ class GraphViewTooLarge(ProblemDetail):
     suggested_filter: ViewFilterView = Field(
         description="The least strict filter at or above the requested one that fits."
     )
+    suggested_visible_activities: int = Field(
+        description=(
+            "Activities the suggested filter shows. 0 when more activities share the count "
+            "at the cut-off than the budget allows: no filter both fits and shows any."
+        )
+    )
+    suggested_visible_transitions: int
