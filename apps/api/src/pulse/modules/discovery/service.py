@@ -56,8 +56,10 @@ __all__ = [
     "ModelNotFoundError",
     "activity_cases",
     "activity_events",
+    "get_activity",
     "get_job",
     "get_model",
+    "get_transition",
     "list_activities",
     "list_models",
     "list_transitions",
@@ -247,6 +249,30 @@ async def list_transitions(
     return page, (page[-1][0].rank if len(rows) > limit and page else None)
 
 
+async def get_activity(
+    session: AsyncSession, model_id: uuid.UUID, node_id: uuid.UUID
+) -> ModelActivity:
+    await _model(session, model_id)
+    node = await session.get(ModelActivity, (model_id, node_id))
+    if node is None:
+        raise ElementNotFoundError(f"Model {model_id} has no activity {node_id}.")
+    return node
+
+
+async def get_transition(
+    session: AsyncSession, model_id: uuid.UUID, edge_id: uuid.UUID
+) -> tuple[ModelTransition, ModelActivity, ModelActivity]:
+    await _model(session, model_id)
+    edge = await session.get(ModelTransition, (model_id, edge_id))
+    if edge is None:
+        raise ElementNotFoundError(f"Model {model_id} has no transition {edge_id}.")
+    source = await session.get(ModelActivity, (model_id, edge.source_node_id))
+    target = await session.get(ModelActivity, (model_id, edge.target_node_id))
+    if source is None or target is None:  # impossible: foreign keys
+        raise ElementNotFoundError(f"Model {model_id} has no transition {edge_id}.")
+    return edge, source, target
+
+
 async def stored_graph(session: AsyncSession, model_id: uuid.UUID) -> ProcessGraph:
     """Rebuild the engine's graph from the stored rows: its checksum must match."""
     model = await _model(session, model_id)
@@ -295,10 +321,8 @@ def is_current(model: ProcessModel) -> bool:
 async def _activity(
     session: AsyncSession, model_id: uuid.UUID, node_id: uuid.UUID
 ) -> tuple[ProcessModel, ActivityMatch]:
+    node = await get_activity(session, model_id, node_id)
     model = await _model(session, model_id)
-    node = await session.get(ModelActivity, (model_id, node_id))
-    if node is None:
-        raise ElementNotFoundError(f"Model {model_id} has no activity {node_id}.")
     return model, _match(model, node)
 
 
@@ -312,14 +336,8 @@ def _match(model: ProcessModel, node: ModelActivity) -> ActivityMatch:
 async def _transition(
     session: AsyncSession, model_id: uuid.UUID, edge_id: uuid.UUID
 ) -> tuple[ProcessModel, ActivityMatch, ActivityMatch]:
+    _edge, source, target = await get_transition(session, model_id, edge_id)
     model = await _model(session, model_id)
-    edge = await session.get(ModelTransition, (model_id, edge_id))
-    if edge is None:
-        raise ElementNotFoundError(f"Model {model_id} has no transition {edge_id}.")
-    source = await session.get(ModelActivity, (model_id, edge.source_node_id))
-    target = await session.get(ModelActivity, (model_id, edge.target_node_id))
-    if source is None or target is None:  # impossible: foreign keys
-        raise ElementNotFoundError(f"Model {model_id} has no transition {edge_id}.")
     return model, _match(model, source), _match(model, target)
 
 

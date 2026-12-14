@@ -14,6 +14,11 @@ export type DatasetSummary = Schemas["DatasetSummary"];
 export type DatasetDetail = Schemas["DatasetDetail"];
 export type IngestionJob = Schemas["IngestionJobView"];
 export type QualityReport = Schemas["QualityReport"];
+export type DiscoveryJob = Schemas["DiscoveryJobView"];
+export type ProcessModel = Schemas["ProcessModelView"];
+export type ProcessModelSummary = Schemas["ProcessModelSummary"];
+export type Activity = Schemas["ActivityView"];
+export type Transition = Schemas["TransitionView"];
 
 export type ApiResult<T> =
   | { kind: "ok"; data: T }

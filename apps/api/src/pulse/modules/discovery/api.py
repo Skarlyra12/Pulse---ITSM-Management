@@ -13,7 +13,7 @@ from pulse.leasing import JobQueue
 from pulse.modules.discovery import service
 from pulse.modules.discovery.engine import DiscoveryConfig
 from pulse.modules.discovery.jobs import DiscoveryQueue
-from pulse.modules.discovery.models import DiscoveryStatus
+from pulse.modules.discovery.models import DiscoveryStatus, ModelActivity, ModelTransition
 from pulse.modules.discovery.schemas import (
     ActivityPage,
     ActivityRef,
@@ -47,6 +47,23 @@ def get_discovery_queue(request: Request) -> JobQueue:
 
 
 Queue = Annotated[JobQueue, Depends(get_discovery_queue)]
+
+
+def _ref(node: ModelActivity) -> ActivityRef:
+    return ActivityRef(id=node.node_id, activity=node.activity, lifecycle=node.lifecycle)
+
+
+def _transition_view(
+    edge: ModelTransition, source: ModelActivity, target: ModelActivity
+) -> TransitionView:
+    return TransitionView(
+        id=edge.edge_id,
+        rank=edge.rank,
+        source=_ref(source),
+        target=_ref(target),
+        occurrences=edge.occurrences,
+        cases=edge.cases,
+    )
 
 
 def _rank(cursor: str | None) -> int | None:
@@ -149,23 +166,22 @@ async def list_transitions(
         session, model_id, after_rank=_rank(cursor), limit=limit
     )
     return TransitionPage(
-        items=[
-            TransitionView(
-                id=edge.edge_id,
-                rank=edge.rank,
-                source=ActivityRef(
-                    id=source.node_id, activity=source.activity, lifecycle=source.lifecycle
-                ),
-                target=ActivityRef(
-                    id=target.node_id, activity=target.activity, lifecycle=target.lifecycle
-                ),
-                occurrences=edge.occurrences,
-                cases=edge.cases,
-            )
-            for edge, source, target in rows
-        ],
+        items=[_transition_view(edge, source, target) for edge, source, target in rows],
         next_cursor=encode_cursor([next_rank]) if next_rank is not None else None,
     )
+
+
+@router.get("/models/{model_id}/activities/{node_id}", summary="One activity of a model")
+async def get_activity(model_id: uuid.UUID, node_id: uuid.UUID, session: Session) -> ActivityView:
+    return ActivityView.of(await service.get_activity(session, model_id, node_id))
+
+
+@router.get("/models/{model_id}/transitions/{edge_id}", summary="One transition of a model")
+async def get_transition(
+    model_id: uuid.UUID, edge_id: uuid.UUID, session: Session
+) -> TransitionView:
+    edge, source, target = await service.get_transition(session, model_id, edge_id)
+    return _transition_view(edge, source, target)
 
 
 @router.get(

@@ -1,12 +1,16 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
-import { apiGet, type DatasetDetail } from "@/lib/api";
+import Link from "next/link";
+
+import { projectionLabel } from "@/components/ActivityName";
+import { apiGet, type DatasetDetail, type ProcessModelSummary } from "@/lib/api";
 import { bytes, count, instant, shortHash } from "@/lib/format";
 
 import ui from "../../ui.module.css";
 import { DeleteDataset } from "./DeleteDataset";
 import { EventsTable } from "./EventsTable";
+import { RequestDiscovery } from "./RequestDiscovery";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Dataset" };
@@ -19,6 +23,9 @@ export default async function DatasetPage({ params }: { params: Promise<{ id: st
     return <p className={ui.summary}>The dataset cannot be shown while the API is unavailable</p>;
   }
   const dataset = result.data;
+  const models = await apiGet<ProcessModelSummary[]>(
+    `/api/v1/datasets/${encodeURIComponent(id)}/models`,
+  );
   return (
     <div className={ui.stack}>
       <section className={ui.section} aria-labelledby="dataset-title">
@@ -49,6 +56,53 @@ export default async function DatasetPage({ params }: { params: Promise<{ id: st
           {dataset.source.format.toUpperCase()}, {bytes(dataset.source.bytes)}, sha256{" "}
           {shortHash(dataset.source.sha256)}) · {dataset.parser_version}
         </p>
+      </section>
+
+      <section className={ui.section} aria-labelledby="discovery">
+        <div className={ui.sectionHead}>
+          <h2 id="discovery">Process models</h2>
+          <span className={ui.meta}>directly-follows graphs computed from these events</span>
+        </div>
+        {models.kind === "ok" && models.data.length > 0 ? (
+          <div className={ui.tableWrap}>
+            <table className={ui.table}>
+              <thead>
+                <tr>
+                  <th scope="col">Nodes</th>
+                  <th scope="col" className={ui.numeric}>
+                    Activities
+                  </th>
+                  <th scope="col" className={ui.numeric}>
+                    Transitions
+                  </th>
+                  <th scope="col">Algorithm</th>
+                  <th scope="col">Computed</th>
+                </tr>
+              </thead>
+              <tbody>
+                {models.data.map((model) => (
+                  <tr key={model.id}>
+                    <th scope="row">
+                      <Link href={`/models/${model.id}`}>{projectionLabel(model.config)}</Link>
+                    </th>
+                    <td className={ui.numeric}>{count(model.activities)}</td>
+                    <td className={ui.numeric}>{count(model.transitions)}</td>
+                    <td className={ui.mono}>
+                      {model.algorithm} {model.algorithm_version}
+                      {model.current ? "" : " (older version)"}
+                    </td>
+                    <td className={`${ui.mono} ${ui.nowrap}`}>{instant(model.created_at)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : models.kind === "ok" ? (
+          <p className={ui.summary}>No process model yet</p>
+        ) : (
+          <p className={ui.summary}>Process models cannot be listed while the API is unavailable</p>
+        )}
+        <RequestDiscovery datasetId={dataset.id} />
       </section>
 
       <EventsTable datasetId={dataset.id} />

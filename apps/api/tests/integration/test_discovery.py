@@ -190,6 +190,22 @@ def test_the_briefs_example_through_the_api(
         params={"boundary": "start"},
     ).json()["items"]
     assert [a["activity"] for a in starts] == ["Open"]
+    assign = activities[0]
+    single = api.call(
+        "GET",
+        "/api/v1/models/{model_id}/activities/{node_id}",
+        f"/api/v1/models/{model_id}/activities/{assign['id']}",
+    ).json()
+    assert single == assign
+    edge = transitions[0]
+    assert (
+        api.call(
+            "GET",
+            "/api/v1/models/{model_id}/transitions/{edge_id}",
+            f"/api/v1/models/{model_id}/transitions/{edge['id']}",
+        ).json()
+        == edge
+    )
     listed = api.call(
         "GET", "/api/v1/datasets/{dataset_id}/models", f"/api/v1/datasets/{dataset}/models"
     )
