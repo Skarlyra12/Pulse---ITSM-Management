@@ -23,6 +23,9 @@ x-api-environment: &api-environment
   PULSE_MAX_NESTING_DEPTH: ${PULSE_MAX_NESTING_DEPTH:-16}
   PULSE_INGESTION_LEASE_SECONDS: ${PULSE_INGESTION_LEASE_SECONDS:-300}
   PULSE_INGESTION_MAX_ATTEMPTS: ${PULSE_INGESTION_MAX_ATTEMPTS:-3}
+  PULSE_RECONCILE_INTERVAL_SECONDS: ${PULSE_RECONCILE_INTERVAL_SECONDS:-60}
+  PULSE_RECONCILE_PENDING_SECONDS: ${PULSE_RECONCILE_PENDING_SECONDS:-300}
+  PULSE_ORPHAN_UPLOAD_SECONDS: ${PULSE_ORPHAN_UPLOAD_SECONDS:-3600}
 
 x-api-build: &api-build
   context: .
@@ -91,7 +94,18 @@ services:
   worker:
     build: *api-build
     image: pulse-api:local
-    command: ["celery", "-A", "pulse.worker", "worker", "--loglevel", "INFO", "--concurrency", "2"]
+    # Memory budget (docs/operations/resource-budget.md): concurrency x per-job peak
+    # + worker baseline must fit the container limit. A child that grew past
+    # --max-memory-per-child is replaced after its current task.
+    command:
+      - celery
+      - -A
+      - pulse.worker
+      - worker
+      - --loglevel=INFO
+      - --concurrency=${PULSE_WORKER_CONCURRENCY:-2}
+      - --max-memory-per-child=${PULSE_WORKER_MAX_MEMORY_PER_CHILD_KIB:-1572864}
+    mem_limit: ${PULSE_WORKER_MEMORY_LIMIT:-3g}
     environment: *api-environment
     volumes:
       - uploads:/var/lib/pulse/uploads
@@ -106,6 +120,18 @@ services:
       timeout: 15s
       retries: 10
       start_period: 10s
+
+  # Exactly one scheduler: triggers the periodic reconciliation (ADR-0015).
+  scheduler:
+    build: *api-build
+    image: pulse-api:local
+    command: ["celery", "-A", "pulse.worker", "beat", "--loglevel=INFO", "--schedule=/tmp/celerybeat-schedule"]
+    environment: *api-environment
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
 
   web:
     build:

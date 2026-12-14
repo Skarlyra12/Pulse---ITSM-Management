@@ -5,6 +5,8 @@ from celery.contrib.testing.worker import start_worker
 
 from pulse.celery_app import create_celery_app
 from pulse.config import Settings
+from pulse.modules.ingestion.queue import TASK_NAME
+from pulse.modules.ingestion.tasks import RECONCILE_TASK_NAME
 
 pytestmark = pytest.mark.integration
 
@@ -22,3 +24,17 @@ def test_worker_connects_to_the_broker_and_answers_pings(
     assert len(replies) == 1
     ((_hostname, reply),) = replies[0].items()
     assert reply == {"ok": "pong"}
+
+
+def test_the_worker_registers_both_tasks_and_schedules_reconciliation() -> None:
+    # pulse.worker reads settings when imported, so load it only for this test.
+    from pulse.worker import celery_app, settings  # noqa: PLC0415
+
+    celery_app.loader.import_default_modules()
+
+    assert {TASK_NAME, RECONCILE_TASK_NAME} <= set(celery_app.tasks)
+    (entry,) = celery_app.conf.beat_schedule.values()
+    assert (entry["task"], entry["schedule"]) == (
+        RECONCILE_TASK_NAME,
+        settings.reconcile_interval_seconds,
+    )

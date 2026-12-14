@@ -128,3 +128,16 @@ class Event(Base):
         # Canonical trace order: (case, time, source position). See ADR-0014.
         Index("ix_event_trace_order", "dataset_id", "case_id", "timestamp", "source_sequence"),
     )
+
+
+class DatasetLineage(Base):
+    """The last version number ever assigned to a dataset name.
+
+    Versions are allocated here, never from the surviving datasets, so deleting the
+    newest version cannot make its number available again (ADR-0014).
+    """
+
+    __tablename__ = "dataset_lineage"
+
+    name: Mapped[str] = mapped_column(String(200), primary_key=True)
+    last_version: Mapped[int] = mapped_column(Integer)

@@ -21,5 +21,14 @@ def _use_pulse_logging(**_: Any) -> None:
     configure_logging(level=settings.log_level, log_format=settings.log_format)
 
 
-celery_app = create_celery_app(get_settings())
+settings = get_settings()
+celery_app = create_celery_app(settings)
 celery_app.conf.imports = TASK_MODULES
+# Run by exactly one `celery beat` process (the `scheduler` Compose service). The task is
+# idempotent, so an accidental second scheduler only repeats harmless work.
+celery_app.conf.beat_schedule = {
+    "reconcile-ingestion": {
+        "task": "pulse.ingestion.reconcile",
+        "schedule": settings.reconcile_interval_seconds,
+    }
+}

@@ -1,9 +1,10 @@
+import uuid
 from pathlib import Path
 
 import pytest
 from alembic import command
 from alembic.config import Config
-from sqlalchemy import create_engine, inspect
+from sqlalchemy import create_engine, inspect, text
 
 from pulse.health import expected_schema_heads
 
@@ -53,3 +54,46 @@ def test_full_downgrade_and_re_upgrade_round_trip(empty_database_url: str) -> No
 
     command.upgrade(config, "head")
     assert _current_revision(empty_database_url) == set(expected_schema_heads())
+
+
+def test_lineage_is_backfilled_from_surviving_published_versions(
+    empty_database_url: str,
+) -> None:
+    config = _alembic(empty_database_url)
+    command.upgrade(config, "9b110ddae512")
+    rows = [("tickets", 1), ("tickets", 3), ("orders", 2), ("draft", None)]
+    engine = create_engine(empty_database_url)
+    try:
+        with engine.begin() as connection:
+            for name, version in rows:
+                published = version is not None
+                connection.execute(
+                    text(
+                        """
+                        INSERT INTO dataset (id, name, version, state, source_filename,
+                            source_format, source_sha256, source_bytes, ingestion_settings,
+                            parser_version, published_at)
+                        VALUES (:id, :name, :version, :state, 'e.csv', 'csv', :sha, 1, '{}',
+                            'test', CASE WHEN :published THEN now() END)
+                        """
+                    ),
+                    {
+                        "id": uuid.uuid4(),
+                        "name": name,
+                        "version": version,
+                        "state": "published" if published else "staging",
+                        "sha": "0" * 64,
+                        "published": published,
+                    },
+                )
+
+        command.upgrade(config, "head")
+
+        with engine.connect() as connection:
+            lineage: dict[str, int] = dict(
+                connection.execute(text("SELECT name, last_version FROM dataset_lineage")).all()
+            )
+    finally:
+        engine.dispose()
+    # The highest surviving version per name; staging datasets have no number yet.
+    assert lineage == {"tickets": 3, "orders": 2}

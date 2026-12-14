@@ -70,6 +70,10 @@ class Settings(BaseSettings):
     max_nesting_depth: int = Field(default=16, ge=2, le=64)
     ingestion_lease_seconds: int = Field(default=300, ge=5)
     ingestion_max_attempts: int = Field(default=3, ge=1, le=10)
+    # --- Recovery (ADR-0015): how often, and after how long, stuck work is picked up. ---
+    reconcile_interval_seconds: int = Field(default=60, ge=5)
+    reconcile_pending_seconds: int = Field(default=300, ge=0)
+    orphan_upload_seconds: int = Field(default=3600, ge=60)
 
     @field_validator("database_url", mode="before")
     @classmethod

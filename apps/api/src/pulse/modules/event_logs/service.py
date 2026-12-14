@@ -13,12 +13,14 @@ from datetime import datetime
 from http import HTTPStatus
 from typing import Any
 
-from sqlalchemy import Connection, delete, func, insert, select, text, tuple_, update
+from sqlalchemy import Connection, delete, func, insert, select, tuple_, update
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from pulse.errors import PulseError
 from pulse.modules.event_logs.models import (
     Dataset,
+    DatasetLineage,
     DatasetState,
     Event,
     Lifecycle,
@@ -210,14 +212,18 @@ class DatasetWriter:
         if name is None:
             msg = f"dataset {dataset_id} is not staged"
             raise LookupError(msg)
-        # Serialise version assignment per name, so two imports cannot both become "v2".
-        connection.execute(text("SELECT pg_advisory_xact_lock(hashtext(:name))"), {"name": name})
-        version = 1 + (
-            connection.scalar(
-                select(func.coalesce(func.max(Dataset.version), 0)).where(Dataset.name == name)
+        # Monotonic per name: an atomic upsert on the lineage row. Concurrent imports of one
+        # name serialise on that row; a deleted version's number is never reused.
+        version = connection.scalar(
+            pg_insert(DatasetLineage)
+            .values(name=name, last_version=1)
+            .on_conflict_do_update(
+                index_elements=[DatasetLineage.name],
+                set_={"last_version": DatasetLineage.last_version + 1},
             )
-            or 0
+            .returning(DatasetLineage.last_version)
         )
+        assert version is not None  # noqa: S101  # RETURNING always yields the row
         stats = connection.execute(
             select(
                 func.count(),

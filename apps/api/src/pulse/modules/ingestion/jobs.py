@@ -31,6 +31,18 @@ class LeaseLostError(Exception):
 
 
 @dataclass(frozen=True)
+class Lease:
+    """Ownership of one attempt: the worker *and* the attempt number it claimed.
+
+    The attempt number is a fencing token. A stale worker, even one that reuses the same
+    owner name (a redelivered task), cannot write once a newer attempt has claimed the job.
+    """
+
+    owner: str
+    attempt: int
+
+
+@dataclass(frozen=True)
 class ClaimedJob:
     id: uuid.UUID
     attempts: int
@@ -40,6 +52,11 @@ class ClaimedJob:
     source_sha256: str
     source_bytes: int
     options: IngestionOptions
+    owner: str
+
+    @property
+    def lease(self) -> Lease:
+        return Lease(self.owner, self.attempts)
 
 
 def claim(
@@ -90,13 +107,15 @@ def claim(
         source_sha256=row.source_sha256,
         source_bytes=row.source_bytes,
         options=IngestionOptions.model_validate(row.options),
+        owner=owner,
     )
 
 
-def _owned(job_id: uuid.UUID, owner: str) -> Any:
+def _owned(job_id: uuid.UUID, lease: Lease) -> Any:
     return and_(
         JOB.c.id == job_id,
-        JOB.c.lease_owner == owner,
+        JOB.c.lease_owner == lease.owner,
+        JOB.c.attempts == lease.attempt,
         JOB.c.status.in_([JobStatus.VALIDATING, JobStatus.PROCESSING]),
     )
 
@@ -104,7 +123,7 @@ def _owned(job_id: uuid.UUID, owner: str) -> Any:
 def renew(
     connection: Connection,
     job_id: uuid.UUID,
-    owner: str,
+    lease: Lease,
     lease_seconds: int,
     *,
     records_processed: int | None = None,
@@ -118,7 +137,7 @@ def renew(
         values["records_processed"] = records_processed
     if status is not None:
         values["status"] = status
-    result = connection.execute(update(JOB).where(_owned(job_id, owner)).values(**values))
+    result = connection.execute(update(JOB).where(_owned(job_id, lease)).values(**values))
     if result.rowcount == 0:
         raise LeaseLostError(str(job_id))
 
@@ -126,14 +145,14 @@ def renew(
 def complete(
     connection: Connection,
     job_id: uuid.UUID,
-    owner: str,
+    lease: Lease,
     *,
     dataset_id: uuid.UUID,
     report: dict[str, Any],
 ) -> None:
     result = connection.execute(
         update(JOB)
-        .where(_owned(job_id, owner), JOB.c.status == JobStatus.PROCESSING)
+        .where(_owned(job_id, lease), JOB.c.status == JobStatus.PROCESSING)
         .values(
             status=JobStatus.COMPLETED,
             dataset_id=dataset_id,
@@ -151,16 +170,16 @@ def complete(
 def fail(
     connection: Connection,
     job_id: uuid.UUID,
-    owner: str | None,
+    lease: Lease | None,
     *,
     code: str,
     detail: str,
     report: dict[str, Any] | None,
 ) -> bool:
-    """Mark the job failed. With an owner, only if this worker still holds the lease."""
+    """Mark the job failed. With a lease, only if that attempt still owns the job."""
     condition = (
-        _owned(job_id, owner)
-        if owner is not None
+        _owned(job_id, lease)
+        if lease is not None
         else and_(JOB.c.id == job_id, JOB.c.status.notin_([JobStatus.COMPLETED, JobStatus.FAILED]))
     )
     result = connection.execute(
@@ -180,9 +199,9 @@ def fail(
     return result.rowcount > 0
 
 
-def release(connection: Connection, job_id: uuid.UUID, owner: str) -> None:
+def release(connection: Connection, job_id: uuid.UUID, lease: Lease) -> None:
     """Expire the lease now, so a retry can claim the job immediately."""
-    connection.execute(update(JOB).where(_owned(job_id, owner)).values(lease_expires_at=func.now()))
+    connection.execute(update(JOB).where(_owned(job_id, lease)).values(lease_expires_at=func.now()))
 
 
 def replace_rejections(

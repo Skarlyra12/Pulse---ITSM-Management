@@ -238,7 +238,7 @@ def test_invalid_options_are_explained_without_echoing_them(api: ContractClient)
     assert "secret-name-xyz" not in response.text
 
 
-def test_a_job_that_cannot_be_queued_is_failed_not_left_pending(
+def test_a_broker_outage_leaves_the_job_pending_for_the_reconciler(
     ingestion_settings: Settings,
 ) -> None:
     app = create_app(ingestion_settings)
@@ -246,10 +246,12 @@ def test_a_job_that_cannot_be_queued_is_failed_not_left_pending(
     with TestClient(app) as raw:
         api = ContractClient(raw)
         response = _upload(api, TINY_CSV)
-        assert response.status_code == 503
+        assert response.status_code == 202
         (job,) = api.call("GET", "/api/v1/ingestions").json()
-    assert (job["status"], job["error"]["code"]) == ("failed", "enqueue_failed")
-    assert not any(Path(ingestion_settings.upload_dir).glob("*.upload"))
+    assert (job["status"], job["error"]) == ("pending", None)
+    # The staged file stays: the reconciler hands the job over once the broker is back
+    # (covered in test_reliability.py).
+    assert any(Path(ingestion_settings.upload_dir).glob("*.upload"))
 
 
 def test_unknown_resources_and_bad_cursors_are_problems(api: ContractClient) -> None:

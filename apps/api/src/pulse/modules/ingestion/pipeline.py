@@ -26,7 +26,7 @@ from typing import Any
 
 import polars as pl
 import structlog
-from sqlalchemy import Engine
+from sqlalchemy import Connection, Engine
 from sqlalchemy.exc import InterfaceError, OperationalError
 
 from pulse.config import Settings
@@ -157,8 +157,12 @@ class IngestionPipeline:
     # --- stages ---------------------------------------------------------------------------
 
     def _process(self, job: ClaimedJob) -> None:
+        # Fencing: every transaction that writes job or staging data starts by renewing the
+        # lease. The renewal fails unless this attempt still owns the job, and it locks the
+        # job row, so a newer attempt cannot claim it until the transaction ends.
         dataset_id = dataset_id_for(job.id)
         with self.engine.begin() as connection:  # leftovers of an interrupted attempt
+            self._renew(connection, job)
             self.writer.discard_staging(connection, dataset_id)
 
         validated = self._validate(job)
@@ -177,13 +181,7 @@ class IngestionPipeline:
             )
 
         with self.engine.begin() as connection:
-            jobs.renew(
-                connection,
-                job.id,
-                self.owner,
-                self.settings.ingestion_lease_seconds,
-                status=JobStatus.PROCESSING,
-            )
+            self._renew(connection, job, status=JobStatus.PROCESSING)
             jobs.replace_rejections(connection, job.id, validated.rejections)
             self.writer.create_staging(
                 connection,
@@ -202,16 +200,11 @@ class IngestionPipeline:
         loaded = 0
         while batch := list(islice(rows, COPY_BATCH)):
             with self.engine.begin() as connection:
+                self._renew(connection, job, records_processed=loaded + len(batch))
                 loaded += self.writer.copy_events(connection, dataset_id, batch)
-                jobs.renew(
-                    connection,
-                    job.id,
-                    self.owner,
-                    self.settings.ingestion_lease_seconds,
-                    records_processed=loaded,
-                )
         self._heartbeat(job, loaded)
         with self.engine.begin() as connection:  # publication: one transaction
+            self._renew(connection, job)
             stats = self.writer.publish(connection, dataset_id)
             expected = (report.events_accepted, report.distinct_cases, report.distinct_activities)
             actual = (stats.event_count, stats.case_count, stats.activity_count)
@@ -221,7 +214,7 @@ class IngestionPipeline:
             jobs.complete(
                 connection,
                 job.id,
-                self.owner,
+                job.lease,
                 dataset_id=dataset_id,
                 report=report.model_dump(mode="json"),
             )
@@ -296,15 +289,12 @@ class IngestionPipeline:
 
     # --- helpers --------------------------------------------------------------------------
 
+    def _renew(self, connection: Connection, job: ClaimedJob, **changes: Any) -> None:
+        jobs.renew(connection, job.id, job.lease, self.settings.ingestion_lease_seconds, **changes)
+
     def _heartbeat(self, job: ClaimedJob, records: int) -> None:
         with self.engine.begin() as connection:
-            jobs.renew(
-                connection,
-                job.id,
-                self.owner,
-                self.settings.ingestion_lease_seconds,
-                records_processed=records,
-            )
+            self._renew(connection, job, records_processed=records)
 
     def _fail(self, job: ClaimedJob, failure: IngestionFailedError) -> bool:
         """Fail the job and clean up, but only while this worker still owns it.
@@ -316,7 +306,7 @@ class IngestionPipeline:
             owned = jobs.fail(
                 connection,
                 job.id,
-                self.owner,
+                job.lease,
                 code=failure.code,
                 detail=failure.detail,
                 report=failure.report.model_dump(mode="json") if failure.report else None,
@@ -331,6 +321,6 @@ class IngestionPipeline:
     def _release(self, job: ClaimedJob) -> None:
         try:
             with self.engine.begin() as connection:
-                jobs.release(connection, job.id, self.owner)
+                jobs.release(connection, job.id, job.lease)
         except TRANSIENT_ERRORS:
             logger.warning("ingestion.release_failed", job_id=str(job.id))

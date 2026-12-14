@@ -410,13 +410,19 @@ def test_staged_uploads_are_removed_when_jobs_finish(
 # --- review regressions ------------------------------------------------------------------
 
 
-class _HijackedWriter(DatasetWriter):
-    """Another worker takes the job over mid-load; then this worker hits an error."""
+class _HijackedPipeline(IngestionPipeline):
+    """Another worker takes the job over mid-load; then this worker hits an error.
 
-    def __init__(self, engine: Engine) -> None:
-        self.engine = engine
+    The takeover lands between transactions, after loading: inside one, the renewal at its
+    start holds the job row, so a takeover would have to wait for it to end.
+    """
 
-    def copy_events(self, connection: Any, dataset_id: uuid.UUID, rows: Any) -> int:
+    def _heartbeat(self, job: Any, records: int) -> None:
+        with self.engine.connect() as connection:
+            status = connection.scalar(select(IngestionJob.status).where(IngestionJob.id == job.id))
+        if status is not JobStatus.PROCESSING:
+            super()._heartbeat(job, records)
+            return
         with self.engine.begin() as other:
             other.execute(text("UPDATE ingestion_job SET lease_owner = 'new-owner'"))
         raise RuntimeError("worker failed after losing its lease")
@@ -427,9 +433,7 @@ def test_a_worker_that_lost_its_lease_leaves_the_new_owners_work_alone(
 ) -> None:
     job_id = submit_job(TINY / "events.csv", _options("hijacked"))
 
-    outcome = IngestionPipeline(
-        sync_engine, ingestion_settings, writer=_HijackedWriter(sync_engine)
-    ).run(job_id)
+    outcome = _HijackedPipeline(sync_engine, ingestion_settings).run(job_id)
 
     assert outcome is Outcome.SKIPPED
     job = _job(sync_engine, job_id)

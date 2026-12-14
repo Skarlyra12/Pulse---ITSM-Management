@@ -9,10 +9,11 @@ from itertools import islice
 from pathlib import Path
 from typing import Any
 
+import structlog
 from fastapi import UploadFile
 from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, ValidationError
-from sqlalchemy import select, tuple_, update
+from sqlalchemy import func, select, tuple_, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from pulse.config import Settings
@@ -32,6 +33,8 @@ from pulse.modules.ingestion.sources import (
     source_fields,
 )
 from pulse.pagination import InvalidCursorError, decode_cursor, encode_cursor
+
+logger = structlog.get_logger("pulse.ingestion")
 
 PREVIEW_MAX_BYTES = 2 * 1024 * 1024
 PREVIEW_RECORDS = 20
@@ -60,12 +63,6 @@ class ReportNotAvailableError(PulseError):
     status = HTTPStatus.NOT_FOUND
     title = "Report not available"
     code = "report-not-available"
-
-
-class QueueUnavailableError(PulseError):
-    status = HTTPStatus.SERVICE_UNAVAILABLE
-    title = "Job queue unavailable"
-    code = "queue-unavailable"
 
 
 def parse_options[T: BaseModel](model: type[T], raw: str) -> T:
@@ -128,15 +125,13 @@ async def create_job(
         raise
     try:
         await run_in_threadpool(queue.enqueue, job_id)
-    except Exception as exc:  # broker down: do not leave a job that nobody will run
-        await session.execute(
-            update(IngestionJob)
-            .where(IngestionJob.id == job_id)
-            .values(status=JobStatus.FAILED, error_code="enqueue_failed", error_detail="queue down")
-        )
-        await session.commit()
-        uploads.remove(path)
-        raise QueueUnavailableError("The job could not be queued; try again shortly.") from exc
+    except Exception:  # broker down: the reconciler hands the job over later
+        logger.warning("ingestion.enqueue_deferred", job_id=str(job_id), exc_info=True)
+        return job
+    await session.execute(
+        update(IngestionJob).where(IngestionJob.id == job_id).values(enqueued_at=func.now())
+    )
+    await session.commit()
     return job
 
 
