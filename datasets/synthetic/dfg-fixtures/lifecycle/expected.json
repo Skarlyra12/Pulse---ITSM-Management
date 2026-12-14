@@ -1,0 +1,177 @@
+{
+  "description": "A start and a complete event of the same activity. The default projection keeps them as two nodes; the activity projection joins them into one node with a self-loop.",
+  "covers": [
+    "lifecycle projection",
+    "self-loops"
+  ],
+  "expected": {
+    "activity_lifecycle": {
+      "events": 6,
+      "cases": 2,
+      "nodes": [
+        {
+          "activity": "Approve order",
+          "lifecycle": "complete",
+          "occurrences": 2,
+          "cases": 2,
+          "starts": 2,
+          "ends": 0
+        },
+        {
+          "activity": "Pick goods",
+          "lifecycle": "complete",
+          "occurrences": 1,
+          "cases": 1,
+          "starts": 0,
+          "ends": 0
+        },
+        {
+          "activity": "Pick goods",
+          "lifecycle": "start",
+          "occurrences": 1,
+          "cases": 1,
+          "starts": 0,
+          "ends": 0
+        },
+        {
+          "activity": "Ship goods",
+          "lifecycle": "complete",
+          "occurrences": 2,
+          "cases": 2,
+          "starts": 0,
+          "ends": 2
+        }
+      ],
+      "edges": [
+        {
+          "source": [
+            "Approve order",
+            "complete"
+          ],
+          "target": [
+            "Pick goods",
+            "start"
+          ],
+          "occurrences": 1,
+          "cases": 1
+        },
+        {
+          "source": [
+            "Approve order",
+            "complete"
+          ],
+          "target": [
+            "Ship goods",
+            "complete"
+          ],
+          "occurrences": 1,
+          "cases": 1
+        },
+        {
+          "source": [
+            "Pick goods",
+            "complete"
+          ],
+          "target": [
+            "Ship goods",
+            "complete"
+          ],
+          "occurrences": 1,
+          "cases": 1
+        },
+        {
+          "source": [
+            "Pick goods",
+            "start"
+          ],
+          "target": [
+            "Pick goods",
+            "complete"
+          ],
+          "occurrences": 1,
+          "cases": 1
+        }
+      ]
+    },
+    "activity": {
+      "events": 6,
+      "cases": 2,
+      "nodes": [
+        {
+          "activity": "Approve order",
+          "lifecycle": null,
+          "occurrences": 2,
+          "cases": 2,
+          "starts": 2,
+          "ends": 0
+        },
+        {
+          "activity": "Pick goods",
+          "lifecycle": null,
+          "occurrences": 2,
+          "cases": 1,
+          "starts": 0,
+          "ends": 0
+        },
+        {
+          "activity": "Ship goods",
+          "lifecycle": null,
+          "occurrences": 2,
+          "cases": 2,
+          "starts": 0,
+          "ends": 2
+        }
+      ],
+      "edges": [
+        {
+          "source": [
+            "Approve order",
+            null
+          ],
+          "target": [
+            "Pick goods",
+            null
+          ],
+          "occurrences": 1,
+          "cases": 1
+        },
+        {
+          "source": [
+            "Approve order",
+            null
+          ],
+          "target": [
+            "Ship goods",
+            null
+          ],
+          "occurrences": 1,
+          "cases": 1
+        },
+        {
+          "source": [
+            "Pick goods",
+            null
+          ],
+          "target": [
+            "Pick goods",
+            null
+          ],
+          "occurrences": 1,
+          "cases": 1
+        },
+        {
+          "source": [
+            "Pick goods",
+            null
+          ],
+          "target": [
+            "Ship goods",
+            null
+          ],
+          "occurrences": 1,
+          "cases": 1
+        }
+      ]
+    }
+  }
+}

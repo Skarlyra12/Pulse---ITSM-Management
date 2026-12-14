@@ -1,0 +1,111 @@
+{
+  "description": "The worked example of the Phase 02 brief: four incidents, 15 events, 11 transitions over 5 distinct edges.",
+  "covers": [
+    "linear traces",
+    "alternative paths",
+    "rework loop (Assign -> Escalate -> Assign)",
+    "repeated activities"
+  ],
+  "expected": {
+    "activity_lifecycle": {
+      "events": 15,
+      "cases": 4,
+      "nodes": [
+        {
+          "activity": "Assign",
+          "lifecycle": null,
+          "occurrences": 5,
+          "cases": 4,
+          "starts": 0,
+          "ends": 0
+        },
+        {
+          "activity": "Escalate",
+          "lifecycle": null,
+          "occurrences": 2,
+          "cases": 2,
+          "starts": 0,
+          "ends": 0
+        },
+        {
+          "activity": "Open",
+          "lifecycle": null,
+          "occurrences": 4,
+          "cases": 4,
+          "starts": 4,
+          "ends": 0
+        },
+        {
+          "activity": "Resolve",
+          "lifecycle": null,
+          "occurrences": 4,
+          "cases": 4,
+          "starts": 0,
+          "ends": 4
+        }
+      ],
+      "edges": [
+        {
+          "source": [
+            "Assign",
+            null
+          ],
+          "target": [
+            "Escalate",
+            null
+          ],
+          "occurrences": 2,
+          "cases": 2
+        },
+        {
+          "source": [
+            "Assign",
+            null
+          ],
+          "target": [
+            "Resolve",
+            null
+          ],
+          "occurrences": 3,
+          "cases": 3
+        },
+        {
+          "source": [
+            "Escalate",
+            null
+          ],
+          "target": [
+            "Assign",
+            null
+          ],
+          "occurrences": 1,
+          "cases": 1
+        },
+        {
+          "source": [
+            "Escalate",
+            null
+          ],
+          "target": [
+            "Resolve",
+            null
+          ],
+          "occurrences": 1,
+          "cases": 1
+        },
+        {
+          "source": [
+            "Open",
+            null
+          ],
+          "target": [
+            "Assign",
+            null
+          ],
+          "occurrences": 4,
+          "cases": 4
+        }
+      ]
+    }
+  }
+}

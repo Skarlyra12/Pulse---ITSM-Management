@@ -1,0 +1,123 @@
+{
+  "description": "Several observed start and end activities, two single-event cases, an activity with no transitions and a component (X -> Y) disconnected from the rest.",
+  "covers": [
+    "multiple start activities",
+    "multiple end activities",
+    "single-event cases",
+    "disconnected traces"
+  ],
+  "expected": {
+    "activity_lifecycle": {
+      "events": 9,
+      "cases": 5,
+      "nodes": [
+        {
+          "activity": "Invoice",
+          "lifecycle": null,
+          "occurrences": 1,
+          "cases": 1,
+          "starts": 0,
+          "ends": 1
+        },
+        {
+          "activity": "Order",
+          "lifecycle": null,
+          "occurrences": 3,
+          "cases": 3,
+          "starts": 2,
+          "ends": 1
+        },
+        {
+          "activity": "Quote",
+          "lifecycle": null,
+          "occurrences": 1,
+          "cases": 1,
+          "starts": 1,
+          "ends": 0
+        },
+        {
+          "activity": "Refund",
+          "lifecycle": null,
+          "occurrences": 1,
+          "cases": 1,
+          "starts": 1,
+          "ends": 1
+        },
+        {
+          "activity": "Ship",
+          "lifecycle": null,
+          "occurrences": 1,
+          "cases": 1,
+          "starts": 0,
+          "ends": 1
+        },
+        {
+          "activity": "X",
+          "lifecycle": null,
+          "occurrences": 1,
+          "cases": 1,
+          "starts": 1,
+          "ends": 0
+        },
+        {
+          "activity": "Y",
+          "lifecycle": null,
+          "occurrences": 1,
+          "cases": 1,
+          "starts": 0,
+          "ends": 1
+        }
+      ],
+      "edges": [
+        {
+          "source": [
+            "Order",
+            null
+          ],
+          "target": [
+            "Invoice",
+            null
+          ],
+          "occurrences": 1,
+          "cases": 1
+        },
+        {
+          "source": [
+            "Order",
+            null
+          ],
+          "target": [
+            "Ship",
+            null
+          ],
+          "occurrences": 1,
+          "cases": 1
+        },
+        {
+          "source": [
+            "Quote",
+            null
+          ],
+          "target": [
+            "Order",
+            null
+          ],
+          "occurrences": 1,
+          "cases": 1
+        },
+        {
+          "source": [
+            "X",
+            null
+          ],
+          "target": [
+            "Y",
+            null
+          ],
+          "occurrences": 1,
+          "cases": 1
+        }
+      ]
+    }
+  }
+}
