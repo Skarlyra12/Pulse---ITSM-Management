@@ -3,8 +3,8 @@ from collections.abc import Callable
 import pytest
 from celery.contrib.testing.worker import start_worker
 
+from pulse.celery_app import create_celery_app
 from pulse.config import Settings
-from pulse.worker import create_celery_app
 
 pytestmark = pytest.mark.integration
 

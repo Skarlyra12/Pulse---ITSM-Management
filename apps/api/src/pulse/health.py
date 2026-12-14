@@ -29,6 +29,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 
 from pulse import __version__
 from pulse.config import Environment, Settings
+from pulse.dependencies import get_app_settings
 
 logger = structlog.get_logger("pulse.health")
 
@@ -134,11 +135,6 @@ async def run_check(name: str, probe: Probe, timeout_seconds: float) -> Componen
     )
 
 
-def get_settings_from_app(request: Request) -> Settings:
-    settings: Settings = request.app.state.settings
-    return settings
-
-
 def get_probes(request: Request) -> Mapping[str, Probe]:
     probes: Mapping[str, Probe] = request.app.state.readiness_probes
     return probes
@@ -164,7 +160,7 @@ async def live() -> LivenessReport:
 )
 async def ready(
     response: Response,
-    settings: Annotated[Settings, Depends(get_settings_from_app)],
+    settings: Annotated[Settings, Depends(get_app_settings)],
     probes: Annotated[Mapping[str, Probe], Depends(get_probes)],
 ) -> ReadinessReport:
     checks = await asyncio.gather(

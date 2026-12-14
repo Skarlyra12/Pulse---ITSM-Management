@@ -1,0 +1,8 @@
+case_id,activity,timestamp,resource,lifecycle
+C1,Start,2026-03-02T09:00:00+00:00,Alice,complete
+,Missing case,2026-03-02T09:01:00+00:00,Alice,complete
+C1,Bad time,yesterday,Alice,complete
+C1,No zone,2026-03-02 09:03:00,Alice,complete
+C1,Bad lifecycle,2026-03-02T09:04:00+00:00,Alice,finished
+C1,Too,many,fields,here,extra
+C1,End,2026-03-02T09:06:00+00:00,,complete

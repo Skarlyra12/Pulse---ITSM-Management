@@ -7,10 +7,13 @@ license = "Apache-2.0"
 dependencies = [
     "alembic>=1.20",
     "celery[redis]>=5.7",
+    "defusedxml>=0.7.1",
     "fastapi>=0.168",
+    "polars>=2.2",
     "psycopg[binary]>=3.3",
     "pydantic>=2.14",
     "pydantic-settings>=2.16",
+    "python-multipart>=0.0.34",
     "redis>=8.2",
     "sqlalchemy[asyncio]>=2.1",
     "structlog>=26.1",
@@ -21,10 +24,15 @@ dependencies = [
 dev = [
     "celery-types>=0.26",
     "httpx2>=2.18",
+    "hypothesis>=6.173",
+    "import-linter>=2.17",
+    "jsonschema>=4.26",
     "mypy>=2.4",
     "pytest>=9.2",
     "pytest-cov>=7.1",
     "ruff>=0.17",
+    "types-defusedxml>=0.7",
+    "types-jsonschema>=4.26",
 ]
 
 [build-system]
@@ -68,6 +76,15 @@ ignore = [
 "tests/**" = ["S101", "PLR0913"]
 "src/pulse/migrations/versions/**" = ["N999"]
 
+[tool.ruff.lint.pylint]
+# FastAPI routes take one parameter per dependency, and the format readers are explicit
+# state machines; these limits fit that code better than the defaults.
+max-args = 8
+max-positional-args = 8
+max-returns = 8
+max-branches = 16
+max-statements = 60
+
 [tool.ruff.lint.flake8-tidy-imports]
 ban-relative-imports = "all"
 
@@ -102,3 +119,45 @@ branch = true
 [tool.coverage.report]
 show_missing = true
 skip_covered = true
+
+# --- Import Linter: module boundaries (ADR-0002) ----------------------------------------
+[tool.importlinter]
+root_package = "pulse"
+
+[[tool.importlinter.contracts]]
+name = "Platform code depends on no domain module, entrypoint or tooling"
+type = "forbidden"
+source_modules = [
+    "pulse.config", "pulse.database", "pulse.errors", "pulse.observability",
+    "pulse.pagination", "pulse.http_limits", "pulse.write_guard", "pulse.dependencies",
+    "pulse.celery_app",
+]
+forbidden_modules = ["pulse.modules", "pulse.main", "pulse.worker", "pulse.health", "pulse.synthetic"]
+
+[[tool.importlinter.contracts]]
+name = "Domain modules depend on no entrypoint or tooling"
+type = "forbidden"
+source_modules = ["pulse.modules"]
+forbidden_modules = ["pulse.main", "pulse.worker", "pulse.health", "pulse.synthetic"]
+
+[[tool.importlinter.contracts]]
+name = "Event Log Management does not depend on Data Ingestion"
+type = "forbidden"
+source_modules = ["pulse.modules.event_logs"]
+forbidden_modules = ["pulse.modules.ingestion"]
+
+[[tool.importlinter.contracts]]
+name = "Data Ingestion reaches Event Log Management only through its public interface"
+type = "forbidden"
+source_modules = ["pulse.modules.ingestion"]
+forbidden_modules = [
+    "pulse.modules.event_logs.models", "pulse.modules.event_logs.api",
+    "pulse.modules.event_logs.schemas",
+]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "Synthetic data tooling is independent of the application"
+type = "forbidden"
+source_modules = ["pulse.synthetic"]
+forbidden_modules = ["pulse.modules", "pulse.main", "pulse.worker", "pulse.database"]

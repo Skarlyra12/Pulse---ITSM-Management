@@ -1,38 +1,18 @@
-"""Celery application for background work (event log import, discovery jobs, ...).
+"""Celery worker entrypoint: ``celery -A pulse.worker worker``.
 
-Phase 00 defines no tasks. The worker only proves that the asynchronous tier starts,
-connects to the broker, logs through the shared pipeline, and answers health pings.
-
-Run it with ``celery -A pulse.worker worker``.
+This is a composition root, like ``pulse.main``: it builds the Celery app from settings
+and registers the task modules of the domain modules.
 """
 
 from typing import Any
 
-from celery import Celery
 from celery.signals import setup_logging
 
-from pulse.config import Settings, get_settings
+from pulse.celery_app import create_celery_app
+from pulse.config import get_settings
 from pulse.observability import configure_logging
 
-
-def create_celery_app(settings: Settings) -> Celery:
-    app = Celery("pulse")
-    app.conf.update(
-        broker_url=str(settings.redis_url),
-        broker_connection_retry_on_startup=True,
-        task_serializer="json",
-        result_serializer="json",
-        accept_content=["json"],
-        # Analytics jobs are long and CPU-bound: take one at a time, acknowledge only
-        # after completion, so a crashed worker's job is redelivered, not lost.
-        task_acks_late=True,
-        task_reject_on_worker_lost=True,
-        worker_prefetch_multiplier=1,
-        worker_hijack_root_logger=False,
-        timezone="UTC",
-        enable_utc=True,
-    )
-    return app
+TASK_MODULES = ("pulse.modules.ingestion.tasks",)
 
 
 @setup_logging.connect
@@ -42,3 +22,4 @@ def _use_pulse_logging(**_: Any) -> None:
 
 
 celery_app = create_celery_app(get_settings())
+celery_app.conf.imports = TASK_MODULES

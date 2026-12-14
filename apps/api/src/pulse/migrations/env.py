@@ -11,9 +11,11 @@ from sqlalchemy import create_engine, pool
 
 from pulse.config import get_settings
 from pulse.database import Base
+from pulse.modules import load_all_models
 from pulse.observability import configure_logging
 
 config = context.config
+load_all_models()  # every module's tables, so autogenerate and `alembic check` see them
 target_metadata = Base.metadata
 
 

@@ -104,7 +104,8 @@ def problem_response(
     )
 
 
-async def _handle_pulse_error(request: Request, exc: PulseError) -> JSONResponse:
+def pulse_error_response(request: Request, exc: PulseError) -> JSONResponse:
+    """The problem response for a domain error; also used by middleware."""
     return problem_response(
         request,
         ProblemDetail(
@@ -114,6 +115,10 @@ async def _handle_pulse_error(request: Request, exc: PulseError) -> JSONResponse
             detail=exc.detail,
         ),
     )
+
+
+async def _handle_pulse_error(request: Request, exc: PulseError) -> JSONResponse:
+    return pulse_error_response(request, exc)
 
 
 async def _handle_http_exception(request: Request, exc: StarletteHTTPException) -> JSONResponse:
