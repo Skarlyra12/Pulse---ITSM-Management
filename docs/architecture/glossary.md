@@ -167,29 +167,49 @@ never silently.
 
 ## Performance (Process Analytics)
 
-All durations are computed from timestamps in UTC, as calendar time unless a business
-calendar is explicitly selected and recorded in the result's provenance.
+Built in Phase 04 ([ADR-0028](../adr/0028-temporal-semantics-and-case-completeness.md) to
+[ADR-0031](../adr/0031-distribution-statistics-and-bottleneck-indicators.md)). Durations are
+calendar time from UTC timestamps, in whole microseconds; business calendars are not
+supported. Every measure states how many observations it considered, how many it measured,
+and what it left out, and why.
 
-**Throughput time (case duration)** *(planned)*
-: Last event timestamp minus first event timestamp of a case. Reported only for
-  **complete** cases (cases that reached a declared end activity) unless the user includes
-  open cases, which is then stated next to the figure.
+**Inter-event elapsed time**
+: For two consecutive events of a case, the time from the first to the second, grouped by
+  the transition that counts the pair. It is the time *between observations*: not the
+  processing time of either activity, and not a dependency between them.
 
-**Waiting time** *(planned)*
-: For consecutive events `e₁ → e₂` in a trace, with only complete timestamps: the time
-  between them, attributed to the transition. With start and complete timestamps: the
-  time from `e₁` complete to `e₂` start.
+**Observed case span**
+: First to last event of a case with two events or more, whether or not the case is
+  complete. An open case may continue after the log ends.
 
-**Processing (service) time** *(planned)*
-: Start to complete of the same activity instance. Undefined without start events.
+**Completion policy**
+: The declared end activities (and, optionally, start activities) that make a case
+  *complete*. Without one, no case is known to be complete. Statuses: complete, open,
+  missing start, undetermined.
 
-**Rework** *(planned)*
-: A case that executes the same activity more than once. *Rework rate* is the share of
-  cases with at least one repeated activity.
+**Throughput time (case duration)**
+: The observed span of the cases the completion policy calls complete. It is unavailable
+  without a policy. Open cases are never mixed in.
 
-**Bottleneck** *(planned)*
-: A transition or activity whose waiting time is among the highest, by a stated statistic
-  (median by default, never the mean alone), over the selected cases.
+**Processing (service) time**
+: From a `start` to the `complete` paired with it under the lifecycle pairing rule
+  ([ADR-0029](../adr/0029-lifecycle-pairing.md)). Undefined for an activity without start
+  events, and for any start or complete that cannot be paired without guessing.
+
+**Waiting time**
+: From the latest earlier finished execution in the case to a paired start. Defined only
+  where start events exist. With only completions, the time between events is reported as
+  inter-event elapsed time, never as waiting.
+
+**Rework**
+: An activity executed more than once in a case. An execution is an event without
+  lifecycle, or with `complete`. *Rework rate* of an activity: the share of its cases that
+  executed it more than once.
+
+**Bottleneck indicator**
+: A transition ranked high by a stated statistic of its elapsed time, the median by
+  default, among transitions with at least a stated number of pairs. It shows where cases
+  were observed to spend time, not what caused the delay.
 
 ## Organisation (Organizational Intelligence)
 

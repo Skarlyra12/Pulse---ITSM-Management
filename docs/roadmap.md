@@ -9,8 +9,8 @@ when its criteria are demonstrably met.
 | 00 | Foundation and architecture | Platform only | Done (conditionally approved 2026-12-14) |
 | 01 | Event log ingestion | Event Log Management, Data Ingestion, synthetic data generators | Done (merged 2026-12-14 after review 01) |
 | 02 | Native process discovery engine | Process Discovery | Done (merged 2026-12-14 after review 02) |
-| 03 | Interactive process explorer | Process Discovery (graph views), web: process explorer | **In review** |
-| 04 | Performance and bottleneck analysis | Process Analytics | Planned |
+| 03 | Interactive process explorer | Process Discovery (graph views), web: process explorer | Done (merged 2026-12-14 after review 03) |
+| 04 | Performance and bottleneck analysis | Process Analytics, web: analytics and the explorer's time measure | **In review** |
 | 05 | Process variant explorer | Process Variants | Planned |
 | 06 | Conformance checking | Conformance Checking | Planned |
 | 07 | Organizational and SLA intelligence | Organizational Intelligence | Planned |
@@ -129,11 +129,32 @@ inspector or the list.
 
 ## Phase 04: Performance and bottleneck analysis
 
-Process Analytics: throughput, waiting and processing time, rework and bottlenecks, per
-the [glossary](architecture/glossary.md) definitions, overlaid on the process map.
+Scope as approved at architectural review 03, ADRs 0028 to 0032:
 
-**Exit criteria:** each metric matches an independent plain-Python computation on the
-`tiny` tier; each figure drills down to its cases.
+- **Temporal semantics** in UTC microseconds: inter-event elapsed time per transition,
+  observed case span, case throughput under a declared completion policy (complete, open,
+  missing start, undetermined), lifecycle-supported processing and waiting time, rework.
+  Nothing is presented as processing time without start events behind it.
+- **Lifecycle pairing** that reports ambiguity instead of guessing: overlapping
+  executions, missing starts and completes, resources that differ, interruptions.
+- **Statistics:** count, median, p90, p95, mean, extremes and fixed-bin histograms, with
+  exact integer arithmetic; **bottleneck indicators** ranked by a stated statistic with a
+  minimum sample, derived on request, never stored, never a cause.
+- **Results** named by dataset, model, engine version and policies; immutable; computed by
+  leased jobs; every aggregate reconciled with paginated observations that carry event
+  IDs.
+- **The explorer's time measure:** times on the transitions of the current view, from a
+  stored result, with inspection, a list alternative and the provenance of each figure.
+- **Ground truth:** six hand-calculated fixtures, an independent reference implementation
+  under property-based tests, and the simulation's own record of the three scenarios.
+
+Arrival rates, business calendars, variants, conformance, SLA rules, organisational
+networks, simulation, prediction and causal analysis are not part of this phase.
+
+**Exit criteria:** each metric matches the hand calculations, the independent reference
+implementation and the scenarios' ground truth; each figure drills down to the
+observations it was computed from, and they reconcile; no duration exists without the
+events to support it.
 
 ## Phase 05: Process variant explorer
 
