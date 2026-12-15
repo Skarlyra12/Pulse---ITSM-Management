@@ -9,7 +9,11 @@ synthetic datasets, and the import UI. Phase 02 adds native process discovery (m
 `discovery`: a pure Polars directly-follows graph engine, versioned models, provenance,
 background jobs on the shared `pulse.leasing` protocol). No PM4Py. Phase 03 adds the
 process explorer: bounded graph views over stored models (absolute filters, refused whole
-over budget), drawn with React Flow and laid out by ELK in a Web Worker.
+over budget), drawn with React Flow and laid out by ELK in a Web Worker. Phase 04 adds
+process analytics (module `analytics`: a pure Polars engine for elapsed time, throughput
+under a declared completion policy, lifecycle-paired processing and waiting time, rework
+and bottleneck rankings; immutable results with paginated provenance; the explorer's time
+measure).
 
 **Stack:** Python 3.12 (FastAPI, SQLAlchemy 2 + psycopg 3, Alembic, Celery, Polars,
 structlog; uv), Next.js 16 / React 19 / TypeScript 5.9 (npm workspaces; React Flow, ELK;

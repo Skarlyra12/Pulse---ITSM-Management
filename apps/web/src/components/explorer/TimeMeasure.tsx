@@ -59,6 +59,11 @@ export function useTiming(
     if (overlay.value.model_id !== modelId) problem = "This analytics result belongs to another model";
     else if (view && overlay.value.view_id === view.view_id) timing = timingOf(overlay.value);
   }
+  const ready = timing ? `${timing.resultId}:${timing.viewId}` : null;
+  useEffect(() => {
+    // Read by the rendering benchmark: when the times of a view are on screen.
+    if (ready) performance.mark("pulse-timing-ready", { detail: { ready } });
+  }, [ready]);
   return {
     results: results.value,
     resultId,

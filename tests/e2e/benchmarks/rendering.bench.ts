@@ -15,6 +15,10 @@
  *   worker's heap is not included); the latency of selecting an activity (click to the
  *   frame after the inspector shows it); frame intervals during scripted zoom and pan.
  *
+ * With PULSE_BENCH_MEASURE=time (Phase 04), each tier also gets an analytics result and the
+ * explorer opens under the time measure: the record adds the overlay endpoint (latency,
+ * payload) and when the times were on screen (`timing_ms`), against the same marks.
+ *
  * Run against the production build (`make up`), never `next dev`. The view budget is the
  * API's setting: run once with the defaults and once with raised budgets
  * (PULSE_GRAPH_VIEW_MAX_ACTIVITIES=5000 PULSE_GRAPH_VIEW_MAX_TRANSITIONS=100000) to measure
@@ -29,7 +33,7 @@ import { gzipSync } from "node:zlib";
 import { type APIRequestContext, expect, type Page, test } from "@playwright/test";
 
 import { API_URL } from "../playwright.config";
-import { discover, importCsv, sample, stagedLog, walkLog } from "../support/models";
+import { analyse, discover, importCsv, sample, stagedLog, walkLog } from "../support/models";
 
 type Tier = { name: string; source: () => string | Buffer };
 
@@ -55,6 +59,7 @@ const TIERS: Tier[] = [
 ];
 const RENDER_TIMEOUT_MS = 120_000;
 const OUT = process.env.PULSE_BENCH_OUT;
+const MEASURE = process.env.PULSE_BENCH_MEASURE === "time" ? "time" : "frequency";
 
 test.describe.configure({ mode: "serial" });
 
@@ -121,10 +126,33 @@ async function instrument(page: Page) {
   });
 }
 
-async function browserRun(page: Page, modelId: string) {
+async function overlayEndpoint(request: APIRequestContext, resultId: string) {
+  const url = `${API_URL}/api/v1/analytics/${resultId}/overlay`;
+  await request.get(url); // warm-up
+  const times: number[] = [];
+  let body: Buffer = Buffer.alloc(0);
+  let status = 0;
+  for (let i = 0; i < 6; i++) {
+    const started = performance.now();
+    const response = await request.get(url);
+    body = await response.body();
+    times.push(performance.now() - started);
+    status = response.status();
+  }
+  times.sort((a, b) => a - b);
+  return {
+    status,
+    median_ms: round((times[2]! + times[3]!) / 2),
+    slowest_ms: round(times.at(-1)!),
+    payload_bytes: body.length,
+    payload_gzip_bytes: gzipSync(body).length,
+  };
+}
+
+async function browserRun(page: Page, modelId: string, search = "") {
   await instrument(page);
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto(`/models/${modelId}/explore`);
+  await page.goto(`/models/${modelId}/explore${search}`);
   const refused = page.getByRole("alert").filter({ hasText: "Too large to draw" });
   const drawn = page.waitForFunction(() => performance.getEntriesByName("pulse-render-end").length > 0, null, {
     timeout: RENDER_TIMEOUT_MS,
@@ -163,6 +191,19 @@ async function browserRun(page: Page, modelId: string) {
     drawn_nodes: await page.locator(".react-flow__node").count(),
   };
   if (outcome !== "drawn") return result;
+  if (search.includes("measure=time")) {
+    await page.waitForFunction(() => performance.getEntriesByName("pulse-timing-ready").length > 0, null, {
+      timeout: RENDER_TIMEOUT_MS,
+      polling: 50,
+    });
+    const timed = await page.evaluate(() => performance.getEntriesByName("pulse-timing-ready").at(-1)?.startTime ?? null);
+    result.timing_ms = timed === null ? null : round(timed);
+    const later = await page.evaluate(
+      () => (window as unknown as { __bench: { longTasks: [number, number][] } }).__bench.longTasks,
+    );
+    const after = later.filter(([start]) => start > (marks.renderEnd ?? 0) && start <= (timed ?? 0) + 500);
+    result.long_tasks_after_render = { count: after.length, max_ms: round(Math.max(0, ...after.map(([, d]) => d))) };
+  }
 
   result.select_ms = await page.evaluate(() => {
     const node = document.querySelector<HTMLElement>(".react-flow__node");
@@ -225,17 +266,22 @@ for (const tier of TIERS) {
     const modelId = await modelFor(request, tier);
     const api = await endpoint(request, modelId);
     expect([200, 422]).toContain(api.status);
+    const resultId = MEASURE === "time" ? await analyse(request, modelId) : null;
+    const overlay = resultId ? await overlayEndpoint(request, resultId) : null;
+    const search = resultId ? `?measure=time&analytics=${resultId}` : "";
     const started = performance.now();
     // A view this engine should never be asked to draw may take the tab down: that is a
     // result to record (how long it lasted), not a failure of the benchmark.
-    const browserResult = await browserRun(page, modelId).catch((error: Error) => {
+    const browserResult = await browserRun(page, modelId, search).catch((error: Error) => {
       if (!/Target crashed|Target page, context or browser has been closed/.test(error.message)) throw error;
       return { outcome: "tab crashed", after_ms: Math.round(performance.now() - started) };
     });
     const record = {
       tier: tier.name,
+      measure: MEASURE,
       model_id: modelId,
       api,
+      overlay,
       browser: browserResult,
       machine: { cpu: os.cpus()[0]?.model, memory_gb: Math.round(os.totalmem() / 2 ** 30), platform: `${os.platform()} ${os.release()}` },
       chromium: browser.version(),
