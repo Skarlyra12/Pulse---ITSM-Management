@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 
 import type { AnalyticsResultSummary, Bottlenecks, Overlay } from "@/lib/api";
 import { ApiProblem, callApi } from "@/lib/client";
@@ -53,12 +53,14 @@ export function useTiming(
   const overlay = useLoaded<Overlay>(
     enabled && resultId && thresholds ? overlayPath(resultId, thresholds.minActivity, thresholds.minTransition) : null,
   );
-  let timing: Timing | null = null;
-  let problem = results.error ?? overlay.error;
-  if (overlay.value) {
-    if (overlay.value.model_id !== modelId) problem = "This analytics result belongs to another model";
-    else if (view && overlay.value.view_id === view.view_id) timing = timingOf(overlay.value);
-  }
+  const foreign = overlay.value !== null && overlay.value.model_id !== modelId;
+  const problem = foreign ? "This analytics result belongs to another model" : (results.error ?? overlay.error);
+  const viewId = view?.view_id ?? null;
+  // One Timing per overlay and view: the drawing is rebuilt only when the times change.
+  const timing = useMemo<Timing | null>(
+    () => (overlay.value && !foreign && overlay.value.view_id === viewId ? timingOf(overlay.value) : null),
+    [overlay.value, foreign, viewId],
+  );
   const ready = timing ? `${timing.resultId}:${timing.viewId}` : null;
   useEffect(() => {
     // Read by the rendering benchmark: when the times of a view are on screen.

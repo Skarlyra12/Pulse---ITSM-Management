@@ -4,9 +4,11 @@ Only activities with at least one ``start`` event in the log take part: for any 
 activity the log records when executions ended, never when they began, so no processing
 time exists for it. For those *lifecycle-recorded* activities, within one case:
 
-* Events are taken in time order. At the same instant a start comes before a complete of
-  the same activity: an execution cannot end before it begins. An event without lifecycle
-  counts as a complete, as in XES.
+* Events are taken in time order. At the same instant, completes first close executions
+  already open; then starts; then any further completes. An execution cannot end before it
+  begins, and one already open ends before another begins at that instant: back-to-back
+  executions stay sequential, and a complete written before its own start still pairs
+  with it. An event without lifecycle counts as a complete, as in XES.
 * A *cluster* runs from a start until every start in it has a complete. With at most one
   execution open at a time, each start pairs with the complete that follows it.
 * With two or more open at once, the log does not say which complete ends which start.
@@ -149,10 +151,35 @@ def _row(
     )
 
 
+def _instant_order(events: list[Event]) -> list[Event]:
+    """Events in time order, each instant arranged by the rule above.
+
+    ``events`` come sorted by time, then kind (starts first), then source position. Within
+    an instant, as many completes as there are executions open go first; then the starts;
+    then the remaining completes. Source position keeps its order within each kind.
+    """
+    ordered: list[Event] = []
+    open_count = 0
+    for _ts, group in groupby((e for e in events if e[0] != _INTERRUPTION), key=lambda e: e[2]):
+        instant = list(group)
+        starts = [e for e in instant if e[0] == _START]
+        completes = [e for e in instant if e[0] == _COMPLETE]
+        closing = min(open_count, len(completes))
+        arranged = completes[:closing] + starts + completes[closing:]
+        for event in arranged:
+            if event[0] == _START:
+                open_count += 1
+            elif open_count:
+                open_count -= 1
+        ordered.extend(arranged)
+    return ordered
+
+
 def _pair_group(
     case_id: str, activity: str, events: list[Event], policy: ResourcePolicy
 ) -> list[tuple[Any, ...]]:
     interrupted = any(event[0] == _INTERRUPTION for event in events)
+    events = _instant_order(events)
     out: list[tuple[Any, ...]] = []
     cluster: list[Event] = []
     open_count = 0

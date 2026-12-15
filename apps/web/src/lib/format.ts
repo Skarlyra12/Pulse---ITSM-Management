@@ -85,10 +85,11 @@ export function shortDuration(microseconds: number): string {
   const us = Math.max(0, Math.round(microseconds));
   if (us === 0) return "0 s";
   if (us < MS) return "<1 ms";
-  if (us < SECOND) return `${Math.round(us / MS)} ms`;
-  if (us < MINUTE) return `${Math.round(us / SECOND)} s`;
-  if (us < HOUR) return `${Math.round(us / MINUTE)} min`;
+  // The unit is chosen after rounding: 59.6 s is "1 min", never "60 s".
+  if (Math.round(us / MS) < 1000) return `${Math.round(us / MS)} ms`;
+  if (Math.round(us / SECOND) < 60) return `${Math.round(us / SECOND)} s`;
+  if (Math.round(us / MINUTE) < 60) return `${Math.round(us / MINUTE)} min`;
   const tenth = (value: number) => (value < 9.95 ? value.toFixed(1) : String(Math.round(value)));
-  if (us < DAY) return `${tenth(us / HOUR)} h`;
+  if (Math.round(us / HOUR) < 24) return `${tenth(us / HOUR)} h`;
   return `${tenth(us / DAY)} d`;
 }

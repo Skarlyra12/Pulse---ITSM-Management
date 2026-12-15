@@ -139,7 +139,7 @@ def pairing(events: list[Event], use_resources: bool) -> list[tuple[str, str, st
     for (case_id, activity), group in groupby(relevant, key=lambda e: (e.case_id, e.activity)):
         trace = list(group)
         interrupted = any(e.lifecycle in {"suspend", "resume"} for e in trace)
-        trace = [e for e in trace if e.lifecycle not in {"suspend", "resume"}]
+        trace = _sequential_at_ties([e for e in trace if e.lifecycle not in {"suspend", "resume"}])
         # Split into clusters by the number of executions open after each event.
         clusters: list[list[Event]] = []
         current: list[Event] = []
@@ -166,6 +166,25 @@ def pairing(events: list[Event], use_resources: bool) -> list[tuple[str, str, st
             out.extend(
                 _resolve(case_id, activity, cluster, cluster_peak, interrupted, use_resources)
             )
+    return out
+
+
+def _sequential_at_ties(trace: list[Event]) -> list[Event]:
+    """At one instant: close what is open, then start, then close the rest."""
+    out: list[Event] = []
+    depth = 0
+    instants: dict[int, list[Event]] = defaultdict(list)
+    for e in trace:
+        instants[e.ts].append(e)
+    for ts in sorted(instants):
+        here = instants[ts]
+        begun = [e for e in here if e.lifecycle == "start"]
+        ended = [e for e in here if e.lifecycle != "start"]
+        first = ended[: min(depth, len(ended))]
+        rest = ended[len(first) :]
+        for e in [*first, *begun, *rest]:
+            depth = depth + 1 if e.lifecycle == "start" else max(depth - 1, 0)
+            out.append(e)
     return out
 
 

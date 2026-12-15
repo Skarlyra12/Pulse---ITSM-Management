@@ -84,8 +84,9 @@ class Settings(BaseSettings):
     # --- Graph views (ADR-0025): the most one view may render; larger views are refused.
     graph_view_max_activities: int = Field(default=300, ge=1, le=5_000)
     graph_view_max_transitions: int = Field(default=1_500, ge=1, le=100_000)
-    # --- Process analytics (ADR-0030): bounded like discovery; exceeding is an error.
-    analytics_max_events: int = Field(default=2_000_000, ge=1)
+    # --- Process analytics (ADR-0030): about 0.9 KiB per event at peak, measured; the
+    # default keeps two concurrent jobs inside the worker's 3 GiB (resource budget).
+    analytics_max_events: int = Field(default=1_000_000, ge=1)
     analytics_lease_seconds: int = Field(default=600, ge=5)
     analytics_max_attempts: int = Field(default=3, ge=1, le=10)
 

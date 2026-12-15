@@ -25,9 +25,15 @@ ended, never when they began, so its processing and waiting times are **unavaila
 `withdraw`, `ate_abort` and the rest) are not pairing events; an aborted execution's
 start is therefore never completed.
 
-**Order.** Per case and activity, events are taken in time order. At the same instant a
-start comes before a complete: an execution cannot end before it begins. A complete
-written before its start at the same instant still pairs with it, with a duration of 0.
+**Order.** Per case and activity, events are taken in time order. At the same instant,
+completes first close the executions already open; then the starts; then any further
+completes. An execution cannot end before it begins. An execution already open ends
+before another begins at that instant, so back-to-back executions recorded to the second
+stay sequential: complete at 10:00, start at 10:00. A complete written before its own
+start at the same instant still pairs with it, with a duration of 0. Within each kind, the
+source order is kept. (A first rule that put every start before every complete at an
+instant turned back-to-back executions into overlaps; the code review of the phase found
+it, and the `lifecycle-ties` fixture holds the corrected rule.)
 
 **Clusters.** A *cluster* runs from a start until every start in it has a complete, counted
 as executions open: +1 at a start, -1 at a complete.

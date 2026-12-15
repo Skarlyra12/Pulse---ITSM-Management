@@ -62,8 +62,11 @@ count for that edge, or the result is not stored.
 - *Stable failure codes:* `dataset_not_found`, `dataset_changed`, `model_not_found`,
   `model_changed`, `model_version_unsupported`, `algorithm_version_mismatch`,
   `too_many_events`, `invariant_violation`, `attempts_exhausted`, `internal_error`.
-- *Limits:* `PULSE_ANALYTICS_MAX_EVENTS` (2,000,000, as for discovery), a lease of 600 s,
-  three attempts.
+- *Limits:* `PULSE_ANALYTICS_MAX_EVENTS` (1,000,000), a lease of 600 s, three attempts.
+  The event limit is half discovery's. Analytics holds more per event: about 0.9 KiB at
+  peak against 0.48 KiB, measured at 1M events. With it, two concurrent jobs fit the
+  worker's 3 GiB limit ([resource budget](../operations/resource-budget.md)). A larger
+  dataset is refused at request time (`dataset-too-large`), never killed halfway.
 
 **Caching.** A stored result *is* the cache: a repeated request answers from it, in about
 15 ms. Rankings and overlays are derived from it on request (ADR-0031, ADR-0032) and not

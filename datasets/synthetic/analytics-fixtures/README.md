@@ -10,6 +10,7 @@ pipeline in the integration tests (`apps/api/tests/integration/test_analytics.py
 | `linear-completed` | Linear completed cases: throughput, spans, elapsed time per transition |
 | `completeness` | Open cases, single-event cases, ties at the last and first instant, a missing start, an end activity only started; three completion policies |
 | `lifecycle-pairs` | Start and complete pairs, repeated executions, waiting, a complete written before its start at the same instant, events without lifecycle |
+| `lifecycle-ties` | Back-to-back executions with a complete and the next start at the same instant, with and without resources; a complete written before its start |
 | `lifecycle-gaps` | Missing starts and completes, overlapping executions with and without resources, different resources, a suspension, an activity never started; both resource policies |
 | `rework-and-ties` | Repeated activities, rework counts, equal timestamps, a duplicate-looking event |
 | `outliers-and-precision` | One-microsecond and 400-day durations: interpolation, half-even rounding, exact sums, the last histogram bin |

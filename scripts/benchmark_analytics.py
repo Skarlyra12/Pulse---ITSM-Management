@@ -81,6 +81,8 @@ def _settings(database_url: str) -> Any:
             "log_level": "WARNING",
             "graph_view_max_activities": 300,
             "graph_view_max_transitions": 1500,
+            # Raised from the 1,000,000 default: the high-cardinality log has 1,003,536 events.
+            "analytics_max_events": 2_000_000,
         }
     )
 

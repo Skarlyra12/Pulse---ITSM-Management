@@ -14,6 +14,21 @@ export const metadata: Metadata = { title: "Performance analytics" };
 
 type ActivityPage = Schemas["ActivityPage"];
 
+/** Every activity of a boundary list, following its cursor: at most 5,000 (ADR-0022). */
+async function everyPage(path: string): Promise<{ kind: "ok"; data: ActivityPage } | { kind: "missing" }> {
+  const items: Activity[] = [];
+  let cursor: string | null = null;
+  do {
+    const page: Awaited<ReturnType<typeof apiGet<ActivityPage>>> = await apiGet<ActivityPage>(
+      `${path}&limit=500${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`,
+    );
+    if (page.kind !== "ok") return { kind: "missing" };
+    items.push(...page.data.items);
+    cursor = page.data.next_cursor;
+  } while (cursor);
+  return { kind: "ok", data: { items, next_cursor: null } };
+}
+
 /** Activity names observed at a boundary, most frequent first, each with how often. */
 function names(page: ActivityPage | null, field: "starts" | "ends"): { name: string; cases: number }[] {
   const seen = new Map<string, number>();
@@ -33,8 +48,8 @@ export default async function ModelAnalyticsPage({ params }: { params: Promise<{
   }
   const [results, ends, starts] = await Promise.all([
     apiGet<AnalyticsResultSummary[]>(`${base}/analytics`),
-    apiGet<ActivityPage>(`${base}/activities?boundary=end&limit=500`),
-    apiGet<ActivityPage>(`${base}/activities?boundary=start&limit=500`),
+    everyPage(`${base}/activities?boundary=end`),
+    everyPage(`${base}/activities?boundary=start`),
   ]);
   const listed = results.kind === "ok" ? results.data : [];
   return (
