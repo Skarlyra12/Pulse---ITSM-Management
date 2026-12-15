@@ -5,6 +5,8 @@ from celery.contrib.testing.worker import start_worker
 
 from pulse.celery_app import create_celery_app
 from pulse.config import Settings
+from pulse.modules.analytics.jobs import RECONCILE_TASK_NAME as ANALYTICS_RECONCILE_TASK_NAME
+from pulse.modules.analytics.jobs import TASK_NAME as ANALYTICS_TASK_NAME
 from pulse.modules.discovery.jobs import RECONCILE_TASK_NAME as DISCOVERY_RECONCILE_TASK_NAME
 from pulse.modules.discovery.jobs import TASK_NAME as DISCOVERY_TASK_NAME
 from pulse.modules.ingestion.queue import TASK_NAME
@@ -35,7 +37,8 @@ def test_the_worker_registers_every_task_and_schedules_reconciliation() -> None:
     celery_app.loader.import_default_modules()
 
     assert {
-        TASK_NAME, RECONCILE_TASK_NAME, DISCOVERY_TASK_NAME, DISCOVERY_RECONCILE_TASK_NAME
+        TASK_NAME, RECONCILE_TASK_NAME, DISCOVERY_TASK_NAME, DISCOVERY_RECONCILE_TASK_NAME,
+        ANALYTICS_TASK_NAME, ANALYTICS_RECONCILE_TASK_NAME,
     } <= set(celery_app.tasks)  # fmt: skip
     interval = settings.reconcile_interval_seconds
     schedule = {
@@ -45,4 +48,5 @@ def test_the_worker_registers_every_task_and_schedules_reconciliation() -> None:
     assert schedule == {
         RECONCILE_TASK_NAME: (interval, {"expires": interval}),
         DISCOVERY_RECONCILE_TASK_NAME: (interval, {"expires": interval}),
+        ANALYTICS_RECONCILE_TASK_NAME: (interval, {"expires": interval}),
     }

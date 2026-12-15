@@ -406,10 +406,279 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/models/{model_id}/analytics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Analytics results of a model, newest first */
+        get: operations["list_results_api_v1_models__model_id__analytics_get"];
+        put?: never;
+        /**
+         * Compute performance analytics for a process model
+         * @description Returns the job for this model and configuration: a new one (202), one already pending or running (202), or the completed one whose result already exists (200). Identical requests never compute a result twice. Poll the job at `Location`.
+         */
+        post: operations["request_analytics_api_v1_models__model_id__analytics_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analytics-jobs/{job_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Analytics job status */
+        get: operations["get_analytics_job_api_v1_analytics_jobs__job_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analytics/{result_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** An analytics result: identity, coverage, case throughput and spans */
+        get: operations["get_result_api_v1_analytics__result_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analytics/{result_id}/transitions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Elapsed time per transition, in the model's canonical order */
+        get: operations["list_transitions_api_v1_analytics__result_id__transitions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analytics/{result_id}/transitions/{edge_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One transition's elapsed time */
+        get: operations["get_transition_api_v1_analytics__result_id__transitions__edge_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analytics/{result_id}/activities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Executions, rework, processing and waiting time per activity, by name */
+        get: operations["list_activities_api_v1_analytics__result_id__activities_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analytics/{result_id}/activities/{node_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The metrics of a model node's activity */
+        get: operations["get_activity_api_v1_analytics__result_id__activities__node_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analytics/{result_id}/bottlenecks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Transitions ranked by elapsed time: where cases were observed to wait
+         * @description Observed elapsed time between consecutive events of a case: where cases were seen to spend time. Not a cause: a long transition does not show which activity, team or decision delayed it.
+         */
+        get: operations["bottlenecks_api_v1_analytics__result_id__bottlenecks_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analytics/{result_id}/overlay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Metrics of the elements of one graph view
+         * @description The activities and transitions `GET /models/{id}/graph` shows for the same thresholds, with their metrics, and nothing else. A view too large to draw is refused the same way (`graph-view-too-large`).
+         */
+        get: operations["overlay_api_v1_analytics__result_id__overlay_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analytics/{result_id}/cases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Per-case observations: boundary events, span, status and rework */
+        get: operations["case_contributions_api_v1_analytics__result_id__cases_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analytics/{result_id}/activities/{node_id}/executions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Paired executions and unpairable lifecycle events of an activity */
+        get: operations["executions_api_v1_analytics__result_id__activities__node_id__executions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analytics/{result_id}/activities/{node_id}/rework": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Cases in which an activity was executed more than once */
+        get: operations["rework_cases_api_v1_analytics__result_id__activities__node_id__rework_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analytics/{result_id}/transitions/{edge_id}/pairs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The event pairs behind a transition's elapsed times, in canonical trace order */
+        get: operations["transition_pairs_api_v1_analytics__result_id__transitions__edge_id__pairs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** ActivityMetricPage */
+        ActivityMetricPage: {
+            /** Items */
+            items: components["schemas"]["ActivityMetricView"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /** ActivityMetricView */
+        ActivityMetricView: {
+            /** Activity */
+            activity: string;
+            /**
+             * Executions
+             * @description Finished executions: events without lifecycle or complete.
+             */
+            executions: number;
+            /**
+             * Cases
+             * @description Cases with at least one execution.
+             */
+            cases: number;
+            /**
+             * Rework Cases
+             * @description Cases with more than one execution.
+             */
+            rework_cases: number;
+            /** Extra Executions */
+            extra_executions: number;
+            /**
+             * Lifecycle Recorded
+             * @description The log has start events for this activity.
+             */
+            lifecycle_recorded: boolean;
+            /** @description From a start to the complete paired with it. */
+            processing: components["schemas"]["MetricView"];
+            /** @description From the case's latest earlier finished execution to a paired start. */
+            waiting: components["schemas"]["MetricView"];
+        };
         /** ActivityPage */
         ActivityPage: {
             /** Items */
@@ -466,6 +735,220 @@ export interface components {
              */
             ends: number;
         };
+        /** AnalyticsError */
+        AnalyticsError: {
+            /**
+             * Code
+             * @example invariant_violation
+             */
+            code: string;
+            /** Detail */
+            detail: string;
+        };
+        /** AnalyticsJobView */
+        AnalyticsJobView: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Dataset Id
+             * Format: uuid
+             */
+            dataset_id: string;
+            /**
+             * Model Id
+             * Format: uuid
+             */
+            model_id: string;
+            status: components["schemas"]["AnalyticsStatus"];
+            /** Algorithm */
+            algorithm: string;
+            /** Algorithm Version */
+            algorithm_version: string;
+            /**
+             * Config
+             * @description The normalized configuration, policies included.
+             */
+            config: {
+                [key: string]: unknown;
+            };
+            /** Attempts */
+            attempts: number;
+            /**
+             * Result Id
+             * @description The analytics result, once completed.
+             */
+            result_id: string | null;
+            error: components["schemas"]["AnalyticsError"] | null;
+            /**
+             * Timings
+             * @description Milliseconds per stage of the attempt that completed. Execution metadata: never part of the result's identity or checksum.
+             */
+            timings: {
+                [key: string]: number;
+            } | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Started At */
+            started_at: string | null;
+            /** Finished At */
+            finished_at: string | null;
+        };
+        /** AnalyticsRequest */
+        AnalyticsRequest: {
+            /**
+             * End Activities
+             * @description Activities that end a case when they are its last event, finished. None declared: no case is known to be complete, and case throughput is unavailable (the observed span is still measured).
+             */
+            end_activities?: string[];
+            /**
+             * Start Activities
+             * @description With end activities: a complete case must also begin with one of these. A case that does not is reported as `missing_start`.
+             */
+            start_activities?: string[];
+            /**
+             * @description `disambiguate` (default): resources separate overlapping executions, and a start and a complete by different resources are not paired. `ignore`: resources are not consulted.
+             * @default disambiguate
+             */
+            resources: components["schemas"]["ResourcePolicy"];
+        };
+        /** AnalyticsResultSummary */
+        AnalyticsResultSummary: {
+            /**
+             * Id
+             * Format: uuid
+             * @description Result identity: the dataset, the model, the algorithm version and the normalized configuration.
+             */
+            id: string;
+            /**
+             * Dataset Id
+             * Format: uuid
+             */
+            dataset_id: string;
+            /**
+             * Model Id
+             * Format: uuid
+             */
+            model_id: string;
+            /** Algorithm */
+            algorithm: string;
+            /** Algorithm Version */
+            algorithm_version: string;
+            /** Schema Version */
+            schema_version: number;
+            /** Config */
+            config: {
+                [key: string]: unknown;
+            };
+            /**
+             * Checksum
+             * @description SHA-256 of the canonical result, observations included.
+             */
+            checksum: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** AnalyticsResultView */
+        AnalyticsResultView: {
+            /**
+             * Id
+             * Format: uuid
+             * @description Result identity: the dataset, the model, the algorithm version and the normalized configuration.
+             */
+            id: string;
+            /**
+             * Dataset Id
+             * Format: uuid
+             */
+            dataset_id: string;
+            /**
+             * Model Id
+             * Format: uuid
+             */
+            model_id: string;
+            /** Algorithm */
+            algorithm: string;
+            /** Algorithm Version */
+            algorithm_version: string;
+            /** Schema Version */
+            schema_version: number;
+            /** Config */
+            config: {
+                [key: string]: unknown;
+            };
+            /**
+             * Checksum
+             * @description SHA-256 of the canonical result, observations included.
+             */
+            checksum: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Dataset Fingerprint */
+            dataset_fingerprint: string;
+            /** Model Checksum */
+            model_checksum: string;
+            /**
+             * Unit
+             * @default microseconds
+             * @constant
+             */
+            unit: "microseconds";
+            /**
+             * Histogram Edges Us
+             * @description Lower edges of the histogram bins; the last bin has no upper edge.
+             */
+            histogram_edges_us: number[];
+            summary: components["schemas"]["AnalyticsSummary"];
+            /** @description First to last event of the cases the policy declares complete. */
+            case_throughput: components["schemas"]["MetricView"];
+            /** @description First to last observed event of every case with two events or more. Open cases may continue after the log ends: this is not throughput. */
+            observed_span: components["schemas"]["MetricView"];
+        };
+        /**
+         * AnalyticsStatus
+         * @enum {string}
+         */
+        AnalyticsStatus: "pending" | "running" | "completed" | "failed";
+        /** AnalyticsSummary */
+        AnalyticsSummary: {
+            /** Events */
+            events: number;
+            /** Cases */
+            cases: number;
+            /** Single Event Cases */
+            single_event_cases: number;
+            completeness: components["schemas"]["CompletenessCounts"];
+            /**
+             * Adjacent Pairs
+             * @description Pairs of consecutive events within a case.
+             */
+            adjacent_pairs: number;
+            /** Zero Elapsed Pairs */
+            zero_elapsed_pairs: number;
+            /**
+             * Events At Shared Instants
+             * @description Events sharing their case and timestamp with another: their order is the source order, not an observed one.
+             */
+            events_at_shared_instants: number;
+            /**
+             * Duplicate Looking Events
+             * @description Events identical to another of their case in activity, lifecycle, time and resource. Kept, as imported.
+             */
+            duplicate_looking_events: number;
+            lifecycle: components["schemas"]["LifecycleCounts"];
+            rework: components["schemas"]["ReworkCounts"];
+        };
         /** Body_create_ingestion_api_v1_ingestions_post */
         Body_create_ingestion_api_v1_ingestions_post: {
             /**
@@ -494,6 +977,68 @@ export interface components {
              */
             options: string;
         };
+        /** BottleneckPage */
+        BottleneckPage: {
+            /**
+             * Statistic
+             * @enum {string}
+             */
+            statistic: "median" | "p90" | "p95" | "mean" | "total";
+            /** Min Samples */
+            min_samples: number;
+            /**
+             * Considered
+             * @description Transitions of the model.
+             */
+            considered: number;
+            /**
+             * Ranked
+             * @description Transitions with at least `min_samples` pairs.
+             */
+            ranked: number;
+            /** Below Min Samples */
+            below_min_samples: number;
+            /**
+             * Interpretation
+             * @description Fixed: what a ranking means, and does not.
+             * @example Observed elapsed time between events. Not a cause.
+             */
+            interpretation: string;
+            /** Items */
+            items: components["schemas"]["RankedTransitionView"][];
+        };
+        /** CaseContributionPage */
+        CaseContributionPage: {
+            /** Items */
+            items: components["schemas"]["CaseContributionView"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /** CaseContributionView */
+        CaseContributionView: {
+            /** Case Id */
+            case_id: string;
+            /** Events */
+            events: number;
+            first_event: components["schemas"]["EventRefView"];
+            last_event: components["schemas"]["EventRefView"];
+            /** Span Us */
+            span_us: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "complete" | "open" | "missing_start" | "undetermined";
+            /** Status Reason */
+            status_reason: string | null;
+            /** Rework Executions */
+            rework_executions: number;
+            /**
+             * Contributes To Throughput
+             * @description Complete, with two events or more: counted in case throughput.
+             */
+            contributes_to_throughput: boolean;
+        };
         /** CaseCountPage */
         CaseCountPage: {
             /** Items */
@@ -516,6 +1061,26 @@ export interface components {
          * @enum {string}
          */
         CheckStatus: "pass" | "fail";
+        /** CompletenessCounts */
+        CompletenessCounts: {
+            /** Complete */
+            complete: number;
+            /**
+             * Open
+             * @description Last event not a finished end activity: possibly still running.
+             */
+            open: number;
+            /**
+             * Missing Start
+             * @description First event not a declared start activity.
+             */
+            missing_start: number;
+            /**
+             * Undetermined
+             * @description No policy declared, or tied events at a boundary.
+             */
+            undetermined: number;
+        };
         /** ComponentCheck */
         ComponentCheck: {
             /**
@@ -693,6 +1258,62 @@ export interface components {
          */
         DiscoveryStatus: "pending" | "running" | "completed" | "failed";
         /**
+         * DistributionView
+         * @description Statistics of a set of durations (ADR-0031): quantiles by linear interpolation
+         *     (Hyndman and Fan, definition 7), rounded half to even to the microsecond.
+         */
+        DistributionView: {
+            /**
+             * Count
+             * @description Values in the distribution.
+             */
+            count: number;
+            /**
+             * Zero
+             * @description Values equal to 0: events at the same instant.
+             */
+            zero: number;
+            /** Min Us */
+            min_us: number;
+            /** Max Us */
+            max_us: number;
+            /** Median Us */
+            median_us: number;
+            /** Mean Us */
+            mean_us: number;
+            /** P90 Us */
+            p90_us: number;
+            /** P95 Us */
+            p95_us: number;
+            /**
+             * Total Us
+             * @description Sum of the values, as a decimal string.
+             */
+            total_us: string;
+            /**
+             * Histogram
+             * @description Counts per bin; the bins are `histogram_edges_us`.
+             */
+            histogram: number[];
+        };
+        /** ElapsedPairPage */
+        ElapsedPairPage: {
+            /** Items */
+            items: components["schemas"]["ElapsedPairView"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /** ElapsedPairView */
+        ElapsedPairView: {
+            /** Case Id */
+            case_id: string;
+            source: components["schemas"]["PairEventView"];
+            /** @description The event directly after the source in its case. */
+            target: components["schemas"]["PairEventView"];
+            /** Elapsed Us */
+            elapsed_us: number;
+        };
+        /**
          * Environment
          * @enum {string}
          */
@@ -751,6 +1372,62 @@ export interface components {
             attributes: {
                 [key: string]: unknown;
             } | null;
+        };
+        /** EventRefView */
+        EventRefView: {
+            /**
+             * Event Id
+             * Format: uuid
+             */
+            event_id: string;
+            /**
+             * Activity
+             * @description When it is not the row's own.
+             */
+            activity?: string | null;
+            /**
+             * Timestamp
+             * Format: date-time
+             */
+            timestamp: string;
+            /** Resource */
+            resource?: string | null;
+        };
+        /** ExecutionPage */
+        ExecutionPage: {
+            node: components["schemas"]["NodeRefView"];
+            /** Items */
+            items: components["schemas"]["ExecutionView"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /** ExecutionView */
+        ExecutionView: {
+            /** Case Id */
+            case_id: string;
+            /** Activity */
+            activity: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "paired" | "missing_start" | "missing_complete" | "ambiguous";
+            /**
+             * Reason
+             * @description For ambiguous events: `overlapping_executions`, `resources_differ` or `suspended_or_resumed`.
+             */
+            reason: string | null;
+            start: components["schemas"]["EventRefView"] | null;
+            complete: components["schemas"]["EventRefView"] | null;
+            /**
+             * Duration Us
+             * @description Processing time; paired executions only.
+             */
+            duration_us: number | null;
+            /** @description The latest earlier finished execution of the case, if any. */
+            previous_completion: components["schemas"]["EventRefView"] | null;
+            /** Waiting Us */
+            waiting_us: number | null;
         };
         /**
          * FieldMapping
@@ -971,6 +1648,35 @@ export interface components {
          * @enum {string}
          */
         Lifecycle: "schedule" | "assign" | "reassign" | "start" | "suspend" | "resume" | "complete" | "autoskip" | "manualskip" | "withdraw" | "ate_abort" | "pi_abort" | "unknown";
+        /** LifecycleCounts */
+        LifecycleCounts: {
+            /**
+             * Recorded Activities
+             * @description Activities with at least one start event.
+             */
+            recorded_activities: number;
+            /** Start Events */
+            start_events: number;
+            /**
+             * Complete Events
+             * @description Of those activities: complete or no lifecycle.
+             */
+            complete_events: number;
+            /**
+             * Paired
+             * @description Executions with a start and a complete.
+             */
+            paired: number;
+            /** Missing Start */
+            missing_start: number;
+            /** Missing Complete */
+            missing_complete: number;
+            /**
+             * Ambiguous
+             * @description Events that could not be paired without guessing.
+             */
+            ambiguous: number;
+        };
         /** LivenessReport */
         LivenessReport: {
             /**
@@ -981,6 +1687,161 @@ export interface components {
             status: string;
             /** Version */
             version: string;
+        };
+        /**
+         * MetricView
+         * @description A measure over a population, with what was left out and why.
+         */
+        MetricView: {
+            /**
+             * Available
+             * @description False when these events cannot support the measure.
+             */
+            available: boolean;
+            /**
+             * Reason
+             * @description Why the measure is unavailable: `no_completion_policy` or `no_start_events`.
+             */
+            reason: string | null;
+            /**
+             * Considered
+             * @description Observations looked at.
+             */
+            considered: number;
+            /**
+             * Eligible
+             * @description Observations with a value: the distribution's count.
+             */
+            eligible: number;
+            /**
+             * Excluded
+             * @description Observations left out, by reason.
+             */
+            excluded: {
+                [key: string]: number;
+            };
+            /** @description None when no value is eligible. */
+            distribution: components["schemas"]["DistributionView"] | null;
+        };
+        /** NodeMetricView */
+        NodeMetricView: {
+            /** Activity */
+            activity: string;
+            /**
+             * Executions
+             * @description Finished executions: events without lifecycle or complete.
+             */
+            executions: number;
+            /**
+             * Cases
+             * @description Cases with at least one execution.
+             */
+            cases: number;
+            /**
+             * Rework Cases
+             * @description Cases with more than one execution.
+             */
+            rework_cases: number;
+            /** Extra Executions */
+            extra_executions: number;
+            /**
+             * Lifecycle Recorded
+             * @description The log has start events for this activity.
+             */
+            lifecycle_recorded: boolean;
+            /** @description From a start to the complete paired with it. */
+            processing: components["schemas"]["MetricView"];
+            /** @description From the case's latest earlier finished execution to a paired start. */
+            waiting: components["schemas"]["MetricView"];
+            /** @description The node asked for; its activity's metrics. */
+            node: components["schemas"]["NodeRefView"];
+        };
+        /** NodeRefView */
+        NodeRefView: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Activity */
+            activity: string;
+            /** Lifecycle */
+            lifecycle: string | null;
+        };
+        /** OverlayActivity */
+        OverlayActivity: {
+            node: components["schemas"]["NodeRefView"];
+            metrics: components["schemas"]["ActivityMetricView"];
+        };
+        /** OverlayTransition */
+        OverlayTransition: {
+            /**
+             * Edge Id
+             * Format: uuid
+             */
+            edge_id: string;
+            elapsed: components["schemas"]["DistributionView"];
+        };
+        /**
+         * OverlayView
+         * @description Metrics of exactly the elements of one graph view (ADR-0032).
+         */
+        OverlayView: {
+            /**
+             * Result Id
+             * Format: uuid
+             */
+            result_id: string;
+            /** Result Checksum */
+            result_checksum: string;
+            /**
+             * Model Id
+             * Format: uuid
+             */
+            model_id: string;
+            /** Model Checksum */
+            model_checksum: string;
+            /**
+             * View Id
+             * Format: uuid
+             * @description The graph view these metrics cover.
+             */
+            view_id: string;
+            /** Min Activity Occurrences */
+            min_activity_occurrences: number;
+            /** Min Transition Occurrences */
+            min_transition_occurrences: number;
+            /**
+             * Activities
+             * @description The view's activities, in its order.
+             */
+            activities: components["schemas"]["OverlayActivity"][];
+            /**
+             * Transitions
+             * @description The view's transitions, in its order.
+             */
+            transitions: components["schemas"]["OverlayTransition"][];
+        };
+        /** PairEventView */
+        PairEventView: {
+            /**
+             * Event Id
+             * Format: uuid
+             */
+            event_id: string;
+            /** Activity */
+            activity: string;
+            /** Lifecycle */
+            lifecycle: string | null;
+            /**
+             * Timestamp
+             * Format: date-time
+             */
+            timestamp: string;
+            /** Source Sequence */
+            source_sequence: number;
+            /** Resource */
+            resource: string | null;
         };
         /** PreviewResult */
         PreviewResult: {
@@ -1252,6 +2113,22 @@ export interface components {
             /** Warnings */
             warnings: components["schemas"]["ReportWarning"][];
         };
+        /** RankedTransitionView */
+        RankedTransitionView: {
+            /**
+             * Rank
+             * @description Competition rank: equal values share it (1, 2, 2, 4).
+             */
+            rank: number;
+            /** Tied */
+            tied: boolean;
+            /**
+             * Value Us
+             * @description The ranking statistic, as a decimal string.
+             */
+            value_us: string;
+            transition: components["schemas"]["TransitionMetricView"];
+        };
         /** ReadinessReport */
         ReadinessReport: {
             status: components["schemas"]["ReadinessStatus"];
@@ -1317,10 +2194,73 @@ export interface components {
             sample_sequences: number[];
         };
         /**
+         * ResourcePolicy
+         * @description Whether resources take part in lifecycle pairing (ADR-0029).
+         * @enum {string}
+         */
+        ResourcePolicy: "disambiguate" | "ignore";
+        /** ReworkCasePage */
+        ReworkCasePage: {
+            node: components["schemas"]["NodeRefView"];
+            /** Items */
+            items: components["schemas"]["ReworkCaseView"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /** ReworkCaseView */
+        ReworkCaseView: {
+            /** Case Id */
+            case_id: string;
+            /**
+             * Executions
+             * @description Finished executions of the activity in the case (> 1).
+             */
+            executions: number;
+        };
+        /** ReworkCounts */
+        ReworkCounts: {
+            /**
+             * Executions
+             * @description Finished executions of every activity.
+             */
+            executions: number;
+            /** Cases With Rework */
+            cases_with_rework: number;
+            /**
+             * Extra Executions
+             * @description Executions beyond the first, per case and activity.
+             */
+            extra_executions: number;
+        };
+        /**
          * SourceFormat
          * @enum {string}
          */
         SourceFormat: "csv" | "json" | "xes";
+        /** TransitionMetricPage */
+        TransitionMetricPage: {
+            /** Items */
+            items: components["schemas"]["TransitionMetricView"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /** TransitionMetricView */
+        TransitionMetricView: {
+            /**
+             * Edge Id
+             * Format: uuid
+             */
+            edge_id: string;
+            /**
+             * Position
+             * @description The model's canonical order.
+             */
+            position: number;
+            source: components["schemas"]["NodeRefView"];
+            target: components["schemas"]["NodeRefView"];
+            /** @description Time from each source event to the next event of its case, the target: observed elapsed time between events, not processing time. */
+            elapsed: components["schemas"]["DistributionView"];
+        };
         /** TransitionPage */
         TransitionPage: {
             /** Items */
@@ -2507,6 +3447,638 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EventPairPage"];
+                };
+            };
+            /** @description Client error, as RFC 9457 problem details */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Server error, as RFC 9457 problem details */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    list_results_api_v1_models__model_id__analytics_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                model_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalyticsResultSummary"][];
+                };
+            };
+            /** @description Client error, as RFC 9457 problem details */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Server error, as RFC 9457 problem details */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    request_analytics_api_v1_models__model_id__analytics_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                model_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnalyticsRequest"];
+            };
+        };
+        responses: {
+            /** @description Already computed. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalyticsJobView"];
+                };
+            };
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalyticsJobView"];
+                };
+            };
+            /** @description An unknown activity, an unsupported model or too many events. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Client error, as RFC 9457 problem details */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Server error, as RFC 9457 problem details */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    get_analytics_job_api_v1_analytics_jobs__job_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalyticsJobView"];
+                };
+            };
+            /** @description Client error, as RFC 9457 problem details */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Server error, as RFC 9457 problem details */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    get_result_api_v1_analytics__result_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                result_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalyticsResultView"];
+                };
+            };
+            /** @description Client error, as RFC 9457 problem details */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Server error, as RFC 9457 problem details */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    list_transitions_api_v1_analytics__result_id__transitions_get: {
+        parameters: {
+            query?: {
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                result_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransitionMetricPage"];
+                };
+            };
+            /** @description Client error, as RFC 9457 problem details */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Server error, as RFC 9457 problem details */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    get_transition_api_v1_analytics__result_id__transitions__edge_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                result_id: string;
+                edge_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransitionMetricView"];
+                };
+            };
+            /** @description Client error, as RFC 9457 problem details */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Server error, as RFC 9457 problem details */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    list_activities_api_v1_analytics__result_id__activities_get: {
+        parameters: {
+            query?: {
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                result_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActivityMetricPage"];
+                };
+            };
+            /** @description Client error, as RFC 9457 problem details */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Server error, as RFC 9457 problem details */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    get_activity_api_v1_analytics__result_id__activities__node_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                result_id: string;
+                node_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NodeMetricView"];
+                };
+            };
+            /** @description Client error, as RFC 9457 problem details */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Server error, as RFC 9457 problem details */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    bottlenecks_api_v1_analytics__result_id__bottlenecks_get: {
+        parameters: {
+            query?: {
+                /** @description The ranking statistic of each transition's elapsed time. */
+                statistic?: "median" | "p90" | "p95" | "mean" | "total";
+                /** @description Transitions with fewer pairs are left out. */
+                min_samples?: number;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                result_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BottleneckPage"];
+                };
+            };
+            /** @description Client error, as RFC 9457 problem details */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Server error, as RFC 9457 problem details */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    overlay_api_v1_analytics__result_id__overlay_get: {
+        parameters: {
+            query?: {
+                /** @description As for the graph view: an absolute count, written as plain decimal digits. */
+                min_activity_occurrences?: number;
+                /** @description As for the graph view: an absolute count, written as plain decimal digits. */
+                min_transition_occurrences?: number;
+            };
+            header?: never;
+            path: {
+                result_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OverlayView"];
+                };
+            };
+            /** @description Too large to draw (`graph-view-too-large`), or an invalid filter. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Client error, as RFC 9457 problem details */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Server error, as RFC 9457 problem details */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    case_contributions_api_v1_analytics__result_id__cases_get: {
+        parameters: {
+            query?: {
+                /** @description Only cases with this completeness status. */
+                status?: ("complete" | "open" | "missing_start" | "undetermined") | null;
+                /** @description Only cases with rework. */
+                rework?: boolean;
+                /** @description By case ID, or longest span first. */
+                order?: "case" | "longest";
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                result_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaseContributionPage"];
+                };
+            };
+            /** @description Client error, as RFC 9457 problem details */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Server error, as RFC 9457 problem details */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    executions_api_v1_analytics__result_id__activities__node_id__executions_get: {
+        parameters: {
+            query?: {
+                status?: ("paired" | "missing_start" | "missing_complete" | "ambiguous") | null;
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                result_id: string;
+                node_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExecutionPage"];
+                };
+            };
+            /** @description Client error, as RFC 9457 problem details */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Server error, as RFC 9457 problem details */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    rework_cases_api_v1_analytics__result_id__activities__node_id__rework_get: {
+        parameters: {
+            query?: {
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                result_id: string;
+                node_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReworkCasePage"];
+                };
+            };
+            /** @description Client error, as RFC 9457 problem details */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Server error, as RFC 9457 problem details */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    transition_pairs_api_v1_analytics__result_id__transitions__edge_id__pairs_get: {
+        parameters: {
+            query?: {
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                result_id: string;
+                edge_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ElapsedPairPage"];
                 };
             };
             /** @description Client error, as RFC 9457 problem details */

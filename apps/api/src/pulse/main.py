@@ -18,6 +18,7 @@ from pulse.config import Settings, get_settings
 from pulse.database import create_engine, create_sessionmaker
 from pulse.errors import PROBLEM_RESPONSES, document_problem_responses, install_error_handlers
 from pulse.http_limits import BodySizeLimitMiddleware
+from pulse.modules.analytics.api import router as analytics_router
 from pulse.modules.discovery.api import router as discovery_router
 from pulse.modules.event_logs.api import router as datasets_router
 from pulse.modules.ingestion.api import router as ingestion_router
@@ -94,5 +95,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(datasets_router)
     app.include_router(ingestion_router)
     app.include_router(discovery_router)
+    app.include_router(analytics_router)
     document_problem_responses(app)
     return app

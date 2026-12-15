@@ -12,7 +12,7 @@ from typing import Literal
 
 import structlog
 from fastapi.concurrency import run_in_threadpool
-from sqlalchemy import func, select, text
+from sqlalchemy import Connection, func, select, text
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
@@ -64,17 +64,22 @@ __all__ = [
     "GraphViewTooLargeError",
     "ModelFacts",
     "ModelNotFoundError",
+    "StoredModel",
+    "ViewFilter",
     "activity_cases",
     "activity_events",
     "get_activity",
     "get_graph_view",
     "get_job",
     "get_model",
+    "get_stored_model",
     "get_transition",
     "is_current",
     "list_activities",
     "list_models",
     "list_transitions",
+    "node_labels",
+    "read_stored_model",
     "request_discovery",
     "stored_graph",
     "transition_cases",
@@ -332,6 +337,115 @@ async def _graph_of(session: AsyncSession, model: ProcessModel) -> ProcessGraph:
         edges=tuple(TransitionEdge(*row) for row in edges),
         algorithm_version=model.algorithm_version,
         schema_version=model.schema_version,
+    )
+
+
+async def node_labels(
+    session: AsyncSession, model_id: uuid.UUID
+) -> dict[uuid.UUID, tuple[str, str | None]]:
+    """Every activity node of a model: its activity and lifecycle, by node ID."""
+    await _model(session, model_id)
+    rows = await session.execute(
+        select(ModelActivity.node_id, ModelActivity.activity, ModelActivity.lifecycle).where(
+            ModelActivity.model_id == model_id
+        )
+    )
+    return {node_id: (activity, lifecycle) for node_id, activity, lifecycle in rows}
+
+
+@dataclass(frozen=True)
+class StoredModel:
+    """A stored model as other modules read it (Process Analytics): its identity, the
+    versions that made it, and its graph, nodes and edges in canonical order."""
+
+    id: uuid.UUID
+    dataset_id: uuid.UUID
+    dataset_fingerprint: str
+    checksum: str
+    algorithm: str
+    algorithm_version: str
+    schema_version: int
+    graph: ProcessGraph
+
+
+def _stored(model: ProcessModel, graph: ProcessGraph) -> StoredModel:
+    return StoredModel(
+        id=model.id,
+        dataset_id=model.dataset_id,
+        dataset_fingerprint=model.dataset_fingerprint,
+        checksum=model.checksum,
+        algorithm=model.algorithm,
+        algorithm_version=model.algorithm_version,
+        schema_version=model.schema_version,
+        graph=graph,
+    )
+
+
+async def get_stored_model(session: AsyncSession, model_id: uuid.UUID) -> StoredModel:
+    model = await _model(session, model_id)
+    return _stored(model, await _graph_of(session, model))
+
+
+def read_stored_model(connection: Connection, model_id: uuid.UUID) -> StoredModel | None:
+    """The same, read synchronously for workers; None when the model does not exist."""
+    model = connection.execute(
+        select(
+            ProcessModel.id,
+            ProcessModel.dataset_id,
+            ProcessModel.dataset_fingerprint,
+            ProcessModel.checksum,
+            ProcessModel.algorithm,
+            ProcessModel.algorithm_version,
+            ProcessModel.schema_version,
+            ProcessModel.config,
+            ProcessModel.events,
+            ProcessModel.cases,
+        ).where(ProcessModel.id == model_id)
+    ).one_or_none()
+    if model is None:
+        return None
+    nodes = connection.execute(
+        select(
+            ModelActivity.node_id,
+            ModelActivity.activity,
+            ModelActivity.lifecycle,
+            ModelActivity.occurrences,
+            ModelActivity.cases,
+            ModelActivity.starts,
+            ModelActivity.ends,
+        )
+        .where(ModelActivity.model_id == model_id)
+        .order_by(ModelActivity.position)
+    )
+    edges = connection.execute(
+        select(
+            ModelTransition.edge_id,
+            ModelTransition.source_node_id,
+            ModelTransition.target_node_id,
+            ModelTransition.occurrences,
+            ModelTransition.cases,
+        )
+        .where(ModelTransition.model_id == model_id)
+        .order_by(ModelTransition.position)
+    )
+    graph = ProcessGraph(
+        config=DiscoveryConfig(Projection(model.config["projection"])),
+        events=model.events,
+        cases=model.cases,
+        nodes=tuple(ActivityNode(*row) for row in nodes),
+        edges=tuple(TransitionEdge(*row) for row in edges),
+        algorithm_version=model.algorithm_version,
+        schema_version=model.schema_version,
+    )
+    return StoredModel(
+        id=model.id,
+        dataset_id=model.dataset_id,
+        dataset_fingerprint=model.dataset_fingerprint,
+        checksum=model.checksum,
+        algorithm=model.algorithm,
+        algorithm_version=model.algorithm_version,
+        schema_version=model.schema_version,
+        graph=graph,
     )
 
 
