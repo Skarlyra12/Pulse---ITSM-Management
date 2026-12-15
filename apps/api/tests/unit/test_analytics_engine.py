@@ -436,3 +436,43 @@ def test_cases_cut_by_the_extraction_are_open_and_left_out_of_throughput(tmp_pat
     unfinished = sum(1 for t in cut.truths if not t.finished)
     assert result.summary["completeness"]["open"] == unfinished
     assert result.case_throughput.excluded["open"] == unfinished
+
+
+def test_each_invariant_catches_the_corruption_it_guards() -> None:
+    """The checks run before publication (ADR-0030) report each kind of inconsistency."""
+    from dataclasses import replace  # noqa: PLC0415
+
+    (_run, result, model) = run_fixture("lifecycle-pairs")[0]
+    assert violations(result, model) == []
+
+    def problems(**changes: Any) -> list[str]:
+        return violations(replace(result, **changes), model)
+
+    summary = result.summary
+    assert problems(summary={**summary, "events": summary["events"] + 1})
+    assert problems(summary={**summary, "adjacent_pairs": summary["adjacent_pairs"] - 1})
+    assert problems(summary={**summary, "completeness": {**summary["completeness"], "open": 1}})
+    lifecycle = {**summary["lifecycle"], "paired": summary["lifecycle"]["paired"] + 1}
+    assert any(
+        "lifecycle events" in p for p in problems(summary={**summary, "lifecycle": lifecycle})
+    )
+    assert any(
+        "negative span" in p
+        for p in problems(cases=result.cases.with_columns(pl.lit(-1).alias("span")))
+    )
+    broken = result.executions.with_columns(pl.lit(None, dtype=pl.Int64).alias("duration"))
+    assert any("without a duration" in p for p in problems(executions=broken))
+    negative = result.executions.with_columns(pl.lit(-5).alias("waiting"))
+    assert any("negative waiting" in p for p in problems(executions=negative))
+    throughput = replace(result.case_throughput, eligible=result.case_throughput.eligible + 1)
+    assert any("eligible and excluded" in p for p in problems(case_throughput=throughput))
+    pick = next(a for a in result.activities if a.activity == "Pick")
+    bad = replace(
+        pick, processing=replace(pick.processing, considered=pick.processing.considered + 1)
+    )
+    activities = tuple(bad if a is pick else a for a in result.activities)
+    assert any("processing counts" in p for p in problems(activities=activities))
+    first = result.transitions[0]
+    elapsed = replace(first.elapsed, minimum=-1)
+    transitions = (replace(first, elapsed=elapsed), *result.transitions[1:])
+    assert any("negative elapsed" in p for p in problems(transitions=transitions))
