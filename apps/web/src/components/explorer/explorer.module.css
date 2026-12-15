@@ -1,0 +1,531 @@
+/* Process explorer (Phase 03). Paper and ink: square nodes, ruled panels, no decoration. */
+
+/* The explorer page is wider than the app's reading column, centred on it with negative
+   margins (no transform, so nothing extends the page's scrollable width). Its title and
+   its workspace share one left edge. minmax(0, 1fr) keeps wide content from stretching
+   the track. */
+.page {
+  --page-width: min(1376px, calc(100vw - 2 * var(--space-6)));
+  width: var(--page-width);
+  margin-left: calc((100% - var(--page-width)) / 2);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-6);
+}
+
+.workspace {
+  /* The graph and the inspector beside it fit one screen with the toolbar above. */
+  --panel-height: clamp(420px, calc(100vh - 380px), 720px);
+  display: grid;
+  gap: var(--space-4);
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-4) var(--space-6);
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3) var(--space-4);
+}
+
+.threshold {
+  display: grid;
+  gap: var(--space-1);
+  font-size: 13px;
+  color: var(--ink-muted);
+}
+
+.threshold input {
+  width: 104px;
+  min-height: 36px;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--rule-input);
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-family: var(--font-data);
+  font-size: 15px;
+}
+
+/* What stops the view: in the failure colour (5.6:1 on paper), beside the inputs. */
+.filterError {
+  color: var(--fail);
+}
+
+/* Not colour alone: the border thickens, and the message beside it says why. */
+.threshold input[aria-invalid="true"] {
+  border: 2px solid var(--fail);
+  padding: calc(var(--space-1) - 1px) calc(var(--space-2) - 1px);
+}
+
+.threshold input:focus-visible,
+.search input:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 0;
+}
+
+/* The browser's own clear glyph is blue; Escape clears the field instead. */
+.search input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+  display: none;
+}
+
+.modes {
+  display: inline-flex;
+  border: 1px solid var(--rule-strong);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.modes button {
+  min-height: 36px;
+  padding: 0 var(--space-4);
+  border: 0;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.modes button + button {
+  border-left: 1px solid var(--rule-strong);
+}
+
+.modes button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.modes button:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.search {
+  display: grid;
+  gap: var(--space-1);
+  font-size: 13px;
+  color: var(--ink-muted);
+  position: relative;
+}
+
+.search input {
+  width: 240px;
+  min-height: 36px;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--rule-input);
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+}
+
+.matches {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 20;
+  width: 100%;
+  max-height: 240px;
+  margin: var(--space-1) 0 0;
+  padding: var(--space-1) 0;
+  overflow: auto;
+  list-style: none;
+  border: 1px solid var(--rule-strong);
+  background: var(--surface);
+}
+
+.noMatch {
+  padding: var(--space-2) var(--space-3);
+  color: var(--ink-muted);
+  font-family: var(--font-data);
+  font-size: 13px;
+}
+
+.matches button {
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.matches button:hover {
+  background: var(--paper-raised);
+}
+
+.matches button:focus-visible {
+  background: var(--paper-raised);
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+}
+
+/* ---- Completeness ----------------------------------------------------------------- */
+
+.status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2) var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--rule);
+  border-left: 3px solid var(--ink);
+  background: var(--surface);
+  font-size: 14px;
+}
+
+/* A filter, not a fault: the raised paper marks it, the title and counts say it. */
+.status[data-complete="false"] {
+  background: var(--paper-raised);
+}
+
+.statusTitle {
+  font-weight: 600;
+}
+
+/* ---- Main area: canvas and inspector ------------------------------------------------ */
+
+/* List mode: the same view as two tables, the canvas's non-graph alternative. */
+.list {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--rule-strong);
+  background: var(--surface);
+  font-size: 14px;
+}
+
+.list h2 {
+  margin: var(--space-2) 0 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+/* A row's name selects it: text with a pressed state, not a column of boxed buttons. */
+.pick {
+  display: inline;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 400;
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-color: var(--rule-input);
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.pick:hover {
+  text-decoration-color: var(--ink);
+}
+
+.pick:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.pick[aria-pressed="true"] {
+  font-weight: 600;
+  text-decoration-thickness: 2px;
+  text-decoration-color: var(--ink);
+}
+
+.main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.drawing {
+  position: relative;
+  min-width: 0;
+}
+
+/* Out of sight until focused; then it sits over the drawing's top edge. */
+.skip {
+  position: absolute;
+  top: var(--space-2);
+  left: 50%;
+  z-index: 10;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--ink);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 14px;
+  transform: translateX(-50%);
+  clip-path: inset(50%);
+}
+
+.skip:focus-visible {
+  clip-path: none;
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.selection {
+  min-width: 0;
+}
+
+.selection:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.canvas {
+  position: relative;
+  height: var(--panel-height);
+  border: 1px solid var(--rule-strong);
+  background: var(--paper);
+}
+
+.canvasNote {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: var(--space-3);
+  padding: var(--space-6);
+  color: var(--ink-muted);
+  font-size: 14px;
+  text-align: center;
+}
+
+.canvasNote p {
+  margin: 0;
+}
+
+.inspector {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--rule-strong);
+  background: var(--surface);
+  font-size: 14px;
+  max-height: var(--panel-height);
+  overflow: auto;
+}
+
+.inspector h2 {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.inspector h3 {
+  margin: var(--space-2) 0 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+.inspectorFacts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+}
+
+.inspectorFacts dt {
+  color: var(--ink-muted);
+  font-size: 13px;
+}
+
+.inspectorFacts dd {
+  margin: 0;
+  font-family: var(--font-data);
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+}
+
+.links {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.links button {
+  padding: var(--space-1) 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.links button:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.count {
+  font-family: var(--font-data);
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- Graph elements ---------------------------------------------------------------- */
+
+.node {
+  box-sizing: border-box;
+  display: grid;
+  align-content: center;
+  gap: 2px;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  padding: 6px 12px;
+  border: 1.5px solid var(--ink);
+  border-radius: 0;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+.node[data-selected="true"] {
+  border-width: 3px;
+  padding: 4.5px 10.5px;
+  background: var(--paper-raised);
+}
+
+/* Outside the selection's neighbourhood: a light frame and muted text, still readable
+   (no opacity, which would take the text below 4.5:1 on an element that stays interactive). */
+.node[data-dimmed="true"] {
+  border-color: var(--rule-input);
+  background: var(--paper);
+  color: var(--ink-muted);
+}
+
+/* Long names wrap to two lines, then end in an ellipsis; the accessible name is whole. */
+.nodeLabel {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+
+.nodeDetail {
+  font-family: var(--font-data);
+  font-size: 12px;
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.handle {
+  width: 1px;
+  height: 1px;
+  min-width: 0;
+  min-height: 0;
+  border: 0;
+  background: transparent;
+  opacity: 0;
+}
+
+.edgeLabel {
+  position: absolute;
+  padding: 0 4px;
+  background: var(--paper);
+  color: var(--ink-muted);
+  font-family: var(--font-data);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+.edgeLabel[data-selected="true"] {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* React Flow focus rings follow the app's. */
+.canvas :global(.react-flow__node:focus-visible),
+.canvas :global(.react-flow__edge:focus-visible) {
+  outline: 2px solid var(--ink);
+  outline-offset: 4px;
+}
+
+.canvas :global(.react-flow__controls) {
+  border: 1px solid var(--rule-strong);
+  box-shadow: none;
+}
+
+.canvas :global(.react-flow__minimap) {
+  border: 1px solid var(--rule);
+  background: var(--surface);
+}
+
+/* Below the shell's own width there is nothing to break out of: 100vw would also count a
+   classic scrollbar and push the page off the column. */
+@media (max-width: 1100px) {
+  .page {
+    --page-width: 100%;
+  }
+}
+
+/* Too large to draw: a refusal, not a fault, so an ink rule like the partial view's. */
+.refusal {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--rule);
+  border-left: 3px solid var(--ink);
+  background: var(--paper-raised);
+}
+
+.refusal p {
+  margin: 0;
+}
+
+@media (max-width: 900px) {
+  .main {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .canvas {
+    height: 70vh;
+    min-height: 360px;
+  }
+
+  /* On a phone the overview would cover a third of the graph; zoom and fit remain. */
+  .canvas :global(.react-flow__minimap) {
+    display: none;
+  }
+
+  .inspector {
+    max-height: none;
+  }
+
+  .search input {
+    width: 100%;
+  }
+}
+

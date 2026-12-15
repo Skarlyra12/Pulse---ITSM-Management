@@ -137,3 +137,14 @@ def test_the_openapi_document_describes_errors_as_problem_details(client: TestCl
     schemas = document["components"]["schemas"]
     assert "ProblemDetail" in schemas
     assert "HTTPValidationError" not in schemas
+
+
+def test_only_problem_bodies_are_documented_as_problem_json() -> None:
+    from pulse.main import create_app  # noqa: PLC0415  # the real routes, not the test app
+
+    document = create_app().openapi()
+
+    ready = document["paths"]["/health/ready"]["get"]["responses"]["503"]["content"]
+    assert list(ready) == ["application/json"]  # a readiness report, not a problem
+    graph = document["paths"]["/api/v1/models/{model_id}/graph"]["get"]["responses"]["422"]
+    assert list(graph["content"]) == [PROBLEM_JSON]

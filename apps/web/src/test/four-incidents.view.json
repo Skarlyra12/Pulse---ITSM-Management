@@ -1,0 +1,116 @@
+{
+    "view_id": "dd38fe9c-aeee-5c5f-bd00-2243bc01268a",
+    "contract_version": 1,
+    "model_id": "805c1875-37af-5ca5-b154-7216538c43f2",
+    "model_checksum": "9e401b0643a7002f40854bc9841b7161714b84df4a44ffa1c705e617b845fe49",
+    "dataset_id": "df9c0575-b6d6-5057-8ad5-dd8ecfa88ab1",
+    "algorithm": "dfg",
+    "algorithm_version": "1.0.0",
+    "config": {
+        "projection": "activity_lifecycle"
+    },
+    "filter": {
+        "min_activity_occurrences": 1,
+        "min_transition_occurrences": 1
+    },
+    "complete": true,
+    "counts": {
+        "model_events": 15,
+        "model_cases": 4,
+        "total_activities": 4,
+        "total_transitions": 5,
+        "visible_activities": 4,
+        "visible_transitions": 5,
+        "hidden_activities": 0,
+        "hidden_transitions": 0,
+        "hidden_transitions_below_threshold": 0,
+        "hidden_transitions_with_hidden_activity": 0
+    },
+    "budget": {
+        "max_activities": 300,
+        "max_transitions": 1500
+    },
+    "activities": [
+        {
+            "id": "174377ff-186c-5760-b7fa-a1b90d14abfe",
+            "activity": "Assign",
+            "lifecycle": null,
+            "occurrences": 5,
+            "cases": 4,
+            "starts": 0,
+            "ends": 0,
+            "hidden_incoming": 0,
+            "hidden_outgoing": 0
+        },
+        {
+            "id": "ed80dc01-0ca9-573a-a5a8-9af3483bfa44",
+            "activity": "Escalate",
+            "lifecycle": null,
+            "occurrences": 2,
+            "cases": 2,
+            "starts": 0,
+            "ends": 0,
+            "hidden_incoming": 0,
+            "hidden_outgoing": 0
+        },
+        {
+            "id": "06ce30c1-3585-5c12-8334-a774ec5a2f85",
+            "activity": "Open",
+            "lifecycle": null,
+            "occurrences": 4,
+            "cases": 4,
+            "starts": 4,
+            "ends": 0,
+            "hidden_incoming": 0,
+            "hidden_outgoing": 0
+        },
+        {
+            "id": "9a1d6b84-e53d-56e2-abb6-e4a80d145ac4",
+            "activity": "Resolve",
+            "lifecycle": null,
+            "occurrences": 4,
+            "cases": 4,
+            "starts": 0,
+            "ends": 4,
+            "hidden_incoming": 0,
+            "hidden_outgoing": 0
+        }
+    ],
+    "transitions": [
+        {
+            "id": "b5820cfc-d531-55ba-be12-862d5ab273c8",
+            "source": "174377ff-186c-5760-b7fa-a1b90d14abfe",
+            "target": "ed80dc01-0ca9-573a-a5a8-9af3483bfa44",
+            "occurrences": 2,
+            "cases": 2
+        },
+        {
+            "id": "e169be43-0802-5c29-81ce-7b4a391b2003",
+            "source": "174377ff-186c-5760-b7fa-a1b90d14abfe",
+            "target": "9a1d6b84-e53d-56e2-abb6-e4a80d145ac4",
+            "occurrences": 3,
+            "cases": 3
+        },
+        {
+            "id": "e76996ba-bfc6-5f7b-9586-85a54b7b94b3",
+            "source": "ed80dc01-0ca9-573a-a5a8-9af3483bfa44",
+            "target": "174377ff-186c-5760-b7fa-a1b90d14abfe",
+            "occurrences": 1,
+            "cases": 1
+        },
+        {
+            "id": "d37ed44a-5c6b-543f-8d99-f1f97dc7cc4b",
+            "source": "ed80dc01-0ca9-573a-a5a8-9af3483bfa44",
+            "target": "9a1d6b84-e53d-56e2-abb6-e4a80d145ac4",
+            "occurrences": 1,
+            "cases": 1
+        },
+        {
+            "id": "d5634bba-76c1-5c87-87d7-247806372efc",
+            "source": "06ce30c1-3585-5c12-8334-a774ec5a2f85",
+            "target": "174377ff-186c-5760-b7fa-a1b90d14abfe",
+            "occurrences": 4,
+            "cases": 4
+        }
+    ]
+}

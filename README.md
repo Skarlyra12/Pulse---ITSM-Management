@@ -11,10 +11,12 @@ Every figure Pulse reports is computed deterministically from source events and 
 traced back to them. There are no generative models in the engine and no placeholder
 metrics ([ADR-0012](docs/adr/0012-deterministic-traceable-analytics.md)).
 
-> **Status: Phase 02 (process discovery), in review.** Pulse imports CSV, JSON and XES
-> event logs with a traceable quality report, and discovers directly-follows graphs
-> natively: every activity and transition count opens onto the exact events behind it.
-> The visual process map arrives in Phase 03. See the [roadmap](docs/roadmap.md).
+> **Status: Phase 03 (process explorer), in review.** Pulse imports CSV, JSON and XES
+> event logs with a traceable quality report, discovers directly-follows graphs natively,
+> and draws them in an interactive explorer: absolute frequency filters that say exactly
+> what they hide, a keyboard path to every activity, a list mode as the non-graph
+> alternative, and every count opening onto the exact events behind it. See the
+> [roadmap](docs/roadmap.md).
 >
 > Pulse has **no accounts, by design**. Run it on your own machine; every port binds to
 > `127.0.0.1`. The planned public demo will be read-only, on synthetic data
@@ -60,6 +62,14 @@ curl -F file=@datasets/synthetic/itsm-tiny/events.csv \
      -F 'options={"dataset_name":"incidents","mapping":{"case_id":"case_id","activity":"activity","timestamp":"timestamp","resource":"resource"}}' \
      http://127.0.0.1:8000/api/v1/ingestions
 ```
+
+### Discover and explore a process
+
+On a dataset's page, choose **Discover the directly-follows graph**, then **Explore the
+graph**. The explorer draws the model; filter it by how often activities and transitions
+were observed, select any element to see its counts, and follow a count to the events
+behind it. Views over 300 activities or 1,500 transitions are refused with a filter that
+fits ([ADR-0025](docs/adr/0025-rendering-budgets-and-degradation.md)).
 
 Stop with `docker compose down`. Add `-v` to also delete the database and upload volumes.
 
@@ -107,16 +117,18 @@ make web-dev        # web with hot reload on :3000
 | `make lint` | Ruff (lint and format check), import-linter module contracts, ESLint | — |
 | `make typecheck` | Mypy `--strict` and `tsc` in every workspace | — |
 | `make test-unit` | API unit tests | — |
-| `make test` | API unit and integration tests, with branch coverage | `make services` |
+| `make test` | API unit and integration tests with branch coverage, then the web tests | `make services` |
+| `make test-web` | Web component and library tests (Vitest, jsdom), with coverage | — |
 | `make contracts-check` | OpenAPI document and TypeScript types match the code | — |
 | `make e2e` | Playwright tests across browser, web, API, database and Redis | `make up` |
-| `make check` | Lint, types, all API tests, contract check (CI additionally builds the web app, runs e2e and scans history for secrets) | `make services` |
+| `make check` | Lint, types, all API and web tests, contract and notices checks (CI additionally builds the web app, runs e2e and scans history for secrets) | `make services` |
 
 Other useful commands:
 
 ```sh
 uv run --project apps/api python -m pulse.synthetic --scenario o2c --cases 500 --seed 1 --out datasets/generated/o2c-500
 uv run --project apps/api python scripts/benchmark_ingestion.py   # needs make services
+npx -w @pulse/e2e playwright test -c playwright.bench.config.ts   # explorer rendering; needs make up
 ```
 
 Integration tests create and drop a throwaway database per test. They read

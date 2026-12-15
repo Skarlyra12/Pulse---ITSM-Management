@@ -19,6 +19,8 @@ RUN --mount=type=cache,target=/root/.npm \
 FROM deps AS build
 COPY packages/contracts/ packages/contracts/
 COPY apps/web/ apps/web/
+# Served at /third-party-notices: read at build time (apps/web/src/app/third-party-notices).
+COPY THIRD_PARTY_NOTICES.md ./
 # After the build: drop sharp and its LGPL libvips binaries, which Turbopack's trace keeps
 # although the optimiser is off (images.unoptimized), then put back the license files the
 # standalone output leaves out.

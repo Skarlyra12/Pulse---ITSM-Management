@@ -36,7 +36,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             </nav>
           </header>
           <main className={styles.main}>{children}</main>
-          <footer className={styles.footer}>Open source under Apache-2.0</footer>
+          <footer className={styles.footer}>
+            Open source under Apache-2.0 · <a href="/third-party-notices">Third-party notices</a>
+          </footer>
         </div>
       </body>
     </html>

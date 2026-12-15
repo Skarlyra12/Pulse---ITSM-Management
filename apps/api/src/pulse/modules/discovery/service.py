@@ -30,6 +30,13 @@ from pulse.modules.discovery.engine import (
     Projection,
     TransitionEdge,
 )
+from pulse.modules.discovery.engine.views import (
+    Budget,
+    GraphView,
+    ViewFilter,
+    ViewTooLargeError,
+    build_view,
+)
 from pulse.modules.discovery.identity import cache_key
 from pulse.modules.discovery.models import (
     DiscoveryJob,
@@ -54,11 +61,13 @@ __all__ = [
     "DatasetTooLargeError",
     "DiscoveryJobNotFoundError",
     "ElementNotFoundError",
+    "GraphViewTooLargeError",
     "ModelFacts",
     "ModelNotFoundError",
     "activity_cases",
     "activity_events",
     "get_activity",
+    "get_graph_view",
     "get_job",
     "get_model",
     "get_transition",
@@ -89,6 +98,12 @@ class ElementNotFoundError(PulseError):
     status = HTTPStatus.NOT_FOUND
     title = "No such activity or transition in this model"
     code = "model-element-not-found"
+
+
+class GraphViewTooLargeError(PulseError):
+    status = HTTPStatus.UNPROCESSABLE_ENTITY
+    title = "Graph view exceeds the rendering budget"
+    code = "graph-view-too-large"
 
 
 class DatasetTooLargeError(PulseError):
@@ -278,38 +293,74 @@ async def get_transition(
 
 async def stored_graph(session: AsyncSession, model_id: uuid.UUID) -> ProcessGraph:
     """Rebuild the engine's graph from the stored rows: its checksum must match."""
-    model = await _model(session, model_id)
-    nodes = (
-        await session.scalars(
-            select(ModelActivity)
-            .where(ModelActivity.model_id == model_id)
-            .order_by(ModelActivity.position)
+    return await _graph_of(session, await _model(session, model_id))
+
+
+async def _graph_of(session: AsyncSession, model: ProcessModel) -> ProcessGraph:
+    model_id = model.id
+    # Plain columns, not ORM entities: a large model has up to 100,000 rows, and building
+    # an entity for each dominated the cost of every view of it.
+    nodes = await session.execute(
+        select(
+            ModelActivity.node_id,
+            ModelActivity.activity,
+            ModelActivity.lifecycle,
+            ModelActivity.occurrences,
+            ModelActivity.cases,
+            ModelActivity.starts,
+            ModelActivity.ends,
         )
-    ).all()
-    edges = (
-        await session.scalars(
-            select(ModelTransition)
-            .where(ModelTransition.model_id == model_id)
-            .order_by(ModelTransition.position)
+        .where(ModelActivity.model_id == model_id)
+        .order_by(ModelActivity.position)
+    )
+    edges = await session.execute(
+        select(
+            ModelTransition.edge_id,
+            ModelTransition.source_node_id,
+            ModelTransition.target_node_id,
+            ModelTransition.occurrences,
+            ModelTransition.cases,
         )
-    ).all()
+        .where(ModelTransition.model_id == model_id)
+        .order_by(ModelTransition.position)
+    )
     return ProcessGraph(
         config=DiscoveryConfig(Projection(model.config["projection"])),
         events=model.events,
         cases=model.cases,
-        nodes=tuple(
-            ActivityNode(
-                n.node_id, n.activity, n.lifecycle, n.occurrences, n.cases, n.starts, n.ends
-            )
-            for n in nodes
-        ),
-        edges=tuple(
-            TransitionEdge(e.edge_id, e.source_node_id, e.target_node_id, e.occurrences, e.cases)
-            for e in edges
-        ),
+        nodes=tuple(ActivityNode(*row) for row in nodes),
+        edges=tuple(TransitionEdge(*row) for row in edges),
         algorithm_version=model.algorithm_version,
         schema_version=model.schema_version,
     )
+
+
+async def get_graph_view(
+    session: AsyncSession, settings: Settings, model_id: uuid.UUID, view_filter: ViewFilter
+) -> tuple[ProcessModel, GraphView]:
+    """A filtered, bounded view of a stored model (ADR-0023). Refused, never truncated,
+    when it exceeds the rendering budget; the refusal carries a filter that fits."""
+    model = await _model(session, model_id)
+    graph = await _graph_of(session, model)
+    budget = Budget(settings.graph_view_max_activities, settings.graph_view_max_transitions)
+    try:
+        return model, build_view(model_id, graph, view_filter, budget)
+    except ViewTooLargeError as refused:
+        raise GraphViewTooLargeError(
+            f"This view would show {refused.visible_nodes} activities and "
+            f"{refused.visible_edges} transitions; at most {budget.max_activities} and "
+            f"{budget.max_transitions} can be drawn. Raise the thresholds, or use the "
+            "activity and transition tables.",
+            extensions={
+                "visible_activities": refused.visible_nodes,
+                "visible_transitions": refused.visible_edges,
+                "max_activities": budget.max_activities,
+                "max_transitions": budget.max_transitions,
+                "suggested_filter": refused.suggestion.normalized(),
+                "suggested_visible_activities": refused.suggested_nodes,
+                "suggested_visible_transitions": refused.suggested_edges,
+            },
+        ) from None
 
 
 def is_current(model: ProcessModel) -> bool:

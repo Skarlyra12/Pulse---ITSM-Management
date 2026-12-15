@@ -7,11 +7,13 @@ models and metrics that trace back to source events. Phase 01 is built: CSV, JSO
 ingestion with traceable quality reports (modules `event_logs` and `ingestion`), seeded
 synthetic datasets, and the import UI. Phase 02 adds native process discovery (module
 `discovery`: a pure Polars directly-follows graph engine, versioned models, provenance,
-background jobs on the shared `pulse.leasing` protocol). No PM4Py.
+background jobs on the shared `pulse.leasing` protocol). No PM4Py. Phase 03 adds the
+process explorer: bounded graph views over stored models (absolute filters, refused whole
+over budget), drawn with React Flow and laid out by ELK in a Web Worker.
 
 **Stack:** Python 3.12 (FastAPI, SQLAlchemy 2 + psycopg 3, Alembic, Celery, Polars,
-structlog; uv), Next.js 16 / React 19 / TypeScript 5.9 (npm workspaces), PostgreSQL 18, Redis 8,
-Docker Compose, Playwright.
+structlog; uv), Next.js 16 / React 19 / TypeScript 5.9 (npm workspaces; React Flow, ELK;
+Vitest), PostgreSQL 18, Redis 8, Docker Compose, Playwright with axe-core.
 
 **Structure:** `apps/api` (package `pulse`), `apps/web`, `packages/contracts` (generated
 OpenAPI + types), `tests/e2e`, `infrastructure/docker`, `docs/` (architecture, ADRs,

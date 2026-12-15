@@ -30,7 +30,12 @@ export default async function ModelPage({ params }: { params: Promise<{ id: stri
           <h1 id="model-title" className={ui.pageTitle}>
             Directly-follows graph
           </h1>
-          <Link href={`/datasets/${model.dataset_id}`}>{datasetName}</Link>
+          <span className={ui.actions}>
+            <Link href={`/models/${model.id}/explore`} className={ui.buttonPrimary}>
+              Explore the graph
+            </Link>
+            <Link href={`/datasets/${model.dataset_id}`}>{datasetName}</Link>
+          </span>
         </div>
         <dl className={ui.facts}>
           <div>

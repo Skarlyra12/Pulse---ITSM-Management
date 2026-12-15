@@ -17,6 +17,8 @@ export default defineConfig({
     baseURL: WEB_URL,
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
+    // PULSE_E2E_VIDEO=on records every test (the interaction recordings of a review).
+    video: process.env.PULSE_E2E_VIDEO === "on" ? "on" : "off",
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
 });

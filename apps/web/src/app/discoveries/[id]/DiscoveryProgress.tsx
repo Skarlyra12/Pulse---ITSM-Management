@@ -83,9 +83,10 @@ export function DiscoveryProgress({ initial }: { initial: DiscoveryJob }) {
         <>
           {job.timings ? <Timings timings={job.timings} /> : null}
           <div className={ui.actions}>
-            <Link href={`/models/${job.model_id}`} className={ui.buttonPrimary}>
-              Open the model
+            <Link href={`/models/${job.model_id}/explore`} className={ui.buttonPrimary}>
+              Explore the graph
             </Link>
+            <Link href={`/models/${job.model_id}`}>Open the model</Link>
           </div>
         </>
       ) : null}

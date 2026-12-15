@@ -948,6 +948,106 @@
         }
       }
     },
+    "/api/v1/models/{model_id}/graph": {
+      "get": {
+        "tags": [
+          "discovery"
+        ],
+        "summary": "A filtered, bounded view of a model, for drawing",
+        "description": "Activities and transitions to draw, with the model's own identities and counts. Thresholds are absolute counts. The response says what is hidden and why; `complete` is true only when nothing is. A view larger than the rendering budget is refused with `graph-view-too-large` and a filter that fits, never truncated. Edges are observed successions, not causality.",
+        "operationId": "get_graph_view_api_v1_models__model_id__graph_get",
+        "parameters": [
+          {
+            "name": "model_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Model Id"
+            }
+          },
+          {
+            "name": "min_activity_occurrences",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 2147483647,
+              "minimum": 1,
+              "description": "An absolute count from 1 to 2,147,483,647, written as plain decimal digits.",
+              "default": 1,
+              "title": "Min Activity Occurrences"
+            },
+            "description": "An absolute count from 1 to 2,147,483,647, written as plain decimal digits."
+          },
+          {
+            "name": "min_transition_occurrences",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 2147483647,
+              "minimum": 1,
+              "description": "An absolute count from 1 to 2,147,483,647, written as plain decimal digits.",
+              "default": 1,
+              "title": "Min Transition Occurrences"
+            },
+            "description": "An absolute count from 1 to 2,147,483,647, written as plain decimal digits."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GraphViewResponse"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Too large to draw (`graph-view-too-large`), or an invalid filter.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/GraphViewTooLarge"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ProblemDetail"
+                    }
+                  ],
+                  "title": "Response 422 Get Graph View Api V1 Models  Model Id  Graph Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/models/{model_id}/activities": {
       "get": {
         "tags": [
@@ -2504,6 +2604,206 @@
         "title": "FieldViolation",
         "description": "One invalid input. The submitted value is never echoed back."
       },
+      "GraphViewResponse": {
+        "properties": {
+          "view_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "View Id",
+            "description": "Identity of this view: the same model, filter and contract version always give the same ID."
+          },
+          "contract_version": {
+            "type": "integer",
+            "title": "Contract Version"
+          },
+          "model_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Model Id"
+          },
+          "model_checksum": {
+            "type": "string",
+            "title": "Model Checksum",
+            "description": "Graph checksum of the complete model."
+          },
+          "dataset_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Dataset Id"
+          },
+          "algorithm": {
+            "type": "string",
+            "title": "Algorithm"
+          },
+          "algorithm_version": {
+            "type": "string",
+            "title": "Algorithm Version"
+          },
+          "config": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Config"
+          },
+          "filter": {
+            "$ref": "#/components/schemas/ViewFilterView"
+          },
+          "complete": {
+            "type": "boolean",
+            "title": "Complete",
+            "description": "True only when nothing is hidden: the view is the whole discovered model."
+          },
+          "counts": {
+            "$ref": "#/components/schemas/ViewCounts"
+          },
+          "budget": {
+            "$ref": "#/components/schemas/ViewBudget"
+          },
+          "activities": {
+            "items": {
+              "$ref": "#/components/schemas/ViewActivity"
+            },
+            "type": "array",
+            "title": "Activities",
+            "description": "In the model's canonical order."
+          },
+          "transitions": {
+            "items": {
+              "$ref": "#/components/schemas/ViewTransition"
+            },
+            "type": "array",
+            "title": "Transitions",
+            "description": "In the model's canonical order."
+          }
+        },
+        "type": "object",
+        "required": [
+          "view_id",
+          "contract_version",
+          "model_id",
+          "model_checksum",
+          "dataset_id",
+          "algorithm",
+          "algorithm_version",
+          "config",
+          "filter",
+          "complete",
+          "counts",
+          "budget",
+          "activities",
+          "transitions"
+        ],
+        "title": "GraphViewResponse"
+      },
+      "GraphViewTooLarge": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "title": "Type",
+            "description": "URI identifying the problem type; 'about:blank' for plain HTTP errors.",
+            "default": "about:blank"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "status": {
+            "type": "integer",
+            "title": "Status"
+          },
+          "detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detail"
+          },
+          "instance": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Instance",
+            "description": "The request path."
+          },
+          "request_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Request Id",
+            "description": "Correlates this response with server logs."
+          },
+          "errors": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/FieldViolation"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Errors"
+          },
+          "visible_activities": {
+            "type": "integer",
+            "title": "Visible Activities"
+          },
+          "visible_transitions": {
+            "type": "integer",
+            "title": "Visible Transitions"
+          },
+          "max_activities": {
+            "type": "integer",
+            "title": "Max Activities"
+          },
+          "max_transitions": {
+            "type": "integer",
+            "title": "Max Transitions"
+          },
+          "suggested_filter": {
+            "$ref": "#/components/schemas/ViewFilterView",
+            "description": "The least strict filter at or above the requested one that fits."
+          },
+          "suggested_visible_activities": {
+            "type": "integer",
+            "title": "Suggested Visible Activities",
+            "description": "Activities the suggested filter shows. 0 when more activities share the count at the cut-off than the budget allows: no filter both fits and shows any."
+          },
+          "suggested_visible_transitions": {
+            "type": "integer",
+            "title": "Suggested Visible Transitions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "status",
+          "visible_activities",
+          "visible_transitions",
+          "max_activities",
+          "max_transitions",
+          "suggested_filter",
+          "suggested_visible_activities",
+          "suggested_visible_transitions"
+        ],
+        "title": "GraphViewTooLarge",
+        "description": "The view would exceed the rendering budget. Nothing is truncated."
+      },
       "GroupStatistic": {
         "properties": {
           "groups": {
@@ -3531,6 +3831,203 @@
           "cases"
         ],
         "title": "TransitionView"
+      },
+      "ViewActivity": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "activity": {
+            "type": "string",
+            "title": "Activity"
+          },
+          "lifecycle": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lifecycle"
+          },
+          "occurrences": {
+            "type": "integer",
+            "title": "Occurrences"
+          },
+          "cases": {
+            "type": "integer",
+            "title": "Cases"
+          },
+          "starts": {
+            "type": "integer",
+            "title": "Starts"
+          },
+          "ends": {
+            "type": "integer",
+            "title": "Ends"
+          },
+          "hidden_incoming": {
+            "type": "integer",
+            "title": "Hidden Incoming",
+            "description": "Incoming transitions of this activity hidden here. A hidden self-loop is both incoming and outgoing, so it counts in both."
+          },
+          "hidden_outgoing": {
+            "type": "integer",
+            "title": "Hidden Outgoing",
+            "description": "Outgoing transitions of this activity hidden here."
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "activity",
+          "lifecycle",
+          "occurrences",
+          "cases",
+          "starts",
+          "ends",
+          "hidden_incoming",
+          "hidden_outgoing"
+        ],
+        "title": "ViewActivity"
+      },
+      "ViewBudget": {
+        "properties": {
+          "max_activities": {
+            "type": "integer",
+            "title": "Max Activities"
+          },
+          "max_transitions": {
+            "type": "integer",
+            "title": "Max Transitions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "max_activities",
+          "max_transitions"
+        ],
+        "title": "ViewBudget"
+      },
+      "ViewCounts": {
+        "properties": {
+          "model_events": {
+            "type": "integer",
+            "title": "Model Events"
+          },
+          "model_cases": {
+            "type": "integer",
+            "title": "Model Cases"
+          },
+          "total_activities": {
+            "type": "integer",
+            "title": "Total Activities"
+          },
+          "total_transitions": {
+            "type": "integer",
+            "title": "Total Transitions"
+          },
+          "visible_activities": {
+            "type": "integer",
+            "title": "Visible Activities"
+          },
+          "visible_transitions": {
+            "type": "integer",
+            "title": "Visible Transitions"
+          },
+          "hidden_activities": {
+            "type": "integer",
+            "title": "Hidden Activities"
+          },
+          "hidden_transitions": {
+            "type": "integer",
+            "title": "Hidden Transitions"
+          },
+          "hidden_transitions_below_threshold": {
+            "type": "integer",
+            "title": "Hidden Transitions Below Threshold"
+          },
+          "hidden_transitions_with_hidden_activity": {
+            "type": "integer",
+            "title": "Hidden Transitions With Hidden Activity",
+            "description": "At or above the threshold, but an end activity is hidden."
+          }
+        },
+        "type": "object",
+        "required": [
+          "model_events",
+          "model_cases",
+          "total_activities",
+          "total_transitions",
+          "visible_activities",
+          "visible_transitions",
+          "hidden_activities",
+          "hidden_transitions",
+          "hidden_transitions_below_threshold",
+          "hidden_transitions_with_hidden_activity"
+        ],
+        "title": "ViewCounts",
+        "description": "Model totals and what this view shows. Totals always come from the model."
+      },
+      "ViewFilterView": {
+        "properties": {
+          "min_activity_occurrences": {
+            "type": "integer",
+            "title": "Min Activity Occurrences",
+            "description": "Activities with fewer events are hidden (an absolute count)."
+          },
+          "min_transition_occurrences": {
+            "type": "integer",
+            "title": "Min Transition Occurrences",
+            "description": "Transitions observed fewer times are hidden (an absolute count)."
+          }
+        },
+        "type": "object",
+        "required": [
+          "min_activity_occurrences",
+          "min_transition_occurrences"
+        ],
+        "title": "ViewFilterView"
+      },
+      "ViewTransition": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "source": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Source"
+          },
+          "target": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Target"
+          },
+          "occurrences": {
+            "type": "integer",
+            "title": "Occurrences"
+          },
+          "cases": {
+            "type": "integer",
+            "title": "Cases"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "source",
+          "target",
+          "occurrences",
+          "cases"
+        ],
+        "title": "ViewTransition"
       }
     }
   }

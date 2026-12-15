@@ -83,8 +83,12 @@ test-unit: ## API unit tests (no services needed)
 	cd $(API) && uv run pytest -m "not integration"
 
 .PHONY: test
-test: ## All API tests, unit and integration (needs `make services`)
+test: test-web ## All API tests, unit and integration (needs `make services`), and the web tests
 	cd $(API) && uv run pytest --cov
+
+.PHONY: test-web
+test-web: ## Web component and library tests (Vitest, jsdom; no services needed)
+	npm run test -w @pulse/web -- --coverage
 
 .PHONY: e2e
 e2e: ## Playwright end-to-end tests against the running stack (needs `make up`)

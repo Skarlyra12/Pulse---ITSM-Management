@@ -6,6 +6,11 @@ export function count(value: number): string {
   return COUNT.format(value);
 }
 
+/** A count with its noun in the right number: "1 event", "2 events", "1,500 times". */
+export function counted(value: number, one: string, many = `${one}s`): string {
+  return `${count(value)} ${value === 1 ? one : many}`;
+}
+
 /** "2026-03-02 09:00:00 UTC": unambiguous, sortable, independent of the viewer's zone. */
 export function instant(value: string | null | undefined): string {
   if (!value) return "-";

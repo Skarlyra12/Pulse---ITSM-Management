@@ -71,7 +71,7 @@ The runtime dependencies of `apps/api`, 49 packages. A marker means the package 
 
 ## npm packages in the web app's production tree
 
-The production dependencies of `apps/web`, 66 packages, every platform variant included. The web image holds fewer: Next.js copies only the files its server needs into the standalone build, and `sharp` with its `@img/*` binaries is excluded (see the compliance document).
+The production dependencies of `apps/web`, 87 packages, every platform variant included. The web image holds fewer: Next.js copies only the files its server needs into the standalone build, and `sharp` with its `@img/*` binaries is excluded (see the compliance document).
 
 | Package | Version | License |
 | --- | --- | --- |
@@ -125,15 +125,35 @@ The production dependencies of `apps/web`, 66 packages, every platform variant i
 | @next/swc-win32-arm64-msvc | 16.5.1 | MIT |
 | @next/swc-win32-x64-msvc | 16.5.1 | MIT |
 | @swc/helpers | 0.5.24 | Apache-2.0 |
+| @types/d3-color | 3.1.3 | MIT |
+| @types/d3-drag | 3.0.7 | MIT |
+| @types/d3-interpolate | 3.0.4 | MIT |
+| @types/d3-selection | 3.0.14 | MIT |
+| @types/d3-transition | 3.0.9 | MIT |
+| @types/d3-zoom | 3.0.9 | MIT |
+| @xyflow/react | 13.1.0 | MIT |
+| @xyflow/system | 1.0.2 | MIT |
 | baseline-browser-mapping | 2.11.44 | Apache-2.0 |
 | caniuse-lite | 1.0.30001833 | CC-BY-4.0 |
+| classcat | 5.0.5 | MIT |
 | client-only | 0.0.1 | MIT |
+| d3-color | 3.1.1 | ISC |
+| d3-dispatch | 3.0.2 | ISC |
+| d3-drag | 3.0.1 | ISC |
+| d3-ease | 3.0.2 | BSD-3-Clause |
+| d3-interpolate | 3.0.2 | ISC |
+| d3-selection | 3.0.1 | ISC |
+| d3-timer | 3.0.2 | ISC |
+| d3-transition | 3.0.2 | ISC |
+| d3-zoom | 3.0.1 | ISC |
 | detect-libc | 2.1.2 | Apache-2.0 |
+| elkjs | 0.12.2 | EPL-2.0 OR GPL-3.0-or-later |
 | nanoid | 3.3.20 | MIT |
 | next | 16.5.1 | MIT |
 | picocolors | 1.1.1 | ISC |
 | postcss | 8.5.23 | MIT |
 | react | 19.3.1 | MIT |
+| react-compiler-runtime | 1.0.0 | MIT |
 | react-dom | 19.3.1 | MIT |
 | scheduler | 0.28.0 | MIT |
 | semver | 7.8.6 | ISC |
@@ -141,3 +161,14 @@ The production dependencies of `apps/web`, 66 packages, every platform variant i
 | source-map-js | 1.3.0 | BSD-3-Clause |
 | styled-jsx | 5.1.6 | MIT |
 | tslib | 2.9.1 | 0BSD |
+| zustand | 5.1.0 | MIT |
+
+## Code delivered to browsers
+
+The web app sends browsers minified copies of some of these packages (React, the Next.js client, React Flow with its d3 modules, ELK in the layout worker), without their own license comments. The web app serves this file at `/third-party-notices`, linked from every page. The packages delivered unmodified under a copyleft license, and where their source is:
+
+| Package | Version | Source |
+| --- | --- | --- |
+| elkjs | 0.12.2 | https://github.com/kieler/elkjs/tree/0.12.2, built from the Eclipse Layout Kernel, https://github.com/eclipse-elk/elk |
+
+Pulse uses `elkjs` under EPL-2.0, one of its two license options.

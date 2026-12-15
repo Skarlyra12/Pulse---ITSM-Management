@@ -54,6 +54,15 @@ REVIEWED: dict[str, tuple[str, str]] = {
     "wcwidth": ("0.9.6", "MIT"),
 }
 
+# Copyleft packages delivered to browsers: where their source is (EPL-2.0 §3.1(b)). The
+# tag is the version locked in package-lock.json.
+BROWSER_SOURCE: dict[str, str] = {
+    "elkjs": (
+        "https://github.com/kieler/elkjs/tree/{version}, built from the Eclipse Layout "
+        "Kernel, https://github.com/eclipse-elk/elk"
+    ),
+}
+
 HEADER = """\
 # Third-party notices
 
@@ -204,6 +213,12 @@ def render() -> str:
         installed_when = f"`{marker}`" if marker else "always"
         python_rows.append((name, version, _python_license(name, version), installed_when))
     npm_rows = list(_npm_production())
+    versions = {name: version for name, version, _ in npm_rows}
+    browser_rows = []
+    for name, source in BROWSER_SOURCE.items():
+        if name not in versions:
+            raise NoticeError(f"{name} has a source note but is not in the web app's tree")
+        browser_rows.append((name, versions[name], source.format(version=versions[name])))
     return "\n".join(
         [
             HEADER,
@@ -222,6 +237,18 @@ def render() -> str:
             "`@img/*` binaries is excluded (see the compliance document).",
             "",
             _table(npm_rows, ("Package", "Version", "License")),
+            "",
+            "## Code delivered to browsers",
+            "",
+            "The web app sends browsers minified copies of some of these packages (React, "
+            "the Next.js client, React Flow with its d3 modules, ELK in the layout worker), "
+            "without their own license comments. The web app serves this file at "
+            "`/third-party-notices`, linked from every page. The packages delivered "
+            "unmodified under a copyleft license, and where their source is:",
+            "",
+            _table(browser_rows, ("Package", "Version", "Source")),
+            "",
+            "Pulse uses `elkjs` under EPL-2.0, one of its two license options.",
             "",
         ]
     )
