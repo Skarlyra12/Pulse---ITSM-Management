@@ -1,6 +1,6 @@
 # ADR-0023: Graph views are derived from the stored model, bounded, and refused whole
 
-- Status: Proposed
+- Status: Accepted (architectural review 03, 2026-12-14)
 - Date: 2026-12-14
 
 ## Context

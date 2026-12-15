@@ -1,6 +1,6 @@
 # ADR-0026: Explorer interaction: URL state, keyboard paths, an inspector, and a non-graph alternative
 
-- Status: Proposed
+- Status: Accepted with F-14 and F-17 (architectural review 03, 2026-12-14)
 - Date: 2026-12-14
 
 ## Context
@@ -14,8 +14,24 @@ behind it.
 
 **State lives in the URL.** `min_activity`, `min_transition`, `selected` (`a.<uuid>` for an
 activity, `t.<uuid>` for a transition) and `mode=list`. Defaults are left out, so the
-complete view has a clean address. Malformed values fall back to the defaults, never to
-an error page.
+complete view has a clean address.
+
+**A link that cannot be read says so (F-14).** One rule for a threshold everywhere: plain
+decimal digits from 1 to 2,147,483,647, with no sign, space, separator, decimal point or
+leading zero. The URL parser, the filter form and the API apply it alike; the API refuses
+anything else with a 422 naming the parameter. The form also accepts surrounding spaces
+in what is typed, and writes the plain form to the URL.
+
+- *A threshold that is not a count* is kept as found. Nothing is requested in its place,
+  so a mistyped link never loads the complete view, the largest and costliest one, without
+  being asked. The form shows the value in its input, marked invalid, and explains: "This
+  link's activity threshold “05” is not a whole number from 1 to 2,147,483,647, so no view
+  was loaded. Correct it and apply, or show the complete model". Other controls keep the
+  value in the URL until it is corrected.
+- *A selection or mode that cannot be read* is ignored, and a quiet note says what was
+  ignored and what the page shows instead. The view loads, since neither changes what is
+  requested. The next change of state drops the ignored parameter.
+- Unknown parameters are ignored without comment.
 
 Changes go through `history.replaceState`, which Next.js keeps in step with
 `useSearchParams`. The URL changes at once, without a server round trip, so quick
@@ -62,6 +78,8 @@ not a live region, so its lists are not read again on every change.
 
 **Failures say what to do.** A view that cannot be loaded shows the API's problem and a
 "Try again" button. A layout that fails, or does not answer within 60 s, offers the list.
+So does a view too large to arrange on the page when no worker can do it
+([ADR-0024](0024-graph-layout-elk-in-a-worker.md), F-13).
 
 **A complete non-graph alternative.** The list mode shows the same view as two tables
 (activities and transitions, most frequent first), with the same selection, inspector and
@@ -87,14 +105,27 @@ less, the layout runs top to bottom ([ADR-0024](0024-graph-layout-elk-in-a-worke
 **Verification.**
 
 - Component tests (Vitest, jsdom) for the filter, status, refusal, inspector, list,
-  search and the URL rules.
-- Playwright tests of pointer and keyboard paths.
-- axe-core WCAG 2.0, 2.1 and 2.2 A and AA rules on the complete, selected, filtered-list
-  and refused states, at 1440 × 900 and 390 × 844. No violations.
+  search, the URL rules and unreadable links.
+- Playwright tests of pointer and keyboard paths, of unreadable links across reload, Back
+  and Forward, and of browsers without a working layout worker.
+- axe-core WCAG 2.0, 2.1 and 2.2 A and AA rules on the complete, selected, filtered-list,
+  refused, unreadable-link and no-worker states, at 1440 × 900 and 390 × 844, and on the
+  complete, selected and list states at 320 × 256. No violations.
+- *Reflow at 400 % zoom (F-17):* at 320 × 256 CSS pixels, 1280 × 1024 at 400 %, the page
+  never scrolls sideways in the complete, selected, list and unreadable-link states, and
+  every filter, mode and search control can be scrolled into view. The drawing pans
+  inside its own frame, as two-dimensional content may. This emulates the zoomed viewport;
+  it does not drive the browser's zoom or text-only zoom.
+- *Keyboard (F-17):* from the first threshold, Tab reaches the thresholds, Apply, the
+  mode buttons, the search, the skip link and each activity once, in that order, then
+  leaves the drawing. Every stop shows a focus indicator. Filtering, switching to the list
+  and selecting a row work with the keyboard alone.
 
-**Automated checks do not establish conformance.** Not yet done: manual screen-reader
-passes (VoiceOver, NVDA), a 400 % zoom and reflow check, and testing with people who use
-assistive technology. These come before any accessibility claim.
+**Automated checks do not establish conformance.** They are evidence, not a claim: no
+WCAG conformance is claimed from them. Outstanding before any accessibility claim, and
+before the public release (release blocker RB-9): manual screen-reader passes with
+VoiceOver and NVDA over the explorer's states, a check with the browser's own zoom and
+text-only zoom, and testing with people who use assistive technology.
 
 ## Alternatives considered
 
@@ -116,3 +147,6 @@ assistive technology. These come before any accessibility claim.
 - The keyboard path to a transition is two steps (activity, then the inspector), not one.
 - The accessibility record above lists what is verified and what is not, and the report
   repeats it.
+- A mistyped link costs no request, and the reader sees exactly which value to correct.
+  The API is stricter than before review 03: values such as `05`, `+5` or `5.0`, which it
+  used to read as counts, are now refused like any other malformed threshold.

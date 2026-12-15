@@ -1,6 +1,6 @@
 # ADR-0025: Rendering budgets of 300 activities and 1,500 transitions, with explicit degradation
 
-- Status: Proposed
+- Status: Accepted (architectural review 03, 2026-12-14)
 - Date: 2026-12-14
 
 ## Context

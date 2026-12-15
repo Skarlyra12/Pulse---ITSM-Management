@@ -1,6 +1,6 @@
 # ADR-0024: Layout with ELK's layered algorithm in a Web Worker, ordered by the process
 
-- Status: Proposed
+- Status: Accepted with F-13 (architectural review 03, 2026-12-14)
 - Date: 2026-12-14
 
 ## Context
@@ -59,7 +59,8 @@ first nine chunks contains it.
 
 - One worker serves the page, so ELK starts once however often the view changes. Only
   when no worker can start, or the worker fails, does the same engine run on the main
-  thread, through a dynamic import.
+  thread, through a dynamic import, and only for a view within the **main-thread budget**
+  (below). A larger view is offered as the list instead.
 - A layout that fails, cannot be read or has not answered after 60 s is reported ("The
   graph could not be arranged …"), with a button to the list. A worker that throws answers
   with the error; one that does not answer in time is replaced. The view never waits on a
@@ -89,6 +90,43 @@ view and direction give the same drawing (unit-tested). Positions are computed i
 browser for each view, kept in memory for that view only, and never sent to the server or
 persisted. The interface says "Positions in the graph are a visual arrangement only".
 
+**A separate, conservative budget for the main thread (F-13).** Work on the main thread
+stops the page from answering, and a timeout cannot interrupt it. The fallback therefore
+arranges at most **60 activities and 200 transitions** by default. ELK's cost on the main
+thread, measured on the reference machine (Apple M5, Node 24, five runs, staged graphs):
+
+| View | Median | Slowest |
+| ---: | ---: | ---: |
+| 25 / 48 | 13 ms | 14 ms |
+| 50 / 119 | 21 ms | 23 ms |
+| 60 / 192 | 37 ms | 68 ms |
+| 100 / 424 | 56 ms | 74 ms |
+| 200 / 731 | 109 ms | 115 ms |
+| 300 / 1,117 | 298 ms | 521 ms |
+
+At the default, the page stops for under 70 ms here, and a few hundred milliseconds on a
+phone several times slower. At the graph-view budget it would stop for half a second here
+and for seconds on such a phone. The limits are separate from the API's budget
+([ADR-0025](0025-rendering-budgets-and-degradation.md)) and set at request time with
+`PULSE_MAIN_THREAD_LAYOUT_MAX_ACTIVITIES` and `PULSE_MAIN_THREAD_LAYOUT_MAX_TRANSITIONS`
+on the web service; 0 turns the fallback off, and a value that is not a whole number stops
+the explore page with a message naming the variable.
+
+The fallback opens no unbounded path:
+
+- *No worker can start* (no `Worker`, or its constructor throws): views within the budget
+  are arranged on the page; larger ones show what happened, both sizes, and a button to the
+  list. The engine is not even loaded for them.
+- *The worker fails* (an `error` event): the same rule, and the worker is dropped for the
+  rest of the visit, so no later view goes back to it.
+- *The worker does not answer in 60 s:* reported, with the list offered, and never retried
+  on the main thread. The next view starts a fresh worker.
+- *A late or superseded answer* is ignored: answers carry the request's id, and the state
+  keeps the input it answers.
+
+Unit tests cover each of these; end-to-end tests run a browser where workers cannot start
+and one where the worker fails on its first message.
+
 ## Alternatives considered
 
 - **dagre.** It was faster on random graphs, but it overflows a worker's stack on
@@ -100,6 +138,10 @@ persisted. The interface says "Positions in the graph are a visual arrangement o
   to version and cache beside the model, for a purely visual concern. Rejected.
 - **A layout written for Pulse.** That is crossing minimisation, coordinate assignment and
   routing to build and maintain, when ELK does them. Rejected.
+
+- **The main-thread fallback with the same budget as the API.** It keeps the drawing for
+  every view, at the cost of freezing the page for up to seconds on slower devices: what
+  the worker exists to prevent. Rejected at review 03 (F-13).
 
 ## Consequences
 
