@@ -1037,7 +1037,7 @@ export interface components {
             /**
              * Interpretation
              * @description Fixed: what a ranking means, and does not.
-             * @example Observed elapsed time between events. Not a cause.
+             * @example Observed elapsed time between consecutive events of a case: ... Not a cause: ...
              */
             interpretation: string;
             /** Items */

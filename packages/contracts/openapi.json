@@ -3634,7 +3634,7 @@
             "title": "Interpretation",
             "description": "Fixed: what a ranking means, and does not.",
             "examples": [
-              "Observed elapsed time between events. Not a cause."
+              "Observed elapsed time between consecutive events of a case: ... Not a cause: ..."
             ]
           },
           "items": {
