@@ -60,7 +60,11 @@ DATASETS = [
     ("adversarial", 200_000),
 ]
 EVENTS_PER_CASE = {"itsm": 5.7, "o2c": 7.4, "high-cardinality": 10.2}
-END_ACTIVITIES = {"itsm": ["Close"], "o2c": ["Receive payment", "Reject order"], "adversarial": ["Close"]}
+END_ACTIVITIES = {
+    "itsm": ["Close"],
+    "o2c": ["Receive payment", "Reject order"],
+    "adversarial": ["Close"],
+}
 MAPPING = {
     "case_id": "case_id",
     "activity": "activity",
@@ -218,7 +222,9 @@ def _config(scenario: str) -> Any:
     return AnalyticsConfig(CompletionPolicy(tuple(END_ACTIVITIES.get(scenario, ()))))
 
 
-async def _request(database_url: str, model_id: uuid.UUID, scenario: str) -> tuple[uuid.UUID, str, float]:
+async def _request(
+    database_url: str, model_id: uuid.UUID, scenario: str
+) -> tuple[uuid.UUID, str, float]:
     """(job id, its status, milliseconds) for one analytics request, as the API makes it."""
     from pulse.database import create_engine, create_sessionmaker  # noqa: PLC0415
     from pulse.modules.analytics import service  # noqa: PLC0415
@@ -314,12 +320,16 @@ async def _provenance(database_url: str, result_id: uuid.UUID) -> dict[str, floa
         async with create_sessionmaker(engine)() as session:
             result = await service.get_result(session, result_id)
             edges = (
-                await session.execute(
-                    select(TransitionMetricRow.edge_id)
-                    .where(TransitionMetricRow.result_id == result_id)
-                    .order_by(TransitionMetricRow.pairs.desc(), TransitionMetricRow.position)
+                (
+                    await session.execute(
+                        select(TransitionMetricRow.edge_id)
+                        .where(TransitionMetricRow.result_id == result_id)
+                        .order_by(TransitionMetricRow.pairs.desc(), TransitionMetricRow.position)
+                    )
                 )
-            ).scalars().all()
+                .scalars()
+                .all()
+            )
             busiest = await session.scalar(
                 select(ExecutionRow.activity)
                 .where(ExecutionRow.result_id == result_id)
@@ -345,21 +355,29 @@ async def _provenance(database_url: str, result_id: uuid.UUID) -> dict[str, floa
         if busiest:
             await timed(
                 "executions.busiest_activity",
-                lambda s: service.executions(s, result_id, node_of[busiest], status=None, after_position=None, limit=100),
+                lambda s: service.executions(
+                    s, result_id, node_of[busiest], status=None, after_position=None, limit=100
+                ),
             )
         if reworked:
             await timed(
                 "rework.most_reworked_activity",
-                lambda s: service.rework_cases(s, result_id, node_of[reworked], after=None, limit=100),
+                lambda s: service.rework_cases(
+                    s, result_id, node_of[reworked], after=None, limit=100
+                ),
             )
         for which, edge in (("most_frequent", edges[0]), ("least_frequent", edges[-1])):
             await timed(
                 f"transition_pairs.{which}",
-                lambda s, edge=edge: service.transition_pairs(s, settings, result_id, edge, after=None, limit=100),
+                lambda s, edge=edge: service.transition_pairs(
+                    s, settings, result_id, edge, after=None, limit=100
+                ),
             )
         await timed(
             "bottlenecks.median_top20",
-            lambda s: service.bottlenecks(s, result_id, statistic="median", min_samples=5, limit=20),
+            lambda s: service.bottlenecks(
+                s, result_id, statistic="median", min_samples=5, limit=20
+            ),
         )
     finally:
         await engine.dispose()
@@ -445,7 +463,9 @@ def main() -> int:
                 "lifecycle": last["lifecycle"],
                 "runs": len(runs),
                 "stages_ms": {
-                    stage: _summary([r["stages_ms"][stage] for r in runs if stage in r["stages_ms"]])
+                    stage: _summary(
+                        [r["stages_ms"][stage] for r in runs if stage in r["stages_ms"]]
+                    )
                     for stage in stage_names
                 },
                 "attempt_ms": _summary([r["attempt_ms"] for r in runs]),
@@ -455,7 +475,9 @@ def main() -> int:
                     "statuses": sorted({status for _id, status, _ms in hits}),
                     "request_ms": _summary([ms for _id, _s, ms in hits]),
                 },
-                "provenance_first_page_ms": asyncio.run(_provenance(url, uuid.UUID(last["result_id"]))),
+                "provenance_first_page_ms": asyncio.run(
+                    _provenance(url, uuid.UUID(last["result_id"]))
+                ),
                 "overlay_complete_view": _overlay(url, last["result_id"]),
             }
             results.append(result)
