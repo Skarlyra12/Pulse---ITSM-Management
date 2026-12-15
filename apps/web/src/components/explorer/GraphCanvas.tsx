@@ -21,7 +21,7 @@ import {
   ReactFlowProvider,
   useReactFlow,
 } from "@xyflow/react";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { activityDetail, activityLabel, type GraphView, type Selection } from "@/lib/explorer";
 import { count, counted } from "@/lib/format";
@@ -162,29 +162,41 @@ function Canvas({ view, layout, direction, selection, onSelect }: Props) {
     () => toFlow(view, layout, selection, direction),
     [view, layout, selection, direction],
   );
-  // Bring an activity selected elsewhere (search, list, inspector) into view, once per
-  // selection. A pick made on the canvas itself leaves the viewport where the person put it.
+  // Bring an activity selected elsewhere (search, list, inspector, a shared link) into
+  // view, once per selection. A pick made on the canvas itself leaves the viewport where
+  // the person put it.
   const pickedHere = useRef<string | null>(null);
-  const centred = useRef<string | null>(null);
   const pick = (next: Selection) => {
     pickedHere.current = next?.id ?? null;
     onSelect(next);
   };
-  useEffect(() => {
+  // A link that selects a drawn activity opens on it, once React Flow is ready; fitting the
+  // whole graph would otherwise run after the centring and undo it. Other views open fitted.
+  const [opening] = useState(() => {
     const id = selection?.kind === "activity" ? selection.id : null;
-    if (id === centred.current) return;
-    centred.current = id;
-    if (id === pickedHere.current) {
-      pickedHere.current = null; // consumed: a later pick from elsewhere centres again
-      return;
-    }
+    return layout.nodes.some((n) => n.id === id) ? id : null;
+  });
+  const centred = useRef<string | null>(opening);
+  const centreOn = (id: string | null, animate: boolean) => {
     const node = layout.nodes.find((n) => n.id === id);
     if (!node) return;
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     void flow.setCenter(node.x + node.width / 2, node.y + node.height / 2, {
-      zoom: Math.max(flow.getZoom(), 0.9),
-      duration: still ? 0 : 200,
+      zoom: Math.max(animate ? flow.getZoom() : 0, 0.9),
+      duration: still || !animate ? 0 : 200,
     });
+  };
+  useEffect(() => {
+    const id = selection?.kind === "activity" ? selection.id : null;
+    // A canvas pick counts only for the change it caused: picking the selected activity
+    // again changes nothing, and must not stop a later pick of it elsewhere from centring.
+    const here = id !== null && id === pickedHere.current;
+    pickedHere.current = null;
+    if (id === centred.current) return;
+    centred.current = id;
+    if (!here) centreOn(id, true);
+    // centreOn reads only the layout and the flow, both listed.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [flow, layout, selection]);
 
   const onNodesChange: OnNodesChange<ActivityNode> = (changes) => {
@@ -220,8 +232,9 @@ function Canvas({ view, layout, direction, selection, onSelect }: Props) {
         nodesFocusable
         edgesFocusable={false}
         elementsSelectable
-        fitView
+        fitView={opening === null}
         fitViewOptions={FIT}
+        onInit={() => centreOn(opening, false)}
         minZoom={0.02}
         maxZoom={2.5}
         ariaLabelConfig={{

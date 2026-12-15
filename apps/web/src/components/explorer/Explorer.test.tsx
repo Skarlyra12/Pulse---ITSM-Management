@@ -22,6 +22,14 @@ vi.mock("next/navigation", () => ({
 const replaced = () => vi.mocked(window.history.replaceState).mock.calls.at(-1)?.[2];
 const MODEL_FOR_MOCK = completeJson.model_id;
 
+// The page's URL, as both the browser and the mocked Next.js hooks see it. Later changes
+// reach only the browser's URL: as when Next.js has not yet synced useSearchParams.
+const realReplace = window.history.replaceState.bind(window.history);
+function visit(search: string) {
+  navigation.search = new URLSearchParams(search);
+  realReplace(null, "", search ? `${PATH}?${search}` : PATH);
+}
+
 function answer(status: number, body: unknown) {
   vi.stubGlobal(
     "fetch",
@@ -30,7 +38,7 @@ function answer(status: number, body: unknown) {
 }
 
 beforeEach(() => {
-  navigation.search = new URLSearchParams();
+  visit("");
   vi.spyOn(window.history, "replaceState");
   // jsdom has no layout engine; React Flow only needs these to exist.
   vi.stubGlobal(
@@ -55,7 +63,7 @@ afterEach(() => {
 
 describe("Explorer", () => {
   it("asks for the view in the URL and says whether it is complete", async () => {
-    navigation.search = new URLSearchParams("mode=list");
+    visit("mode=list");
     answer(200, complete);
     render(<Explorer modelId={MODEL} />);
     expect(screen.getByText("Loading the view")).toBeTruthy();
@@ -66,7 +74,7 @@ describe("Explorer", () => {
   });
 
   it("keeps every choice in the URL: selection, thresholds and mode", async () => {
-    navigation.search = new URLSearchParams("mode=list");
+    visit("mode=list");
     answer(200, complete);
     render(<Explorer modelId={MODEL} />);
     const tables = await screen.findAllByRole("table");
@@ -77,10 +85,11 @@ describe("Explorer", () => {
     await userEvent.clear(field);
     await userEvent.type(field, "2");
     await userEvent.click(screen.getByRole("button", { name: "Apply" }));
-    expect(replaced()).toBe(`${PATH}?min_transition=2&mode=list`);
+    // Before the page re-renders with the selection, the next choice keeps it.
+    expect(replaced()).toBe(`${PATH}?min_transition=2&selected=a.${id("Assign")}&mode=list`);
 
     await userEvent.click(screen.getByRole("button", { name: "Graph" }));
-    expect(replaced()).toBe(PATH);
+    expect(replaced()).toBe(`${PATH}?min_transition=2&selected=a.${id("Assign")}`);
   });
 
   it("draws the graph with an accessible name for every activity", async () => {
@@ -93,7 +102,7 @@ describe("Explorer", () => {
   });
 
   it("offers the server's filter when a view is too large to draw, and keeps the selection", async () => {
-    navigation.search = new URLSearchParams(`selected=a.${id("Open")}`);
+    visit(`selected=a.${id("Open")}`);
     answer(422, {
       type: "urn:pulse:problem:graph-view-too-large",
       title: "Graph view too large",
@@ -122,7 +131,7 @@ describe("Explorer", () => {
   });
 
   it("announces a selection in one sentence", async () => {
-    navigation.search = new URLSearchParams(`mode=list&selected=a.${id("Assign")}`);
+    visit(`mode=list&selected=a.${id("Assign")}`);
     answer(200, complete);
     render(<Explorer modelId={MODEL} />);
     await screen.findByRole("status");
@@ -131,7 +140,7 @@ describe("Explorer", () => {
   });
 
   it("loads nothing for a link whose threshold is not a count, and says how to correct it (F-14)", async () => {
-    navigation.search = new URLSearchParams("min_activity=abc&min_transition=4");
+    visit("min_activity=abc&min_transition=4");
     answer(200, complete);
     render(<Explorer modelId={MODEL} />);
     const alert = screen.getByRole("alert");
@@ -156,11 +165,11 @@ describe("Explorer", () => {
     await userEvent.clear(activity);
     await userEvent.type(activity, "3");
     await userEvent.click(screen.getByRole("button", { name: "Apply" }));
-    expect(replaced()).toBe(`${PATH}?min_activity=3&min_transition=4`);
+    expect(replaced()).toBe(`${PATH}?min_activity=3&min_transition=4&mode=list`);
   });
 
   it("names both unreadable thresholds, and loads the complete model only when asked", async () => {
-    navigation.search = new URLSearchParams("min_activity=05&min_transition=");
+    visit("min_activity=05&min_transition=");
     answer(200, complete);
     render(<Explorer modelId={MODEL} />);
     expect(screen.getByRole("alert").textContent).toContain(
@@ -172,7 +181,7 @@ describe("Explorer", () => {
   });
 
   it("ignores a selection or mode it cannot read, says so, and loads the view", async () => {
-    navigation.search = new URLSearchParams("selected=nope&mode=table");
+    visit("selected=nope&mode=table");
     answer(200, complete);
     render(<Explorer modelId={MODEL} />);
     expect(screen.getByText(/This link's selection “nope” is not an activity or transition reference/).textContent).toContain(
@@ -191,6 +200,14 @@ describe("Explorer", () => {
     expect(screen.queryByRole("group", { name: "Assign: 5 events in 4 cases" })).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "Show the list" }));
     expect(replaced()).toBe(`${PATH}?mode=list`);
+  });
+
+  it("says when arranging on the page is turned off", async () => {
+    answer(200, complete);
+    render(<Explorer modelId={MODEL} mainThreadBudget={{ maxActivities: 0, maxTransitions: 0 }} />);
+    expect((await screen.findByText(/turned off here/)).textContent).toBe(
+      "This browser could not start the background worker that arranges graphs. Arranging graphs on the page itself is turned off here, so the page never freezes. The list shows the same view of 4 activities and 5 transitions.",
+    );
   });
 });
 

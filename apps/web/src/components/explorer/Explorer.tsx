@@ -19,7 +19,7 @@ import {
 import { counted } from "@/lib/format";
 import type { Direction } from "@/lib/layout";
 import { MAIN_THREAD_LAYOUT_BUDGET, type MainThreadBudget } from "@/lib/layout-budget";
-import { useLayout } from "@/lib/useLayout";
+import { type MainThreadRefusal, useLayout } from "@/lib/useLayout";
 
 import ui from "../../app/ui.module.css";
 import { ActivitySearch } from "./ActivitySearch";
@@ -45,9 +45,13 @@ export function Explorer({ modelId, mainThreadBudget }: { modelId: string; mainT
   const [attempt, setAttempt] = useState(0);
 
   // The native history API, which Next.js syncs with useSearchParams: the URL changes at
-  // once, with no server round trip, so quick successive choices cannot overtake each other.
-  const update = (patch: Partial<ExplorerState>) =>
-    window.history.replaceState(null, "", `${pathname}${explorerSearch({ ...state, ...patch })}`);
+  // once, with no server round trip. Each change starts from the URL as it is now, not as
+  // it was at the last render, so a choice made before Next.js has caught up with the
+  // previous one cannot undo it.
+  const update = (patch: Partial<ExplorerState>) => {
+    const { state: now } = parseExplorerParams(new URLSearchParams(window.location.search));
+    window.history.replaceState(null, "", `${pathname}${explorerSearch({ ...now, ...patch })}`);
+  };
 
   useEffect(() => {
     if (minActivity === null || minTransition === null) return;
@@ -162,6 +166,23 @@ export function Explorer({ modelId, mainThreadBudget }: { modelId: string; mainT
   );
 }
 
+/** Why the graph is not drawn when no worker can arrange it, and what the reader can do. */
+function refusalMessage(refused: MainThreadRefusal, view: GraphView): string {
+  const what =
+    refused.cause === "unavailable"
+      ? "This browser could not start the background worker that arranges graphs."
+      : "The background worker that arranges graphs stopped working.";
+  const size = `${counted(view.activities.length, "activity", "activities")} and ${counted(view.transitions.length, "transition")}`;
+  if (refused.maxActivities === 0 || refused.maxTransitions === 0) {
+    return `${what} Arranging graphs on the page itself is turned off here, so the page never freezes. The list shows the same view of ${size}.`;
+  }
+  return (
+    `${what} Without it, the page arranges at most ${counted(refused.maxActivities, "activity", "activities")} and ` +
+    `${counted(refused.maxTransitions, "transition")} itself, so that it never freezes; this view has ${size}. ` +
+    "The list shows the same view, or raise the thresholds."
+  );
+}
+
 /** What a link carried that the explorer could not use, and what it did instead. */
 function ignoredMessage(ignored: IgnoredParam[]): string {
   const quote = (text: string) => `“${text.length > 48 ? `${text.slice(0, 48)}…` : text}”`;
@@ -220,18 +241,11 @@ function DrawnGraph({
   const direction = useDirection();
   const { layout, error, refused } = useLayout(view.view_id, input.nodes, input.edges, direction, mainThreadBudget);
   if (refused) {
-    // No worker, and too large to arrange here without freezing the page (F-13).
+    // No working worker, and too large to arrange here without freezing the page (F-13).
     return (
       <div className={styles.canvas} role="status">
         <div className={styles.canvasNote}>
-          <p>
-            This browser could not start the background worker that arranges graphs. Without it,
-            the page arranges at most {counted(refused.maxActivities, "activity", "activities")} and{" "}
-            {counted(refused.maxTransitions, "transition")} itself, so that it never freezes; this view
-            has {counted(view.activities.length, "activity", "activities")} and{" "}
-            {counted(view.transitions.length, "transition")}. The list shows the same view, or raise
-            the thresholds.
-          </p>
+          <p>{refusalMessage(refused, view)}</p>
           <button type="button" className={ui.button} onClick={onShowList}>
             Show the list
           </button>

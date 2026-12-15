@@ -453,3 +453,73 @@ test("keyboard only: every control is reachable in order, focus is visible, and 
   await page.keyboard.press("Enter");
   await expect(inspector(page).getByRole("heading", { name: "Escalate" })).toBeVisible();
 });
+
+test("a shared link opens on its activity, and a pick from elsewhere always brings it into view", async ({
+  page,
+  request,
+}) => {
+  test.setTimeout(120_000);
+  // 120 activities: fitting them all zooms far out, so centring is visible in the zoom.
+  const csv = walkLog({ activities: 120, successors: 3, cases: 400, eventsPerCase: 10, seed: 20261216 });
+  const dataset = await importCsv(request, `e2e-explorer-centre-${Date.now()}`, csv);
+  try {
+    const model = await discover(request, dataset);
+    const view = await (await request.get(`/api/v1/models/${model}/graph`)).json();
+    const idOf = (name: string) => view.activities.find((a: { activity: string }) => a.activity === name).id;
+    await page.setViewportSize(DESKTOP);
+
+    /** The activity is fully inside the drawing, at a readable zoom. */
+    const inView = async (name: string) =>
+      page.evaluate((label) => {
+        const pane = document.querySelector(".react-flow")!.getBoundingClientRect();
+        const box = [...document.querySelectorAll(".react-flow__node")]
+          .find((n) => n.getAttribute("aria-label")?.startsWith(`${label}: `))!
+          .getBoundingClientRect();
+        const scale = Number(/scale\(([\d.]+)\)/.exec((document.querySelector(".react-flow__viewport") as HTMLElement).style.transform)![1]);
+        const inside = box.left >= pane.left && box.right <= pane.right && box.top >= pane.top && box.bottom <= pane.bottom;
+        return inside && scale >= 0.89;
+      }, name);
+
+    await page.goto(`/models/${model}/explore?selected=a.${idOf("Step 060")}`);
+    await expect(node(page, "Step 060")).toBeVisible();
+    await expect.poll(() => inView("Step 060"), { timeout: 5_000 }).toBe(true);
+    await page.waitForTimeout(500); // nothing fits the graph over it afterwards
+    expect(await inView("Step 060")).toBe(true);
+
+    // Picking on the canvas leaves the viewport alone, even when picked twice...
+    await page.goto(`/models/${model}/explore`);
+    await drawn(page, 120);
+    // The activity drawn farthest from Step 000: centring one hides the other at 0.9.
+    const far = await page.evaluate(() => {
+      const pane = document.querySelector(".react-flow")!.getBoundingClientRect();
+      const scale = Number(/scale\(([\d.]+)\)/.exec((document.querySelector(".react-flow__viewport") as HTMLElement).style.transform)![1]);
+      const centre = (n: Element) => {
+        const b = n.getBoundingClientRect();
+        return [b.x + b.width / 2, b.y + b.height / 2] as const;
+      };
+      const nodes = [...document.querySelectorAll(".react-flow__node")];
+      const origin = centre(nodes.find((n) => n.getAttribute("aria-label")?.startsWith("Step 000: "))!);
+      let best = { name: "", distance: 0 };
+      for (const n of nodes) {
+        const [x, y] = centre(n);
+        const distance = Math.hypot(x - origin[0], y - origin[1]);
+        if (distance > best.distance) best = { name: n.getAttribute("aria-label")!.split(":")[0]!, distance };
+      }
+      return { name: best.name, apartAtCentringZoom: (best.distance / scale) * 0.9, pane: Math.max(pane.width, pane.height) };
+    });
+    expect(far.apartAtCentringZoom).toBeGreaterThan(far.pane);
+    await node(page, "Step 000").click();
+    await node(page, "Step 000").click();
+    const search = page.getByRole("searchbox", { name: "Find an activity" });
+    await search.fill(far.name);
+    await search.press("Enter");
+    await expect.poll(() => inView(far.name)).toBe(true);
+    // ...and does not stop the same activity, picked later elsewhere, from coming into view.
+    await search.fill("Step 000");
+    await search.press("Enter");
+    await expect(inspector(page).getByRole("heading", { name: "Step 000" })).toBeVisible();
+    await expect.poll(() => inView("Step 000")).toBe(true);
+  } finally {
+    await removeDataset(request, dataset);
+  }
+});

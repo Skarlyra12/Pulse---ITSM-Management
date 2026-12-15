@@ -178,7 +178,7 @@ describe("useLayout without a working worker (F-13)", () => {
     FakeWorker.failToStart = true;
     const { useLayout } = await fresh();
     const { result } = render(useLayout, TIGHT);
-    await waitFor(() => expect(result.current.refused).toEqual(TIGHT));
+    await waitFor(() => expect(result.current.refused).toEqual({ ...TIGHT, cause: "unavailable" }));
     expect(result.current.layout).toBeNull();
     expect(result.current.error).toBeNull();
     expect(engine.calls).toBe(0);
@@ -189,7 +189,7 @@ describe("useLayout without a working worker (F-13)", () => {
     const { useLayout } = await fresh();
     const budget = { maxActivities: 60, maxTransitions: edges.length - 1 };
     const { result } = render(useLayout, budget);
-    await waitFor(() => expect(result.current.refused).toEqual(budget));
+    await waitFor(() => expect(result.current.refused).toEqual({ ...budget, cause: "unavailable" }));
     expect(engine.calls).toBe(0);
   });
 
@@ -210,12 +210,12 @@ describe("useLayout without a working worker (F-13)", () => {
     await act(async () => {
       await Promise.resolve();
     });
-    expect(result.current.refused).toEqual(TIGHT);
+    expect(result.current.refused).toEqual({ ...TIGHT, cause: "failed" });
     await act(async () => {
       vi.advanceTimersByTime(LAYOUT_TIMEOUT_MS);
     });
     expect(result.current.error).toBeNull();
-    expect(result.current.refused).toEqual(TIGHT);
+    expect(result.current.refused).toEqual({ ...TIGHT, cause: "failed" });
     expect(engine.calls).toBe(0);
   });
 
@@ -225,7 +225,8 @@ describe("useLayout without a working worker (F-13)", () => {
     const { result, rerender } = render(useLayout, TIGHT, "first", { nodes: nodes.slice(0, 2), edges: [] });
     await waitFor(() => expect(result.current.layout?.width).toBe(2));
     rerender({ view: "second", input: { nodes, edges }, direction: "LR" });
-    await waitFor(() => expect(result.current.refused).toEqual(TIGHT));
+    // The worker is gone: the page has none for the rest of the visit, and says why.
+    await waitFor(() => expect(result.current.refused).toEqual({ ...TIGHT, cause: "failed" }));
     expect(FakeWorker.instances).toHaveLength(1); // no new worker is started after a crash
     expect(engine.calls).toBe(1);
   });
@@ -235,7 +236,7 @@ describe("useLayout without a working worker (F-13)", () => {
     const { useLayout } = await fresh();
     const off = { maxActivities: 0, maxTransitions: 0 };
     const { result } = render(useLayout, off, "v", { nodes: nodes.slice(0, 1), edges: [] });
-    await waitFor(() => expect(result.current.refused).toEqual(off));
+    await waitFor(() => expect(result.current.refused).toEqual({ ...off, cause: "unavailable" }));
     expect(engine.calls).toBe(0);
   });
 });

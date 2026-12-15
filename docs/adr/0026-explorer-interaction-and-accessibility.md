@@ -48,7 +48,9 @@ Zoom, pan, fit and an overview map are provided by React Flow's controls. Nodes 
 dragged or connected: the drawing is evidence, not an editor. A selection made outside
 the canvas (search, list, inspector) brings the activity into view, once per selection.
 That is the only movement, and it is instant when `prefers-reduced-motion` is set at that
-moment.
+moment. A link that selects a drawn activity opens centred on it, instead of fitted to the
+whole graph. Each change of state starts from the URL as it is at that moment, so two
+quick changes cannot undo each other.
 
 **Keyboard.**
 
