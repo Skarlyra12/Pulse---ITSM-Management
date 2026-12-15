@@ -130,6 +130,68 @@ describe("Explorer", () => {
     expect(live?.textContent).toBe("Selected Assign: 5 events in 4 cases");
   });
 
+  it("loads nothing for a link whose threshold is not a count, and says how to correct it (F-14)", async () => {
+    navigation.search = new URLSearchParams("min_activity=abc&min_transition=4");
+    answer(200, complete);
+    render(<Explorer modelId={MODEL} />);
+    const alert = screen.getByRole("alert");
+    expect(alert.textContent).toBe(
+      "This link's activity threshold “abc” is not a whole number from 1 to 2,147,483,647, so no view was loaded. Correct it and apply, or show the complete model",
+    );
+    const activity = screen.getByLabelText<HTMLInputElement>("Hide activities with fewer events than");
+    const transition = screen.getByLabelText<HTMLInputElement>("Hide transitions observed fewer times than");
+    expect(activity.value).toBe("abc");
+    expect(activity.getAttribute("aria-invalid")).toBe("true");
+    expect(activity.getAttribute("aria-describedby")).toBe(alert.id);
+    expect(transition.value).toBe("4");
+    expect(transition.getAttribute("aria-invalid")).toBeNull();
+    expect(screen.getByText("No view is loaded until the thresholds are corrected")).toBeTruthy();
+    expect(screen.queryByText("Loading the view")).toBeNull();
+
+    // Another control keeps the threshold as found: it never loads the complete view instead.
+    await userEvent.click(screen.getByRole("button", { name: "List" }));
+    expect(replaced()).toBe(`${PATH}?min_activity=abc&min_transition=4&mode=list`);
+    expect(fetch).not.toHaveBeenCalled();
+
+    await userEvent.clear(activity);
+    await userEvent.type(activity, "3");
+    await userEvent.click(screen.getByRole("button", { name: "Apply" }));
+    expect(replaced()).toBe(`${PATH}?min_activity=3&min_transition=4`);
+  });
+
+  it("names both unreadable thresholds, and loads the complete model only when asked", async () => {
+    navigation.search = new URLSearchParams("min_activity=05&min_transition=");
+    answer(200, complete);
+    render(<Explorer modelId={MODEL} />);
+    expect(screen.getByRole("alert").textContent).toContain(
+      "activity threshold “05” and transition threshold “” are not whole numbers from 1 to 2,147,483,647",
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Show the complete model" }));
+    expect(replaced()).toBe(PATH);
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("ignores a selection or mode it cannot read, says so, and loads the view", async () => {
+    navigation.search = new URLSearchParams("selected=nope&mode=table");
+    answer(200, complete);
+    render(<Explorer modelId={MODEL} />);
+    expect(screen.getByText(/This link's selection “nope” is not an activity or transition reference/).textContent).toContain(
+      "This link's display mode “table” is not graph or list, so the graph is shown.",
+    );
+    expect(await screen.findByRole("group", { name: "Assign: 5 events in 4 cases" })).toBeTruthy();
+    expect(vi.mocked(fetch)).toHaveBeenCalledTimes(1);
+  });
+
+  it("offers the list when no worker can arrange a view over the main-thread budget (F-13)", async () => {
+    answer(200, complete);
+    render(<Explorer modelId={MODEL} mainThreadBudget={{ maxActivities: 3, maxTransitions: 200 }} />);
+    expect((await screen.findByText(/could not start the background worker/)).textContent).toBe(
+      "This browser could not start the background worker that arranges graphs. Without it, the page arranges at most 3 activities and 200 transitions itself, so that it never freezes; this view has 4 activities and 5 transitions. The list shows the same view, or raise the thresholds.",
+    );
+    expect(screen.queryByRole("group", { name: "Assign: 5 events in 4 cases" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Show the list" }));
+    expect(replaced()).toBe(`${PATH}?mode=list`);
+  });
 });
 
 describe("useLayout", () => {

@@ -1076,7 +1076,19 @@ def test_invalid_view_filters_are_problems(
     assert _graph(api, model_id, min_activity_occurrences=0).status_code == 422
     assert _graph(api, model_id, min_transition_occurrences=-1).status_code == 422
     assert _graph(api, model_id, min_transition_occurrences=2**31).status_code == 422
-    for raw in ("abc", "1.5", "1e3"):
+    # The rule the web applies to shared URLs and typed values (F-14): plain decimal digits.
+    accepted = api.call(
+        "GET",
+        "/api/v1/models/{model_id}/graph",
+        path,
+        params={"min_activity_occurrences": "2147483647", "min_transition_occurrences": "7"},
+    )
+    assert accepted.status_code == 200
+    assert accepted.json()["filter"] == {
+        "min_activity_occurrences": 2**31 - 1,
+        "min_transition_occurrences": 7,
+    }
+    for raw in ("abc", "1.5", "1e3", "05", "+5", " 5", "5 ", "5_000", "5.0", "", "\u0665"):
         refused = api.call(
             "GET", "/api/v1/models/{model_id}/graph", path, params={"min_activity_occurrences": raw}
         )

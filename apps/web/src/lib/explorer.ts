@@ -13,12 +13,22 @@ export type ViewTransition = Schemas["ViewTransition"];
 export type Selection = { kind: "activity" | "transition"; id: string } | null;
 export type Mode = "graph" | "list";
 
+/**
+ * A threshold read from a URL: a count, or the text found where a count should be. Text
+ * that is not a count is kept as found, so it can be shown and corrected, and no view is
+ * requested in its place (F-14).
+ */
+export type UrlThreshold = number | { unreadable: string };
+
 export type ExplorerState = {
-  minActivity: number;
-  minTransition: number;
+  minActivity: UrlThreshold;
+  minTransition: UrlThreshold;
   selection: Selection;
   mode: Mode;
 };
+
+/** A parameter the explorer could not use. It is ignored, and the page says so. */
+export type IgnoredParam = { name: "selected" | "mode"; value: string };
 
 /** `a.<uuid>` for an activity, `t.<uuid>` for a transition: the whole value, nothing else. */
 const SELECTED = /^([at])\.([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/;
@@ -36,28 +46,54 @@ export function parseThreshold(text: string | null): number | null {
   return value <= MAX_THRESHOLD ? value : null;
 }
 
-function threshold(value: string | null): number {
-  return parseThreshold(value) ?? 1;
+function threshold(value: string | null): UrlThreshold {
+  if (value === null) return 1;
+  return parseThreshold(value) ?? { unreadable: value };
 }
 
-/** Unknown or malformed parameters fall back to the complete view, never to an error. */
-export function parseExplorerParams(params: URLSearchParams): ExplorerState {
-  const match = SELECTED.exec(params.get("selected") ?? "");
+/**
+ * The state a URL describes. A threshold that cannot be read is kept as found and loads
+ * nothing; a selection or mode that cannot be read is ignored and reported. Neither ever
+ * stands in for the complete view without saying so (F-14).
+ */
+export function parseExplorerParams(params: URLSearchParams): { state: ExplorerState; ignored: IgnoredParam[] } {
+  const ignored: IgnoredParam[] = [];
+  const selected = params.get("selected");
+  const match = SELECTED.exec(selected ?? "");
   const selection: Selection =
     match?.[1] && match[2] ? { kind: match[1] === "a" ? "activity" : "transition", id: match[2] } : null;
+  if (selected !== null && selection === null) ignored.push({ name: "selected", value: selected });
+  const mode = params.get("mode");
+  if (mode !== null && mode !== "graph" && mode !== "list") ignored.push({ name: "mode", value: mode });
   return {
-    minActivity: threshold(params.get("min_activity")),
-    minTransition: threshold(params.get("min_transition")),
-    selection,
-    mode: params.get("mode") === "list" ? "list" : "graph",
+    state: {
+      minActivity: threshold(params.get("min_activity")),
+      minTransition: threshold(params.get("min_transition")),
+      selection,
+      mode: mode === "list" ? "list" : "graph",
+    },
+    ignored,
   };
+}
+
+/** Both thresholds as counts, or null while either is text that is not one. */
+export function readableThresholds(state: Pick<ExplorerState, "minActivity" | "minTransition">) {
+  const { minActivity, minTransition } = state;
+  return typeof minActivity === "number" && typeof minTransition === "number" ? { minActivity, minTransition } : null;
+}
+
+/** As typed in the URL or the form: a count, or the unreadable text itself. */
+export function thresholdText(value: UrlThreshold): string {
+  return typeof value === "number" ? String(value) : value.unreadable;
 }
 
 /** Only non-default values appear, so the complete view has a clean URL. */
 export function explorerSearch(state: ExplorerState): string {
   const params = new URLSearchParams();
-  if (state.minActivity > 1) params.set("min_activity", String(state.minActivity));
-  if (state.minTransition > 1) params.set("min_transition", String(state.minTransition));
+  // Unreadable thresholds stay in the URL until corrected: another control never turns them
+  // into a request for the complete view.
+  if (state.minActivity !== 1) params.set("min_activity", thresholdText(state.minActivity));
+  if (state.minTransition !== 1) params.set("min_transition", thresholdText(state.minTransition));
   if (state.selection) {
     params.set("selected", `${state.selection.kind === "activity" ? "a" : "t"}.${state.selection.id}`);
   }

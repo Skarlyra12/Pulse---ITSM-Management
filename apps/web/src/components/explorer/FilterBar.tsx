@@ -2,7 +2,7 @@
 
 import { type FormEvent, useId, useState } from "react";
 
-import { MAX_THRESHOLD, parseThreshold } from "@/lib/explorer";
+import { MAX_THRESHOLD, parseThreshold, thresholdText, type UrlThreshold } from "@/lib/explorer";
 import { count } from "@/lib/format";
 
 import ui from "../../app/ui.module.css";
@@ -10,27 +10,45 @@ import styles from "./explorer.module.css";
 
 export type Thresholds = { minActivity: number; minTransition: number };
 
-/** Two absolute thresholds, validated as whole counts of at least 1 before they apply. */
+const RANGE = `from 1 to ${count(MAX_THRESHOLD)}`;
+
+/** Why a link's thresholds loaded nothing, or null when both are counts. */
+export function unreadableMessage(value: { minActivity: UrlThreshold; minTransition: UrlThreshold }): string | null {
+  const quote = (text: string) => `“${text.length > 32 ? `${text.slice(0, 32)}…` : text}”`;
+  const found = [
+    typeof value.minActivity === "number" ? null : `activity threshold ${quote(value.minActivity.unreadable)}`,
+    typeof value.minTransition === "number" ? null : `transition threshold ${quote(value.minTransition.unreadable)}`,
+  ].filter((part): part is string => part !== null);
+  if (found.length === 0) return null;
+  const are = found.length === 1 ? `is not a whole number ${RANGE}` : `are not whole numbers ${RANGE}`;
+  return `This link's ${found.join(" and ")} ${are}, so no view was loaded. Correct it and apply, or show the complete model`;
+}
+
+/**
+ * Two absolute thresholds, validated as whole counts of at least 1 before they apply. A
+ * threshold a link carried that is not a count is shown as found, marked, and explained.
+ */
 export function FilterBar({
   value,
   onApply,
 }: {
-  value: Thresholds;
+  value: { minActivity: UrlThreshold; minTransition: UrlThreshold };
   onApply: (next: Thresholds) => void;
 }) {
   const activityId = useId();
   const transitionId = useId();
   const errorId = useId();
-  const [activity, setActivity] = useState(String(value.minActivity));
-  const [transition, setTransition] = useState(String(value.minTransition));
-  const [error, setError] = useState<string | null>(null);
+  const shown = `${thresholdText(value.minActivity)}\u0000${thresholdText(value.minTransition)}`;
+  const [activity, setActivity] = useState(thresholdText(value.minActivity));
+  const [transition, setTransition] = useState(thresholdText(value.minTransition));
+  const [error, setError] = useState<string | null>(() => unreadableMessage(value));
   // Follow thresholds set elsewhere (a suggestion, a reset, a shared URL).
-  const [applied, setApplied] = useState(value);
-  if (applied.minActivity !== value.minActivity || applied.minTransition !== value.minTransition) {
-    setApplied(value);
-    setActivity(String(value.minActivity));
-    setTransition(String(value.minTransition));
-    setError(null);
+  const [applied, setApplied] = useState(shown);
+  if (applied !== shown) {
+    setApplied(shown);
+    setActivity(thresholdText(value.minActivity));
+    setTransition(thresholdText(value.minTransition));
+    setError(unreadableMessage(value));
   }
 
   function submit(event: FormEvent) {
@@ -39,7 +57,7 @@ export function FilterBar({
     const minActivity = parseThreshold(activity.trim());
     const minTransition = parseThreshold(transition.trim());
     if (minActivity === null || minTransition === null) {
-      setError(`Thresholds are whole numbers from 1 to ${count(MAX_THRESHOLD)}`);
+      setError(`Thresholds are whole numbers ${RANGE}`);
       return;
     }
     setError(null);
@@ -47,6 +65,9 @@ export function FilterBar({
   }
 
   const isComplete = value.minActivity === 1 && value.minTransition === 1;
+  // Marked while the message stands: only the input whose text is not a threshold.
+  const activityInvalid = error !== null && parseThreshold(activity.trim()) === null;
+  const transitionInvalid = error !== null && parseThreshold(transition.trim()) === null;
   return (
     <form className={styles.filters} onSubmit={submit} aria-label="Filter the graph">
       <label className={styles.threshold} htmlFor={activityId}>
@@ -56,7 +77,7 @@ export function FilterBar({
           inputMode="numeric"
           value={activity}
           onChange={(event) => setActivity(event.target.value)}
-          aria-invalid={error ? true : undefined}
+          aria-invalid={activityInvalid || undefined}
           aria-describedby={error ? errorId : undefined}
         />
       </label>
@@ -67,7 +88,7 @@ export function FilterBar({
           inputMode="numeric"
           value={transition}
           onChange={(event) => setTransition(event.target.value)}
-          aria-invalid={error ? true : undefined}
+          aria-invalid={transitionInvalid || undefined}
           aria-describedby={error ? errorId : undefined}
         />
       </label>
@@ -83,7 +104,7 @@ export function FilterBar({
         Show the complete model
       </button>
       {error ? (
-        <p id={errorId} role="alert" className={ui.meta}>
+        <p id={errorId} role="alert" className={`${ui.meta} ${styles.filterError}`}>
           {error}
         </p>
       ) : null}

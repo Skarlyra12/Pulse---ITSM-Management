@@ -10,6 +10,7 @@ import {
   fetchGraphView,
   graphPath,
   parseExplorerParams,
+  readableThresholds,
 } from "./explorer";
 
 const ACTIVITY = "3f0c8a2e-0d6b-5d0e-9a51-2b7c4e6f8a10";
@@ -20,24 +21,38 @@ const parse = (search: string) => parseExplorerParams(new URLSearchParams(search
 
 describe("explorer URL state", () => {
   it("defaults to the complete graph with nothing selected", () => {
-    expect(parse("")).toEqual(DEFAULTS);
+    expect(parse("")).toEqual({ state: DEFAULTS, ignored: [] });
   });
 
   it("reads thresholds, a selection and the list mode", () => {
     expect(parse(`min_activity=3&min_transition=12&selected=t.${ACTIVITY}&mode=list`)).toEqual({
-      minActivity: 3,
-      minTransition: 12,
-      selection: { kind: "transition", id: ACTIVITY },
-      mode: "list",
+      state: {
+        minActivity: 3,
+        minTransition: 12,
+        selection: { kind: "transition", id: ACTIVITY },
+        mode: "list",
+      },
+      ignored: [],
     });
   });
 
-  it.each(["0", "-2", "1.5", "abc", "0x10", "1e3", " 5", "", "9999999999999999"])(
-    "treats the threshold %j as the default, never as an error",
+  it.each(["0", "-2", "1.5", "abc", "0x10", "1e3", " 5", "05", "+5", "5_000", "", "2147483648", "9999999999999999"])(
+    "keeps the unreadable threshold %j as found, and reads no thresholds (F-14)",
     (value) => {
-      expect(parse(`min_activity=${encodeURIComponent(value)}`).minActivity).toBe(1);
+      const { state, ignored } = parse(`min_activity=${encodeURIComponent(value)}&min_transition=4`);
+      expect(state.minActivity).toEqual({ unreadable: value });
+      expect(state.minTransition).toBe(4);
+      expect(readableThresholds(state)).toBeNull(); // nothing is requested in its place
+      expect(ignored).toEqual([]);
     },
   );
+
+  it("reads the largest threshold the API accepts", () => {
+    expect(readableThresholds(parse("min_activity=2147483647").state)).toEqual({
+      minActivity: 2_147_483_647,
+      minTransition: 1,
+    });
+  });
 
   it.each([
     `x.${ACTIVITY}`,
@@ -46,8 +61,17 @@ describe("explorer URL state", () => {
     `a.${ACTIVITY}.extra`,
     "a.",
     ACTIVITY,
-  ])("ignores the malformed selection %j", (selected) => {
-    expect(parse(`selected=${encodeURIComponent(selected)}`).selection).toBeNull();
+    "",
+  ])("ignores the malformed selection %j, and says so", (selected) => {
+    const { state, ignored } = parse(`selected=${encodeURIComponent(selected)}`);
+    expect(state.selection).toBeNull();
+    expect(ignored).toEqual([{ name: "selected", value: selected }]);
+    expect(readableThresholds(state)).toEqual({ minActivity: 1, minTransition: 1 });
+  });
+
+  it("ignores an unknown mode, and says so; graph is the default spelled out", () => {
+    expect(parse("mode=table")).toEqual({ state: DEFAULTS, ignored: [{ name: "mode", value: "table" }] });
+    expect(parse("mode=graph")).toEqual({ state: DEFAULTS, ignored: [] });
   });
 
   it("writes only what differs from the complete view, and reads back the same state", () => {
@@ -60,7 +84,14 @@ describe("explorer URL state", () => {
     };
     const search = explorerSearch(state);
     expect(search).toBe(`?min_activity=2&selected=a.${ACTIVITY}&mode=list`);
-    expect(parse(search.slice(1))).toEqual(state);
+    expect(parse(search.slice(1))).toEqual({ state, ignored: [] });
+  });
+
+  it("keeps an unreadable threshold in the URL until it is corrected", () => {
+    const { state } = parse("min_activity=abc&mode=table&selected=nope");
+    // Switching to the list keeps the threshold as found and drops what was ignored.
+    expect(explorerSearch({ ...state, mode: "list" })).toBe("?min_activity=abc&mode=list");
+    expect(explorerSearch({ ...state, minActivity: 3 })).toBe("?min_activity=3");
   });
 
   it("asks the API for absolute thresholds", () => {

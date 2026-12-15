@@ -54,6 +54,17 @@
   font-size: 15px;
 }
 
+/* What stops the view: in the failure colour (5.6:1 on paper), beside the inputs. */
+.filterError {
+  color: var(--fail);
+}
+
+/* Not colour alone: the border thickens, and the message beside it says why. */
+.threshold input[aria-invalid="true"] {
+  border: 2px solid var(--fail);
+  padding: calc(var(--space-1) - 1px) calc(var(--space-2) - 1px);
+}
+
 .threshold input:focus-visible,
 .search input:focus-visible {
   outline: 2px solid var(--ink);

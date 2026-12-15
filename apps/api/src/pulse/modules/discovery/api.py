@@ -1,9 +1,11 @@
 """HTTP routes of Process Discovery."""
 
+import re
 import uuid
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Query, Request, Response, status
+from pydantic import BeforeValidator
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from pulse.config import Settings
@@ -49,6 +51,30 @@ Session = Annotated[AsyncSession, Depends(get_session)]
 AppSettings = Annotated[Settings, Depends(get_app_settings)]
 Cursor = Annotated[str | None, Query(max_length=8192)]
 Limit = Annotated[int, Query(ge=1, le=500)]
+
+_PLAIN_COUNT = re.compile(r"[1-9][0-9]{0,9}")
+
+
+def _plain_count(value: object) -> object:
+    """The web reads thresholds from shared URLs by this same rule (ADR-0026, F-14)."""
+    if isinstance(value, str) and not _PLAIN_COUNT.fullmatch(value):
+        raise ValueError(
+            "a threshold is written as plain decimal digits: no sign, space, separator, "
+            "decimal point or leading zero"
+        )
+    return value
+
+
+# Query first: the bounds then appear in the OpenAPI schema as minimum and maximum.
+Threshold = Annotated[
+    int,
+    Query(
+        ge=1,
+        le=2**31 - 1,
+        description="An absolute count from 1 to 2,147,483,647, written as plain decimal digits.",
+    ),
+    BeforeValidator(_plain_count),
+]
 
 
 def get_discovery_queue(request: Request) -> JobQueue:
@@ -168,8 +194,8 @@ async def get_graph_view(
     model_id: uuid.UUID,
     session: Session,
     settings: AppSettings,
-    min_activity_occurrences: Annotated[int, Query(ge=1, le=2**31 - 1)] = 1,
-    min_transition_occurrences: Annotated[int, Query(ge=1, le=2**31 - 1)] = 1,
+    min_activity_occurrences: Threshold = 1,
+    min_transition_occurrences: Threshold = 1,
 ) -> GraphViewResponse:
     view_filter = ViewFilter(min_activity_occurrences, min_transition_occurrences)
     model, view = await service.get_graph_view(session, settings, model_id, view_filter)

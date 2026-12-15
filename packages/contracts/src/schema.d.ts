@@ -2132,7 +2132,9 @@ export interface operations {
     get_graph_view_api_v1_models__model_id__graph_get: {
         parameters: {
             query?: {
+                /** @description An absolute count from 1 to 2,147,483,647, written as plain decimal digits. */
                 min_activity_occurrences?: number;
+                /** @description An absolute count from 1 to 2,147,483,647, written as plain decimal digits. */
                 min_transition_occurrences?: number;
             };
             header?: never;

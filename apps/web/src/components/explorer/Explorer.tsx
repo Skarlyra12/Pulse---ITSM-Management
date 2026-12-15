@@ -10,12 +10,15 @@ import {
   type GraphView,
   explorerSearch,
   fetchGraphView,
+  type IgnoredParam,
   parseExplorerParams,
+  readableThresholds,
   type Selection,
   type ViewResult,
 } from "@/lib/explorer";
 import { counted } from "@/lib/format";
 import type { Direction } from "@/lib/layout";
+import { MAIN_THREAD_LAYOUT_BUDGET, type MainThreadBudget } from "@/lib/layout-budget";
 import { useLayout } from "@/lib/useLayout";
 
 import ui from "../../app/ui.module.css";
@@ -29,11 +32,15 @@ import { TooLarge } from "./TooLarge";
 import { ViewStatus } from "./ViewStatus";
 
 /** The process explorer: a filtered view of a stored model, drawn or listed (ADR-0026). */
-export function Explorer({ modelId }: { modelId: string }) {
+export function Explorer({ modelId, mainThreadBudget }: { modelId: string; mainThreadBudget?: MainThreadBudget }) {
   const pathname = usePathname();
   const params = useSearchParams();
-  const state = parseExplorerParams(new URLSearchParams(params.toString()));
-  const key = `${state.minActivity}:${state.minTransition}`;
+  const { state, ignored } = parseExplorerParams(new URLSearchParams(params.toString()));
+  // Null while a threshold from the URL is not a count: nothing is requested then (F-14).
+  const thresholds = readableThresholds(state);
+  const minActivity = thresholds?.minActivity ?? null;
+  const minTransition = thresholds?.minTransition ?? null;
+  const key = `${minActivity}:${minTransition}`;
   const [result, setResult] = useState<{ key: string; value: ViewResult } | null>(null);
   const [attempt, setAttempt] = useState(0);
 
@@ -43,9 +50,10 @@ export function Explorer({ modelId }: { modelId: string }) {
     window.history.replaceState(null, "", `${pathname}${explorerSearch({ ...state, ...patch })}`);
 
   useEffect(() => {
+    if (minActivity === null || minTransition === null) return;
     const controller = new AbortController();
     performance.mark("pulse-view-fetch-start");
-    fetchGraphView(modelId, state.minActivity, state.minTransition, controller.signal)
+    fetchGraphView(modelId, minActivity, minTransition, controller.signal)
       .then((value) => {
         performance.mark("pulse-view-fetch-end");
         performance.measure("pulse-view-fetch", "pulse-view-fetch-start", "pulse-view-fetch-end");
@@ -53,7 +61,7 @@ export function Explorer({ modelId }: { modelId: string }) {
       })
       .catch(() => undefined); // aborted: a newer request answers
     return () => controller.abort();
-  }, [modelId, key, state.minActivity, state.minTransition, attempt]);
+  }, [modelId, key, minActivity, minTransition, attempt]);
   const retry = () => {
     setResult(null);
     setAttempt((n) => n + 1);
@@ -81,7 +89,15 @@ export function Explorer({ modelId }: { modelId: string }) {
         {view ? <ActivitySearch view={view} onSelect={select} /> : null}
       </div>
 
-      {current === null ? (
+      {ignored.length > 0 ? (
+        <p className={ui.meta} role="status">
+          {ignoredMessage(ignored)}
+        </p>
+      ) : null}
+
+      {thresholds === null ? (
+        <p className={ui.meta}>No view is loaded until the thresholds are corrected</p>
+      ) : current === null ? (
         <p className={ui.meta} aria-live="polite">
           Loading the view
         </p>
@@ -121,6 +137,7 @@ export function Explorer({ modelId }: { modelId: string }) {
                 <DrawnGraph
                   view={view}
                   selection={state.selection}
+                  mainThreadBudget={mainThreadBudget ?? MAIN_THREAD_LAYOUT_BUDGET}
                   onSelect={select}
                   onShowList={() => update({ mode: "list" })}
                 />
@@ -145,6 +162,18 @@ export function Explorer({ modelId }: { modelId: string }) {
   );
 }
 
+/** What a link carried that the explorer could not use, and what it did instead. */
+function ignoredMessage(ignored: IgnoredParam[]): string {
+  const quote = (text: string) => `“${text.length > 48 ? `${text.slice(0, 48)}…` : text}”`;
+  return ignored
+    .map((param) =>
+      param.name === "selected"
+        ? `This link's selection ${quote(param.value)} is not an activity or transition reference, so nothing is selected.`
+        : `This link's display mode ${quote(param.value)} is not graph or list, so the graph is shown.`,
+    )
+    .join(" ");
+}
+
 /** What a screen reader hears when the selection changes. */
 function announce(view: GraphView, selection: Selection): string {
   if (!selection) return "";
@@ -166,11 +195,13 @@ function announce(view: GraphView, selection: Selection): string {
 function DrawnGraph({
   view,
   selection,
+  mainThreadBudget,
   onSelect,
   onShowList,
 }: {
   view: GraphView;
   selection: Selection;
+  mainThreadBudget: MainThreadBudget;
   onSelect: (selection: Selection) => void;
   onShowList: () => void;
 }) {
@@ -187,7 +218,27 @@ function DrawnGraph({
     [view],
   );
   const direction = useDirection();
-  const { layout, error } = useLayout(view.view_id, input.nodes, input.edges, direction);
+  const { layout, error, refused } = useLayout(view.view_id, input.nodes, input.edges, direction, mainThreadBudget);
+  if (refused) {
+    // No worker, and too large to arrange here without freezing the page (F-13).
+    return (
+      <div className={styles.canvas} role="status">
+        <div className={styles.canvasNote}>
+          <p>
+            This browser could not start the background worker that arranges graphs. Without it,
+            the page arranges at most {counted(refused.maxActivities, "activity", "activities")} and{" "}
+            {counted(refused.maxTransitions, "transition")} itself, so that it never freezes; this view
+            has {counted(view.activities.length, "activity", "activities")} and{" "}
+            {counted(view.transitions.length, "transition")}. The list shows the same view, or raise
+            the thresholds.
+          </p>
+          <button type="button" className={ui.button} onClick={onShowList}>
+            Show the list
+          </button>
+        </div>
+      </div>
+    );
+  }
   if (error) {
     return (
       <div className={styles.canvas} role="alert">

@@ -8,6 +8,7 @@ import { Explorer } from "@/components/explorer/Explorer";
 import styles from "@/components/explorer/explorer.module.css";
 import { apiGet, type DatasetDetail, type ProcessModel } from "@/lib/api";
 import { shortHash } from "@/lib/format";
+import { mainThreadBudgetFromEnv } from "@/lib/layout-budget";
 
 import ui from "../../../ui.module.css";
 
@@ -45,7 +46,7 @@ export default async function ExplorePage({ params }: { params: Promise<{ id: st
         </p>
       </section>
       <Suspense fallback={<p className={ui.meta}>Loading the explorer</p>}>
-        <Explorer modelId={model.id} />
+        <Explorer modelId={model.id} mainThreadBudget={mainThreadBudgetFromEnv(process.env)} />
       </Suspense>
     </div>
   );

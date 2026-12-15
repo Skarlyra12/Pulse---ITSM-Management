@@ -148,6 +148,8 @@ services:
     image: pulse-web:local
     environment:
       PULSE_API_URL: http://api:8000
+      PULSE_MAIN_THREAD_LAYOUT_MAX_ACTIVITIES: ${PULSE_MAIN_THREAD_LAYOUT_MAX_ACTIVITIES:-60}
+      PULSE_MAIN_THREAD_LAYOUT_MAX_TRANSITIONS: ${PULSE_MAIN_THREAD_LAYOUT_MAX_TRANSITIONS:-200}
     ports:
       - "127.0.0.1:${WEB_PORT:-3000}:3000"
     depends_on:

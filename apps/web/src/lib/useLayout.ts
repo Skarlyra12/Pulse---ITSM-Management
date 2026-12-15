@@ -3,8 +3,9 @@
 import { useEffect, useState } from "react";
 
 import type { Direction, Layout, LayoutEdge, LayoutNode } from "./layout";
+import { fitsMainThread, MAIN_THREAD_LAYOUT_BUDGET, type MainThreadBudget } from "./layout-budget";
 
-type State = { key: string | null; layout: Layout | null; error: string | null };
+type State = { key: string | null; layout: Layout | null; error: string | null; refused: MainThreadBudget | null };
 type Reply = { id: number; layout: Layout; ms: number } | { id: number; error: string };
 
 /** A layout that has not answered by then is reported, and its worker replaced. */
@@ -37,39 +38,54 @@ function retire(worker: Worker) {
 }
 
 /**
- * Layout in a Web Worker. Where no worker can run, the same engine runs here instead,
- * loaded only then. A layout that fails, cannot be read or takes longer than
- * LAYOUT_TIMEOUT_MS says so: the view never waits on a worker that will not answer. Each
- * result is stored with the input it answers, so a late reply never shows.
+ * Layout in a Web Worker. Where no worker can start, or the worker fails, the same engine
+ * runs here instead, loaded only then, and only for a view within the main-thread budget:
+ * a larger one is refused (`refused` holds the budget) rather than freezing the page
+ * (F-13). A layout that fails, cannot be read or takes longer than LAYOUT_TIMEOUT_MS says
+ * so: the view never waits on a worker that will not answer. Each result is stored with
+ * the input it answers, so a late reply never shows.
  */
-export function useLayout(view: string, nodes: LayoutNode[], edges: LayoutEdge[], direction: Direction) {
+export function useLayout(
+  view: string,
+  nodes: LayoutNode[],
+  edges: LayoutEdge[],
+  direction: Direction,
+  budget: MainThreadBudget = MAIN_THREAD_LAYOUT_BUDGET,
+) {
   const key = `${view}:${direction}`;
-  const [state, setState] = useState<State>({ key: null, layout: null, error: null });
+  const [state, setState] = useState<State>({ key: null, layout: null, error: null, refused: null });
+  const { maxActivities, maxTransitions } = budget;
 
   useEffect(() => {
     const id = ++nextId;
     let settled = false;
     // Set once the request is posted; the main-thread path has none.
     let timer: ReturnType<typeof setTimeout> | undefined = undefined;
-    const finish = (layout: Layout | null, error: string | null) => {
+    const finish = (layout: Layout | null, error: string | null, refused: MainThreadBudget | null = null) => {
       if (settled) return;
       settled = true;
       clearTimeout(timer);
       performance.mark(`pulse-layout-end-${id}`);
-      setState({ key, layout, error });
+      setState({ key, layout, error, refused });
     };
-    const onMainThread = () =>
-      import("./layout-engine")
+    const onMainThread = () => {
+      const limit = { maxActivities, maxTransitions };
+      if (!fitsMainThread(limit, nodes.length, edges.length)) {
+        finish(null, null, limit);
+        return;
+      }
+      void import("./layout-engine")
         .then(({ computeLayout }) => computeLayout(nodes, edges, direction))
         .then(
           (layout) => finish(layout, null),
           (error: unknown) => finish(null, error instanceof Error ? error.message : String(error)),
         );
+    };
 
     performance.mark(`pulse-layout-start-${id}`);
     const target = layoutWorker();
     if (!target) {
-      void onMainThread();
+      onMainThread();
       return () => {
         settled = true;
       };
@@ -82,7 +98,8 @@ export function useLayout(view: string, nodes: LayoutNode[], edges: LayoutEdge[]
     const onMessageError = () => finish(null, "its answer could not be read");
     const onError = (event: Event) => {
       event.preventDefault();
-      void onMainThread(); // the worker drops itself through its own listener
+      clearTimeout(timer); // the main thread answers now, or refuses
+      onMainThread(); // the worker drops itself through its own listener
     };
     target.addEventListener("message", onMessage);
     target.addEventListener("messageerror", onMessageError);
@@ -99,8 +116,12 @@ export function useLayout(view: string, nodes: LayoutNode[], edges: LayoutEdge[]
       target.removeEventListener("messageerror", onMessageError);
       target.removeEventListener("error", onError);
     };
-  }, [key, nodes, edges, direction]);
+  }, [key, nodes, edges, direction, maxActivities, maxTransitions]);
 
   const current = state.key === key;
-  return { layout: current ? state.layout : null, error: current ? state.error : null };
+  return {
+    layout: current ? state.layout : null,
+    error: current ? state.error : null,
+    refused: current ? state.refused : null,
+  };
 }
