@@ -370,3 +370,69 @@ def test_large_totals_do_not_overflow() -> None:
     assert computed is not None
     assert computed.total == sum(values) > 2**63
     assert computed.mean == values[0]
+
+
+# --- the engine against the simulation's own ground truth ----------------------------------
+
+from pulse.synthetic.generator import (  # noqa: E402
+    generate,
+    observe_until,
+    temporal_truth,
+    to_csv,
+)
+
+SYNTHETIC = FIXTURES.parent
+
+
+def _check_against_truth(events: pl.DataFrame, truth: dict[str, Any]) -> AnalyticsResult:
+    model = model_of(events, "activity_lifecycle")
+    result = analyse(
+        events, model, AnalyticsConfig(CompletionPolicy(tuple(truth["end_activities"])))
+    )
+    assert violations(result, model) == []
+    cases = {row["case_id"]: row for row in result.cases.iter_rows(named=True)}
+    assert set(cases) == set(truth["cases"])
+    for case_id, known in truth["cases"].items():
+        row = cases[case_id]
+        assert row["span"] == known["span_us"], case_id
+        assert (row["status"] == "complete") is known["finished"], case_id
+        repeated = {a: n for a, n in known["executed"].items() if n > 1}
+        assert row["rework_executions"] == sum(n - 1 for n in repeated.values()), case_id
+    finished = [k["span_us"] for k in truth["cases"].values() if k["finished"]]
+    assert result.case_throughput.canonical()["distribution"] == reference.distribution(finished)
+    # Each execution the simulation ran is found, paired, with its true duration.
+    found = Counter(
+        (r["case_id"], r["activity"], r["duration"])
+        for r in result.executions.filter(pl.col("status") == "paired").iter_rows(named=True)
+    )
+    known_executions = Counter(
+        (case_id, x["activity"], x["duration_us"])
+        for case_id, k in truth["cases"].items()
+        for x in k["executions"]
+    )
+    assert found == known_executions
+    return result
+
+
+@pytest.mark.parametrize("name", ["itsm-small", "o2c-small", "onboarding-small"])
+def test_the_engine_recovers_each_scenarios_ground_truth(name: str) -> None:
+    truth = json.loads((SYNTHETIC / name / "temporal-truth.json").read_text())
+    result = _check_against_truth(load(SYNTHETIC / name / "events.csv"), truth)
+    if name == "o2c-small":  # the scenario with lifecycle: every start was completed
+        assert result.summary["lifecycle"]["paired"] > 0
+        assert result.summary["lifecycle"]["missing_start"] == 0
+        assert result.summary["lifecycle"]["ambiguous"] == 0
+
+
+def test_cases_cut_by_the_extraction_are_open_and_left_out_of_throughput(tmp_path: Path) -> None:
+    log = generate("itsm", 300, seed=20261215)
+    horizon = max(t.started for t in log.truths) - timedelta(days=1)
+    cut = observe_until(log, horizon)
+    assert any(not t.finished for t in cut.truths)
+    assert any(t.finished for t in cut.truths)
+    path = tmp_path / "events.csv"
+    path.write_bytes(to_csv(cut))
+    result = _check_against_truth(load(path), temporal_truth(cut))
+    unfinished = sum(1 for t in cut.truths if not t.finished)
+    assert result.summary["completeness"]["open"] == unfinished
+    assert result.case_throughput.excluded["open"] == unfinished

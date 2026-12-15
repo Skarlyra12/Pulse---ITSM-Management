@@ -1,0 +1,1710 @@
+{
+ "generator": "pulse-synth/1",
+ "scenario": "onboarding",
+ "seed": 20261214,
+ "end_activities": [
+  "First working day"
+ ],
+ "cases": {
+  "EMP-000001": {
+   "started": "2026-01-05T08:02:54+00:00",
+   "ended": "2026-01-11T02:05:26+00:00",
+   "span_us": 496952000000,
+   "finished": true,
+   "executed": {
+    "Create accounts": 1,
+    "Create employee record": 1,
+    "Deliver equipment": 1,
+    "First working day": 1,
+    "Grant access rights": 1,
+    "Order equipment": 1,
+    "Prepare workplace": 1,
+    "Sign contract": 1
+   },
+   "executions": []
+  },
+  "EMP-000002": {
+   "started": "2026-01-05T08:09:03+00:00",
+   "ended": "2026-01-09T15:54:47+00:00",
+   "span_us": 373544000000,
+   "finished": true,
+   "executed": {
+    "Create accounts": 1,
+    "Create employee record": 1,
+    "Deliver equipment": 1,
+    "First working day": 1,
+    "Grant access rights": 1,
+    "Order equipment": 1,
+    "Prepare workplace": 1,
+    "Sign contract": 1
+   },
+   "executions": []
+  },
+  "EMP-000003": {
+   "started": "2026-01-05T10:19:51+00:00",
+   "ended": "2026-01-09T13:25:55+00:00",
+   "span_us": 356764000000,
+   "finished": true,
+   "executed": {
+    "Create accounts": 1,
+    "Create employee record": 1,
+    "Deliver equipment": 1,
+    "First working day": 1,
+    "Grant access rights": 1,
+    "Order equipment": 1,
+    "Prepare workplace": 1,
+    "Sign contract": 1
+   },
+   "executions": []
+  },
+  "EMP-000004": {
+   "started": "2026-01-05T10:57:58+00:00",
+   "ended": "2026-01-07T19:26:34+00:00",
+   "span_us": 203316000000,
+   "finished": true,
+   "executed": {
+    "Create accounts": 1,
+    "Create employee record": 1,
+    "Deliver equipment": 1,
+    "First working day": 1,
+    "Grant access rights": 1,
+    "Order equipment": 1,
+    "Prepare workplace": 1,
+    "Sign contract": 1
+   },
+   "executions": []
+  },
+  "EMP-000005": {
+   "started": "2026-01-05T11:07:04+00:00",
+   "ended": "2026-01-11T22:20:27+00:00",
+   "span_us": 558803000000,
+   "finished": true,
+   "executed": {
+    "Create accounts": 1,
+    "Create employee record": 1,
+    "Deliver equipment": 1,
+    "First working day": 1,
+    "Grant access rights": 1,
+    "Order equipment": 1,
+    "Prepare workplace": 1,
+    "Sign contract": 1
+   },
+   "executions": []
+  },
+  "EMP-000006": {
+   "started": "2026-01-05T11:27:03+00:00",
+   "ended": "2026-01-09T02:31:57+00:00",
+   "span_us": 313494000000,
+   "finished": true,
+   "executed": {
+    "Create accounts": 1,
+    "Create employee record": 1,
+    "Deliver equipment": 1,
+    "First working day": 1,
+    "Grant access rights": 1,
+    "Order equipment": 1,
+    "Prepare workplace": 1,
+    "Sign contract": 1
+   },
+   "executions": []
+  },
+  "EMP-000007": {
+   "started": "2026-01-05T11:41:27+00:00",
+   "ended": "2026-01-08T11:21:11+00:00",
+   "span_us": 257984000000,
+   "finished": true,
+   "executed": {
+    "Create accounts": 1,
+    "Create employee record": 1,
+    "Deliver equipment": 1,
+    "First working day": 1,
+    "Grant access rights": 1,
+    "Order equipment": 1,
+    "Prepare workplace": 1,
+    "Sign contract": 1
+   },
+   "executions": []
+  },
+  "EMP-000008": {
+   "started": "2026-01-05T11:44:25+00:00",
+   "ended": "2026-01-09T16:27:42+00:00",
+   "span_us": 362597000000,
+   "finished": true,
+   "executed": {
+    "Create accounts": 1,
+    "Create employee record": 1,
+    "Deliver equipment": 1,
+    "First working day": 1,
+    "Grant access rights": 2,
+    "Order equipment": 1,
+    "Prepare workplace": 1,
+    "Sign contract": 1
+   },
+   "executions": []
+  },
+  "EMP-000009": {
+   "started": "2026-01-05T12:00:49+00:00",
+   "ended": "2026-01-09T10:47:47+00:00",
+   "span_us": 341218000000,
+   "finished": true,
+   "executed": {
+    "Create accounts": 1,
+    "Create employee record": 1,
+    "Deliver equipment": 1,
+    "First working day": 1,
+    "Grant access rights": 1,
+    "Order equipment": 1,
+    "Prepare workplace": 1,
+    "Sign contract": 1
+   },
+   "executions": []
+  },
+  "EMP-000010": {
+   "started": "2026-01-05T12:00:54+00:00",
+   "ended": "2026-01-09T02:45:32+00:00",
+   "span_us": 312278000000,
+   "finished": true,
+   "executed": {
+    "Create accounts": 1,
+    "Create employee record": 1,
+    "Deliver equipment": 1,
+    "First working day": 1,
+    "Grant access rights": 1,
+    "Order equipment": 1,
+    "Prepare workplace": 1,
+    "Sign contract": 1
+   },
+   "executions": []
+  },
+  "EMP-000011": {
+   "started": "2026-01-05T12:19:40+00:00",
+   "ended": "2026-01-09T15:03:21+00:00",
+   "span_us": 355421000000,
+   "finished": true,
+   "executed": {
+    "Create accounts": 1,
+    "Create employee record": 1,
+    "Deliver equipment": 1,
+    "First working day": 1,
+    "Grant access rights": 1,
+    "Order equipment": 1,
+    "Prepare workplace": 1,
+    "Sign contract": 1
+   },
+   "executions": []
+  },
+  "EMP-000012": {
+   "started": "2026-01-05T12:47:36+00:00",
+   "ended": "2026-01-09T12:55:54+00:00",
+   "span_us": 346098000000,
+   "finished": true,
+   "executed": {
+    "Create accounts": 1,
+    "Create employee record": 1,
+    "Deliver equipment": 1,
+    "First working day": 1,
+    "Grant access rights": 2,
+    "Order equipment": 1,
+    "Prepare workplace": 1,
+    "Sign contract": 1
+   },
+   "executions": []
+  },
+  "EMP-000013": {
+   "started": "2026-01-05T13:55:38+00:00",
+   "ended": "2026-01-10T03:34:21+00:00",
+   "span_us": 394723000000,
+   "finished": true,
+   "executed": {
+    "Create accounts": 1,
+    "Create employee record": 1,
+    "Deliver equipment": 1,
+    "First working day": 1,
+    "Grant access rights": 1,
+    "Order equipment": 1,
+    "Prepare workplace": 1,
+    "Sign contract": 1
+   },
+   "executions": []
+  },
+  "EMP-000014": {
+   "started": "2026-01-05T15:12:37+00:00",
+   "ended": "2026-01-08T18:40:35+00:00",
+   "span_us": 271678000000,
+   "finished": true,
+   "executed": {
+    "Create accounts": 1,
+    "Create employee record": 1,
+    "Deliver equipment": 1,
+    "First working day": 1,
+    "Grant access rights": 1,
+    "Order equipment": 1,
+    "Prepare workplace": 1,
+    "Sign contract": 1
+   },
+   "executions": []
+  },
+  "EMP-000015": {
+   "started": "2026-01-05T17:23:14+00:00",
+   "ended": "2026-01-08T19:50:12+00:00",
+   "span_us": 268018000000,
+   "finished": true,
+   "executed": {
+    "Create accounts": 1,
+    "Create employee record": 1,
+    "Deliver equipment": 1,
+    "First working day": 1,
+    "Grant access rights": 1,
+    "Order equipment": 1,
+    "Prepare workplace": 1,
+    "Sign contract": 1
+   },
+   "executions": []
+  },
+  "EMP-000016": {
+   "started": "2026-01-05T17:27:36+00:00",
+   "ended": "2026-01-12T09:27:38+00:00",
+   "span_us": 576002000000,
+   "finished": true,
+   "executed": {
+    "Create accounts": 1,
+    "Create employee record": 1,
+    "Deliver equipment": 1,
+    "First working day": 1,
+    "Grant access rights": 1,
+    "Order equipment": 1,
+    "Prepare workplace": 1,
+    "Sign contract": 1
+   },
+   "executions": []
+  },
+  "EMP-000017": {
+   "started": "2026-01-05T17:52:35+00:00",
+   "ended": "2026-01-08T22:33:32+00:00",
+   "span_us": 276057000000,
+   "finished": true,
+   "executed": {
+    "Create accounts": 1,
+    "Create employee record": 1,
+    "Deliver equipment": 1,
+    "First working day": 1,
+    "Grant access rights": 1,
+    "Order equipment": 1,
+    "Prepare workplace": 1,
+    "Sign contract": 1
+   },
+   "executions": []
+  },
+  "EMP-000018": {
+   "started": "2026-01-05T18:16:26+00:00",
+   "ended": "2026-01-08T07:27:52+00:00",
+   "span_us": 220286000000,
+   "finished": true,
+   "executed": {
+    "Create accounts": 1,
+    "Create employee record": 1,
+    "Deliver equipment": 1,
+    "First working day": 1,
+    "Grant access rights": 1,
+    "Order equipment": 1,
+    "Prepare workplace": 1,
+    "Sign contract": 1
+   },
+   "executions": []
+  },
+  "EMP-000019": {
+   "started": "2026-01-05T18:26:00+00:00",
+   "ended": "2026-01-08T12:07:25+00:00",
+   "span_us": 236485000000,
+   "finished": true,
+   "executed": {
+    "Create accounts": 1,
+    "Create employee record": 1,
+    "Deliver equipment": 1,
+    "First working day": 1,
+    "Grant access rights": 1,
+    "Order equipment": 1,
+    "Prepare workplace": 1,
+    "Sign contract": 1
+   },
+   "executions": []
+  },
+  "EMP-000020": {
+   "started": "2026-01-05T19:16:26+00:00",
+   "ended": "2026-01-09T12:53:00+00:00",
+   "span_us": 322594000000,
+   "finished": true,
+   "executed": {
+    "Create accounts": 1,
+    "Create employee record": 1,
+    "Deliver equipment": 1,
+    "First working day": 1,
+    "Grant access rights": 1,
+    "Order equipment": 1,
+    "Prepare workplace": 1,
+    "Sign contract": 1
+   },
+   "executions": []
+  },
+  "EMP-000021": {
+   "started": "2026-01-05T19:18:35+00:00",
+   "ended": "2026-01-10T03:24:30+00:00",
+   "span_us": 374755000000,
+   "finished": true,
+   "executed": {
+    "Create accounts": 1,
+    "Create employee record": 1,
+    "Deliver equipment": 1,
+    "First working day": 1,
+    "Grant access rights": 1,
+    "Order equipment": 1,
+    "Prepare workplace": 1,
+    "Sign contract": 1
+   },
+   "executions": []
+  },
+  "EMP-000022": {
+   "started": "2026-01-05T19:39:00+00:00",
+   "ended": "2026-01-09T23:06:28+00:00",
+   "span_us": 358048000000,
+   "finished": true,
+   "executed": {
+    "Create accounts": 1,
+    "Create employee record": 1,
+    "Deliver equipment": 1,
+    "First working day": 1,
+    "Grant access rights": 1,
+    "Order equipment": 1,
+    "Prepare workplace": 1,
+    "Sign contract": 1
+   },
+   "executions": []
+  },
+  "EMP-000023": {
+   "started": "2026-01-05T19:43:28+00:00",
+   "ended": "2026-01-11T11:49:48+00:00",
+   "span_us": 489980000000,
+   "finished": true,
+   "executed": {
+    "Create accounts": 1,
+    "Create employee record": 1,
+    "Deliver equipment": 1,
+    "First working day": 1,
+    "Grant access rights": 1,
+    "Order equipment": 1,
+    "Prepare workplace": 1,
+    "Sign contract": 1
+   },
+   "executions": []
+  },
+  "EMP-000024": {
+   "started": "2026-01-05T20:18:41+00:00",
+   "ended": "2026-01-11T12:08:34+00:00",
+   "span_us": 488993000000,
+   "finished": true,
+   "executed": {
+    "Create accounts": 1,
+    "Create employee record": 1,
+    "Deliver equipment": 1,
+    "First working day": 1,
+    "Grant access rights": 1,
+    "Order equipment": 1,
+    "Prepare workplace": 1,
+    "Sign contract": 1
+   },
+   "executions": []
+  },
+  "EMP-000025": {
+   "started": "2026-01-05T20:47:26+00:00",
+   "ended": "2026-01-10T20:12:34+00:00",
+   "span_us": 429908000000,
+   "finished": true,
+   "executed": {
+    "Create accounts": 1,
+    "Create employee record": 1,
+    "Deliver equipment": 1,
+    "First working day": 1,
+    "Grant access rights": 1,
+    "Order equipment": 1,
+    "Prepare workplace": 1,
+    "Sign contract": 1
+   },
+   "executions": []
+  },
+  "EMP-000026": {
+   "started": "2026-01-05T20:55:23+00:00",
+   "ended": "2026-01-08T19:59:44+00:00",
+   "span_us": 255861000000,
+   "finished": true,
+   "executed": {
+    "Create accounts": 1,
+    "Create employee record": 1,
+    "Deliver equipment": 1,
+    "First working day": 1,
+    "Grant access rights": 1,
+    "Order equipment": 1,
+    "Prepare workplace": 1,
+    "Sign contract": 1
+   },
+   "executions": []
+  },
+  "EMP-000027": {
+   "started": "2026-01-05T21:04:53+00:00",
+   "ended": "2026-01-09T19:33:54+00:00",
+   "span_us": 340141000000,
+   "finished": true,
+   "executed": {
+    "Create accounts": 1,
+    "Create employee record": 1,
+    "Deliver equipment": 1,
+    "First working day": 1,
+    "Grant access rights": 1,
+    "Order equipment": 1,
+    "Prepare workplace": 1,
+    "Sign contract": 1
+   },
+   "executions": []
+  },
+  "EMP-000028": {
+   "started": "2026-01-05T21:48:26+00:00",
+   "ended": "2026-01-10T06:52:23+00:00",
+   "span_us": 378237000000,
+   "finished": true,
+   "executed": {
+    "Create accounts": 1,
+    "Create employee record": 1,
+    "Deliver equipment": 1,
+    "First working day": 1,
+    "Grant access rights": 1,
+    "Order equipment": 1,
+    "Prepare workplace": 1,
+    "Sign contract": 1
+   },
+   "executions": []
+  },
+  "EMP-000029": {
+   "started": "2026-01-05T22:05:53+00:00",
+   "ended": "2026-01-10T23:57:13+00:00",
+   "span_us": 438680000000,
+   "finished": true,
+   "executed": {
+    "Create accounts": 1,
+    "Create employee record": 1,
+    "Deliver equipment": 1,
+    "First working day": 1,
+    "Grant access rights": 2,
+    "Order equipment": 1,
+    "Prepare workplace": 1,
+    "Sign contract": 1
+   },
+   "executions": []
+  },
+  "EMP-000030": {
+   "started": "2026-01-05T22:11:28+00:00",
+   "ended": "2026-01-10T12:44:16+00:00",
+   "span_us": 397968000000,
+   "finished": true,
+   "executed": {
+    "Create accounts": 1,
+    "Create employee record": 1,
+    "Deliver equipment": 1,
+    "First working day": 1,
+    "Grant access rights": 1,
+    "Order equipment": 1,
+    "Prepare workplace": 1,
+    "Sign contract": 1
+   },
+   "executions": []
+  },
+  "EMP-000031": {
+   "started": "2026-01-05T22:15:51+00:00",
+   "ended": "2026-01-12T08:55:00+00:00",
+   "span_us": 556749000000,
+   "finished": true,
+   "executed": {
+    "Create accounts": 1,
+    "Create employee record": 1,
+    "Deliver equipment": 1,
+    "First working day": 1,
+    "Grant access rights": 1,
+    "Order equipment": 1,
+    "Prepare workplace": 1,
+    "Sign contract": 1
+   },
+   "executions": []
+  },
+  "EMP-000032": {
+   "started": "2026-01-05T22:35:04+00:00",
+   "ended": "2026-01-09T19:07:53+00:00",
+   "span_us": 333169000000,
+   "finished": true,
+   "executed": {
+    "Create accounts": 1,
+    "Create employee record": 1,
+    "Deliver equipment": 1,
+    "First working day": 1,
+    "Grant access rights": 1,
+    "Order equipment": 1,
+    "Prepare workplace": 1,
+    "Sign contract": 1
+   },
+   "executions": []
+  },
+  "EMP-000033": {
+   "started": "2026-01-05T22:51:01+00:00",
+   "ended": "2026-01-09T03:39:27+00:00",
+   "span_us": 276506000000,
+   "finished": true,
+   "executed": {
+    "Create accounts": 1,
+    "Create employee record": 1,
+    "Deliver equipment": 1,
+    "First working day": 1,
+    "Grant access rights": 1,
+    "Order equipment": 1,
+    "Prepare workplace": 1,
+    "Sign contract": 1
+   },
+   "executions": []
+  },
+  "EMP-000034": {
+   "started": "2026-01-05T22:53:50+00:00",
+   "ended": "2026-01-14T02:57:20+00:00",
+   "span_us": 705810000000,
+   "finished": true,
+   "executed": {
+    "Create accounts": 1,
+    "Create employee record": 1,
+    "Deliver equipment": 1,
+    "First working day": 1,
+    "Grant access rights": 1,
+    "Order equipment": 1,
+    "Prepare workplace": 1,
+    "Sign contract": 1
+   },
+   "executions": []
+  },
+  "EMP-000035": {
+   "started": "2026-01-06T01:13:01+00:00",
+   "ended": "2026-01-08T14:31:28+00:00",
+   "span_us": 220707000000,
+   "finished": true,
+   "executed": {
+    "Create accounts": 1,
+    "Create employee record": 1,
+    "Deliver equipment": 1,
+    "First working day": 1,
+    "Grant access rights": 1,
+    "Order equipment": 1,
+    "Prepare workplace": 1,
+    "Sign contract": 1
+   },
+   "executions": []
+  },
+  "EMP-000036": {
+   "started": "2026-01-06T01:33:29+00:00",
+   "ended": "2026-01-09T03:40:32+00:00",
+   "span_us": 266823000000,
+   "finished": true,
+   "executed": {
+    "Create accounts": 1,
+    "Create employee record": 1,
+    "Deliver equipment": 1,
+    "First working day": 1,
+    "Grant access rights": 1,
+    "Order equipment": 1,
+    "Prepare workplace": 1,
+    "Sign contract": 1
+   },
+   "executions": []
+  },
+  "EMP-000037": {
+   "started": "2026-01-06T01:41:03+00:00",
+   "ended": "2026-01-10T20:34:10+00:00",
+   "span_us": 413587000000,
+   "finished": true,
+   "executed": {
+    "Create accounts": 1,
+    "Create employee record": 1,
+    "Deliver equipment": 1,
+    "First working day": 1,
+    "Grant access rights": 2,
+    "Order equipment": 1,
+    "Prepare workplace": 1,
+    "Sign contract": 1
+   },
+   "executions": []
+  },
+  "EMP-000038": {
+   "started": "2026-01-06T01:55:45+00:00",
+   "ended": "2026-01-09T23:31:10+00:00",
+   "span_us": 336925000000,
+   "finished": true,
+   "executed": {
+    "Create accounts": 1,
+    "Create employee record": 1,
+    "Deliver equipment": 1,
+    "First working day": 1,
+    "Grant access rights": 1,
+    "Order equipment": 1,
+    "Prepare workplace": 1,
+    "Sign contract": 1
+   },
+   "executions": []
+  },
+  "EMP-000039": {
+   "started": "2026-01-06T02:57:00+00:00",
+   "ended": "2026-01-08T07:30:33+00:00",
+   "span_us": 189213000000,
+   "finished": true,
+   "executed": {
+    "Create accounts": 1,
+    "Create employee record": 1,
+    "Deliver equipment": 1,
+    "First working day": 1,
+    "Grant access rights": 1,
+    "Order equipment": 1,
+    "Prepare workplace": 1,
+    "Sign contract": 1
+   },
+   "executions": []
+  },
+  "EMP-000040": {
+   "started": "2026-01-06T03:55:54+00:00",
+   "ended": "2026-01-10T19:34:23+00:00",
+   "span_us": 401909000000,
+   "finished": true,
+   "executed": {
+    "Create accounts": 1,
+    "Create employee record": 1,
+    "Deliver equipment": 1,
+    "First working day": 1,
+    "Grant access rights": 1,
+    "Order equipment": 1,
+    "Prepare workplace": 1,
+    "Sign contract": 1
+   },
+   "executions": []
+  },
+  "EMP-000041": {
+   "started": "2026-01-06T04:08:16+00:00",
+   "ended": "2026-01-09T22:23:54+00:00",
+   "span_us": 324938000000,
+   "finished": true,
+   "executed": {
+    "Create accounts": 1,
+    "Create employee record": 1,
+    "Deliver equipment": 1,
+    "First working day": 1,
+    "Grant access rights": 1,
+    "Order equipment": 1,
+    "Prepare workplace": 1,
+    "Sign contract": 1
+   },
+   "executions": []
+  },
+  "EMP-000042": {
+   "started": "2026-01-06T04:44:00+00:00",
+   "ended": "2026-01-12T17:47:46+00:00",
+   "span_us": 565426000000,
+   "finished": true,
+   "executed": {
+    "Create accounts": 1,
+    "Create employee record": 1,
+    "Deliver equipment": 1,
+    "First working day": 1,
+    "Grant access rights": 1,
+    "Order equipment": 1,
+    "Prepare workplace": 1,
+    "Sign contract": 1
+   },
+   "executions": []
+  },
+  "EMP-000043": {
+   "started": "2026-01-06T06:38:23+00:00",
+   "ended": "2026-01-11T08:59:28+00:00",
+   "span_us": 440465000000,
+   "finished": true,
+   "executed": {
+    "Create accounts": 1,
+    "Create employee record": 1,
+    "Deliver equipment": 1,
+    "First working day": 1,
+    "Grant access rights": 1,
+    "Order equipment": 1,
+    "Prepare workplace": 1,
+    "Sign contract": 1
+   },
+   "executions": []
+  },
+  "EMP-000044": {
+   "started": "2026-01-06T06:42:08+00:00",
+   "ended": "2026-01-10T23:50:55+00:00",
+   "span_us": 407327000000,
+   "finished": true,
+   "executed": {
+    "Create accounts": 1,
+    "Create employee record": 1,
+    "Deliver equipment": 1,
+    "First working day": 1,
+    "Grant access rights": 3,
+    "Order equipment": 1,
+    "Prepare workplace": 1,
+    "Sign contract": 1
+   },
+   "executions": []
+  },
+  "EMP-000045": {
+   "started": "2026-01-06T06:50:43+00:00",
+   "ended": "2026-01-10T06:50:42+00:00",
+   "span_us": 345599000000,
+   "finished": true,
+   "executed": {
+    "Create accounts": 1,
+    "Create employee record": 1,
+    "Deliver equipment": 1,
+    "First working day": 1,
+    "Grant access rights": 1,
+    "Order equipment": 1,
+    "Prepare workplace": 1,
+    "Sign contract": 1
+   },
+   "executions": []
+  },
+  "EMP-000046": {
+   "started": "2026-01-06T06:51:08+00:00",
+   "ended": "2026-01-09T04:21:35+00:00",
+   "span_us": 250227000000,
+   "finished": true,
+   "executed": {
+    "Create accounts": 1,
+    "Create employee record": 1,
+    "Deliver equipment": 1,
+    "First working day": 1,
+    "Grant access rights": 1,
+    "Order equipment": 1,
+    "Prepare workplace": 1,
+    "Sign contract": 1
+   },
+   "executions": []
+  },
+  "EMP-000047": {
+   "started": "2026-01-06T07:49:03+00:00",
+   "ended": "2026-01-09T02:58:25+00:00",
+   "span_us": 241762000000,
+   "finished": true,
+   "executed": {
+    "Create accounts": 1,
+    "Create employee record": 1,
+    "Deliver equipment": 1,
+    "First working day": 1,
+    "Grant access rights": 1,
+    "Order equipment": 1,
+    "Prepare workplace": 1,
+    "Sign contract": 1
+   },
+   "executions": []
+  },
+  "EMP-000048": {
+   "started": "2026-01-06T08:34:47+00:00",
+   "ended": "2026-01-10T12:01:14+00:00",
+   "span_us": 357987000000,
+   "finished": true,
+   "executed": {
+    "Create accounts": 1,
+    "Create employee record": 1,
+    "Deliver equipment": 1,
+    "First working day": 1,
+    "Grant access rights": 1,
+    "Order equipment": 1,
+    "Prepare workplace": 1,
+    "Sign contract": 1
+   },
+   "executions": []
+  },
+  "EMP-000049": {
+   "started": "2026-01-06T08:45:43+00:00",
+   "ended": "2026-01-12T10:46:05+00:00",
+   "span_us": 525622000000,
+   "finished": true,
+   "executed": {
+    "Create accounts": 1,
+    "Create employee record": 1,
+    "Deliver equipment": 1,
+    "First working day": 1,
+    "Grant access rights": 1,
+    "Order equipment": 1,
+    "Prepare workplace": 1,
+    "Sign contract": 1
+   },
+   "executions": []
+  },
+  "EMP-000050": {
+   "started": "2026-01-06T08:56:19+00:00",
+   "ended": "2026-01-10T04:50:30+00:00",
+   "span_us": 330851000000,
+   "finished": true,
+   "executed": {
+    "Create accounts": 1,
+    "Create employee record": 1,
+    "Deliver equipment": 1,
+    "First working day": 1,
+    "Grant access rights": 1,
+    "Order equipment": 1,
+    "Prepare workplace": 1,
+    "Sign contract": 1
+   },
+   "executions": []
+  },
+  "EMP-000051": {
+   "started": "2026-01-06T09:22:35+00:00",
+   "ended": "2026-01-09T21:10:18+00:00",
+   "span_us": 301663000000,
+   "finished": true,
+   "executed": {
+    "Create accounts": 1,
+    "Create employee record": 1,
+    "Deliver equipment": 1,
+    "First working day": 1,
+    "Grant access rights": 1,
+    "Order equipment": 1,
+    "Prepare workplace": 1,
+    "Sign contract": 1
+   },
+   "executions": []
+  },
+  "EMP-000052": {
+   "started": "2026-01-06T09:25:30+00:00",
+   "ended": "2026-01-12T03:23:36+00:00",
+   "span_us": 496686000000,
+   "finished": true,
+   "executed": {
+    "Create accounts": 1,
+    "Create employee record": 1,
+    "Deliver equipment": 1,
+    "First working day": 1,
+    "Grant access rights": 1,
+    "Order equipment": 1,
+    "Prepare workplace": 1,
+    "Sign contract": 1
+   },
+   "executions": []
+  },
+  "EMP-000053": {
+   "started": "2026-01-06T10:26:37+00:00",
+   "ended": "2026-01-10T22:35:47+00:00",
+   "span_us": 389350000000,
+   "finished": true,
+   "executed": {
+    "Create accounts": 1,
+    "Create employee record": 1,
+    "Deliver equipment": 1,
+    "First working day": 1,
+    "Grant access rights": 1,
+    "Order equipment": 1,
+    "Prepare workplace": 1,
+    "Sign contract": 1
+   },
+   "executions": []
+  },
+  "EMP-000054": {
+   "started": "2026-01-06T10:26:44+00:00",
+   "ended": "2026-01-09T21:34:54+00:00",
+   "span_us": 299290000000,
+   "finished": true,
+   "executed": {
+    "Create accounts": 1,
+    "Create employee record": 1,
+    "Deliver equipment": 1,
+    "First working day": 1,
+    "Grant access rights": 1,
+    "Order equipment": 1,
+    "Prepare workplace": 1,
+    "Sign contract": 1
+   },
+   "executions": []
+  },
+  "EMP-000055": {
+   "started": "2026-01-06T10:54:49+00:00",
+   "ended": "2026-01-10T13:24:19+00:00",
+   "span_us": 354570000000,
+   "finished": true,
+   "executed": {
+    "Create accounts": 1,
+    "Create employee record": 1,
+    "Deliver equipment": 1,
+    "First working day": 1,
+    "Grant access rights": 1,
+    "Order equipment": 1,
+    "Prepare workplace": 1,
+    "Sign contract": 1
+   },
+   "executions": []
+  },
+  "EMP-000056": {
+   "started": "2026-01-06T12:00:35+00:00",
+   "ended": "2026-01-11T15:53:05+00:00",
+   "span_us": 445950000000,
+   "finished": true,
+   "executed": {
+    "Create accounts": 1,
+    "Create employee record": 1,
+    "Deliver equipment": 1,
+    "First working day": 1,
+    "Grant access rights": 1,
+    "Order equipment": 1,
+    "Prepare workplace": 1,
+    "Sign contract": 1
+   },
+   "executions": []
+  },
+  "EMP-000057": {
+   "started": "2026-01-06T12:05:31+00:00",
+   "ended": "2026-01-09T17:13:21+00:00",
+   "span_us": 277670000000,
+   "finished": true,
+   "executed": {
+    "Create accounts": 1,
+    "Create employee record": 1,
+    "Deliver equipment": 1,
+    "First working day": 1,
+    "Grant access rights": 1,
+    "Order equipment": 1,
+    "Prepare workplace": 1,
+    "Sign contract": 1
+   },
+   "executions": []
+  },
+  "EMP-000058": {
+   "started": "2026-01-06T12:17:21+00:00",
+   "ended": "2026-01-09T07:52:40+00:00",
+   "span_us": 243319000000,
+   "finished": true,
+   "executed": {
+    "Create accounts": 1,
+    "Create employee record": 1,
+    "Deliver equipment": 1,
+    "First working day": 1,
+    "Grant access rights": 1,
+    "Order equipment": 1,
+    "Prepare workplace": 1,
+    "Sign contract": 1
+   },
+   "executions": []
+  },
+  "EMP-000059": {
+   "started": "2026-01-06T12:57:41+00:00",
+   "ended": "2026-01-13T05:21:05+00:00",
+   "span_us": 577404000000,
+   "finished": true,
+   "executed": {
+    "Create accounts": 1,
+    "Create employee record": 1,
+    "Deliver equipment": 1,
+    "First working day": 1,
+    "Grant access rights": 1,
+    "Order equipment": 1,
+    "Prepare workplace": 1,
+    "Sign contract": 1
+   },
+   "executions": []
+  },
+  "EMP-000060": {
+   "started": "2026-01-06T13:10:31+00:00",
+   "ended": "2026-01-11T14:11:54+00:00",
+   "span_us": 435683000000,
+   "finished": true,
+   "executed": {
+    "Create accounts": 1,
+    "Create employee record": 1,
+    "Deliver equipment": 1,
+    "First working day": 1,
+    "Grant access rights": 4,
+    "Order equipment": 1,
+    "Prepare workplace": 1,
+    "Sign contract": 1
+   },
+   "executions": []
+  },
+  "EMP-000061": {
+   "started": "2026-01-06T13:26:18+00:00",
+   "ended": "2026-01-09T14:48:09+00:00",
+   "span_us": 264111000000,
+   "finished": true,
+   "executed": {
+    "Create accounts": 1,
+    "Create employee record": 1,
+    "Deliver equipment": 1,
+    "First working day": 1,
+    "Grant access rights": 1,
+    "Order equipment": 1,
+    "Prepare workplace": 1,
+    "Sign contract": 1
+   },
+   "executions": []
+  },
+  "EMP-000062": {
+   "started": "2026-01-06T13:55:47+00:00",
+   "ended": "2026-01-13T09:26:06+00:00",
+   "span_us": 588619000000,
+   "finished": true,
+   "executed": {
+    "Create accounts": 1,
+    "Create employee record": 1,
+    "Deliver equipment": 1,
+    "First working day": 1,
+    "Grant access rights": 1,
+    "Order equipment": 1,
+    "Prepare workplace": 1,
+    "Sign contract": 1
+   },
+   "executions": []
+  },
+  "EMP-000063": {
+   "started": "2026-01-06T14:35:39+00:00",
+   "ended": "2026-01-10T11:50:48+00:00",
+   "span_us": 335709000000,
+   "finished": true,
+   "executed": {
+    "Create accounts": 1,
+    "Create employee record": 1,
+    "Deliver equipment": 1,
+    "First working day": 1,
+    "Grant access rights": 1,
+    "Order equipment": 1,
+    "Prepare workplace": 1,
+    "Sign contract": 1
+   },
+   "executions": []
+  },
+  "EMP-000064": {
+   "started": "2026-01-06T14:44:56+00:00",
+   "ended": "2026-01-10T15:54:27+00:00",
+   "span_us": 349771000000,
+   "finished": true,
+   "executed": {
+    "Create accounts": 1,
+    "Create employee record": 1,
+    "Deliver equipment": 1,
+    "First working day": 1,
+    "Grant access rights": 1,
+    "Order equipment": 1,
+    "Prepare workplace": 1,
+    "Sign contract": 1
+   },
+   "executions": []
+  },
+  "EMP-000065": {
+   "started": "2026-01-06T15:35:42+00:00",
+   "ended": "2026-01-12T20:31:32+00:00",
+   "span_us": 536150000000,
+   "finished": true,
+   "executed": {
+    "Create accounts": 1,
+    "Create employee record": 1,
+    "Deliver equipment": 1,
+    "First working day": 1,
+    "Grant access rights": 1,
+    "Order equipment": 1,
+    "Prepare workplace": 1,
+    "Sign contract": 1
+   },
+   "executions": []
+  },
+  "EMP-000066": {
+   "started": "2026-01-06T15:50:20+00:00",
+   "ended": "2026-01-11T13:03:20+00:00",
+   "span_us": 421980000000,
+   "finished": true,
+   "executed": {
+    "Create accounts": 1,
+    "Create employee record": 1,
+    "Deliver equipment": 1,
+    "First working day": 1,
+    "Grant access rights": 1,
+    "Order equipment": 1,
+    "Prepare workplace": 1,
+    "Sign contract": 1
+   },
+   "executions": []
+  },
+  "EMP-000067": {
+   "started": "2026-01-06T17:08:26+00:00",
+   "ended": "2026-01-13T10:19:48+00:00",
+   "span_us": 580282000000,
+   "finished": true,
+   "executed": {
+    "Create accounts": 1,
+    "Create employee record": 1,
+    "Deliver equipment": 1,
+    "First working day": 1,
+    "Grant access rights": 1,
+    "Order equipment": 1,
+    "Prepare workplace": 1,
+    "Sign contract": 1
+   },
+   "executions": []
+  },
+  "EMP-000068": {
+   "started": "2026-01-06T17:22:41+00:00",
+   "ended": "2026-01-09T04:20:28+00:00",
+   "span_us": 212267000000,
+   "finished": true,
+   "executed": {
+    "Create accounts": 1,
+    "Create employee record": 1,
+    "Deliver equipment": 1,
+    "First working day": 1,
+    "Grant access rights": 1,
+    "Order equipment": 1,
+    "Prepare workplace": 1,
+    "Sign contract": 1
+   },
+   "executions": []
+  },
+  "EMP-000069": {
+   "started": "2026-01-06T19:32:05+00:00",
+   "ended": "2026-01-10T12:36:30+00:00",
+   "span_us": 320665000000,
+   "finished": true,
+   "executed": {
+    "Create accounts": 1,
+    "Create employee record": 1,
+    "Deliver equipment": 1,
+    "First working day": 1,
+    "Grant access rights": 1,
+    "Order equipment": 1,
+    "Prepare workplace": 1,
+    "Sign contract": 1
+   },
+   "executions": []
+  },
+  "EMP-000070": {
+   "started": "2026-01-06T19:33:45+00:00",
+   "ended": "2026-01-12T00:29:46+00:00",
+   "span_us": 449761000000,
+   "finished": true,
+   "executed": {
+    "Create accounts": 1,
+    "Create employee record": 1,
+    "Deliver equipment": 1,
+    "First working day": 1,
+    "Grant access rights": 1,
+    "Order equipment": 1,
+    "Prepare workplace": 1,
+    "Sign contract": 1
+   },
+   "executions": []
+  },
+  "EMP-000071": {
+   "started": "2026-01-06T20:13:53+00:00",
+   "ended": "2026-01-09T06:10:35+00:00",
+   "span_us": 208602000000,
+   "finished": true,
+   "executed": {
+    "Create accounts": 1,
+    "Create employee record": 1,
+    "Deliver equipment": 1,
+    "First working day": 1,
+    "Grant access rights": 1,
+    "Order equipment": 1,
+    "Prepare workplace": 1,
+    "Sign contract": 1
+   },
+   "executions": []
+  },
+  "EMP-000072": {
+   "started": "2026-01-06T20:15:01+00:00",
+   "ended": "2026-01-10T17:16:47+00:00",
+   "span_us": 334906000000,
+   "finished": true,
+   "executed": {
+    "Create accounts": 1,
+    "Create employee record": 1,
+    "Deliver equipment": 1,
+    "First working day": 1,
+    "Grant access rights": 2,
+    "Order equipment": 1,
+    "Prepare workplace": 1,
+    "Sign contract": 1
+   },
+   "executions": []
+  },
+  "EMP-000073": {
+   "started": "2026-01-06T21:09:42+00:00",
+   "ended": "2026-01-09T13:02:48+00:00",
+   "span_us": 229986000000,
+   "finished": true,
+   "executed": {
+    "Create accounts": 1,
+    "Create employee record": 1,
+    "Deliver equipment": 1,
+    "First working day": 1,
+    "Grant access rights": 1,
+    "Order equipment": 1,
+    "Prepare workplace": 1,
+    "Sign contract": 1
+   },
+   "executions": []
+  },
+  "EMP-000074": {
+   "started": "2026-01-06T21:18:45+00:00",
+   "ended": "2026-01-10T07:15:38+00:00",
+   "span_us": 295013000000,
+   "finished": true,
+   "executed": {
+    "Create accounts": 1,
+    "Create employee record": 1,
+    "Deliver equipment": 1,
+    "First working day": 1,
+    "Grant access rights": 1,
+    "Order equipment": 1,
+    "Prepare workplace": 1,
+    "Sign contract": 1
+   },
+   "executions": []
+  },
+  "EMP-000075": {
+   "started": "2026-01-06T21:24:22+00:00",
+   "ended": "2026-01-10T22:02:19+00:00",
+   "span_us": 347877000000,
+   "finished": true,
+   "executed": {
+    "Create accounts": 1,
+    "Create employee record": 1,
+    "Deliver equipment": 1,
+    "First working day": 1,
+    "Grant access rights": 1,
+    "Order equipment": 1,
+    "Prepare workplace": 1,
+    "Sign contract": 1
+   },
+   "executions": []
+  },
+  "EMP-000076": {
+   "started": "2026-01-06T21:33:26+00:00",
+   "ended": "2026-01-10T09:36:14+00:00",
+   "span_us": 302568000000,
+   "finished": true,
+   "executed": {
+    "Create accounts": 1,
+    "Create employee record": 1,
+    "Deliver equipment": 1,
+    "First working day": 1,
+    "Grant access rights": 1,
+    "Order equipment": 1,
+    "Prepare workplace": 1,
+    "Sign contract": 1
+   },
+   "executions": []
+  },
+  "EMP-000077": {
+   "started": "2026-01-06T22:22:21+00:00",
+   "ended": "2026-01-11T22:49:35+00:00",
+   "span_us": 433634000000,
+   "finished": true,
+   "executed": {
+    "Create accounts": 1,
+    "Create employee record": 1,
+    "Deliver equipment": 1,
+    "First working day": 1,
+    "Grant access rights": 1,
+    "Order equipment": 1,
+    "Prepare workplace": 1,
+    "Sign contract": 1
+   },
+   "executions": []
+  },
+  "EMP-000078": {
+   "started": "2026-01-06T22:47:33+00:00",
+   "ended": "2026-01-10T10:23:07+00:00",
+   "span_us": 300934000000,
+   "finished": true,
+   "executed": {
+    "Create accounts": 1,
+    "Create employee record": 1,
+    "Deliver equipment": 1,
+    "First working day": 1,
+    "Grant access rights": 1,
+    "Order equipment": 1,
+    "Prepare workplace": 1,
+    "Sign contract": 1
+   },
+   "executions": []
+  },
+  "EMP-000079": {
+   "started": "2026-01-06T22:52:53+00:00",
+   "ended": "2026-01-13T03:36:03+00:00",
+   "span_us": 535390000000,
+   "finished": true,
+   "executed": {
+    "Create accounts": 1,
+    "Create employee record": 1,
+    "Deliver equipment": 1,
+    "First working day": 1,
+    "Grant access rights": 1,
+    "Order equipment": 1,
+    "Prepare workplace": 1,
+    "Sign contract": 1
+   },
+   "executions": []
+  },
+  "EMP-000080": {
+   "started": "2026-01-06T23:28:38+00:00",
+   "ended": "2026-01-10T20:27:24+00:00",
+   "span_us": 334726000000,
+   "finished": true,
+   "executed": {
+    "Create accounts": 1,
+    "Create employee record": 1,
+    "Deliver equipment": 1,
+    "First working day": 1,
+    "Grant access rights": 2,
+    "Order equipment": 1,
+    "Prepare workplace": 1,
+    "Sign contract": 1
+   },
+   "executions": []
+  },
+  "EMP-000081": {
+   "started": "2026-01-06T23:41:40+00:00",
+   "ended": "2026-01-11T23:04:47+00:00",
+   "span_us": 429787000000,
+   "finished": true,
+   "executed": {
+    "Create accounts": 1,
+    "Create employee record": 1,
+    "Deliver equipment": 1,
+    "First working day": 1,
+    "Grant access rights": 1,
+    "Order equipment": 1,
+    "Prepare workplace": 1,
+    "Sign contract": 1
+   },
+   "executions": []
+  },
+  "EMP-000082": {
+   "started": "2026-01-06T23:51:05+00:00",
+   "ended": "2026-01-12T02:20:57+00:00",
+   "span_us": 440992000000,
+   "finished": true,
+   "executed": {
+    "Create accounts": 1,
+    "Create employee record": 1,
+    "Deliver equipment": 1,
+    "First working day": 1,
+    "Grant access rights": 1,
+    "Order equipment": 1,
+    "Prepare workplace": 1,
+    "Sign contract": 1
+   },
+   "executions": []
+  },
+  "EMP-000083": {
+   "started": "2026-01-07T01:30:57+00:00",
+   "ended": "2026-01-12T03:44:14+00:00",
+   "span_us": 439997000000,
+   "finished": true,
+   "executed": {
+    "Create accounts": 1,
+    "Create employee record": 1,
+    "Deliver equipment": 1,
+    "First working day": 1,
+    "Grant access rights": 1,
+    "Order equipment": 1,
+    "Prepare workplace": 1,
+    "Sign contract": 1
+   },
+   "executions": []
+  },
+  "EMP-000084": {
+   "started": "2026-01-07T01:49:23+00:00",
+   "ended": "2026-01-12T02:37:27+00:00",
+   "span_us": 434884000000,
+   "finished": true,
+   "executed": {
+    "Create accounts": 1,
+    "Create employee record": 1,
+    "Deliver equipment": 1,
+    "First working day": 1,
+    "Grant access rights": 1,
+    "Order equipment": 1,
+    "Prepare workplace": 1,
+    "Sign contract": 1
+   },
+   "executions": []
+  },
+  "EMP-000085": {
+   "started": "2026-01-07T02:17:19+00:00",
+   "ended": "2026-01-13T05:50:27+00:00",
+   "span_us": 531188000000,
+   "finished": true,
+   "executed": {
+    "Create accounts": 1,
+    "Create employee record": 1,
+    "Deliver equipment": 1,
+    "First working day": 1,
+    "Grant access rights": 1,
+    "Order equipment": 1,
+    "Prepare workplace": 1,
+    "Sign contract": 1
+   },
+   "executions": []
+  },
+  "EMP-000086": {
+   "started": "2026-01-07T02:21:24+00:00",
+   "ended": "2026-01-11T03:09:16+00:00",
+   "span_us": 348472000000,
+   "finished": true,
+   "executed": {
+    "Create accounts": 1,
+    "Create employee record": 1,
+    "Deliver equipment": 1,
+    "First working day": 1,
+    "Grant access rights": 1,
+    "Order equipment": 1,
+    "Prepare workplace": 1,
+    "Sign contract": 1
+   },
+   "executions": []
+  },
+  "EMP-000087": {
+   "started": "2026-01-07T02:26:14+00:00",
+   "ended": "2026-01-11T00:49:13+00:00",
+   "span_us": 339779000000,
+   "finished": true,
+   "executed": {
+    "Create accounts": 1,
+    "Create employee record": 1,
+    "Deliver equipment": 1,
+    "First working day": 1,
+    "Grant access rights": 1,
+    "Order equipment": 1,
+    "Prepare workplace": 1,
+    "Sign contract": 1
+   },
+   "executions": []
+  },
+  "EMP-000088": {
+   "started": "2026-01-07T02:26:30+00:00",
+   "ended": "2026-01-10T17:30:15+00:00",
+   "span_us": 313425000000,
+   "finished": true,
+   "executed": {
+    "Create accounts": 1,
+    "Create employee record": 1,
+    "Deliver equipment": 1,
+    "First working day": 1,
+    "Grant access rights": 1,
+    "Order equipment": 1,
+    "Prepare workplace": 1,
+    "Sign contract": 1
+   },
+   "executions": []
+  },
+  "EMP-000089": {
+   "started": "2026-01-07T02:36:00+00:00",
+   "ended": "2026-01-10T04:04:40+00:00",
+   "span_us": 264520000000,
+   "finished": true,
+   "executed": {
+    "Create accounts": 1,
+    "Create employee record": 1,
+    "Deliver equipment": 1,
+    "First working day": 1,
+    "Grant access rights": 1,
+    "Order equipment": 1,
+    "Prepare workplace": 1,
+    "Sign contract": 1
+   },
+   "executions": []
+  },
+  "EMP-000090": {
+   "started": "2026-01-07T03:04:08+00:00",
+   "ended": "2026-01-11T09:03:35+00:00",
+   "span_us": 367167000000,
+   "finished": true,
+   "executed": {
+    "Create accounts": 1,
+    "Create employee record": 1,
+    "Deliver equipment": 1,
+    "First working day": 1,
+    "Grant access rights": 2,
+    "Order equipment": 1,
+    "Prepare workplace": 1,
+    "Sign contract": 1
+   },
+   "executions": []
+  },
+  "EMP-000091": {
+   "started": "2026-01-07T03:06:37+00:00",
+   "ended": "2026-01-10T05:18:33+00:00",
+   "span_us": 267116000000,
+   "finished": true,
+   "executed": {
+    "Create accounts": 1,
+    "Create employee record": 1,
+    "Deliver equipment": 1,
+    "First working day": 1,
+    "Grant access rights": 1,
+    "Order equipment": 1,
+    "Prepare workplace": 1,
+    "Sign contract": 1
+   },
+   "executions": []
+  },
+  "EMP-000092": {
+   "started": "2026-01-07T03:11:37+00:00",
+   "ended": "2026-01-14T20:53:05+00:00",
+   "span_us": 668488000000,
+   "finished": true,
+   "executed": {
+    "Create accounts": 1,
+    "Create employee record": 1,
+    "Deliver equipment": 1,
+    "First working day": 1,
+    "Grant access rights": 1,
+    "Order equipment": 1,
+    "Prepare workplace": 1,
+    "Sign contract": 1
+   },
+   "executions": []
+  },
+  "EMP-000093": {
+   "started": "2026-01-07T03:39:48+00:00",
+   "ended": "2026-01-10T17:58:09+00:00",
+   "span_us": 310701000000,
+   "finished": true,
+   "executed": {
+    "Create accounts": 1,
+    "Create employee record": 1,
+    "Deliver equipment": 1,
+    "First working day": 1,
+    "Grant access rights": 1,
+    "Order equipment": 1,
+    "Prepare workplace": 1,
+    "Sign contract": 1
+   },
+   "executions": []
+  },
+  "EMP-000094": {
+   "started": "2026-01-07T04:03:10+00:00",
+   "ended": "2026-01-12T06:16:58+00:00",
+   "span_us": 440028000000,
+   "finished": true,
+   "executed": {
+    "Create accounts": 1,
+    "Create employee record": 1,
+    "Deliver equipment": 1,
+    "First working day": 1,
+    "Grant access rights": 1,
+    "Order equipment": 1,
+    "Prepare workplace": 1,
+    "Sign contract": 1
+   },
+   "executions": []
+  },
+  "EMP-000095": {
+   "started": "2026-01-07T04:13:49+00:00",
+   "ended": "2026-01-11T17:23:10+00:00",
+   "span_us": 392961000000,
+   "finished": true,
+   "executed": {
+    "Create accounts": 1,
+    "Create employee record": 1,
+    "Deliver equipment": 1,
+    "First working day": 1,
+    "Grant access rights": 1,
+    "Order equipment": 1,
+    "Prepare workplace": 1,
+    "Sign contract": 1
+   },
+   "executions": []
+  },
+  "EMP-000096": {
+   "started": "2026-01-07T05:02:56+00:00",
+   "ended": "2026-01-11T00:50:21+00:00",
+   "span_us": 330445000000,
+   "finished": true,
+   "executed": {
+    "Create accounts": 1,
+    "Create employee record": 1,
+    "Deliver equipment": 1,
+    "First working day": 1,
+    "Grant access rights": 1,
+    "Order equipment": 1,
+    "Prepare workplace": 1,
+    "Sign contract": 1
+   },
+   "executions": []
+  },
+  "EMP-000097": {
+   "started": "2026-01-07T06:14:26+00:00",
+   "ended": "2026-01-13T09:40:35+00:00",
+   "span_us": 530769000000,
+   "finished": true,
+   "executed": {
+    "Create accounts": 1,
+    "Create employee record": 1,
+    "Deliver equipment": 1,
+    "First working day": 1,
+    "Grant access rights": 1,
+    "Order equipment": 1,
+    "Prepare workplace": 1,
+    "Sign contract": 1
+   },
+   "executions": []
+  },
+  "EMP-000098": {
+   "started": "2026-01-07T06:37:40+00:00",
+   "ended": "2026-01-10T09:11:18+00:00",
+   "span_us": 268418000000,
+   "finished": true,
+   "executed": {
+    "Create accounts": 1,
+    "Create employee record": 1,
+    "Deliver equipment": 1,
+    "First working day": 1,
+    "Grant access rights": 1,
+    "Order equipment": 1,
+    "Prepare workplace": 1,
+    "Sign contract": 1
+   },
+   "executions": []
+  },
+  "EMP-000099": {
+   "started": "2026-01-07T06:39:39+00:00",
+   "ended": "2026-01-11T19:53:28+00:00",
+   "span_us": 393229000000,
+   "finished": true,
+   "executed": {
+    "Create accounts": 1,
+    "Create employee record": 1,
+    "Deliver equipment": 1,
+    "First working day": 1,
+    "Grant access rights": 1,
+    "Order equipment": 1,
+    "Prepare workplace": 1,
+    "Sign contract": 1
+   },
+   "executions": []
+  },
+  "EMP-000100": {
+   "started": "2026-01-07T06:43:09+00:00",
+   "ended": "2026-01-10T12:09:44+00:00",
+   "span_us": 278795000000,
+   "finished": true,
+   "executed": {
+    "Create accounts": 1,
+    "Create employee record": 1,
+    "Deliver equipment": 1,
+    "First working day": 1,
+    "Grant access rights": 1,
+    "Order equipment": 1,
+    "Prepare workplace": 1,
+    "Sign contract": 1
+   },
+   "executions": []
+  }
+ }
+}

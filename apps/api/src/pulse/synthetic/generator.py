@@ -9,6 +9,10 @@
   written in swapped order.
 * **Expected properties** are computed here in plain Python, independently of the import
   code they are later compared against.
+* **Temporal ground truth** (``temporal-truth.json``) is what the simulation did, recorded
+  as it ran: when each case began and ended, whether it finished, each execution it ran
+  with a start and a complete, and how often it ran each activity. It is never derived
+  from the written events, and never by the analytics engine it is checked against.
 """
 
 import csv
@@ -24,7 +28,7 @@ from pathlib import Path
 from typing import Any
 from xml.sax.saxutils import quoteattr
 
-from pulse.synthetic.scenarios import SCENARIOS, CaseBuilder, GeneratedEvent
+from pulse.synthetic.scenarios import SCENARIOS, CaseBuilder, ExecutionTruth, GeneratedEvent
 
 GENERATOR_VERSION = "pulse-synth/1"
 DEFAULT_START = datetime(2026, 1, 5, 8, 0, tzinfo=UTC)
@@ -33,10 +37,23 @@ CORE_COLUMNS = ("case_id", "activity", "timestamp", "resource", "lifecycle")
 
 
 @dataclass(frozen=True)
+class CaseTruth:
+    """What the simulation did in one case, in its own terms."""
+
+    case_id: str
+    started: datetime  # the first event it emitted
+    ended: datetime  # the last event it emitted, or the last one observed
+    finished: bool  # False when the observation horizon cut the case short
+    executions: tuple[ExecutionTruth, ...]
+    executed: dict[str, int]  # finished executions per activity
+
+
+@dataclass(frozen=True)
 class GeneratedLog:
     scenario: str
     seed: int
     cases: list[list[GeneratedEvent]]  # in source order
+    truths: list[CaseTruth]
 
     @property
     def events(self) -> list[GeneratedEvent]:
@@ -52,16 +69,87 @@ def generate(scenario: str, cases: int, seed: int, start: datetime = DEFAULT_STA
     rng = random.Random(seed)  # noqa: S311  # simulation, not cryptography
     clock = start
     generated: list[list[GeneratedEvent]] = []
+    truths: list[CaseTruth] = []
     for index in range(1, cases + 1):
         clock += timedelta(seconds=round(rng.expovariate(1 / 1800)))  # ~2 arrivals per hour
         builder = CaseBuilder(f"{definition.case_prefix}-{index:06d}", clock, rng)
         definition.simulate(builder)
         events = builder.events
+        # The truth, taken from the simulation before any record is written out of order.
+        truths.append(
+            CaseTruth(
+                case_id=builder.case_id,
+                started=events[0].timestamp,
+                ended=events[-1].timestamp,
+                finished=True,
+                executions=tuple(builder.executions),
+                executed=dict(Counter(e.activity for e in events if e.lifecycle == "complete")),
+            )
+        )
         if len(events) > 2 and rng.random() < SWAP_PROBABILITY:
             position = rng.randrange(1, len(events) - 1)
             events[position], events[position + 1] = events[position + 1], events[position]
         generated.append(events)
-    return GeneratedLog(scenario, seed, generated)
+    return GeneratedLog(scenario, seed, generated, truths)
+
+
+def observe_until(log: GeneratedLog, horizon: datetime) -> GeneratedLog:
+    """The log as extracted at ``horizon``: later events are not in it yet.
+
+    Cases still running then are cut short (right-censored) and known to be unfinished;
+    cases that had not begun are absent. An execution counts only if it was over.
+    """
+    cases: list[list[GeneratedEvent]] = []
+    truths: list[CaseTruth] = []
+    for events, truth in zip(log.cases, log.truths, strict=True):
+        seen = [e for e in events if e.timestamp <= horizon]
+        if not seen:
+            continue
+        cases.append(seen)
+        truths.append(
+            CaseTruth(
+                case_id=truth.case_id,
+                started=truth.started,
+                ended=max(e.timestamp for e in seen),
+                finished=len(seen) == len(events),
+                executions=tuple(x for x in truth.executions if x.completed <= horizon),
+                executed=dict(Counter(e.activity for e in seen if e.lifecycle == "complete")),
+            )
+        )
+    return GeneratedLog(log.scenario, log.seed, cases, truths)
+
+
+def _microseconds(delta: timedelta) -> int:
+    return (delta.days * 86_400 + delta.seconds) * 1_000_000 + delta.microseconds
+
+
+def temporal_truth(log: GeneratedLog) -> dict[str, Any]:
+    """The ground truth of a log, in JSON form (``temporal-truth.json``)."""
+    return {
+        "generator": GENERATOR_VERSION,
+        "scenario": log.scenario,
+        "seed": log.seed,
+        "end_activities": list(SCENARIOS[log.scenario].end_activities),
+        "cases": {
+            t.case_id: {
+                "started": _timestamp(t.started),
+                "ended": _timestamp(t.ended),
+                "span_us": _microseconds(t.ended - t.started),
+                "finished": t.finished,
+                "executed": dict(sorted(t.executed.items())),
+                "executions": [
+                    {
+                        "activity": x.activity,
+                        "started": _timestamp(x.started),
+                        "completed": _timestamp(x.completed),
+                        "duration_us": _microseconds(x.completed - x.started),
+                    }
+                    for x in t.executions
+                ],
+            }
+            for t in log.truths
+        },
+    }
 
 
 def _timestamp(value: datetime) -> str:
@@ -214,6 +302,12 @@ def write_dataset(
         },
         "expected": expected_properties(log),
         "license": "CC0-1.0",
+    }
+    truth = (json.dumps(temporal_truth(log), indent=1, ensure_ascii=False) + "\n").encode()
+    (directory / "temporal-truth.json").write_bytes(truth)
+    manifest["temporal_truth"] = {
+        "file": "temporal-truth.json",
+        "sha256": hashlib.sha256(truth).hexdigest(),
     }
     (directory / "manifest.json").write_text(
         json.dumps(manifest, indent=2, ensure_ascii=False) + "\n"
