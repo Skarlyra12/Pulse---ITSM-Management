@@ -226,6 +226,8 @@ def test_a_result_is_computed_stored_and_served(
         "undetermined": 0,
     }
     assert result["case_throughput"]["distribution"]["median_us"] == 12_600_000_000
+    # Sums can exceed 2^53: they travel as decimal strings.
+    assert result["case_throughput"]["distribution"]["total_us"] == "25200000000"
     assert (
         get(api, "/api/v1/analytics-jobs/{job_id}", f"/api/v1/analytics-jobs/{job['id']}")[
             "result_id"
@@ -823,6 +825,21 @@ def test_a_job_for_another_algorithm_version_fails_explicitly(
         connection.execute(update(AnalyticsJob).values(algorithm_version="0.9.0"))
     assert AnalyticsPipeline(sync_engine, ingestion_settings).run(job_id) is Outcome.FAILED
     assert (_job(sync_engine, job_id) or AnalyticsJob()).error_code == "algorithm_version_mismatch"
+
+
+@pytest.mark.parametrize(
+    ("column", "code"),
+    [("dataset_fingerprint", "dataset_changed"), ("model_checksum", "model_changed")],
+)
+def test_a_job_whose_inputs_changed_fails_explicitly(
+    ingestion_settings: Settings, lifecycle_model: str, sync_engine: Engine, column: str, code: str
+) -> None:
+    job_id = _pending(ingestion_settings, lifecycle_model)
+    with sync_engine.begin() as connection:
+        connection.execute(update(AnalyticsJob).values({column: "0" * 64}))
+    assert AnalyticsPipeline(sync_engine, ingestion_settings).run(job_id) is Outcome.FAILED
+    assert (_job(sync_engine, job_id) or AnalyticsJob()).error_code == code
+    assert _result_count(sync_engine) == 0
 
 
 def test_models_from_another_discovery_version_are_refused(

@@ -85,7 +85,9 @@ export function BottleneckList({ resultId }: { resultId: string }) {
           A whole number of pairs, from 1
         </p>
       ) : current === null ? (
-        <p className={ui.meta}>Loading the ranking</p>
+        <p className={ui.meta} role="status">
+          Loading the ranking
+        </p>
       ) : typeof current === "string" ? (
         <div className={ui.notice} role="alert">
           <p>{current}</p>
@@ -102,9 +104,11 @@ export function BottleneckList({ resultId }: { resultId: string }) {
                   <th scope="col" className={ui.numeric}>
                     {label}
                   </th>
-                  <th scope="col" className={ui.numeric}>
-                    Median
-                  </th>
+                  {statistic === "median" ? null : (
+                    <th scope="col" className={ui.numeric}>
+                      Median
+                    </th>
+                  )}
                   <th scope="col" className={ui.numeric}>
                     Pairs
                   </th>
@@ -126,7 +130,9 @@ export function BottleneckList({ resultId }: { resultId: string }) {
                       </Link>
                     </th>
                     <td className={ui.numeric}>{duration(Number(item.value_us))}</td>
-                    <td className={ui.numeric}>{duration(item.transition.elapsed.median_us)}</td>
+                    {statistic === "median" ? null : (
+                      <td className={ui.numeric}>{duration(item.transition.elapsed.median_us)}</td>
+                    )}
                     <td className={ui.numeric}>{count(item.transition.elapsed.count)}</td>
                   </tr>
                 ))}

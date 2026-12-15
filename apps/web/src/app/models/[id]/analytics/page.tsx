@@ -52,6 +52,7 @@ export default async function ModelAnalyticsPage({ params }: { params: Promise<{
     everyPage(`${base}/activities?boundary=start`),
   ]);
   const listed = results.kind === "ok" ? results.data : [];
+  const unreadable = results.kind !== "ok" || ends.kind !== "ok" || starts.kind !== "ok";
   return (
     <div className={ui.stack}>
       <section className={ui.section} aria-labelledby="analytics-title">
@@ -76,8 +77,14 @@ export default async function ModelAnalyticsPage({ params }: { params: Promise<{
       </section>
 
       <section className={ui.section} aria-labelledby="results-title">
-        <h2 id="results-title">Results</h2>
-        {listed.length === 0 ? (
+        <div className={ui.sectionHead}>
+          <h2 id="results-title">Results</h2>
+        </div>
+        {results.kind !== "ok" ? (
+          <div className={ui.notice} role="alert">
+            <p>The results could not be loaded while the API is unavailable</p>
+          </div>
+        ) : listed.length === 0 ? (
           <p className={ui.summary}>No analytics computed for this model yet</p>
         ) : (
           <div className={ui.tableWrap}>
@@ -108,7 +115,12 @@ export default async function ModelAnalyticsPage({ params }: { params: Promise<{
       </section>
 
       <section className={ui.section} aria-labelledby="request-title">
-        <h2 id="request-title">Compute analytics</h2>
+        <div className={ui.sectionHead}>
+          <h2 id="request-title">Compute analytics</h2>
+        </div>
+        {unreadable ? (
+          <p className={ui.meta}>Some of the model&apos;s activities could not be loaded; reload the page to see them all</p>
+        ) : null}
         <RequestAnalytics
           modelId={id}
           ends={names(ends.kind === "ok" ? ends.data : null, "ends")}

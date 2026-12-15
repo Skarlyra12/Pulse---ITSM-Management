@@ -30,7 +30,7 @@ function Choices({
   return (
     <fieldset className={ui.fieldset}>
       <legend>{legend}</legend>
-      <p className={ui.hint}>{hint}</p>
+      <p className={`${ui.hint} ${styles.measure}`}>{hint}</p>
       {choices.length === 0 ? (
         <p className={ui.meta}>No activity {noun} a case in this model</p>
       ) : (
@@ -49,7 +49,7 @@ function Choices({
                   }}
                 />
                 <span>
-                  {choice.name} <span className={ui.meta}>({counted(choice.cases, "case")} {noun})</span>
+                  {choice.name} <span className={ui.meta}>{noun} {counted(choice.cases, "case")}</span>
                 </span>
               </label>
             </li>

@@ -126,7 +126,11 @@ export function TimeControls({
         </div>
       ) : null}
       {resultId ? <Link href={`/analytics/${resultId}`}>The result in full</Link> : null}
-      {loading ? <p className={ui.meta}>Loading the times</p> : null}
+      {loading ? (
+        <p className={ui.meta} role="status">
+          Loading the times
+        </p>
+      ) : null}
       {problem ? (
         <div className={ui.notice} role="alert">
           <p>{problem}</p>
@@ -162,6 +166,9 @@ export function WaitingRanking({
   return (
     <section className={styles.ranking} aria-labelledby="waiting-ranking">
       <h2 id="waiting-ranking">Longest median time between events</h2>
+      <p className={styles.legend}>
+        Transitions with {ranking.value.min_samples} pairs or more, by the median time between their events
+      </p>
       <ol>
         {ranking.value.items.map((item) => (
           <li key={item.transition.edge_id}>

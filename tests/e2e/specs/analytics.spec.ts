@@ -89,8 +89,8 @@ test("every figure leads to its observations: executions, pairs and cases", asyn
   const executions = page.getByRole("region", { name: "Executions and unpaired events" });
   await expect(executions.getByRole("row").nth(1)).toContainText("Paired");
   await audit(page, "analytics-activity-1440");
-  await executions.getByLabel("Show").selectOption("missing_start");
-  await executions.getByRole("button", { name: "Show" }).click();
+  await page.getByLabel("Status").selectOption("missing_start");
+  await page.getByRole("button", { name: "Apply" }).click();
   await expect(page).toHaveURL(/status=missing_start/);
   await expect(page.getByText("No executions")).toBeVisible();
 

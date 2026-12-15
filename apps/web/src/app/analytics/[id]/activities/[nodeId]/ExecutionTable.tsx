@@ -1,5 +1,6 @@
 "use client";
 
+import styles from "@/components/analytics/analytics.module.css";
 import { reasonLabel, statusLabel } from "@/components/analytics/text";
 import { PagedFooter } from "@/components/PagedFooter";
 import type { Execution } from "@/lib/api";
@@ -17,22 +18,25 @@ export function ExecutionTable({ path, status }: { path: string; status: string 
     <section className={ui.section} aria-labelledby="executions">
       <div className={ui.sectionHead}>
         <h2 id="executions">Executions and unpaired events</h2>
-        <form method="get" className={ui.actions} aria-label="Filter the executions">
+        <span className={ui.meta}>one row per paired execution, or per event that could not be paired</span>
+      </div>
+      <form method="get" className={styles.filters} aria-label="Filter the executions">
+        <div className={ui.field}>
           <label className={ui.label} htmlFor="execution-status">
-            Show
+            Status
           </label>
           <select id="execution-status" name="status" className={ui.select} defaultValue={status ?? ""}>
-            <option value="">All</option>
+            <option value="">Any</option>
             <option value="paired">Paired</option>
             <option value="missing_start">Missing start</option>
             <option value="missing_complete">Missing complete</option>
             <option value="ambiguous">Ambiguous</option>
           </select>
-          <button type="submit" className={ui.button}>
-            Show
-          </button>
-        </form>
-      </div>
+        </div>
+        <button type="submit" className={ui.button}>
+          Apply
+        </button>
+      </form>
       <div className={ui.tableWrap}>
         <table className={ui.table} aria-busy={page.loading}>
           <thead>

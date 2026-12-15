@@ -49,7 +49,7 @@ export default async function TransitionTimingPage({ params }: { params: Promise
         </p>
         <MetricPanel metric={metric} unit="pairs" edges={result.data.histogram_edges_us} label="Time between the events" />
       </section>
-      <PairTable path={`${base}/transitions/${edgeId}/pairs`} />
+      <PairTable path={`${base}/transitions/${encodeURIComponent(edgeId)}/pairs`} />
     </div>
   );
 }

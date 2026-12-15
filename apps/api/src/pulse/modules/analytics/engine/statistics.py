@@ -54,16 +54,6 @@ class Distribution:
             "histogram": list(self.histogram),
         }
 
-    def value(self, statistic: str) -> int:
-        return {
-            "median": self.median,
-            "p90": self.p90,
-            "p95": self.p95,
-            "mean": self.mean,
-            "total": self.total,
-            "max": self.maximum,
-        }[statistic]
-
 
 @dataclass(frozen=True)
 class Metric:

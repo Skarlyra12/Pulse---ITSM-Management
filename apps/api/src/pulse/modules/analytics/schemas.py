@@ -25,7 +25,6 @@ from pulse.modules.analytics.models import (
 from pulse.modules.event_logs.service import EventFacts, EventPair
 
 EPOCH = datetime(1970, 1, 1, tzinfo=UTC)
-ActivityName = Field(min_length=1, max_length=4096)
 
 
 def utc(microseconds: int) -> datetime:
@@ -363,7 +362,9 @@ class BottleneckPage(BaseModel):
     below_min_samples: int
     interpretation: str = Field(
         description="Fixed: what a ranking means, and does not.",
-        examples=["Observed elapsed time between events. Not a cause."],
+        examples=[
+            "Observed elapsed time between consecutive events of a case: ... Not a cause: ..."
+        ],
     )
     items: list[RankedTransitionView]
 

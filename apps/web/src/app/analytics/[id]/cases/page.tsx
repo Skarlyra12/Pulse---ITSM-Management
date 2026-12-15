@@ -71,7 +71,7 @@ export default async function CasesPage({
             <input type="checkbox" name="rework" value="true" defaultChecked={rework} /> Only cases with rework
           </label>
           <button type="submit" className={ui.button}>
-            Show
+            Apply
           </button>
         </form>
       </section>

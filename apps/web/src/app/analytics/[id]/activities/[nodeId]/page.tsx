@@ -37,7 +37,8 @@ export default async function ActivityPerformancePage({
   const metric = found.data;
   const edges = result.data.histogram_edges_us;
   const status = STATUSES.find((s) => s === query.status) ?? null;
-  const executions = `${base}/activities/${nodeId}/executions${status ? `?status=${status}` : ""}`;
+  const node = encodeURIComponent(nodeId);
+  const executions = `${base}/activities/${node}/executions${status ? `?status=${status}` : ""}`;
   return (
     <div className={ui.stack}>
       <section className={ui.section} aria-labelledby="activity-title">
@@ -84,7 +85,7 @@ export default async function ActivityPerformancePage({
         <MetricPanel metric={metric.waiting} unit="paired executions" edges={edges} label="Waiting time" />
       </section>
       {metric.lifecycle_recorded ? <ExecutionTable path={executions} status={status} /> : null}
-      <ReworkTable path={`${base}/activities/${nodeId}/rework`} />
+      <ReworkTable path={`${base}/activities/${node}/rework`} />
     </div>
   );
 }

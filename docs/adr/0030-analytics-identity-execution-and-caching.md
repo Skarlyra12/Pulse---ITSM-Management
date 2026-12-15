@@ -68,9 +68,9 @@ count for that edge, or the result is not stored.
   worker's 3 GiB limit ([resource budget](../operations/resource-budget.md)). A larger
   dataset is refused at request time (`dataset-too-large`), never killed halfway.
 
-**Caching.** A stored result *is* the cache: a repeated request answers from it, in about
-15 ms. Rankings and overlays are derived from it on request (ADR-0031, ADR-0032) and not
-stored. No other cache or store is added.
+**Caching.** A stored result *is* the cache: a repeated request answers from it, in 14 to
+30 ms (measured). Rankings and overlays are derived from it on request (ADR-0031,
+ADR-0032) and not stored. No other cache or store is added.
 
 ## Alternatives considered
 
