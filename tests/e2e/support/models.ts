@@ -9,7 +9,13 @@ import { type APIRequestContext, expect } from "@playwright/test";
 
 import { API_URL } from "../playwright.config";
 
-type Mapping = { case_id: string; activity: string; timestamp: string; lifecycle?: string };
+export type Mapping = {
+  case_id: string;
+  activity: string;
+  timestamp: string;
+  lifecycle?: string;
+  resource?: string;
+};
 const MAPPING: Mapping = { case_id: "case_id", activity: "activity", timestamp: "timestamp" };
 
 async function poll<T extends { status: string }>(read: () => Promise<T>, timeoutMs: number): Promise<T> {
@@ -64,6 +70,27 @@ export async function discover(request: APIRequestContext, datasetId: string, pr
   );
   expect(job.status).toBe("completed");
   return job.model_id!;
+}
+
+/** Requests analytics for a model and waits for the result; returns its ID. */
+export async function analyse(
+  request: APIRequestContext,
+  modelId: string,
+  body: { end_activities?: string[]; start_activities?: string[]; resources?: string } = {},
+): Promise<string> {
+  const response = await request.post(`${API_URL}/api/v1/models/${modelId}/analytics`, { data: body });
+  expect([200, 202]).toContain(response.status());
+  const id = ((await response.json()) as { id: string }).id;
+  const job = await poll(
+    async () =>
+      (await (await request.get(`${API_URL}/api/v1/analytics-jobs/${id}`)).json()) as {
+        status: string;
+        result_id: string | null;
+      },
+    300_000,
+  );
+  expect(job.status).toBe("completed");
+  return job.result_id!;
 }
 
 export async function removeDataset(request: APIRequestContext, datasetId: string): Promise<void> {
