@@ -252,17 +252,20 @@ async def transition_metric(
 
 async def list_activities(
     session: AsyncSession, result_id: uuid.UUID, *, after_position: int | None, limit: int
-) -> tuple[Sequence[ActivityMetricRow], int | None]:
-    """Activity metrics, by activity name in byte order."""
-    await get_result(session, result_id)
+) -> tuple[list[tuple[ActivityMetricRow, list[NodeRef]]], int | None]:
+    """Activity metrics, by activity name in byte order, each with the model's nodes of it."""
+    result = await get_result(session, result_id)
     query = select(ActivityMetricRow).where(ActivityMetricRow.result_id == result_id)
     if after_position is not None:
         query = query.where(ActivityMetricRow.position > after_position)
     rows = (
         await session.scalars(query.order_by(ActivityMetricRow.position).limit(limit + 1))
     ).all()
-    page = rows[:limit]
-    return page, (page[-1].position if len(rows) > limit and page else None)
+    by_activity: dict[str, list[NodeRef]] = {}
+    for node in sorted((await _nodes(session, result)).values(), key=lambda n: n.lifecycle or ""):
+        by_activity.setdefault(node.activity, []).append(node)
+    page = [(row, by_activity.get(row.activity, [])) for row in rows[:limit]]
+    return page, (page[-1][0].position if len(rows) > limit and page else None)
 
 
 async def activity_metric(

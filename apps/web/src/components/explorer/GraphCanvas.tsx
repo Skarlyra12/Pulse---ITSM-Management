@@ -23,8 +23,8 @@ import {
 } from "@xyflow/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
-import { activityDetail, activityLabel, type GraphView, type Selection } from "@/lib/explorer";
-import { count, counted } from "@/lib/format";
+import { activityDetail, activityLabel, type GraphView, type Selection, type Timing } from "@/lib/explorer";
+import { count, counted, duration, shortDuration } from "@/lib/format";
 import {
   type Direction,
   type Layout,
@@ -145,6 +145,8 @@ type Props = {
   direction: Direction;
   selection: Selection;
   onSelect: (selection: Selection) => void;
+  /** Times to show on the transitions instead of counts (the time measure). */
+  timing?: Timing | null;
 };
 
 /** The drawn graph. Read-only: nodes cannot be moved or connected; the model is evidence. */
@@ -156,11 +158,11 @@ export function GraphCanvas(props: Props) {
   );
 }
 
-function Canvas({ view, layout, direction, selection, onSelect }: Props) {
+function Canvas({ view, layout, direction, selection, onSelect, timing = null }: Props) {
   const flow = useReactFlow();
   const { nodes, edges } = useMemo(
-    () => toFlow(view, layout, selection, direction),
-    [view, layout, selection, direction],
+    () => toFlow(view, layout, selection, direction, timing),
+    [view, layout, selection, direction, timing],
   );
   // Bring an activity selected elsewhere (search, list, inspector, a shared link) into
   // view, once per selection. A pick made on the canvas itself leaves the viewport where
@@ -280,6 +282,7 @@ export function toFlow(
   layout: Layout,
   selection: Selection,
   direction: Direction = "LR",
+  timing: Timing | null = null,
 ): { nodes: ActivityNode[]; edges: TransitionEdge[] } {
   const placed = new Map(layout.nodes.map((n) => [n.id, n]));
   const routes = new Map(layout.routes.map((r) => [r.id, r.points]));
@@ -299,6 +302,13 @@ export function toFlow(
   const highlighting = focus.size > 0;
   const names = new Map(view.activities.map((a) => [a.id, activityLabel(a)]));
   const most = Math.max(1, ...view.transitions.map((t) => t.occurrences));
+  // Under the time measure, weight follows the median on a log scale: durations span
+  // seconds to months. The label always states the value; weight only repeats it.
+  const seconds = (us: number) => Math.log1p(us / 1_000_000);
+  const longest = Math.max(
+    seconds(1_000_000),
+    ...view.transitions.map((t) => seconds(timing?.transitions.get(t.id)?.median_us ?? 0)),
+  );
 
   // Keyboard order follows the drawing: rank by rank, then across each rank. Transitions are
   // reached from the inspector and the list instead, so a large view is not 1,500 tab stops.
@@ -338,6 +348,8 @@ export function toFlow(
   const edges: TransitionEdge[] = view.transitions.map((t) => {
     const incident = selectedActivity !== null && (t.source === selectedActivity || t.target === selectedActivity);
     const isSelected = t.id === selectedTransition;
+    const elapsed = timing?.transitions.get(t.id);
+    const between = `${names.get(t.source)} to ${names.get(t.target)}`;
     return {
       id: t.id,
       type: "transition",
@@ -345,10 +357,16 @@ export function toFlow(
       target: t.target,
       selected: isSelected,
       markerEnd: { ...ARROW, color: isSelected ? INK : MUTED },
-      ariaLabel: `${names.get(t.source)} to ${names.get(t.target)}: observed ${counted(t.occurrences, "time")} in ${counted(t.cases, "case")}`,
+      ariaLabel: timing
+        ? elapsed
+          ? `${between}: median ${duration(elapsed.median_us)} between the two events, over ${counted(elapsed.count, "pair")}`
+          : `${between}: no time measured`
+        : `${between}: observed ${counted(t.occurrences, "time")} in ${counted(t.cases, "case")}`,
       data: {
-        label: count(t.occurrences),
-        width: 1 + (3 * Math.log(t.occurrences)) / Math.log(Math.max(2, most)),
+        label: timing ? (elapsed ? shortDuration(elapsed.median_us) : "-") : count(t.occurrences),
+        width: timing
+          ? 1 + (3 * seconds(elapsed?.median_us ?? 0)) / longest
+          : 1 + (3 * Math.log(t.occurrences)) / Math.log(Math.max(2, most)),
         showLabel: labelAll || incident,
         dimmed: highlighting && !(incident || isSelected),
         points: routes.get(t.id) ?? [],

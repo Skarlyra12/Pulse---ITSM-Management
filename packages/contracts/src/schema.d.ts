@@ -641,10 +641,46 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** ActivityMetricItem */
+        ActivityMetricItem: {
+            /** Activity */
+            activity: string;
+            /**
+             * Executions
+             * @description Finished executions: events without lifecycle or complete.
+             */
+            executions: number;
+            /**
+             * Cases
+             * @description Cases with at least one execution.
+             */
+            cases: number;
+            /**
+             * Rework Cases
+             * @description Cases with more than one execution.
+             */
+            rework_cases: number;
+            /** Extra Executions */
+            extra_executions: number;
+            /**
+             * Lifecycle Recorded
+             * @description The log has start events for this activity.
+             */
+            lifecycle_recorded: boolean;
+            /** @description From a start to the complete paired with it. */
+            processing: components["schemas"]["MetricView"];
+            /** @description From the case's latest earlier finished execution to a paired start. */
+            waiting: components["schemas"]["MetricView"];
+            /**
+             * Nodes
+             * @description The model's nodes of this activity: one, or one per lifecycle transition.
+             */
+            nodes: components["schemas"]["NodeRefView"][];
+        };
         /** ActivityMetricPage */
         ActivityMetricPage: {
             /** Items */
-            items: components["schemas"]["ActivityMetricView"][];
+            items: components["schemas"]["ActivityMetricItem"][];
             /** Next Cursor */
             next_cursor: string | null;
         };

@@ -333,8 +333,14 @@ class ActivityMetricView(BaseModel):
         )
 
 
+class ActivityMetricItem(ActivityMetricView):
+    nodes: list[NodeRefView] = Field(
+        description="The model's nodes of this activity: one, or one per lifecycle transition."
+    )
+
+
 class ActivityMetricPage(BaseModel):
-    items: list[ActivityMetricView]
+    items: list[ActivityMetricItem]
     next_cursor: str | None
 
 

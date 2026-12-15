@@ -2,7 +2,7 @@
  * Explorer state that lives in the URL, so every view and selection can be shared and
  * reloaded: thresholds, the selected activity or transition, and graph or list mode.
  */
-import type { Schemas } from "@/lib/api";
+import type { ActivityMetric, Distribution, Overlay, Schemas } from "@/lib/api";
 import { count, counted } from "@/lib/format";
 
 export type GraphView = Schemas["GraphViewResponse"];
@@ -12,6 +12,8 @@ export type ViewTransition = Schemas["ViewTransition"];
 
 export type Selection = { kind: "activity" | "transition"; id: string } | null;
 export type Mode = "graph" | "list";
+/** What the graph shows on its transitions: how often, or how long between the events. */
+export type Measure = "frequency" | "time";
 
 /**
  * A threshold read from a URL: a count, or the text found where a count should be. Text
@@ -25,10 +27,15 @@ export type ExplorerState = {
   minTransition: UrlThreshold;
   selection: Selection;
   mode: Mode;
+  measure: Measure;
+  /** The analytics result whose times are shown; null: the newest of the model. */
+  analytics: string | null;
 };
 
 /** A parameter the explorer could not use. It is ignored, and the page says so. */
-export type IgnoredParam = { name: "selected" | "mode"; value: string };
+export type IgnoredParam = { name: "selected" | "mode" | "measure" | "analytics"; value: string };
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 /** `a.<uuid>` for an activity, `t.<uuid>` for a transition: the whole value, nothing else. */
 const SELECTED = /^([at])\.([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/;
@@ -65,12 +72,20 @@ export function parseExplorerParams(params: URLSearchParams): { state: ExplorerS
   if (selected !== null && selection === null) ignored.push({ name: "selected", value: selected });
   const mode = params.get("mode");
   if (mode !== null && mode !== "graph" && mode !== "list") ignored.push({ name: "mode", value: mode });
+  const measure = params.get("measure");
+  if (measure !== null && measure !== "frequency" && measure !== "time") {
+    ignored.push({ name: "measure", value: measure });
+  }
+  const analytics = params.get("analytics");
+  if (analytics !== null && !UUID.test(analytics)) ignored.push({ name: "analytics", value: analytics });
   return {
     state: {
       minActivity: threshold(params.get("min_activity")),
       minTransition: threshold(params.get("min_transition")),
       selection,
       mode: mode === "list" ? "list" : "graph",
+      measure: measure === "time" ? "time" : "frequency",
+      analytics: analytics !== null && UUID.test(analytics) ? analytics : null,
     },
     ignored,
   };
@@ -98,6 +113,8 @@ export function explorerSearch(state: ExplorerState): string {
     params.set("selected", `${state.selection.kind === "activity" ? "a" : "t"}.${state.selection.id}`);
   }
   if (state.mode === "list") params.set("mode", "list");
+  if (state.measure === "time") params.set("measure", "time");
+  if (state.analytics) params.set("analytics", state.analytics);
   const search = params.toString();
   return search ? `?${search}` : "";
 }
@@ -159,4 +176,32 @@ export function activityDetail(activity: Pick<ViewActivity, "occurrences" | "sta
   if (activity.starts > 0) parts.push(`starts ${count(activity.starts)}`);
   if (activity.ends > 0) parts.push(`ends ${count(activity.ends)}`);
   return parts.join(" · ");
+}
+
+/**
+ * The times an analytics result gives the elements of one view (ADR-0032): by node ID the
+ * metrics of its activity, by edge ID the elapsed time of its transition.
+ */
+export type Timing = {
+  resultId: string;
+  viewId: string;
+  activities: Map<string, ActivityMetric>;
+  transitions: Map<string, Distribution>;
+};
+
+export function timingOf(overlay: Overlay): Timing {
+  return {
+    resultId: overlay.result_id,
+    viewId: overlay.view_id,
+    activities: new Map(overlay.activities.map((a) => [a.node.id, a.metrics])),
+    transitions: new Map(overlay.transitions.map((t) => [t.edge_id, t.elapsed])),
+  };
+}
+
+export function overlayPath(resultId: string, minActivity: number, minTransition: number): string {
+  const params = new URLSearchParams({
+    min_activity_occurrences: String(minActivity),
+    min_transition_occurrences: String(minTransition),
+  });
+  return `/api/v1/analytics/${resultId}/overlay?${params}`;
 }

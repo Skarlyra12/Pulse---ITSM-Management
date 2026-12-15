@@ -1,4 +1,4 @@
-import type { DiscoveryJob, IngestionJob } from "@/lib/api";
+import type { AnalyticsJob, DiscoveryJob, IngestionJob } from "@/lib/api";
 
 import ui from "../app/ui.module.css";
 
@@ -34,6 +34,23 @@ export function DiscoveryState({ status }: { status: DiscoveryJob["status"] }) {
     <span className={tone} data-status={status}>
       <span className={ui.marker} aria-hidden="true" />
       {DISCOVERY_LABELS[status]}
+    </span>
+  );
+}
+
+const ANALYTICS_LABELS: Record<AnalyticsJob["status"], string> = {
+  pending: "Waiting for a worker",
+  running: "Computing",
+  completed: "Completed",
+  failed: "Failed",
+};
+
+export function AnalyticsState({ status }: { status: AnalyticsJob["status"] }) {
+  const tone = status === "completed" ? ui.pass : status === "failed" ? ui.fail : ui.active;
+  return (
+    <span className={tone} data-status={status}>
+      <span className={ui.marker} aria-hidden="true" />
+      {ANALYTICS_LABELS[status]}
     </span>
   );
 }

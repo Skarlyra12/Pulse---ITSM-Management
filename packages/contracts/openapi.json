@@ -2889,11 +2889,72 @@
   },
   "components": {
     "schemas": {
+      "ActivityMetricItem": {
+        "properties": {
+          "activity": {
+            "type": "string",
+            "title": "Activity"
+          },
+          "executions": {
+            "type": "integer",
+            "title": "Executions",
+            "description": "Finished executions: events without lifecycle or complete."
+          },
+          "cases": {
+            "type": "integer",
+            "title": "Cases",
+            "description": "Cases with at least one execution."
+          },
+          "rework_cases": {
+            "type": "integer",
+            "title": "Rework Cases",
+            "description": "Cases with more than one execution."
+          },
+          "extra_executions": {
+            "type": "integer",
+            "title": "Extra Executions"
+          },
+          "lifecycle_recorded": {
+            "type": "boolean",
+            "title": "Lifecycle Recorded",
+            "description": "The log has start events for this activity."
+          },
+          "processing": {
+            "$ref": "#/components/schemas/MetricView",
+            "description": "From a start to the complete paired with it."
+          },
+          "waiting": {
+            "$ref": "#/components/schemas/MetricView",
+            "description": "From the case's latest earlier finished execution to a paired start."
+          },
+          "nodes": {
+            "items": {
+              "$ref": "#/components/schemas/NodeRefView"
+            },
+            "type": "array",
+            "title": "Nodes",
+            "description": "The model's nodes of this activity: one, or one per lifecycle transition."
+          }
+        },
+        "type": "object",
+        "required": [
+          "activity",
+          "executions",
+          "cases",
+          "rework_cases",
+          "extra_executions",
+          "lifecycle_recorded",
+          "processing",
+          "waiting",
+          "nodes"
+        ],
+        "title": "ActivityMetricItem"
+      },
       "ActivityMetricPage": {
         "properties": {
           "items": {
             "items": {
-              "$ref": "#/components/schemas/ActivityMetricView"
+              "$ref": "#/components/schemas/ActivityMetricItem"
             },
             "type": "array",
             "title": "Items"

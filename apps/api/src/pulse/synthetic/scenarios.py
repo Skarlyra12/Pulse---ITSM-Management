@@ -57,7 +57,6 @@ class CaseBuilder:
             )
         )
 
-
     def execute(
         self, activity: str, resource: str | None, minutes_median: float, **attributes: str | None
     ) -> None:

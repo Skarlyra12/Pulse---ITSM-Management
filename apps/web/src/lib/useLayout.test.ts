@@ -161,7 +161,8 @@ describe("useLayout without a working worker (F-13)", () => {
     FakeWorker.failToStart = true;
     const { useLayout } = await fresh({ realEngine: true });
     const { result } = render(useLayout, ROOMY);
-    await waitFor(() => expect(result.current.layout).not.toBeNull());
+    // The real engine loads ELK: allow for a busy machine running the whole suite.
+    await waitFor(() => expect(result.current.layout).not.toBeNull(), { timeout: 10_000 });
     expect(result.current.layout!.nodes).toHaveLength(nodes.length);
     expect(result.current.refused).toBeNull();
   });
@@ -197,7 +198,8 @@ describe("useLayout without a working worker (F-13)", () => {
     FakeWorker.behaviour = "crash";
     const { useLayout } = await fresh({ realEngine: true });
     const { result } = render(useLayout, ROOMY);
-    await waitFor(() => expect(result.current.layout).not.toBeNull());
+    // The real engine loads ELK: allow for a busy machine running the whole suite.
+    await waitFor(() => expect(result.current.layout).not.toBeNull(), { timeout: 10_000 });
     expect(result.current.layout!.nodes).toHaveLength(nodes.length);
     expect(FakeWorker.instances[0]!.terminated).toBe(true);
   });

@@ -19,6 +19,7 @@ from pulse.modules.analytics.engine.bottlenecks import DEFAULT_MIN_SAMPLES
 from pulse.modules.analytics.jobs import AnalyticsQueue
 from pulse.modules.analytics.models import AnalyticsStatus
 from pulse.modules.analytics.schemas import (
+    ActivityMetricItem,
     ActivityMetricPage,
     ActivityMetricView,
     AnalyticsJobView,
@@ -219,7 +220,12 @@ async def list_activities(
         session, result_id, after_position=_int_key(cursor, scope), limit=limit
     )
     return ActivityMetricPage(
-        items=[ActivityMetricView.of(row) for row in rows],
+        items=[
+            ActivityMetricItem(
+                **ActivityMetricView.of(row).model_dump(), nodes=[_node(node) for node in nodes]
+            )
+            for row, nodes in rows
+        ],
         next_cursor=encode_cursor([after], scope=scope) if after is not None else None,
     )
 
