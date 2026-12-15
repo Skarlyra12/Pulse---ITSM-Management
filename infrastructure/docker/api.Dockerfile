@@ -2,7 +2,7 @@
 # Image for the API, the Celery worker and the migration job (same code, different command).
 # Build context: repository root.
 
-FROM python:3.12-slim AS base
+FROM python:3.13-slim AS base
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1
 
