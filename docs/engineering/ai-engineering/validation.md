@@ -121,7 +121,7 @@ the commands in [workflow.md](workflow.md):
 | Worker | `orca orchestration worker-start --environment local --run <run> --spec-file <spec> --worktree new-child --name ep00-codex-review --base-branch engineering/phase-00-bootstrap --agent codex` | Exit 0, `ready`; Task `task_9c5b11d2b7b8`, Dispatch `ctx_887b594f1223`; a child worktree `ep00-codex-review` on its own Orca-named branch at `6d49867`; Codex ran with the model and effort from its own configuration |
 | Inspection | `orca orchestration worker-show --dispatch <id>` | `liveness=live activity=working` |
 | Report | `worker_done` from the worker | Arrived in the coordinator's chat as a message, in the review-report format; the task became `completed` |
-| Read-only check | `git status --short` in the reviewer's worktree | Empty: the reviewer changed nothing |
+| Read-only check | `git status --short` in the reviewer's worktree | Empty: no tracked or unignored file changed. `git status` does not show ignored files, and the reviewer did create an ignored `apps/api/.venv` by running the checker |
 
 The spec was written from [templates/task-spec.md](templates/task-spec.md). In a chat
 coordinator, worker mail arrives as chat messages; a parallel
@@ -142,6 +142,22 @@ Found during triage and fixed in the same change: the stash is shared by every w
 `git worktree remove` and `prune` could delete another worktree, `git branch -d/-f` and
 `git update-ref` move branch refs, and Orca mail to a bot or another computer can make it
 act. All now ask.
+
+**Re-review.** The fix commit `c52a785` went back to the same worker with
+`orca orchestration send --to dispatch:ctx_887b594f1223 --subject "..." --body-file <file>`,
+which Orca delivered as a follow-up (Task `task_3b44e83971e3`, Dispatch `ctx_08fdc3968bd3`).
+**Verdict: approve.** R-1, R-3 and R-4 fixed; R-2 fixed by documentation, with enforcement
+deferred as triaged. The reviewer reproduced the round-2 fault injection on its own, in
+memory, against the committed checker (policy: 19 deny, 34 ask, 41 allow rules). Its
+remarks, accepted:
+
+- The multi-wildcard ask rules match conservatively: a mail body that mentions `bot:` or
+  `--on`, or `git diff --output-indicator-new`, also prompts. Extra prompts, never a wider
+  permission.
+- `git status` shows that no tracked or unignored file changed; it does not prove that a
+  role had no effect on the filesystem (AER-05).
+- It did not reproduce T6 to T8, because the spec did not allow it to start Claude
+  sessions; they rest on the evidence in section 1.
 
 The child worktree `ep00-codex-review` and its branch remain until the human removes them
 (`orca worktree rm` asks for approval).
@@ -179,7 +195,7 @@ After any upgrade of Claude Code, Codex or Orca, or any change under `.claude/` 
 `AGENTS.md`:
 
 1. `make agents-check`.
-2. Tests T1 to T5 above, in a worktree of the branch under test.
+2. Tests T1 to T8 above, in a worktree of the branch under test.
 3. `orca agent-context --json`, and check that each command in [workflow.md](workflow.md)
    is still listed with the flags used there.
 4. Update the versions in the [environment baseline](environment-baseline.md).

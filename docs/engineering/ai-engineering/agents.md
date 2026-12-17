@@ -54,6 +54,7 @@ Compose stack is human-controlled; escalate instead of guessing.
 3. **Verification.** "Read-only" is therefore an instruction that is checked, not a
    guarantee: before accepting a report from a read-only role, as a subagent or a worker,
    the coordinator runs `git status --short` in that role's workspace and expects nothing.
+   That catches tracked and unignored changes only; it is not proof of zero effect.
 4. **Human gates** in Orca (decision gates, permission prompts surfaced as escalations)
    cover what rules cannot express.
 
