@@ -44,26 +44,34 @@ account or spending change approved by the owner
 
 ## How the permissions are layered
 
-1. **Project settings** (`.claude/settings.json`) apply to every Claude Code session in the
+1. **The sandbox** confines every Bash command of every Claude Code session in the
+   repository: writes to the workspace and `$TMPDIR`, network to the package registries,
+   no reads of the home folder outside the working directories. Commands it runs need no
+   approval. A few commands run outside it (git, `gh`, `orca`, docker, the database-backed
+   gates) and are governed by layer 2 alone.
+2. **Project settings** (`.claude/settings.json`) apply to every Claude Code session in the
    repository, subagents and Orca workers included. Deny rules win over ask, and ask over
    allow, across every settings scope, so a broad allow in a user's own settings cannot
-   override them. `disableBypassPermissionsMode: "disable"` refuses bypass mode, even when
-   a session is started with `--dangerously-skip-permissions`.
-2. **Role tool allowlists** (`tools:` in each role file) are enforced when the role runs as
+   override them. Routine engineering is allowed; gates and scope boundaries ask;
+   irreversible or outward actions are denied. `disableBypassPermissionsMode: "disable"`
+   refuses bypass mode, even when a session is started with `--dangerously-skip-permissions`
+   ([ADR-0034](../../adr/0034-least-privilege-agent-permissions.md)).
+3. **Role tool allowlists** (`tools:` in each role file) are enforced when the role runs as
    a subagent. They take Edit and Write away from the read-only roles, but those roles keep
    Bash, because a review needs `git` and the gates, and Bash can write files. When a role
    runs as an Orca worker, the worker is a full session: the role file is its instructions
-   and layer 1 is its enforcement.
-3. **Verification.** "Read-only" is therefore an instruction that is checked, not a
+   and layers 1 and 2 are its enforcement.
+4. **Verification.** "Read-only" is therefore an instruction that is checked, not a
    guarantee: before accepting a report from a read-only role, as a subagent or a worker,
    the coordinator runs `git status --short` in that role's workspace and expects nothing.
    That catches tracked and unignored changes only; it is not proof of zero effect.
-4. **Human gates** in Orca (decision gates, permission prompts surfaced as escalations)
+5. **Human gates** in Orca (decision gates, permission prompts surfaced as escalations)
    cover what rules cannot express.
 
-The limits of each layer (Bash rules can be sidestepped, read-only roles keep Bash, a
-subagent's `permissionMode` is ignored under a permissive parent, Codex has its own
-permission system) are in the [risk register](risk-register.md).
+The limits of each layer (commands outside the sandbox, Bash rules that can be
+sidestepped, read-only roles that keep Bash, a subagent's `permissionMode` ignored under a
+permissive parent, Codex's own permission system) are in the
+[risk register](risk-register.md).
 
 ## Models
 

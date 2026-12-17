@@ -5,6 +5,9 @@
   drop one); every allow rule is in the reviewed allow list, and none grants an action
   reserved for the human. Widening a permission therefore takes a change to both files,
   which a review cannot miss.
+* The sandbox (ADR-0034) stays enabled with no unsandboxed retries; reads outside the
+  working directories stay blocked; excluded commands and network domains come only from
+  the reviewed lists below; the project adds no directories and no sandbox paths.
 * Subscriptions only (ADR-0036): neither ``.claude/settings.json`` nor, when present,
   ``.claude/settings.local.json`` configures a billed API path (an API key helper, cloud
   credential helpers, API keys or third-party providers in ``env``, or a login method
@@ -24,10 +27,11 @@ Uses the standard library only. Usage (from the repository root, after ``make se
     uv run --project apps/api python scripts/check_agent_config.py
 """
 
+import argparse
 import json
 import re
 import sys
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -46,7 +50,7 @@ ROLES = frozenset(
 READ_ONLY_ROLES = frozenset({"security-auditor", "independent-reviewer"})
 EDITING_TOOLS = frozenset({"Edit", "Write", "NotebookEdit"})
 
-# The reviewed permission policy (ADR-0034). Risk IDs refer to the risk register.
+# The reviewed permission policy (ADR-0034, ADR-0036). Risk IDs refer to the risk register.
 ORCA_APP = "/Applications/Orca.app/Contents/Resources/bin/orca"
 CODEX_APP = "/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex"
 # AER-20: changing authentication, accounts or billing, and editing the files that
@@ -65,8 +69,6 @@ _AUTH_CHANGES = (
     *(f"Bash(orca account {command} *)" for command in ("add", "select", "rm")),
     "Edit(~/.claude/settings.json)",
     "Edit(~/.codex/config.toml)",
-    "Edit(/.claude/settings.json)",
-    "Edit(/.claude/settings.local.json)",
 )
 _AUTH_STATUS = (
     "Bash(claude auth status *)",
@@ -87,9 +89,12 @@ BILLING_ENV = (
 REQUIRED_DENY = frozenset(
     {
         "Bash(gh pr merge *)",  # AER-01
-        "Bash(git push --force *)",  # AER-01
-        "Bash(git push --force-with-lease *)",  # AER-01
-        "Bash(git push -f *)",  # AER-01
+        "Bash(gh auth token *)",  # AER-08
+        *(f"Bash(git push {flag} *)" for flag in ("--force", "--force-with-lease", "-f")),
+        *(  # AER-01: no agent changes main on the remote
+            f"Bash(git push {target})"
+            for target in ("* main", "* main *", "*:main", "*:main *", "*:refs/heads/main*")
+        ),
         "Bash(docker compose down -v *)",  # AER-04
         "Bash(docker compose down --volumes *)",  # AER-04
         *(  # AER-08
@@ -110,28 +115,60 @@ REQUIRED_DENY = frozenset(
                 "~/.claude/.credentials.json",
             )
         ),
+        *(  # AER-21: sandboxed commands never write git metadata; git runs outside
+            f"Edit({path})" for path in ("/.git", "/.git/**", "~/Pulse---ITSM-Management/.git/**")
+        ),
     }
 )
 _GATED_ORCA = (  # AER-18, and mail that makes a bot act outside the repository
     "orchestration gate-resolve *",
     "orchestration reset *",
-    "orchestration send *bot:*",
+    "orchestration send *bot*",  # not "*bot:*": a trailing ":*" is the legacy prefix form
     "orchestration send *--on*",
+)
+_GH_WRITES = (  # AER-01: GitHub writes; reads are allowed below
+    "api *",
+    *(
+        f"pr {verb} *"
+        for verb in ("create", "comment", "review", "edit", "close", "reopen", "ready", "lock")
+    ),
+    *(
+        f"issue {verb} *"
+        for verb in ("create", "comment", "edit", "close", "reopen", "delete", "lock", "transfer")
+    ),
+    "release *",
+    "workflow *",
+    *(f"run {verb} *" for verb in ("rerun", "cancel", "delete")),
+    *(
+        f"repo {verb} *"
+        for verb in ("create", "edit", "delete", "rename", "archive", "fork", "sync")
+    ),
+    "secret *",
+    "variable *",
+    "label *",
+    "gist *",
+    *(f"auth {verb} *" for verb in ("login", "logout", "refresh", "switch", "setup-git")),
 )
 REQUIRED_ASK = frozenset(
     {
-        *(  # AER-01: anything that leaves the machine; history and refs; AER-11: stash
+        *(  # AER-01, AER-11: leaving the machine, rewriting refs, main, the shared stash
             f"Bash(git {command})"
             for command in (
                 "push *",
                 "reset --hard *",
                 "clean *",
                 "branch -D *",
-                "branch -d *",
                 "branch -f *",
                 "branch --force *",
                 "update-ref *",
-                "stash *",
+                "checkout main",
+                "checkout -B *",
+                "switch main",
+                "switch -C *",
+                "stash pop *",
+                "stash apply *",
+                "stash drop *",
+                "stash clear *",
                 "worktree remove *",
                 "worktree prune *",
             )
@@ -141,8 +178,7 @@ REQUIRED_ASK = frozenset(
             for command in ("diff", "log", "show")
             for option in ("--output", "--ext-diff")
         ),
-        "Bash(rm -rf *)",
-        "Bash(gh *)",  # AER-01: every GitHub CLI call, reads included
+        *(f"Bash(gh {command})" for command in _GH_WRITES),
         "Bash(make up *)",  # AER-04
         "Bash(make down *)",  # AER-04
         "Bash(make services *)",  # AER-04
@@ -152,22 +188,58 @@ REQUIRED_ASK = frozenset(
         "Bash(orca orchestration worker-abandon *)",
         *(f"Bash({cli} {command})" for cli in ("orca", ORCA_APP) for command in _GATED_ORCA),
         *_AUTH_CHANGES,
+        *(  # AER-22: the agents' own instructions, CI and this policy
+            f"Edit({path})"
+            for path in (
+                "/.claude/**",
+                "/AGENTS.md",
+                "/CLAUDE.md",
+                "/.github/**",
+                "/scripts/check_agent_config.py",
+            )
+        ),
     }
 )
-_ORCA_READS = (
+_ORCA_ROUTINE = (
+    "status *",
     "worktree ps *",
     "worktree current *",
     "worktree list *",
+    "worktree show *",
+    "agent installed *",
+    "agent list *",
     "skills get *",
     "agent-context *",
-    "orchestration inbox *",
-    "orchestration task-list *",
-    "orchestration gate-list *",
-    "orchestration run-show *",
-    "orchestration dispatch-show *",
-    "orchestration worker-show *",
-    "orchestration worker-read *",
-    "orchestration worker-list *",
+    *(
+        f"orchestration {verb} *"
+        for verb in (
+            "run-create",
+            "run-current",
+            "run-list",
+            "run-show",
+            "run-use",
+            "task-create",
+            "task-list",
+            "task-update",
+            "dispatch",
+            "dispatch-show",
+            "brief",
+            "worker-start",
+            "worker-show",
+            "worker-read",
+            "worker-list",
+            "worker-release",
+            "worker-keep-open",
+            "gate-create",
+            "gate-list",
+            "request-show",
+            "inbox",
+            "check",
+            "ask",
+            "reply",
+            "send",
+        )
+    ),
 )
 _ORCA_WORKER_REPORTS = (
     "orchestration check *",
@@ -178,6 +250,7 @@ _ORCA_WORKER_REPORTS = (
 )
 APPROVED_ALLOW = frozenset(
     {
+        "Edit(/**)",  # inside the project only; the asks above carve out governance files
         *(
             f"Bash(git {command})"
             for command in (
@@ -189,6 +262,41 @@ APPROVED_ALLOW = frozenset(
                 "rev-parse *",
                 "worktree list *",
                 "branch --show-current",
+                "ls-files *",
+                "blame *",
+                "grep *",
+                "reflog *",
+                "describe *",
+                "add *",
+                "commit *",
+                "restore *",
+                "rm *",
+                "mv *",
+                "switch *",
+                "checkout *",
+                "branch *",
+                "merge *",
+                "rebase *",
+                "cherry-pick *",
+                "revert *",
+                "stash *",
+                "fetch *",
+            )
+        ),
+        *(
+            f"Bash(gh {command})"
+            for command in (
+                "pr view *",
+                "pr list *",
+                "pr diff *",
+                "pr checks *",
+                "pr status *",
+                "issue view *",
+                "issue list *",
+                "run view *",
+                "run list *",
+                "repo view *",
+                "auth status *",
             )
         ),
         *(
@@ -196,17 +304,23 @@ APPROVED_ALLOW = frozenset(
             for target in (
                 "help",
                 "lint",
+                "format",
                 "typecheck",
                 "test-unit",
                 "test-web",
                 "test",
                 "check",
+                "e2e",
+                "contracts",
                 "contracts-check",
+                "notices",
                 "notices-check",
                 "agents-check",
             )
         ),
-        *(f"Bash(orca {command})" for command in (*_ORCA_READS, *_ORCA_WORKER_REPORTS)),
+        "Bash(uv sync --frozen *)",
+        "Bash(npm ci *)",
+        *(f"Bash(orca {command})" for command in _ORCA_ROUTINE),
         *(f"Bash({ORCA_APP} {command})" for command in _ORCA_WORKER_REPORTS),
         *_AUTH_STATUS,
     }
@@ -216,10 +330,21 @@ APPROVED_ALLOW = frozenset(
 FORBIDDEN_ALLOW_PREFIXES = (
     "Bash(*",
     "Bash(git push",
-    "Bash(git stash",
+    "Bash(git reset --hard",
+    "Bash(git clean",
     "Bash(git update-ref",
     "Bash(git worktree remove",
-    "Bash(gh",
+    "Bash(git worktree prune",
+    "Bash(git stash pop",
+    "Bash(git stash drop",
+    "Bash(git stash clear",
+    "Bash(gh pr merge",
+    "Bash(gh api",
+    "Bash(gh auth login",
+    "Bash(gh auth token",
+    "Bash(gh release",
+    "Bash(gh workflow",
+    "Bash(gh secret",
     "Bash(docker",
     "Bash(make up",
     "Bash(make down",
@@ -239,6 +364,37 @@ FORBIDDEN_ALLOW_PREFIXES = (
         for cli in ("codex", CODEX_APP)
         for command in ("login -", "login)", "logout")
     ),
+    "Edit(~",
+    "Edit(//",
+)
+# The reviewed sandbox (ADR-0034). Excluding a command runs it without the sandbox, and a
+# domain lets sandboxed commands reach it, so both lists may only shrink without review.
+APPROVED_EXCLUDED_COMMANDS = frozenset(
+    {
+        "git *",  # git metadata of a linked worktree lives outside it (AER-21)
+        "gh *",  # network and credentials; permission rules decide
+        "orca *",  # talks to Orca over a Unix socket
+        f"{ORCA_APP} *",
+        "docker *",  # Unix socket; lifecycle asks (AER-04)
+        "make up *",
+        "make down *",
+        "make services *",
+        "make test",  # integration tests reach PostgreSQL and Redis on localhost
+        "make check",
+        "make e2e",  # a browser against the local stack
+        "claude *",  # its own permission system
+        "codex *",
+        f"{CODEX_APP} *",
+    }
+)
+APPROVED_DOMAINS = frozenset({"pypi.org", "files.pythonhosted.org", "registry.npmjs.org"})
+# Sandbox settings that widen it; a project must not set them.
+SANDBOX_WIDENING = (
+    ("filesystem", "allowWrite"),
+    ("filesystem", "allowRead"),
+    ("network", "allowUnixSockets"),
+    ("network", "allowAllUnixSockets"),
+    ("network", "allowLocalBinding"),
 )
 
 SHARED_BEGIN = "<!-- shared-agent-rules:begin -->"
@@ -254,15 +410,20 @@ OPTIONAL_PATHS = frozenset({".claude/settings.local.json"})
 FRONTMATTER_LINE = re.compile(r"^([A-Za-z][A-Za-z0-9_-]*):\s*(.*)$")
 
 
-def check_settings() -> Iterator[str]:
+def shown(path: Path) -> Path:
+    """The path relative to the repository when it is inside it, for short messages."""
+    return path.relative_to(REPOSITORY) if path.is_relative_to(REPOSITORY) else path
+
+
+def check_settings(path: Path) -> Iterator[str]:
     """Bypass stays disabled, the policy's denies and asks stay, allows stay reviewed."""
-    if not SETTINGS.is_file():
-        yield f"{SETTINGS.relative_to(REPOSITORY)}: missing"
+    if not path.is_file():
+        yield f"{shown(path)}: missing"
         return
     try:
-        settings: dict[str, Any] = json.loads(SETTINGS.read_text(encoding="utf-8"))
+        settings: dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
     except json.JSONDecodeError as error:
-        yield f"{SETTINGS.relative_to(REPOSITORY)}: invalid JSON ({error})"
+        yield f"{shown(path)}: invalid JSON ({error})"
         return
     permissions: dict[str, Any] = settings.get("permissions", {})
     if permissions.get("disableBypassPermissionsMode") != "disable":
@@ -281,14 +442,20 @@ def check_settings() -> Iterator[str]:
             yield f"settings: allow rule grants a human-only action: {rule}"
         elif rule not in APPROVED_ALLOW:
             yield f"settings: allow rule is not in the reviewed allow list: {rule}"
+    for rule in (*deny, *ask, *allow):
+        pattern = rule.partition("(")[2].removesuffix(")")
+        if pattern.endswith(":*") and "*" in pattern[:-2]:
+            # Claude Code reads a trailing ":*" as the legacy prefix form and then does not
+            # expand the other "*": the rule never matches.
+            yield f"settings: rule mixes * with a trailing :* and never matches: {rule}"
 
 
-def check_billing_paths() -> Iterator[str]:
+def check_billing_paths(paths: Sequence[Path]) -> Iterator[str]:
     """No project settings file routes usage to a billed API (ADR-0036)."""
-    for path in (SETTINGS, SETTINGS_LOCAL):
+    for path in paths:
         if not path.is_file():
             continue
-        where = path.relative_to(REPOSITORY)
+        where = shown(path)
         try:
             settings: dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
         except json.JSONDecodeError as error:
@@ -304,6 +471,40 @@ def check_billing_paths() -> Iterator[str]:
         for name in BILLING_ENV:
             if name in environment:
                 yield f"{where}: env.{name} configures a billed API path"
+
+
+def check_sandbox(path: Path) -> Iterator[str]:
+    """The sandbox stays on, closed and unwidened; outside reads stay blocked (ADR-0034)."""
+    if not path.is_file():
+        return
+    try:
+        settings: dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError:
+        return  # reported by check_settings
+    permissions: dict[str, Any] = settings.get("permissions", {})
+    if permissions.get("blockReadsOutsideWorkingDirectories") is not True:
+        yield "settings: permissions.blockReadsOutsideWorkingDirectories must be true"
+    if permissions.get("additionalDirectories"):
+        yield "settings: permissions.additionalDirectories widens the workspace"
+    sandbox: dict[str, Any] = settings.get("sandbox", {})
+    if sandbox.get("enabled") is not True:
+        yield "settings: sandbox.enabled must be true"
+    if sandbox.get("allowUnsandboxedCommands") is not False:
+        yield "settings: sandbox.allowUnsandboxedCommands must be false"
+    for flag in ("enableWeakerNestedSandbox", "ignoreViolations"):
+        if sandbox.get(flag):
+            yield f"settings: sandbox.{flag} weakens the sandbox"
+    for command in sandbox.get("excludedCommands", []):
+        if command not in APPROVED_EXCLUDED_COMMANDS:
+            yield f"settings: sandbox.excludedCommands entry is not reviewed: {command}"
+    network: dict[str, Any] = sandbox.get("network", {})
+    for domain in network.get("allowedDomains", []):
+        if domain not in APPROVED_DOMAINS:
+            yield f"settings: sandbox.network.allowedDomains entry is not reviewed: {domain}"
+    for section, key in SANDBOX_WIDENING:
+        part: dict[str, Any] = sandbox.get(section, {})
+        if part.get(key):
+            yield f"settings: sandbox.{section}.{key} widens the sandbox"
 
 
 def read_frontmatter(path: Path) -> dict[str, str] | None:
@@ -406,10 +607,20 @@ def check_adrs() -> Iterator[str]:
             yield f"docs/adr/{path.name}: no '- Status:' line"
 
 
-def main() -> int:
+def main(argv: Sequence[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument(
+        "--settings",
+        type=Path,
+        help="check this settings file instead of .claude/settings.json (for fault injection)",
+    )
+    arguments = parser.parse_args(argv)
+    settings: Path = arguments.settings or SETTINGS
+    billed = (settings,) if arguments.settings else (SETTINGS, SETTINGS_LOCAL)
     problems = [
-        *check_settings(),
-        *check_billing_paths(),
+        *check_settings(settings),
+        *check_billing_paths(billed),
+        *check_sandbox(settings),
         *check_agents(),
         *check_shared_rules(),
         *check_references(),

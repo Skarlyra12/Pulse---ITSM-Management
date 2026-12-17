@@ -98,6 +98,23 @@ API-key and provider variables (`ANTHROPIC_*`, `CLAUDE_CODE_USE_*`, `OPENAI_*`) 
 from the environment, and no settings scope sets `apiKeyHelper` or a cloud credential
 helper. Both providers offer a limit reset, shown by Orca; none has been used.
 
+## How Orca launches agents
+
+Orca's permission presets map to Claude Code's modes as follows (read from Orca's own
+code): `ask` → `default`, `accept-edits` → `acceptEdits`, `auto` → `auto`,
+`full-access` → `--dangerously-skip-permissions`, `own` → Claude's settings decide. On
+2026-12-17 Orca was set to **`full-access`** for agents and chats
+(`agentPermissionDefault`, `nativeChatPermissionMode`). In this repository that request is
+refused and the session runs in `default` mode ([ADR-0034](../../adr/0034-least-privilege-agent-permissions.md)).
+
+## Claude Code sandbox (2.1.341, macOS)
+
+Observed defaults, before any project setting: sandboxed commands can write the working
+directories, `$TMPDIR` and a few Claude folders; they can read most of the disk except
+credential locations (SSH, AWS, Google Cloud, Azure, Okta, Vault, Terraform, GnuPG,
+Claude sign-in), which are hidden; Unix sockets are blocked; network goes through a
+filtering proxy. Writes to `.claude/` directories are refused.
+
 ## Plugins with repository footprint
 
 | Plugin | Version | Footprint |

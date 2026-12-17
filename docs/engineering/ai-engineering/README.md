@@ -14,7 +14,7 @@ operating manual for that setup.
 | [Workflow](workflow.md) | Who owns what, where agents work, gates G0 to G4, handoffs, reviews, conflict detection, the Orca commands |
 | [Agents](agents.md) | The five roles: responsibilities, tools, permissions, context sources, deliverables, escalation |
 | [Knowledge sources](knowledge-sources.md) | What is authoritative, which source wins a conflict, and how the repository is prepared for retrieval |
-| [Risk register](risk-register.md) | Risks of agent-driven work, AER-01 to AER-20, and their controls |
+| [Risk register](risk-register.md) | Risks of agent-driven work, AER-01 to AER-23, and their controls |
 | [Environment baseline](environment-baseline.md) | Tool versions and capabilities, and what was found before EP-00 |
 | [Validation](validation.md) | Evidence that the configuration works with the installed tools, and its limits |
 | [Templates](templates/task-spec.md) | [Task spec](templates/task-spec.md), [handoff report](templates/handoff-report.md), [review report](templates/review-report.md) |
@@ -29,6 +29,15 @@ subscriptions only).
 Agents run on the owner's Claude Max 5x and ChatGPT Plus subscriptions. Checking
 authentication status is autonomous; changing authentication, accounts or billing needs the
 owner every time.
+
+**Permission model: autonomous engineering with governance.** Routine work inside a task's
+workspace (editing, building, testing, linting, local commits, orchestration) runs without
+prompts, with every Bash command in Claude Code's sandbox. Pushing to `main`, force
+pushes, merges, secrets and erasing shared data are denied. The owner is asked at gates
+and scope boundaries: pushes, GitHub writes, the shared stack, rewriting history,
+authentication, and changes to the agents' own rules. Two settings are the owner's: Orca's
+`auto` preset for Claude, and one user-level line that lets the sandbox run the project's
+Python ([workflow](workflow.md), "Working under the sandbox").
 
 ## Configuration files
 

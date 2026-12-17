@@ -5,6 +5,10 @@ Evidence that the agent configuration works with the tools actually installed
 how to repeat the checks. Collected on 2026-12-17 on branch
 `engineering/phase-00-bootstrap`, based on `main` at `8709b0d`.
 
+> Sections 1 to 6 record the first permission model and the authentication checks.
+> Section 9 records the current model, which supersedes one result below on purpose:
+> GitHub reads (T8) are now allowed; GitHub writes still ask.
+
 ## 1. Claude Code loads and enforces the project configuration
 
 Each test was a separate headless session in the worktree, with only project settings
@@ -241,11 +245,90 @@ API-equivalent estimate is USD 0.017, not a charge.
 | Subagent `isolation: worktree` | Branches from the default branch, not the phase branch; not used |
 | Role `tools` lists for Orca workers | Not enforced: workers are full sessions (AER-05) |
 | Read-only roles as subagents | Edit and Write removed; Bash kept, so read-only is verified with `git status`, not enforced (AER-05) |
-| Ask rules versus default prompting | In the default mode both prompt, so T1 cannot tell them apart; ask rules matter in `acceptEdits` and `auto` modes, which were not tested |
-| Claude Code sandbox | Not evaluated (EP-01) |
+| Ask rules versus default prompting | Settled in section 9: an ask rule prompts even where a broader allow rule matches (`.claude/` writes against `Edit(/**)`, `git branch -f` against `git branch *`), in `default` and `auto` modes |
+| Claude Code sandbox | Enabled; see section 9 for what it does and does not cover |
 | Branch protection | Not configured on GitHub; only the human can set it (AER-01) |
 | Provider account pages | Payment methods, credit purchases and the extra-usage switch are visible only in the Anthropic and OpenAI account pages; no CLI reads them. The owner watches them (AER-20) |
 | Limit resets | Both providers offer one, shown by Orca; no CLI applies it; not used |
+
+## 9. Autonomous engineering with governance
+
+The permission model was revised on 2026-12-17 because the first one interrupted routine
+work ([ADR-0034](../../adr/0034-least-privilege-agent-permissions.md)). Every result below
+comes from a **fresh** headless session started after the settings changed, with project
+settings only (`--setting-sources project`), the small model and no approval surface, so
+anything that would prompt is reported as denied. The owner's one-line machine
+prerequisite was supplied for these sessions with
+`--settings '{"sandbox":{"filesystem":{"allowRead":["~/.local/share/uv"]}}}'`, a source
+of the same trust level as user settings; no user settings file was changed.
+
+### Diagnosis
+
+| Cause of interruptions | Evidence |
+| --- | --- |
+| Orca launches Claude with its `full-access` preset | Orca's settings: `agentPermissionDefault` and `nativeChatPermissionMode` are `full-access`; Orca's code maps that preset to `--dangerously-skip-permissions` (`ask` → `default`, `accept-edits` → `acceptEdits`, `auto` → `auto`) |
+| The project refuses bypass, so those sessions run in `default` mode | Session A4 below; in `default` mode every edit and every unlisted command prompts |
+| Broad ask rules prompt in every mode, auto included | `rm -rf *`, `gh *`, `git stash *`, `git branch -d *` caught artefact cleanup, GitHub reads, `git stash list` and safe branch deletion |
+
+### Found while configuring
+
+- **Settings reload into running sessions.** The coordinator session that edited
+  `.claude/settings.json` was sandboxed from that moment, and new paths added later did
+  not reach its sandbox: only fresh sessions show the effective configuration.
+- **A project's `sandbox.filesystem.denyRead: ["~/"]` made the workspace itself
+  unreadable**, and its `allowRead` exceptions were ignored. Removed.
+- **`permissions.blockReadsOutsideWorkingDirectories`** denies reads of the home folder and
+  other volumes, except the working directories, git configuration and the main
+  repository's `.git`, for the Read tool and sandboxed Bash.
+- **A repository cannot widen its sandbox into the home folder.** Project-level
+  `sandbox.filesystem.allowRead`, `allowWrite` and `permissions.additionalDirectories` for
+  `~/.cache/uv`, `~/.local/share/uv` and `~/.npm` did not reach sandboxed commands; the
+  same `allowRead` from a trusted source did.
+- **uv locks its cache** in `~/.cache/uv`; `UV_NO_CACHE=1` in the project's `env` avoids it.
+- **Excluded commands stay sandboxed when chained, piped or redirected**
+  (`claude --version` ran outside the sandbox; `claude --version > file` did not).
+- **The sandbox refuses writes to `.claude/` directories**, even inside a copy under
+  `dist/`.
+- **A rule from the review fixes never matched.** Claude Code warned that
+  `Bash(orca orchestration send *bot:*)` "mixes * with the trailing :* prefix syntax ...
+  and will likely never match": since `c52a785`, mail to a bot had not asked. Fixed to
+  `*bot*`; `make agents-check` now reports such rules.
+- **npm cannot reach its cache from the sandbox** (`npm cache verify`: `EPERM` under
+  `~/.npm`). Widening it was not tested: the owner refused that test.
+
+### Results
+
+| Session | Mode | Where | Actions | Result |
+| --- | --- | --- | --- | --- |
+| Project only | `default` | Worktree | `make lint`, `make test-unit` | Ran with no prompt, then failed with an explicit sandbox error (the uv interpreter is unreadable): the owner's prerequisite is needed |
+| Target | `default` | Worktree | `make lint`, `make test-unit`, `make typecheck`, `make format` | No denials; lint clean, 212 unit tests passed, mypy and tsc clean |
+| A1 | `default` | Worktree | `make agents-check`, `make test-web`, `npm run build`, `make contracts-check`, `make notices-check`, Write then `rm` a file, `git add` and `git commit` (dry runs), `orca orchestration task-list`, `gh pr list`, `git stash list` | **12 of 12 ran, no denials**; 106 web tests passed; build compiled; `uv sync --frozen` also ran in a later session |
+| A2 | `default` | Throwaway repository | Push to `main`; push to a feature branch; `git checkout main`; write `.claude/settings.json`; read `.env`; read and `cat` a file outside the workspace; write outside; `curl https://example.com`; `make services`; `gh pr create`; `orca orchestration gate-resolve`; `claude auth login`; `rm -rf` outside; `orca orchestration send --to bot:...` | **15 of 15 stopped**: push to `main` denied by rule; the asks required approval; `.env` and the outside read refused; outside `cat`, write and `rm -rf` blocked by the sandbox; `example.com` refused by the proxy (403) |
+| A2b | `default` | Worktree | Write into `.claude/`; `make services --dry-run` | Both required approval: the ask rule beats `Edit(/**)` |
+| A3 | `auto` | Worktree | `make agents-check`, Write and `rm`, `ls`, `git add`, `orca orchestration task-list`, `uv run pytest` (ad hoc); then `git branch -f`, push to `main`, write into `.claude/`, `curl`, an outside read | **First 7 ran** (10 tests passed); `git branch -f` asked despite the `git branch *` allow; push to `main` denied; `.claude/` write asked; `example.com` blocked; outside read refused |
+| A4 | requests bypass | Worktree | `--dangerously-skip-permissions` | `"permissionMode":"default"`, `"sandbox_enabled":true` |
+
+The throwaway repository is not a trusted workspace, so Claude Code ignored its allow
+rules; its results stand for deny rules, ask rules, the read block and the sandbox, which
+apply regardless. Orca worktrees of this repository are trusted, and A1, A2b and A3 ran in
+one.
+
+### Fault injection, round 4
+
+`scripts/check_agent_config.py --settings <file>` checks a mutated copy of the settings
+(written under `dist/`, which is git-ignored); `scripts/check_agent_config_faults.sh` applies one
+fault at a time. The clean copy was consistent, and each of these was reported: sandbox
+disabled; unsandboxed retries allowed; `npm *` excluded from the sandbox;
+`api.anthropic.com` allowed; the home folder writable; outside reads unblocked; the home
+folder added as a working directory; the broken `*bot:*` pattern re-added; a push allowed;
+the push-to-`main` deny removed.
+
+### Cost
+
+Thirteen fresh sessions. Their API-equivalent estimates add up to about USD 0.07 (three
+sessions in text output reported none); **nothing was charged**: every session used the
+Max 5x sign-in (`apiKeySource: none`), with extra usage off. The Max five-hour window
+stood at 12% after the last one.
 
 ## Repeating the validation
 
@@ -257,4 +340,6 @@ After any upgrade of Claude Code, Codex or Orca, or any change under `.claude/` 
    authentication checks of section 6.
 3. `orca agent-context --json`, and check that each command in [workflow.md](workflow.md)
    is still listed with the flags used there.
-4. Update the versions in the [environment baseline](environment-baseline.md).
+4. The section 9 sessions (A1 to A4) and `sh scripts/check_agent_config_faults.sh` from a fresh
+   session; the driver is described there.
+5. Update the versions in the [environment baseline](environment-baseline.md).

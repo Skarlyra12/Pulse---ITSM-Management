@@ -52,14 +52,45 @@ flowchart LR
 | **G3** architectural review | Human (external review) | Review findings answered | Pull request discussion, ADR status changes |
 | **G4** merge | Human only | G3 approval | The merge commit |
 
-Gates do not depend on the agents behaving well. The project settings
-(`.claude/settings.json`) deny merging and force-pushing outright, and make every push,
-every GitHub CLI call, gate resolution, worktree removal, the shared stash, branch ref
-moves, stack lifecycle commands and every authentication or account change ask the human
-every time, while authentication status checks run freely
-([ADR-0034](../../adr/0034-least-privilege-agent-permissions.md)). Orca has
-no command that lets an agent approve another agent's permission prompt; only
+Gates do not depend on the agents behaving well, and routine work does not wait for the
+human ([ADR-0034](../../adr/0034-least-privilege-agent-permissions.md)):
+
+- **Autonomous:** everything inside the task's workspace. Bash runs in Claude Code's
+  sandbox without prompts (writes confined to the workspace, network limited to the
+  package registries, the home folder unreadable); file edits inside the project, git in
+  the task's own branch, GitHub reads, the `make` gates and Orca orchestration are allowed.
+- **Denied, in every mode:** pushing to `main`, force pushes, merging pull requests,
+  printing tokens, erasing the Compose volumes, reading secret files.
+- **Asked, every time:** what belongs to a gate or crosses the scope: any push, GitHub
+  writes, the shared stack's lifecycle, rewriting refs or discarding work, the shared
+  stash, removing worktrees, resolving gates or resetting Orca, authentication and
+  account changes, and edits to the agents' instructions, CI workflows and the permission
+  policy.
+
+Orca has no command that lets an agent approve another agent's permission prompt; only
 `orchestration deny` exists, so approval stays with the human in the Orca UI.
+
+### Working under the sandbox
+
+- **Orca preset.** Launch Claude agents with Orca's `auto` preset (or `ask`). The
+  `full-access` preset requests bypass, which the project refuses, and falls back to
+  `default` mode.
+- **One-time machine setup (owner).** Add
+  `"sandbox": {"filesystem": {"allowRead": ["~/.local/share/uv"]}}` to the user-level
+  Claude settings, so that sandboxed commands can run the project's Python. A repository
+  cannot grant this to itself.
+- **Run git writes, `gh`, `orca`, `make test`, `make check` and `make e2e` on their own.**
+  They run outside the sandbox only as standalone commands: chained (`&&`, `;`), piped or
+  redirected, they stay sandboxed and fail.
+- **No environment-variable prefixes** (`FOO=1 make x`): they always prompt. Put settings
+  in the command's own flags or in the Makefile.
+- **Integration tests and e2e** need the stack the human started (`make services`,
+  `make up`); the tests create their own databases, so concurrent runs are safe.
+- **A new worktree** gets its Python dependencies with `uv sync --frozen --project apps/api`
+  (autonomous). `npm ci` cannot reach npm's cache from the sandbox: the owner or Orca's
+  setup runs it once per worktree.
+- **A blocked command is a finding, not an obstacle.** Report the restriction and the
+  exact command for the human; never look for another route around it.
 
 ## Orca commands, step by step
 
