@@ -33,10 +33,12 @@ Verified on this machine (EP-00 [environment baseline](../engineering/ai-enginee
 2. **Five roles**, defined once in `.claude/agents/`: Architect, Engineer, QA Engineer,
    Security Auditor, Independent Reviewer. A role runs as a Claude Code subagent for short
    work inside a session, or as an Orca worker for parallel, long or isolated work.
-3. **Claude Code plans and implements; Codex reviews.** Every change to product code,
-   contracts, migrations, CI or security controls gets an independent review by Codex, a
+3. **Claude Code plans and implements; Codex reviews what matters most.** Codex, a
    different model family from the implementer, started as an Orca worker on the
-   committed branch. The Claude Independent Reviewer is the fallback.
+   committed branch, reviews substantive architectural changes, security-sensitive changes
+   and every phase acceptance gate (G2). Other changes are reviewed by the Claude
+   Independent Reviewer, which is also the fallback. The scope is set by the plans'
+   allowance ([ADR-0036](0036-agents-run-on-existing-subscriptions-only.md)).
 4. **One task, one owner, one worktree.** Each task has a single Dispatch, its own Orca
    child worktree and branch, and an explicit *May edit* list. Parallel tasks have
    disjoint lists and never both regenerate a serialised artefact (contracts, notices,
@@ -67,8 +69,10 @@ The procedure is in [workflow.md](../engineering/ai-engineering/workflow.md).
 
 ## Consequences
 
-- Independent tasks run in parallel, and every substantive change gets a review from a
-  different model family before the human sees it.
+- Independent tasks run in parallel, and every architectural or security-sensitive change,
+  and every phase at its acceptance gate, gets a review from a different model family
+  before the human sees it. Two Codex reviews in EP-00 used about 18% of the Plus
+  five-hour allowance, which is why the scope is not wider.
 - The human approves more often, at defined points, and owns every outward action.
 - The workflow depends on Orca and on two fast-moving agent CLIs (one an alpha build);
   their versions are recorded and the validation is re-run after upgrades (AER-15).

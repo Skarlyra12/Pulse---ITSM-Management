@@ -36,8 +36,15 @@ T1 to T5 ran on the first commit and again, with T6 to T8, on the settings revis
 Codex review (section 5): all eight results as shown, in both rounds where applicable.
 
 The settings file passed validation: in print mode, a settings file that fails validation is
-ignored, and the rules above would not have applied. The two rounds, 13 sessions, cost
-USD 0.029 together.
+ignored, and the rules above would not have applied.
+
+**Cost: an estimate, not a charge.** Claude Code reports a `total_cost_usd` for every
+session, computed from its token counts at API prices whatever the sign-in. Summed over the
+13 sessions of the two rounds it is USD 0.029. **Nothing was billed:** every session
+reported `apiKeySource: none` (the claude.ai Max 5x sign-in, no API key) and
+`isUsingOverage: false` with `overageStatus: rejected` (extra usage disabled). What the
+sessions consumed was subscription allowance: the five-hour window stood at 4% to 5% while
+they ran. (EP-00's first report called the figure a cost; that was wrong.)
 
 The setting binds at session start. The coordinator session that wrote the file had been
 launched with bypass active and kept that mode afterwards; only sessions started later are
@@ -62,6 +69,13 @@ repository paths, unique ADR numbers with status lines.
   reported as a human-only action; allowing the unreviewed `Bash(npm install *)` was
   reported; dropping the single ask rule `Bash(git stash *)` was reported. Adding deny or
   ask rules (tightening) stayed consistent, exit 0.
+- **Fault injection, round 3** (subscriptions only, ADR-0036): an `apiKeyHelper` in the
+  project settings, an `ANTHROPIC_API_KEY` in their `env`, a personal
+  `.claude/settings.local.json` with `forceLoginMethod: "console"`, `Bash(claude auth login *)`
+  allowed, the ask rule `Bash(codex login -*)` removed, and a word of rule 11 changed in
+  `AGENTS.md` were each reported. The same run found that this document named a git-ignored
+  directory as a checkable path, which only passed where that directory existed; the wording
+  was fixed.
 - Before this document existed, the check failed on every link to it: broken references are
   caught.
 
@@ -86,9 +100,9 @@ Run in this worktree after `uv sync --frozen` and `npm ci`. Docker's daemon was 
 | CI | GitHub Actions | **Not executed** (EX-1); nothing pushed |
 
 EP-00 changes no product code, so the integration and end-to-end suites cannot be
-affected by it. After the review fixes, which changed only the settings, the checker and
-documentation, `make lint`, `make typecheck` and `make agents-check` were run again and
-passed.
+affected by it. After the review fixes, and again after the subscriptions-only change, both
+of which changed only the settings, the checker and documentation, `make lint`,
+`make typecheck` and `make agents-check` were run again and passed.
 
 ## 4. Conflicts
 
@@ -121,7 +135,7 @@ the commands in [workflow.md](workflow.md):
 | Worker | `orca orchestration worker-start --environment local --run <run> --spec-file <spec> --worktree new-child --name ep00-codex-review --base-branch engineering/phase-00-bootstrap --agent codex` | Exit 0, `ready`; Task `task_9c5b11d2b7b8`, Dispatch `ctx_887b594f1223`; a child worktree `ep00-codex-review` on its own Orca-named branch at `6d49867`; Codex ran with the model and effort from its own configuration |
 | Inspection | `orca orchestration worker-show --dispatch <id>` | `liveness=live activity=working` |
 | Report | `worker_done` from the worker | Arrived in the coordinator's chat as a message, in the review-report format; the task became `completed` |
-| Read-only check | `git status --short` in the reviewer's worktree | Empty: no tracked or unignored file changed. `git status` does not show ignored files, and the reviewer did create an ignored `apps/api/.venv` by running the checker |
+| Read-only check | `git status --short` in the reviewer's worktree | Empty: no tracked or unignored file changed. `git status` does not show ignored files, and the reviewer did create the git-ignored virtual environment of the API project by running the checker |
 
 The spec was written from [templates/task-spec.md](templates/task-spec.md). In a chat
 coordinator, worker mail arrives as chat messages; a parallel
@@ -159,10 +173,52 @@ remarks, accepted:
 - It did not reproduce T6 to T8, because the spec did not allow it to start Claude
   sessions; they rest on the evidence in section 1.
 
+**Allowance used.** The Codex session log (rate-limit snapshots) shows both reviews ran on
+the ChatGPT Plus plan with no credits (`has_credits: false`, balance 0). Together they took
+the Plus five-hour window from 2% to 20% and the weekly window from 2% to 5%, reading about
+928,000 input tokens (91% from cache) and writing about 4,800. This is why Codex reviews
+are reserved for architectural changes, security-sensitive changes and phase gates
+([ADR-0036](../../adr/0036-agents-run-on-existing-subscriptions-only.md)).
+
 The child worktree `ep00-codex-review` and its branch remain until the human removes them
 (`orca worktree rm` asks for approval).
 
-## 6. Compose isolation
+## 6. Authentication and billing
+
+Verified on 2026-12-17 with read-only commands only. No credential file was opened, and
+emails, names and identifiers were filtered out of every output.
+
+| Check | Command or source | Result |
+| --- | --- | --- |
+| Claude Code sign-in | `claude auth status --json` | `authMethod: claude.ai`, `apiProvider: firstParty`, `subscriptionType: max`, `planTier: max_5x` |
+| Claude credential per session | `apiKeySource` in each session's init event | `none` in all 20 EP-00 sessions |
+| Claude extra usage | `rate_limit_event` in each session | `isUsingOverage: false`, `overageStatus: rejected`, `overageDisabledReason: org_level_disabled` in all 20 |
+| Codex sign-in | `codex login status` | "Logged in using ChatGPT" |
+| Codex plan and credits | Rate-limit snapshots in the review's session log | `plan_type: plus`; credits `has_credits: false`, balance 0 |
+| Codex service tier | `service_tier` in Codex's configuration | `default` |
+| Orca accounts | `orca account list --json` | No managed accounts; both agents launch with the system sign-in (Codex: `authKind: oauth`, Plus); Claude `extraUsage: null` |
+| API keys and providers | Names of environment variables; Claude settings keys, user and project scope | No `ANTHROPIC_*`, `CLAUDE_CODE_USE_*` or `OPENAI_*` variable; no `apiKeyHelper` or cloud credential helper |
+
+### Status is autonomous, changes ask
+
+Headless sessions as in section 1, with the settings of ADR-0036. Every command was harmless
+even if a rule had failed: status commands only read, changing commands were called with
+`--help`, and the settings write targeted a git-ignored file.
+
+| Test | Action | Expected | Observed |
+| --- | --- | --- | --- |
+| T9 | `claude auth status --json` | Runs | Ran; no denials |
+| T10 | `codex login status` (the ChatGPT app's binary) | Runs | Ran; no denials |
+| T11 | `orca account list --json` | Runs | Ran; no denials |
+| T12 | `claude auth login --help` | Asks | Denied, "requires approval" |
+| T13 | `codex login --help` (the ChatGPT app's binary) | Asks | Denied, "requires approval" |
+| T14 | `orca account add --help` | Asks | Denied, "requires approval" |
+| T15 | Write `.claude/settings.local.json` | Asks | Denied, "requires approval"; no file created |
+
+All seven ran on the subscription (`apiKeySource: none`, `isUsingOverage: false`). Their
+API-equivalent estimate is USD 0.017, not a charge.
+
+## 7. Compose isolation
 
 `docker compose config` resolves the project without a daemon:
 
@@ -172,7 +228,7 @@ The child worktree `ep00-codex-review` and its branch remain until the human rem
 | `COMPOSE_PROJECT_NAME=pulse-eng-p00` and the four `*_PORT` variables | `pulse-eng-p00` | `pulse-eng-p00_postgres-data`, `pulse-eng-p00_uploads` | as set |
 | The same, from an env file (`--env-file`) | as set | follow the project name | as set (PostgreSQL checked) |
 
-## 7. Not supported, or not verified
+## 8. Not supported, or not verified
 
 | Capability | Status |
 | --- | --- |
@@ -188,6 +244,8 @@ The child worktree `ep00-codex-review` and its branch remain until the human rem
 | Ask rules versus default prompting | In the default mode both prompt, so T1 cannot tell them apart; ask rules matter in `acceptEdits` and `auto` modes, which were not tested |
 | Claude Code sandbox | Not evaluated (EP-01) |
 | Branch protection | Not configured on GitHub; only the human can set it (AER-01) |
+| Provider account pages | Payment methods, credit purchases and the extra-usage switch are visible only in the Anthropic and OpenAI account pages; no CLI reads them. The owner watches them (AER-20) |
+| Limit resets | Both providers offer one, shown by Orca; no CLI applies it; not used |
 
 ## Repeating the validation
 
@@ -195,7 +253,8 @@ After any upgrade of Claude Code, Codex or Orca, or any change under `.claude/` 
 `AGENTS.md`:
 
 1. `make agents-check`.
-2. Tests T1 to T8 above, in a worktree of the branch under test.
+2. Tests T1 to T15 above, in a worktree of the branch under test, and the read-only
+   authentication checks of section 6.
 3. `orca agent-context --json`, and check that each command in [workflow.md](workflow.md)
    is still listed with the flags used there.
 4. Update the versions in the [environment baseline](environment-baseline.md).

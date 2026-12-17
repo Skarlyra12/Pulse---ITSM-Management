@@ -31,6 +31,13 @@ they do not replace them.
    erase volumes (`docker compose down -v`).
 10. Stop and escalate when sources of truth disagree, when a change needs an ADR, or when
     the task cannot be finished inside its scope. Escalating is a correct outcome.
+11. Run on the owner's existing subscriptions only (ADR-0036). Read-only status checks
+    (`claude auth status`, `codex login status`, `orca account list`) need no approval.
+    Changing authentication, accounts or billing (signing in or out, tokens, API keys,
+    `orca account add`, `select` or `rm`, editing Claude or Codex settings), buying
+    credits, enabling extra usage, using a limit reset or configuring a paid API needs the
+    owner's explicit approval every time. A cost a CLI prints is an estimate at API
+    prices, not a charge; report it as such.
 <!-- shared-agent-rules:end -->
 
 ## Where to look

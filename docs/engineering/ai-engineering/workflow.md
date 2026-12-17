@@ -34,7 +34,7 @@ flowchart LR
     G1 --> I["Engineers: tasks in parallel, one worktree each"]
     I --> Q["QA: gates and regression tests"]
     I --> S["Security audit"]
-    Q --> R["Independent review (Codex)"]
+    Q --> R["Independent review (Codex for architecture, security and the phase gate; Claude otherwise)"]
     S --> R
     R --> T["Architect: triage, integrate, re-run gates"]
     T --> G2{{"G2 delivery approved"}}
@@ -48,14 +48,15 @@ flowchart LR
 | **G0** brief | Human | The brief names the roadmap phase, scope and exit criteria | The brief itself |
 | **G1** plan | Human | Plan, proposed ADRs, task graph with disjoint *May edit* lists | Orca decision gate on the first implementation task |
 | **GX** exception | Human | Any new dependency, migration, contract change, threat-model change, or deviation from an accepted ADR not in the approved plan | Orca decision gate on the task that needs it |
-| **G2** delivery | Human | All tasks settled; gates green or explained; every review finding triaged | Orca decision gate on the integration task |
+| **G2** delivery | Human | All tasks settled; gates green or explained; Codex has reviewed the integrated phase branch; every review finding triaged | Orca decision gate on the integration task |
 | **G3** architectural review | Human (external review) | Review findings answered | Pull request discussion, ADR status changes |
 | **G4** merge | Human only | G3 approval | The merge commit |
 
 Gates do not depend on the agents behaving well. The project settings
 (`.claude/settings.json`) deny merging and force-pushing outright, and make every push,
 every GitHub CLI call, gate resolution, worktree removal, the shared stash, branch ref
-moves and stack lifecycle commands ask the human every time
+moves, stack lifecycle commands and every authentication or account change ask the human
+every time, while authentication status checks run freely
 ([ADR-0034](../../adr/0034-least-privilege-agent-permissions.md)). Orca has
 no command that lets an agent approve another agent's permission prompt; only
 `orchestration deny` exists, so approval stays with the human in the Orca UI.
@@ -177,10 +178,23 @@ them after the merges instead of merging them by hand.
 
 ## Independent review
 
-- **Who:** Codex, as an Orca worker (`--agent codex`), for every change that edits product
-  code, contracts, migrations, CI or security controls. A different model family from the
-  implementer is the point. The Claude [independent-reviewer](../../../.claude/agents/independent-reviewer.md)
-  is the fallback when Codex is unavailable and a second opinion on high-risk changes.
+- **Who.** Codex, as an Orca worker (`--agent codex`), is reserved for three cases
+  ([ADR-0036](../../adr/0036-agents-run-on-existing-subscriptions-only.md)), because it
+  draws on the ChatGPT Plus allowance: two EP-00 reviews used about 18% of its five-hour
+  window.
+  1. **Substantive architectural changes:** a new or changed ADR, a module boundary or
+     import contract, the data model or a migration, the public API contract, a new
+     dependency.
+  2. **Security-sensitive changes:** input handling of untrusted data, the demo-mode write
+     guard, error and health surfaces, secrets, CI workflows, container images, and the
+     agent configuration itself (`.claude/`, `AGENTS.md`).
+  3. **Phase acceptance gates:** one review of the integrated phase branch before G2.
+
+  Every other change is reviewed by the Claude
+  [independent-reviewer](../../../.claude/agents/independent-reviewer.md), which is also the
+  fallback when Codex is unavailable or its allowance is spent. A different model family
+  is the point of a Codex review; keep its spec narrow (a commit range and the questions
+  that matter) so that it reads no more than it needs.
 - **What it sees:** the spec, the committed diff and the repository, never the
   implementer's conversation or handoff report before forming its own findings.
 - **Output:** a review report with a verdict and findings by severity.

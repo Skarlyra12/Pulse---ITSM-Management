@@ -36,11 +36,12 @@ The same documentation states that Bash permission rules are not a security boun
    worktree shares; moving or deleting branch refs (`git branch -d/-D/-f`,
    `git update-ref`); history rewrites (`git reset --hard`, `git clean`, `rm -rf`);
    resolving Orca gates, resetting Orca state, stopping workers, and Orca mail that makes
-   a bot or another computer act.
+   a bot or another computer act; and every change to authentication, accounts or the
+   Claude and Codex settings files ([ADR-0036](0036-agents-run-on-existing-subscriptions-only.md)).
 4. **Allow** only what is read-only or a quality gate (`git status`, `diff`, `log`,
    `show`, `merge-tree`; the `make` gate targets; Orca's reporting and inspection
-   commands), so that the default mode is workable without habituating the human to
-   approving prompts. The variants of `git diff`, `log` and `show` that write a file
+   commands; the authentication status commands), so that the default mode is workable
+   without habituating the human to approving prompts. The variants of `git diff`, `log` and `show` that write a file
    (`--output`) or run a program (`--ext-diff`) ask instead: an ask rule beats an allow
    rule.
 5. **Role tool allowlists** take Edit and Write away from the read-only roles (Security
@@ -51,7 +52,8 @@ The same documentation states that Bash permission rules are not a security boun
 6. Personal additions go in `.claude/settings.local.json`, which is git-ignored.
 7. **The policy is checked.** `scripts/check_agent_config.py` holds the reviewed policy:
    the settings may add deny and ask rules but not drop any, and may allow only what the
-   checker lists. Widening a permission takes a change to both files.
+   checker lists. Widening a permission takes a change to both files. It also rejects any
+   billed API path in the project settings (ADR-0036).
 
 Every rule traces to a risk in the [risk register](../engineering/ai-engineering/risk-register.md).
 

@@ -80,6 +80,24 @@ Not used, and why:
 - The repository is not in Codex's list of trusted projects.
 - `codex review --base <branch>` provides a non-interactive review of the current branch.
 
+## Accounts and billing
+
+Verified read-only ([validation](validation.md), section 6). The framework runs on these
+subscriptions and no others ([ADR-0036](../../adr/0036-agents-run-on-existing-subscriptions-only.md)).
+
+| | Claude Code | Codex |
+| --- | --- | --- |
+| Sign-in | claude.ai (`authMethod: claude.ai`, `apiProvider: firstParty`) | ChatGPT ("Logged in using ChatGPT"; Orca: `authKind: oauth`) |
+| Plan | **Max 5x** | **ChatGPT Plus** |
+| API key in use | None (`apiKeySource: none` in every EP-00 session) | None |
+| Paid usage beyond the plan | Extra usage off: `overageStatus: rejected`, `overageDisabledReason: org_level_disabled`, `isUsingOverage: false` | Credits: `has_credits: false`, balance 0 |
+| Service tier | n/a | `service_tier = "default"` |
+| Accounts in Orca | None managed; the system sign-in is used | None managed; the system sign-in is used |
+
+API-key and provider variables (`ANTHROPIC_*`, `CLAUDE_CODE_USE_*`, `OPENAI_*`) are absent
+from the environment, and no settings scope sets `apiKeyHelper` or a cloud credential
+helper. Both providers offer a limit reset, shown by Orca; none has been used.
+
 ## Plugins with repository footprint
 
 | Plugin | Version | Footprint |

@@ -14,7 +14,7 @@ operating manual for that setup.
 | [Workflow](workflow.md) | Who owns what, where agents work, gates G0 to G4, handoffs, reviews, conflict detection, the Orca commands |
 | [Agents](agents.md) | The five roles: responsibilities, tools, permissions, context sources, deliverables, escalation |
 | [Knowledge sources](knowledge-sources.md) | What is authoritative, which source wins a conflict, and how the repository is prepared for retrieval |
-| [Risk register](risk-register.md) | Risks of agent-driven work, AER-01 to AER-19, and their controls |
+| [Risk register](risk-register.md) | Risks of agent-driven work, AER-01 to AER-20, and their controls |
 | [Environment baseline](environment-baseline.md) | Tool versions and capabilities, and what was found before EP-00 |
 | [Validation](validation.md) | Evidence that the configuration works with the installed tools, and its limits |
 | [Templates](templates/task-spec.md) | [Task spec](templates/task-spec.md), [handoff report](templates/handoff-report.md), [review report](templates/review-report.md) |
@@ -22,7 +22,13 @@ operating manual for that setup.
 Decisions: [ADR-0033](../../adr/0033-multi-agent-engineering-on-orca.md) (orchestration,
 roles, review, gates), [ADR-0034](../../adr/0034-least-privilege-agent-permissions.md)
 (permissions), [ADR-0035](../../adr/0035-repository-knowledge-sources-and-rag-readiness.md)
-(knowledge sources and retrieval readiness).
+(knowledge sources and retrieval readiness),
+[ADR-0036](../../adr/0036-agents-run-on-existing-subscriptions-only.md) (existing
+subscriptions only).
+
+Agents run on the owner's Claude Max 5x and ChatGPT Plus subscriptions. Checking
+authentication status is autonomous; changing authentication, accounts or billing needs the
+owner every time.
 
 ## Configuration files
 

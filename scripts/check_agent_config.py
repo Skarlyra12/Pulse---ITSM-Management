@@ -1,10 +1,14 @@
-"""Checks the multi-agent engineering configuration for drift (ADR-0033 to ADR-0035).
+"""Checks the multi-agent engineering configuration for drift (ADR-0033 to ADR-0036).
 
 * ``.claude/settings.json`` against the reviewed permission policy below: bypass mode
   stays disabled; every policy deny and ask rule is present (the file may add more, never
   drop one); every allow rule is in the reviewed allow list, and none grants an action
   reserved for the human. Widening a permission therefore takes a change to both files,
   which a review cannot miss.
+* Subscriptions only (ADR-0036): neither ``.claude/settings.json`` nor, when present,
+  ``.claude/settings.local.json`` configures a billed API path (an API key helper, cloud
+  credential helpers, API keys or third-party providers in ``env``, or a login method
+  other than ``claudeai``).
 * ``.claude/agents/*.md``: the five roles exist, each with a name matching its file, a
   description and an explicit tool allowlist; read-only roles have no editing tool; no
   role asks for bypass mode.
@@ -29,6 +33,7 @@ from typing import Any
 
 REPOSITORY = Path(__file__).resolve().parents[1]
 SETTINGS = REPOSITORY / ".claude" / "settings.json"
+SETTINGS_LOCAL = REPOSITORY / ".claude" / "settings.local.json"
 AGENTS_DIR = REPOSITORY / ".claude" / "agents"
 RULES = REPOSITORY / ".claude" / "rules" / "ai-engineering.md"
 AGENTS_MD = REPOSITORY / "AGENTS.md"
@@ -43,6 +48,42 @@ EDITING_TOOLS = frozenset({"Edit", "Write", "NotebookEdit"})
 
 # The reviewed permission policy (ADR-0034). Risk IDs refer to the risk register.
 ORCA_APP = "/Applications/Orca.app/Contents/Resources/bin/orca"
+CODEX_APP = "/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex"
+# AER-20: changing authentication, accounts or billing, and editing the files that
+# configure them, asks the owner every time (ADR-0036). Status commands stay allowed, so
+# no ask rule here may also match them: an ask rule beats an allow rule.
+_AUTH_CHANGES = (
+    "Bash(claude auth login *)",
+    "Bash(claude auth logout *)",
+    "Bash(claude setup-token *)",
+    "Bash(claude gateway *)",
+    *(
+        f"Bash({cli} {command})"
+        for cli in ("codex", CODEX_APP)
+        for command in ("login", "login -*", "logout *")
+    ),
+    *(f"Bash(orca account {command} *)" for command in ("add", "select", "rm")),
+    "Edit(~/.claude/settings.json)",
+    "Edit(~/.codex/config.toml)",
+    "Edit(/.claude/settings.json)",
+    "Edit(/.claude/settings.local.json)",
+)
+_AUTH_STATUS = (
+    "Bash(claude auth status *)",
+    "Bash(codex login status *)",
+    f"Bash({CODEX_APP} login status *)",
+    "Bash(orca account list *)",
+)
+# Settings that would route Claude Code, or a tool it starts, to billed API usage.
+BILLING_KEYS = ("apiKeyHelper", "awsAuthRefresh", "awsCredentialExport")
+BILLING_ENV = (
+    "ANTHROPIC_API_KEY",
+    "ANTHROPIC_AUTH_TOKEN",
+    "CLAUDE_CODE_USE_BEDROCK",
+    "CLAUDE_CODE_USE_VERTEX",
+    "CLAUDE_CODE_USE_FOUNDRY",
+    "OPENAI_API_KEY",
+)
 REQUIRED_DENY = frozenset(
     {
         "Bash(gh pr merge *)",  # AER-01
@@ -110,6 +151,7 @@ REQUIRED_ASK = frozenset(
         "Bash(orca orchestration worker-stop *)",
         "Bash(orca orchestration worker-abandon *)",
         *(f"Bash({cli} {command})" for cli in ("orca", ORCA_APP) for command in _GATED_ORCA),
+        *_AUTH_CHANGES,
     }
 )
 _ORCA_READS = (
@@ -166,6 +208,7 @@ APPROVED_ALLOW = frozenset(
         ),
         *(f"Bash(orca {command})" for command in (*_ORCA_READS, *_ORCA_WORKER_REPORTS)),
         *(f"Bash({ORCA_APP} {command})" for command in _ORCA_WORKER_REPORTS),
+        *_AUTH_STATUS,
     }
 )
 # A second line of defence: no allow rule may start with one of these, even if someone
@@ -184,6 +227,18 @@ FORBIDDEN_ALLOW_PREFIXES = (
     "Bash(rm",
     "Bash(orca orchestration gate-resolve",
     "Bash(orca orchestration reset",
+    "Bash(orca account add",
+    "Bash(orca account select",
+    "Bash(orca account rm",
+    "Bash(claude auth login",
+    "Bash(claude auth logout",
+    "Bash(claude setup-token",
+    "Bash(claude gateway",
+    *(
+        f"Bash({cli} {command}"
+        for cli in ("codex", CODEX_APP)
+        for command in ("login -", "login)", "logout")
+    ),
 )
 
 SHARED_BEGIN = "<!-- shared-agent-rules:begin -->"
@@ -226,6 +281,29 @@ def check_settings() -> Iterator[str]:
             yield f"settings: allow rule grants a human-only action: {rule}"
         elif rule not in APPROVED_ALLOW:
             yield f"settings: allow rule is not in the reviewed allow list: {rule}"
+
+
+def check_billing_paths() -> Iterator[str]:
+    """No project settings file routes usage to a billed API (ADR-0036)."""
+    for path in (SETTINGS, SETTINGS_LOCAL):
+        if not path.is_file():
+            continue
+        where = path.relative_to(REPOSITORY)
+        try:
+            settings: dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
+        except json.JSONDecodeError as error:
+            yield f"{where}: invalid JSON ({error})"
+            continue
+        for key in BILLING_KEYS:
+            if key in settings:
+                yield f"{where}: {key} configures a billed API path"
+        method = settings.get("forceLoginMethod")
+        if method is not None and method != "claudeai":
+            yield f"{where}: forceLoginMethod must be claudeai (the subscription), not {method!r}"
+        environment: dict[str, Any] = settings.get("env", {})
+        for name in BILLING_ENV:
+            if name in environment:
+                yield f"{where}: env.{name} configures a billed API path"
 
 
 def read_frontmatter(path: Path) -> dict[str, str] | None:
@@ -292,7 +370,7 @@ def configuration_documents() -> list[Path]:
             AGENTS_MD,
             *(REPOSITORY / ".claude").rglob("*.md"),
             *KNOWLEDGE_DIR.rglob("*.md"),
-            *(path for path in ADR_DIR.glob("003[3-5]-*.md")),
+            *(path for path in ADR_DIR.glob("003[3-6]-*.md")),
         ]
     )
 
@@ -331,6 +409,7 @@ def check_adrs() -> Iterator[str]:
 def main() -> int:
     problems = [
         *check_settings(),
+        *check_billing_paths(),
         *check_agents(),
         *check_shared_rules(),
         *check_references(),
