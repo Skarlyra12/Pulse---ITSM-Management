@@ -123,5 +123,9 @@ sbom: ## CycloneDX SBOMs of the API and web runtime dependencies, in dist/sbom/
 	npm sbom --omit dev --sbom-format cyclonedx --workspace apps/web > dist/sbom/pulse-web.cdx.json
 	@echo "Wrote dist/sbom/pulse-api.cdx.json and dist/sbom/pulse-web.cdx.json"
 
+.PHONY: agents-check
+agents-check: ## Agent configuration: bypass disabled, roles, shared rules, links, ADR numbers
+	$(UV) python scripts/check_agent_config.py
+
 .PHONY: check
 check: lint typecheck test contracts-check notices-check ## Fast gates (CI also builds web, runs e2e, scans secrets)

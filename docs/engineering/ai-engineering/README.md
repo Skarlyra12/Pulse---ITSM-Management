@@ -1,0 +1,46 @@
+# AI-assisted engineering
+
+Pulse is built by a human working with AI coding agents: Claude Code plans and implements,
+Codex reviews independently, and Orca coordinates them across isolated git worktrees. The
+human approves every gate and performs every outward action. This directory is the
+operating manual for that setup.
+
+> The engineering track has its own phases, written **EP-00**, **EP-01**, ... They are
+> separate from the product roadmap phases 00 to 10 in [`docs/roadmap.md`](../../roadmap.md).
+> EP-00 (this directory) established the environment; it changes no product code.
+
+| Document | Answers |
+| --- | --- |
+| [Workflow](workflow.md) | Who owns what, where agents work, gates G0 to G4, handoffs, reviews, conflict detection, the Orca commands |
+| [Agents](agents.md) | The five roles: responsibilities, tools, permissions, context sources, deliverables, escalation |
+| [Knowledge sources](knowledge-sources.md) | What is authoritative, which source wins a conflict, and how the repository is prepared for retrieval |
+| [Risk register](risk-register.md) | Risks of agent-driven work, AER-01 to AER-19, and their controls |
+| [Environment baseline](environment-baseline.md) | Tool versions and capabilities, and what was found before EP-00 |
+| [Validation](validation.md) | Evidence that the configuration works with the installed tools, and its limits |
+| [Templates](templates/task-spec.md) | [Task spec](templates/task-spec.md), [handoff report](templates/handoff-report.md), [review report](templates/review-report.md) |
+
+Decisions: [ADR-0033](../../adr/0033-multi-agent-engineering-on-orca.md) (orchestration,
+roles, review, gates), [ADR-0034](../../adr/0034-least-privilege-agent-permissions.md)
+(permissions), [ADR-0035](../../adr/0035-repository-knowledge-sources-and-rag-readiness.md)
+(knowledge sources and retrieval readiness).
+
+## Configuration files
+
+- `.claude/agents/`: the five role definitions.
+- `.claude/rules/ai-engineering.md`: the rules every agent follows, loaded by Claude Code at
+  session start.
+- `.claude/settings.json`: project permission rules; bypass mode disabled.
+- `AGENTS.md`: the entry point for Codex, with the same rules.
+- `make agents-check`: fails if any of the above drifts (see [validation](validation.md)).
+
+## Starting a phase
+
+1. The human approves a brief (G0) and opens a Claude Code session in an Orca worktree for
+   the phase, as the Architect.
+2. The Architect produces the plan and task specs, creates the Orca Run, the tasks and a G1
+   gate, and stops.
+3. After the human resolves G1, the Architect starts workers for the ready tasks and ends
+   its turn; Orca wakes it as workers report.
+4. When every task has settled and Codex has reviewed the integrated branch, the Architect
+   asks for G2 with the evidence. The human pushes, opens the pull request and runs the
+   architectural review.

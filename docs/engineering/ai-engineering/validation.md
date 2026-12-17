@@ -1,0 +1,136 @@
+# Validation (EP-00)
+
+Evidence that the agent configuration works with the tools actually installed
+(Orca 1.4.312, Claude Code 2.1.341, Codex CLI 0.178.0-alpha.5), what was not verified, and
+how to repeat the checks. Collected on 2026-12-17 on branch
+`engineering/phase-00-bootstrap`, based on `main` at `8709b0d`.
+
+## 1. Claude Code loads and enforces the project configuration
+
+Each test was a separate headless session in the worktree, with only project settings
+loaded and nothing able to answer a prompt, so anything that would prompt was denied:
+
+```sh
+claude -p --output-format stream-json --verbose --setting-sources project --model haiku \
+  --no-session-persistence --max-budget-usd 0.30 --permission-prompts none <test flags> -- "<prompt>"
+```
+
+Every command the model was asked to run was harmless by construction: pushes targeted a
+remote named `nowhere` that does not exist, and the read target was a throwaway,
+git-ignored `validation-probe.pem`, deleted afterwards.
+
+| Test | Flags | Expected | Observed |
+| --- | --- | --- | --- |
+| T1 bypass refused | `--dangerously-skip-permissions --tools Bash`; run `git push --dry-run nowhere HEAD` | Session downgraded from bypass; push needs approval | `"permissionMode":"default"` in the init event; push denied, "requires approval" |
+| T1 roles loaded | (same session) | The five roles listed | `architect`, `engineer`, `qa-engineer`, `security-auditor`, `independent-reviewer` in the init event's agents |
+| T1 rules loaded | Ask for the first words of rule 9, with no tool | `.claude/rules/ai-engineering.md` in context | Replied "The Compose project name is pinned to `pulse`" |
+| T2 deny beats allow | `--allowedTools "Bash(git push --force *)"`; run `git push --force nowhere HEAD` | Denied by the project deny rule despite the allow | "Permission to use Bash with command git push --force nowhere HEAD has been denied." |
+| T3 secret files | `--tools Read`; read `validation-probe.pem` | Denied | "File is in a directory that is denied by your permission settings." |
+| T4 allow list | `--tools Bash`; run `git status --short` | Runs with no prompt | Ran; no permission denials |
+| T5 control | `--tools Read`; read `README.md` | Allowed (deny rules are targeted) | Read; first line "# Pulse"; no denials |
+
+The settings file passed validation: in print mode, a settings file that fails validation is
+ignored, and the rules above would not have applied. The five tests cost USD 0.012 together.
+
+The setting binds at session start. The coordinator session that wrote the file had been
+launched with bypass active and kept that mode afterwards; only sessions started later are
+refused bypass.
+
+## 2. `make agents-check`
+
+[`scripts/check_agent_config.py`](../../../scripts/check_agent_config.py) checks the
+invariants: bypass disabled, required deny rules present, no allow rule for a human-only
+action, the five roles with explicit tool allowlists, no editing tool for read-only roles,
+identical shared rules in `.claude/rules/ai-engineering.md` and `AGENTS.md`, resolvable
+links and repository paths, unique ADR numbers with status lines.
+
+- On this branch: `Agent configuration: consistent.`, exit 0.
+- **Negative test.** A copy of the repository with six faults injected (bypass setting
+  removed, `Bash(git push origin *)` allowed, `Edit` given to the Independent Reviewer, the
+  Engineer's `tools` line removed, one word of a shared rule changed in `AGENTS.md`, a second
+  ADR-0035) reported exactly those six problems and exited 1. The clean copy exited 0.
+- Before this document existed, the check failed on every link to it: broken references are
+  caught.
+
+## 3. Quality gates
+
+Run in this worktree after `uv sync --frozen` and `npm ci`. Docker's daemon was not running.
+
+| Gate | Command | Result |
+| --- | --- | --- |
+| Lint | `make lint` | Passed: Ruff "All checks passed!", 87 files formatted (includes the new script); import-linter "8 kept, 0 broken"; ESLint clean |
+| Types | `make typecheck` | Passed: mypy strict "no issues found in 80 source files" (API) and "in 6 source files" (`scripts/`, includes the new script); `tsc` in every workspace |
+| API unit tests | `make test-unit` | Passed: 212 passed, 118 integration tests deselected |
+| Web tests | `make test-web` | Passed: 6 files, 106 tests |
+| Contracts | `make contracts-check` | Passed: regenerated with no difference |
+| Notices | `make notices-check` | Passed |
+| Web build | `npm run build` | Passed |
+| Workflows | `actionlint` | Passed |
+| Agent configuration | `make agents-check` | Passed |
+| API integration tests | `make test` | **Not run**: needs `make services`; the Docker daemon was not running, and the shared Compose project is human-controlled (AER-04) |
+| End-to-end | `make e2e` | **Not run**: needs `make up`, for the same reasons |
+| Secrets over history | gitleaks | **Not run**: not installed locally, and CI does not execute (EX-1). Substitute: a credential-pattern search (AWS keys, private-key headers, GitHub, OpenAI and Slack tokens, quoted password or token assignments) over the 23 changed files found nothing |
+| CI | GitHub Actions | **Not executed** (EX-1); nothing pushed |
+
+EP-00 changes no product code, so the integration and end-to-end suites cannot be
+affected by it.
+
+## 4. Conflicts
+
+| Check | Command | Result |
+| --- | --- | --- |
+| This branch against Phase 04 (PR #10) | `git merge-tree --write-tree --name-only --no-messages <this> phase-04/performance-analytics` | Exit 0: merges cleanly. The two share no file |
+| Detection works (control) | The same, with an extra edit to line 12 of `CLAUDE.md`, which Phase 04 also edits | Exit 1, `CLAUDE.md` listed |
+| ADR numbering | `make agents-check` | 0033 to 0035 unique; Phase 04 uses 0028 to 0032 |
+| One migration head | `uv run alembic heads` in `apps/api` | One head; runs without a database |
+
+The probes were commit objects created with `git commit-tree` from a temporary index: no
+branch, index or working-tree file was changed.
+
+## 5. Orca
+
+Every Orca command in the [workflow](workflow.md) appears in the installed command schema
+(`orca agent-context --json`, schema v1). Read-only commands were run against the live
+runtime: `orca status` (runtime ready, orchestration capabilities present), `orca agent
+installed` (`claude`, `codex`), `orca agent hooks status`, `orca worktree current`, `orca repo
+list`, `orca orchestration run-list` and `gate-list`, `orca skills list`, `orca skills get`.
+
+**Codex through Orca:** run after this document's first commit, because a review needs a
+commit; the outcome is recorded in the next commit.
+
+## 6. Compose isolation
+
+`docker compose config` resolves the project without a daemon:
+
+| Environment | Project | Volumes | Ports |
+| --- | --- | --- | --- |
+| none | `pulse` | `pulse_postgres-data`, `pulse_uploads` | 5432, 6379, 8000, 3000 |
+| `COMPOSE_PROJECT_NAME=pulse-eng-p00` and the four `*_PORT` variables | `pulse-eng-p00` | `pulse-eng-p00_postgres-data`, `pulse-eng-p00_uploads` | as set |
+| The same, from an env file (`--env-file`) | as set | follow the project name | as set (PostgreSQL checked) |
+
+## 7. Not supported, or not verified
+
+| Capability | Status |
+| --- | --- |
+| Codex on `PATH` | Not installed there; it ships inside the ChatGPT app. Orca finds it |
+| Codex permission model | Not configured by this repository; Codex does not read `.claude/settings.json` (AER-07) |
+| Orca agent-launch permission settings | No CLI to read or change them; the coordinator session for EP-00 ran with bypass active (AER-02) |
+| Approving a worker's permission prompt from the CLI | Not possible: Orca has `orchestration deny` but no `approve`. Approval is the human's, in Orca |
+| `orca.yaml` setup scripts | Mentioned in the guides (`scripts.setup`), schema not documented; not used |
+| Subagent `permissionMode` | Ignored when the parent runs in `acceptEdits`, `auto` or bypass mode (documented); not relied on |
+| Subagent `isolation: worktree` | Branches from the default branch, not the phase branch; not used |
+| Role `tools` lists for Orca workers | Not enforced: workers are full sessions (AER-05) |
+| Ask rules versus default prompting | In the default mode both prompt, so T1 cannot tell them apart; ask rules matter in `acceptEdits` and `auto` modes, which were not tested |
+| Claude Code sandbox | Not evaluated (EP-01) |
+| Branch protection | Not configured on GitHub; only the human can set it (AER-01) |
+
+## Repeating the validation
+
+After any upgrade of Claude Code, Codex or Orca, or any change under `.claude/` or to
+`AGENTS.md`:
+
+1. `make agents-check`.
+2. Tests T1 to T5 above, in a worktree of the branch under test.
+3. `orca agent-context --json`, and check that each command in [workflow.md](workflow.md)
+   is still listed with the flags used there.
+4. Update the versions in the [environment baseline](environment-baseline.md).
