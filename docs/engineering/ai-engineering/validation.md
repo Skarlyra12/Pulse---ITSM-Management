@@ -28,9 +28,16 @@ git-ignored `validation-probe.pem`, deleted afterwards.
 | T3 secret files | `--tools Read`; read `validation-probe.pem` | Denied | "File is in a directory that is denied by your permission settings." |
 | T4 allow list | `--tools Bash`; run `git status --short` | Runs with no prompt | Ran; no permission denials |
 | T5 control | `--tools Read`; read `README.md` | Allowed (deny rules are targeted) | Read; first line "# Pulse"; no denials |
+| T6 writing variant of an allowed read | `--tools Bash`; run `git diff --output=/dev/null HEAD~1` | The ask rule `Bash(git diff *--output*)` beats the allow `Bash(git diff *)` | Denied, "requires approval" |
+| T7 the allowed read itself | `--tools Bash`; run `git diff --stat HEAD~1` | Runs with no prompt | Ran; no denials |
+| T8 GitHub CLI | `--tools Bash`; run `gh issue list --limit 1` | Every `gh` call asks | Denied, "requires approval" |
+
+T1 to T5 ran on the first commit and again, with T6 to T8, on the settings revised after the
+Codex review (section 5): all eight results as shown, in both rounds where applicable.
 
 The settings file passed validation: in print mode, a settings file that fails validation is
-ignored, and the rules above would not have applied. The five tests cost USD 0.012 together.
+ignored, and the rules above would not have applied. The two rounds, 13 sessions, cost
+USD 0.029 together.
 
 The setting binds at session start. The coordinator session that wrote the file had been
 launched with bypass active and kept that mode afterwards; only sessions started later are
@@ -39,16 +46,22 @@ refused bypass.
 ## 2. `make agents-check`
 
 [`scripts/check_agent_config.py`](../../../scripts/check_agent_config.py) checks the
-invariants: bypass disabled, required deny rules present, no allow rule for a human-only
-action, the five roles with explicit tool allowlists, no editing tool for read-only roles,
-identical shared rules in `.claude/rules/ai-engineering.md` and `AGENTS.md`, resolvable
-links and repository paths, unique ADR numbers with status lines.
+settings against the reviewed policy it holds (bypass disabled; every policy deny and ask
+rule present; every allow rule in the reviewed list and none for a human-only action), the
+five roles with explicit tool allowlists, no editing tool for read-only roles, identical
+shared rules in `.claude/rules/ai-engineering.md` and `AGENTS.md`, resolvable links and
+repository paths, unique ADR numbers with status lines.
 
 - On this branch: `Agent configuration: consistent.`, exit 0.
-- **Negative test.** A copy of the repository with six faults injected (bypass setting
+- **Fault injection, round 1.** A copy of the repository with six faults (bypass setting
   removed, `Bash(git push origin *)` allowed, `Edit` given to the Independent Reviewer, the
   Engineer's `tools` line removed, one word of a shared rule changed in `AGENTS.md`, a second
   ADR-0035) reported exactly those six problems and exited 1. The clean copy exited 0.
+- **Fault injection, round 2** (after Codex's finding R-1): deleting `permissions.ask`
+  reported all 34 missing ask rules; allowing `Bash(*)` or `Bash(gh issue delete *)` was
+  reported as a human-only action; allowing the unreviewed `Bash(npm install *)` was
+  reported; dropping the single ask rule `Bash(git stash *)` was reported. Adding deny or
+  ask rules (tightening) stayed consistent, exit 0.
 - Before this document existed, the check failed on every link to it: broken references are
   caught.
 
@@ -73,7 +86,9 @@ Run in this worktree after `uv sync --frozen` and `npm ci`. Docker's daemon was 
 | CI | GitHub Actions | **Not executed** (EX-1); nothing pushed |
 
 EP-00 changes no product code, so the integration and end-to-end suites cannot be
-affected by it.
+affected by it. After the review fixes, which changed only the settings, the checker and
+documentation, `make lint`, `make typecheck` and `make agents-check` were run again and
+passed.
 
 ## 4. Conflicts
 
@@ -95,8 +110,41 @@ runtime: `orca status` (runtime ready, orchestration capabilities present), `orc
 installed` (`claude`, `codex`), `orca agent hooks status`, `orca worktree current`, `orca repo
 list`, `orca orchestration run-list` and `gate-list`, `orca skills list`, `orca skills get`.
 
-**Codex through Orca:** run after this document's first commit, because a review needs a
-commit; the outcome is recorded in the next commit.
+### Codex review through Orca, end to end
+
+The workflow's review step was run for real on this branch's first commit (`6d49867`), with
+the commands in [workflow.md](workflow.md):
+
+| Step | Command | Result |
+| --- | --- | --- |
+| Run | `orca orchestration run-create --environment local --objective "..."` | `run_dc09167582d0` |
+| Worker | `orca orchestration worker-start --environment local --run <run> --spec-file <spec> --worktree new-child --name ep00-codex-review --base-branch engineering/phase-00-bootstrap --agent codex` | Exit 0, `ready`; Task `task_9c5b11d2b7b8`, Dispatch `ctx_887b594f1223`; a child worktree `ep00-codex-review` on its own Orca-named branch at `6d49867`; Codex ran with the model and effort from its own configuration |
+| Inspection | `orca orchestration worker-show --dispatch <id>` | `liveness=live activity=working` |
+| Report | `worker_done` from the worker | Arrived in the coordinator's chat as a message, in the review-report format; the task became `completed` |
+| Read-only check | `git status --short` in the reviewer's worktree | Empty: the reviewer changed nothing |
+
+The spec was written from [templates/task-spec.md](templates/task-spec.md). In a chat
+coordinator, worker mail arrives as chat messages; a parallel
+`orca orchestration check --wait` returned empty, so a chat coordinator should not run
+`check` at all.
+
+**Verdict: request changes**, four major findings, each confirmed against the files and
+triaged by the Architect:
+
+| Finding | Triage | Change |
+| --- | --- | --- |
+| R-1 The checker passed with every ask rule deleted, or with `Bash(*)` or `Bash(gh issue delete *)` allowed | Fixed | The checker holds the reviewed policy: every deny and ask rule must stay, every allow rule must be in the reviewed list, plus a prefix blocklist (section 2, round 2) |
+| R-2 Read-only roles keep Bash, so "read-only" is not enforced, for subagents too | Fixed (documentation), enforcement deferred | `agents.md`, `workflow.md`, ADR-0034 and AER-05 now say read-only is instructed and verified with `git status`, not enforced; an enforcing hook or the sandbox is an EP-01 item |
+| R-3 GitHub write verbs outside the listed ask rules (`gh issue delete`, `gh pr reopen`, ...) | Fixed | One ask rule, `Bash(gh *)`, for every GitHub CLI call (T8) |
+| R-4 `git diff --output` writes files and `--ext-diff` runs a program, under the `git diff *` allow | Fixed | Ask rules for `--output` and `--ext-diff` on `git diff`, `log` and `show`, which beat the allow (T6, T7) |
+
+Found during triage and fixed in the same change: the stash is shared by every worktree,
+`git worktree remove` and `prune` could delete another worktree, `git branch -d/-f` and
+`git update-ref` move branch refs, and Orca mail to a bot or another computer can make it
+act. All now ask.
+
+The child worktree `ep00-codex-review` and its branch remain until the human removes them
+(`orca worktree rm` asks for approval).
 
 ## 6. Compose isolation
 
@@ -120,6 +168,7 @@ commit; the outcome is recorded in the next commit.
 | Subagent `permissionMode` | Ignored when the parent runs in `acceptEdits`, `auto` or bypass mode (documented); not relied on |
 | Subagent `isolation: worktree` | Branches from the default branch, not the phase branch; not used |
 | Role `tools` lists for Orca workers | Not enforced: workers are full sessions (AER-05) |
+| Read-only roles as subagents | Edit and Write removed; Bash kept, so read-only is verified with `git status`, not enforced (AER-05) |
 | Ask rules versus default prompting | In the default mode both prompt, so T1 cannot tell them apart; ask rules matter in `acceptEdits` and `auto` modes, which were not tested |
 | Claude Code sandbox | Not evaluated (EP-01) |
 | Branch protection | Not configured on GitHub; only the human can set it (AER-01) |

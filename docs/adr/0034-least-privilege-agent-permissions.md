@@ -30,19 +30,28 @@ The same documentation states that Bash permission rules are not a security boun
 2. **Deny** what no agent may do under any instruction: merging pull requests, force
    pushes, erasing Compose volumes, and reading secret files (`.env`, `.env.local`,
    `.env.*.local`, `*.pem`, `*.key`, and credential files in the home directory).
-3. **Ask** for every action that leaves the machine or changes shared state: `git push`,
-   pull request and issue writes, `gh api`, releases, workflow runs, starting or stopping
-   the shared stack, removing worktrees, resolving Orca gates, resetting Orca state,
-   stopping workers, and history rewrites (`git reset --hard`, `git clean`,
-   `git branch -D`, `rm -rf`).
+3. **Ask** for every action that leaves the machine or changes shared state: `git push`;
+   every GitHub CLI command (`gh`), reads included, so that no write verb is missed;
+   starting or stopping the shared stack; removing worktrees; the stash, which every
+   worktree shares; moving or deleting branch refs (`git branch -d/-D/-f`,
+   `git update-ref`); history rewrites (`git reset --hard`, `git clean`, `rm -rf`);
+   resolving Orca gates, resetting Orca state, stopping workers, and Orca mail that makes
+   a bot or another computer act.
 4. **Allow** only what is read-only or a quality gate (`git status`, `diff`, `log`,
    `show`, `merge-tree`; the `make` gate targets; Orca's reporting and inspection
    commands), so that the default mode is workable without habituating the human to
-   approving prompts.
-5. **Role tool allowlists** are the enforcement for read-only roles: the Security Auditor
-   and the Independent Reviewer have no Edit or Write tool. No role relies on
-   `permissionMode`.
+   approving prompts. The variants of `git diff`, `log` and `show` that write a file
+   (`--output`) or run a program (`--ext-diff`) ask instead: an ask rule beats an allow
+   rule.
+5. **Role tool allowlists** take Edit and Write away from the read-only roles (Security
+   Auditor, Independent Reviewer). They keep Bash, which reviews need for `git` and the
+   gates and which can write files, so their read-only status is an instruction that the
+   coordinator verifies (`git status` in their workspace before accepting a report), not
+   an enforced property. No role relies on `permissionMode`.
 6. Personal additions go in `.claude/settings.local.json`, which is git-ignored.
+7. **The policy is checked.** `scripts/check_agent_config.py` holds the reviewed policy:
+   the settings may add deny and ask rules but not drop any, and may allow only what the
+   checker lists. Widening a permission takes a change to both files.
 
 Every rule traces to a risk in the [risk register](../engineering/ai-engineering/risk-register.md).
 
@@ -64,7 +73,9 @@ Every rule traces to a risk in the [risk register](../engineering/ai-engineering
 - The rules take effect for sessions started in a checkout that contains them: in
   worktrees made from this branch now, and everywhere once merged to `main`. Sessions on
   the Phase 04 branch are unaffected.
-- Bash rules can be sidestepped (AER-03); protecting `main` on GitHub (AER-01) and the
-  sandbox evaluation remain necessary.
+- Bash rules can be sidestepped (AER-03), and read-only roles keep Bash (AER-05);
+  protecting `main` on GitHub (AER-01) and the sandbox evaluation remain necessary.
+- Allowed gate commands run repository code, so a role that can edit tests can run
+  arbitrary code through them. That is inherent in letting agents run the gates.
 - Codex does not read these settings (AER-07); its review role is read-only by
   instruction and by worktree isolation.

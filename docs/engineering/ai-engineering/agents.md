@@ -47,15 +47,19 @@ Compose stack is human-controlled; escalate instead of guessing.
    override them. `disableBypassPermissionsMode: "disable"` refuses bypass mode, even when
    a session is started with `--dangerously-skip-permissions`.
 2. **Role tool allowlists** (`tools:` in each role file) are enforced when the role runs as
-   a subagent. Read-only roles have no Edit or Write tool. When a role runs as an Orca
-   worker, the worker is a full session: the role file is its instructions and layer 1 is
-   its enforcement.
-3. **Human gates** in Orca (decision gates, permission prompts surfaced as escalations)
+   a subagent. They take Edit and Write away from the read-only roles, but those roles keep
+   Bash, because a review needs `git` and the gates, and Bash can write files. When a role
+   runs as an Orca worker, the worker is a full session: the role file is its instructions
+   and layer 1 is its enforcement.
+3. **Verification.** "Read-only" is therefore an instruction that is checked, not a
+   guarantee: before accepting a report from a read-only role, as a subagent or a worker,
+   the coordinator runs `git status --short` in that role's workspace and expects nothing.
+4. **Human gates** in Orca (decision gates, permission prompts surfaced as escalations)
    cover what rules cannot express.
 
-The limits of each layer (Bash rules can be sidestepped, a subagent's `permissionMode` is
-ignored under a permissive parent, Codex has its own permission system) are in the
-[risk register](risk-register.md).
+The limits of each layer (Bash rules can be sidestepped, read-only roles keep Bash, a
+subagent's `permissionMode` is ignored under a permissive parent, Codex has its own
+permission system) are in the [risk register](risk-register.md).
 
 ## Models
 

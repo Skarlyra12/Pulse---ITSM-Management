@@ -53,9 +53,10 @@ flowchart LR
 | **G4** merge | Human only | G3 approval | The merge commit |
 
 Gates do not depend on the agents behaving well. The project settings
-(`.claude/settings.json`) deny merging and force-pushing outright, and make push, pull
-request actions, gate resolution, worktree removal and stack lifecycle commands ask the
-human every time ([ADR-0034](../../adr/0034-least-privilege-agent-permissions.md)). Orca has
+(`.claude/settings.json`) deny merging and force-pushing outright, and make every push,
+every GitHub CLI call, gate resolution, worktree removal, the shared stash, branch ref
+moves and stack lifecycle commands ask the human every time
+([ADR-0034](../../adr/0034-least-privilege-agent-permissions.md)). Orca has
 no command that lets an agent approve another agent's permission prompt; only
 `orchestration deny` exists, so approval stays with the human in the Orca UI.
 
@@ -87,6 +88,7 @@ orca orchestration worker-start --environment local --task <review_id> \
   --worktree new-child --name p05-review --base-branch <phase-branch> --agent codex
 
 # 6. Follow, steer and inspect. Orca wakes the coordinator on mail; do not poll.
+#    A coordinator in an Orca chat receives worker mail as chat messages: no `check` needed.
 orca worktree ps                                        # who works where
 orca orchestration worker-show --dispatch <dispatch_id>
 orca orchestration worker-read --dispatch <dispatch_id>
@@ -110,8 +112,10 @@ If a `worker-start` fails, do not rerun it: read its `failedStage` and follow
 | An **Orca worker** (`worker-start`) | Anything that edits files in parallel with other work, runs long, needs its own worktree, or needs a different agent (Codex). The worker is a full session: its spec tells it which role file to follow, and the project permission rules, not the role's `tools` list, bound what it can do. |
 
 A subagent's `permissionMode` is ignored when the parent session runs in `acceptEdits`,
-`auto` or bypass mode, so read-only roles are enforced by their `tools` allowlist instead
-([validation](validation.md)).
+`auto` or bypass mode, so no role relies on it. The read-only roles lose Edit and Write
+through their `tools` allowlist but keep Bash, which can write; before accepting a report
+from a read-only role, the coordinator runs `git status --short` in its workspace and
+expects nothing ([agents](agents.md), AER-05).
 
 ## Worktree isolation
 

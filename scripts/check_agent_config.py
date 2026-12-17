@@ -1,7 +1,10 @@
 """Checks the multi-agent engineering configuration for drift (ADR-0033 to ADR-0035).
 
-* ``.claude/settings.json``: bypass mode stays disabled, the required deny rules are
-  present, and no allow rule grants an action reserved for the human.
+* ``.claude/settings.json`` against the reviewed permission policy below: bypass mode
+  stays disabled; every policy deny and ask rule is present (the file may add more, never
+  drop one); every allow rule is in the reviewed allow list, and none grants an action
+  reserved for the human. Widening a permission therefore takes a change to both files,
+  which a review cannot miss.
 * ``.claude/agents/*.md``: the five roles exist, each with a name matching its file, a
   description and an explicit tool allowlist; read-only roles have no editing tool; no
   role asks for bypass mode.
@@ -38,25 +41,147 @@ ROLES = frozenset(
 READ_ONLY_ROLES = frozenset({"security-auditor", "independent-reviewer"})
 EDITING_TOOLS = frozenset({"Edit", "Write", "NotebookEdit"})
 
-# Deny rules that must stay (ADR-0034); each one maps to a risk in the risk register.
-REQUIRED_DENY = (
-    "Bash(gh pr merge *)",  # AER-01
-    "Bash(git push --force *)",  # AER-01
-    "Bash(git push --force-with-lease *)",  # AER-01
-    "Bash(git push -f *)",  # AER-01
-    "Bash(docker compose down -v *)",  # AER-04
-    "Bash(docker compose down --volumes *)",  # AER-04
-    "Read(.env)",  # AER-08
+# The reviewed permission policy (ADR-0034). Risk IDs refer to the risk register.
+ORCA_APP = "/Applications/Orca.app/Contents/Resources/bin/orca"
+REQUIRED_DENY = frozenset(
+    {
+        "Bash(gh pr merge *)",  # AER-01
+        "Bash(git push --force *)",  # AER-01
+        "Bash(git push --force-with-lease *)",  # AER-01
+        "Bash(git push -f *)",  # AER-01
+        "Bash(docker compose down -v *)",  # AER-04
+        "Bash(docker compose down --volumes *)",  # AER-04
+        *(  # AER-08
+            f"Read({path})"
+            for path in (
+                ".env",
+                ".env.local",
+                ".env.*.local",
+                "**/*.pem",
+                "**/*.key",
+                "~/.ssh/**",
+                "~/.aws/**",
+                "~/.config/gh/**",
+                "~/.docker/config.json",
+                "~/.netrc",
+                "~/.pgpass",
+                "~/.codex/auth.json",
+                "~/.claude/.credentials.json",
+            )
+        ),
+    }
 )
-# No allow rule may start with one of these: they are human actions (ADR-0034).
+_GATED_ORCA = (  # AER-18, and mail that makes a bot act outside the repository
+    "orchestration gate-resolve *",
+    "orchestration reset *",
+    "orchestration send *bot:*",
+    "orchestration send *--on*",
+)
+REQUIRED_ASK = frozenset(
+    {
+        *(  # AER-01: anything that leaves the machine; history and refs; AER-11: stash
+            f"Bash(git {command})"
+            for command in (
+                "push *",
+                "reset --hard *",
+                "clean *",
+                "branch -D *",
+                "branch -d *",
+                "branch -f *",
+                "branch --force *",
+                "update-ref *",
+                "stash *",
+                "worktree remove *",
+                "worktree prune *",
+            )
+        ),
+        *(  # Variants of allowed read commands that write files or run programs
+            f"Bash(git {command} *{option}*)"
+            for command in ("diff", "log", "show")
+            for option in ("--output", "--ext-diff")
+        ),
+        "Bash(rm -rf *)",
+        "Bash(gh *)",  # AER-01: every GitHub CLI call, reads included
+        "Bash(make up *)",  # AER-04
+        "Bash(make down *)",  # AER-04
+        "Bash(make services *)",  # AER-04
+        "Bash(docker compose *)",  # AER-04
+        "Bash(orca worktree rm *)",  # AER-18
+        "Bash(orca orchestration worker-stop *)",
+        "Bash(orca orchestration worker-abandon *)",
+        *(f"Bash({cli} {command})" for cli in ("orca", ORCA_APP) for command in _GATED_ORCA),
+    }
+)
+_ORCA_READS = (
+    "worktree ps *",
+    "worktree current *",
+    "worktree list *",
+    "skills get *",
+    "agent-context *",
+    "orchestration inbox *",
+    "orchestration task-list *",
+    "orchestration gate-list *",
+    "orchestration run-show *",
+    "orchestration dispatch-show *",
+    "orchestration worker-show *",
+    "orchestration worker-read *",
+    "orchestration worker-list *",
+)
+_ORCA_WORKER_REPORTS = (
+    "orchestration check *",
+    "orchestration ask *",
+    "orchestration reply *",
+    "orchestration send *",
+    "orchestration task-update *",
+)
+APPROVED_ALLOW = frozenset(
+    {
+        *(
+            f"Bash(git {command})"
+            for command in (
+                "status *",
+                "diff *",
+                "log *",
+                "show *",
+                "merge-tree *",
+                "rev-parse *",
+                "worktree list *",
+                "branch --show-current",
+            )
+        ),
+        *(
+            f"Bash(make {target})"
+            for target in (
+                "help",
+                "lint",
+                "typecheck",
+                "test-unit",
+                "test-web",
+                "test",
+                "check",
+                "contracts-check",
+                "notices-check",
+                "agents-check",
+            )
+        ),
+        *(f"Bash(orca {command})" for command in (*_ORCA_READS, *_ORCA_WORKER_REPORTS)),
+        *(f"Bash({ORCA_APP} {command})" for command in _ORCA_WORKER_REPORTS),
+    }
+)
+# A second line of defence: no allow rule may start with one of these, even if someone
+# adds it to APPROVED_ALLOW as well.
 FORBIDDEN_ALLOW_PREFIXES = (
+    "Bash(*",
     "Bash(git push",
-    "Bash(gh pr merge",
-    "Bash(gh pr create",
-    "Bash(gh api",
-    "Bash(docker compose",
+    "Bash(git stash",
+    "Bash(git update-ref",
+    "Bash(git worktree remove",
+    "Bash(gh",
+    "Bash(docker",
     "Bash(make up",
     "Bash(make down",
+    "Bash(make services",
+    "Bash(rm",
     "Bash(orca orchestration gate-resolve",
     "Bash(orca orchestration reset",
 )
@@ -75,7 +200,7 @@ FRONTMATTER_LINE = re.compile(r"^([A-Za-z][A-Za-z0-9_-]*):\s*(.*)$")
 
 
 def check_settings() -> Iterator[str]:
-    """Bypass stays disabled, required denies stay, and nothing reserved is allowed."""
+    """Bypass stays disabled, the policy's denies and asks stay, allows stay reviewed."""
     if not SETTINGS.is_file():
         yield f"{SETTINGS.relative_to(REPOSITORY)}: missing"
         return
@@ -89,13 +214,18 @@ def check_settings() -> Iterator[str]:
         yield 'settings: permissions.disableBypassPermissionsMode must be "disable"'
     if permissions.get("defaultMode") == "bypassPermissions":
         yield "settings: permissions.defaultMode must not be bypassPermissions"
-    deny: list[str] = permissions.get("deny", [])
-    for rule in REQUIRED_DENY:
-        if rule not in deny:
-            yield f"settings: required deny rule missing: {rule}"
-    for rule in permissions.get("allow", []):
+    deny: set[str] = set(permissions.get("deny", []))
+    ask: set[str] = set(permissions.get("ask", []))
+    for rule in sorted(REQUIRED_DENY - deny):
+        yield f"settings: required deny rule missing: {rule}"
+    for rule in sorted(REQUIRED_ASK - ask):
+        yield f"settings: required ask rule missing: {rule}"
+    allow: list[str] = permissions.get("allow", [])
+    for rule in allow:
         if rule.startswith(FORBIDDEN_ALLOW_PREFIXES):
             yield f"settings: allow rule grants a human-only action: {rule}"
+        elif rule not in APPROVED_ALLOW:
+            yield f"settings: allow rule is not in the reviewed allow list: {rule}"
 
 
 def read_frontmatter(path: Path) -> dict[str, str] | None:
