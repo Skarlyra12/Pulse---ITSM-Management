@@ -41,6 +41,11 @@ start a new record.
 | [0030](0030-analytics-identity-execution-and-caching.md) | Analytics result identity, versioning, execution and caching | Proposed |
 | [0031](0031-distribution-statistics-and-bottleneck-indicators.md) | Distribution statistics and bottleneck indicators | Proposed |
 | [0032](0032-metric-provenance-and-overlays.md) | Metric provenance, reconciliation, and overlays on graph views | Proposed |
+| [0033](0033-multi-agent-engineering-on-orca.md) | Multi-agent engineering on Orca's native orchestration, with cross-vendor review and human gates | Proposed |
+| [0034](0034-least-privilege-agent-permissions.md) | Autonomous engineering with governance: sandboxed autonomy, hard safeguards, approvals at gates | Proposed |
+| [0035](0035-repository-knowledge-sources-and-rag-readiness.md) | The repository is the knowledge base; retrieval is prepared for, not built | Proposed |
+| [0036](0036-agents-run-on-existing-subscriptions-only.md) | Agents run on the owner's existing subscriptions only | Proposed |
+| [0037](0037-adaptive-orchestration-and-engineering-retrieval.md) | Adaptive orchestration and engineering retrieval | Accepted |
 
 ADRs 0001–0013 were reviewed at the Phase 00 architectural review (2026-12-14). All were
 accepted; 0011 with a restriction on rolling deployments; 0004 after revision to
