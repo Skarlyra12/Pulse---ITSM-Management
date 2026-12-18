@@ -274,18 +274,33 @@ def test_requests_are_validated_before_any_job_exists(
     api: ContractClient,
     import_dataset: Callable[..., uuid.UUID],  # noqa: F811
     sync_engine: Engine,
+    capsys: pytest.CaptureFixture[str],
+    caplog: pytest.LogCaptureFixture,
 ) -> None:
     model = model_of(api, import_dataset(FIXTURES / "lifecycle" / "events.csv", "lifecycle"))
     path = f"/api/v1/models/{model}/analytics"
+    capsys.readouterr()
+    submitted = ["Teleport", "Téléporter ✈ 転送", "Quote \" and ' marks", "L" * 5000]
     unknown = api.call(
         "POST",
         "/api/v1/models/{model_id}/analytics",
         path,
-        json={"end_activities": ["Ship goods", "Teleport"]},
+        json={"end_activities": ["Ship goods", *submitted[:2]], "start_activities": submitted[2:]},
     )
     assert unknown.status_code == 422
-    assert unknown.json()["type"] == "urn:pulse:problem:unknown-activity"
-    assert unknown.json()["unknown_activities"] == ["Teleport"]
+    problem = unknown.json()
+    assert problem["type"] == "urn:pulse:problem:unknown-activity"
+    assert problem["detail"] == "4 declared activities are not activities of this model."
+    assert problem["unknown_activity_count"] == 4
+    assert "unknown_activities" not in problem
+    # No submitted string, in either encoding, anywhere in the body or the logs.
+    output = capsys.readouterr()
+    raw = unknown.content.decode()
+    for name in submitted:
+        escaped = json.dumps(name)[1:-1]
+        for text in (raw, output.out, output.err, caplog.text):
+            assert name not in text
+            assert escaped not in text
     for body in (
         {"start_activities": ["Approve order"]},  # a start needs an end
         {"end_activities": [""]},
