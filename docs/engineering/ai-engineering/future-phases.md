@@ -70,9 +70,12 @@ GitHub Actions does not run on this account (EX-1), so local evidence is the evi
 ## G3 and G4
 
 The owner pushes the branch, opens the pull request, runs the architectural review and
-merges. `main` accepts changes only through a pull request with a merge commit once the
-[ruleset](readiness/main-ruleset.json) is enabled. Agents never push, merge, comment on pull
-requests or resolve gates.
+merges. `main` accepts changes only through a pull request with a merge commit: the
+[ruleset](readiness/main-ruleset.json) has been active since 2026-12-18 (id 29894527, no
+bypass actors). It has no required status checks while CI cannot run (EX-1); once CI runs
+again, the owner adds them with
+[main-ruleset-required-checks.json](readiness/main-ruleset-required-checks.json). Agents never
+push, merge, comment on pull requests or resolve gates.
 
 ## After the merge
 
