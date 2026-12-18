@@ -72,16 +72,29 @@ Orca has no command that lets an agent approve another agent's permission prompt
 
 ### Working under the sandbox
 
-- **Orca preset.** Launch Claude agents with Orca's `auto` preset (or `ask`). The
-  `full-access` preset requests bypass, which the project refuses, and falls back to
-  `default` mode.
+- **Orca preset.** Launch Claude agents with Orca's *Approve for me* (`auto`) preset, or
+  `ask`. The `full-access` preset requests bypass, which the project refuses, and falls
+  back to `default` mode. In `auto` mode a sandboxed command without an allow rule goes to
+  the classifier, which may refuse it; routine commands all have allow rules.
 - **One-time machine setup (owner).** Add
   `"sandbox": {"filesystem": {"allowRead": ["~/.local/share/uv"]}}` to the user-level
   Claude settings, so that sandboxed commands can run the project's Python. A repository
   cannot grant this to itself.
-- **Run git writes, `gh`, `orca`, `make test`, `make check` and `make e2e` on their own.**
-  They run outside the sandbox only as standalone commands: chained (`&&`, `;`), piped or
-  redirected, they stay sandboxed and fail.
+- **What leaves the sandbox** is a short reviewed list (ADR-0034): the git writes and
+  `git fetch origin`, the allowed `gh` reads and `gh api`, `orca orchestration` and Orca's
+  status commands, `docker compose` and the stack targets, `make test`, `make check` and
+  `make e2e`, the authentication status commands, and `claude -p` (which asks). git reads
+  run sandboxed. Any other `gh`, `orca`, `docker`, `claude` or `codex` command runs
+  sandboxed and fails: that is the policy, not a fault to work around. `git push`, GitHub
+  writes and authentication changes are the human's; even when approved, they fail in the
+  sandbox.
+- **Run the excluded commands on their own.** They leave the sandbox only as standalone
+  commands: chained (`&&`, `;`), piped or redirected, they stay sandboxed and fail.
+- **Governance files are write-protected for Bash.** `AGENTS.md`, `CLAUDE.md`, `.claude/`,
+  `.github/`, `orca.yaml`, the checker and the guard change only through the Edit and Write
+  tools, which ask the owner.
+- **New settings and role files bind new sessions.** A session keeps the role definitions
+  it loaded at start; validate configuration changes in a fresh session.
 - **No environment-variable prefixes** (`FOO=1 make x`): they always prompt. Put settings
   in the command's own flags or in the Makefile.
 - **Integration tests and e2e** need the stack the human started (`make services`,
@@ -111,13 +124,15 @@ orca orchestration gate-list --status pending          # what is waiting for the
 orca orchestration gate-resolve --id <gate_id> --resolution "approved"   # the human runs this
 
 # 4. Start ready tasks, each in its own child worktree branched from the phase branch.
+#    --setup skip: Orca would otherwise run a repository setup script outside any sandbox.
 orca orchestration task-list --environment local --ready --brief
 orca orchestration worker-start --environment local --task <t1_id> \
-  --worktree new-child --name p05-t1-api --base-branch <phase-branch> --agent claude
+  --worktree new-child --name p05-t1-api --base-branch <phase-branch> --setup skip --agent claude
 
-# 5. Independent review by Codex, on the committed integration branch.
-orca orchestration worker-start --environment local --task <review_id> \
-  --worktree new-child --name p05-review --base-branch <phase-branch> --agent codex
+# 5. Independent review by Codex, on the committed integration branch: preflight first.
+orca orchestration worker-start --environment local --run <run_id> --spec-file <preflight-spec> \
+  --worktree new-child --name p05-review --base-branch <phase-branch> --setup skip --agent codex
+orca orchestration send --to dispatch:<dispatch_id> --subject "<review>" --body-file <review-spec>
 
 # 6. Follow, steer and inspect. Orca wakes the coordinator on mail; do not poll.
 #    A coordinator in an Orca chat receives worker mail as chat messages: no `check` needed.
@@ -145,8 +160,9 @@ If a `worker-start` fails, do not rerun it: read its `failedStage` and follow
 
 A subagent's `permissionMode` is ignored when the parent session runs in `acceptEdits`,
 `auto` or bypass mode, so no role relies on it. The read-only roles lose Edit and Write
-through their `tools` allowlist but keep Bash, which can write; before accepting a report
-from a read-only role, the coordinator runs `git status --short` in its workspace and
+through their `tools` allowlist and keep Bash, which their read-only guard hook limits to
+read-only commands while they run as subagents. The coordinator still runs
+`git status --short` in a read-only role's workspace before accepting its report, and
 expects nothing ([agents](agents.md), AER-05).
 
 ## Worktree isolation
@@ -226,6 +242,18 @@ them after the merges instead of merging them by hand.
   fallback when Codex is unavailable or its allowance is spent. A different model family
   is the point of a Codex review; keep its spec narrow (a commit range and the questions
   that matter) so that it reads no more than it needs.
+- **Codex preflight.** Under Orca's *Approve for me*, Codex runs `workspace-write` and an
+  automatic reviewer decides its escalation requests; it reads outside its worktree
+  ([security assessment](security-assessment.md), S-07). Before each Codex review session,
+  the worker's first task reports its stated sandbox, approval and network configuration
+  and runs probes that must be refused (write outside its worktree, write to git metadata,
+  network); the coordinator checks them, then sends the review to the same Dispatch. Review
+  specs forbid escalation except for the Orca reporting commands (`worker_done`, `ask`),
+  which cannot reach Orca's socket from Codex's sandbox. If a worker cannot report, read
+  its transcript with `orca orchestration worker-read`.
+- **Claude reviews run as subagents**, where the read-only guard applies. A Claude
+  reviewer started as an Orca worker is a full session without the guard; verify its
+  workspace with `git status` as before.
 - **What it sees:** the spec, the committed diff and the repository, never the
   implementer's conversation or handoff report before forming its own findings.
 - **Output:** a review report with a verdict and findings by severity.
@@ -259,9 +287,13 @@ Resolution:
 
 ## Tooling that writes to the repository
 
-- **Cartographer** (Claude Code plugin) regenerates `docs/CODEBASE_MAP.md` and updates the
-  summary in `CLAUDE.md`, and in `AGENTS.md` when that file exists. Run it only as an
-  Architect task on the integration branch after the phase's code is final, and review its
+- **Cartographer** (Claude Code plugin, 1.4.0) regenerates `docs/CODEBASE_MAP.md` and
+  updates the summary in `CLAUDE.md`, and "similarly" in `AGENTS.md` when that file exists.
+  Run it only as an Architect task on the integration branch after the phase's code is
+  final. Its spec limits it to `docs/CODEBASE_MAP.md` and the `## Codebase overview`
+  section of `CLAUDE.md`, and tells it to leave `AGENTS.md` alone: Codex reads the overview
+  from `CLAUDE.md`. Its edits to `CLAUDE.md` ask the owner; `make agents-check` fails if the
+  working rules, the `AGENTS.md` reviewer statement or the shared rules change. Review its
   diff like any other change.
 - **Unslop** (Claude Code plugin) works on UI and writes working folders (`unslop/`,
   `unslop-story/`, git-ignored). It stops for the human to approve a design direction before

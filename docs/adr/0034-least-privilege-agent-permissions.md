@@ -1,6 +1,7 @@
 # ADR-0034: Autonomous engineering with governance: sandboxed autonomy, hard safeguards, approvals at gates
 
-- Status: Proposed (revised 2026-12-17, replacing the first EP-00 version of this record)
+- Status: Proposed (revised 2026-12-17, replacing the first EP-00 version of this record;
+  hardened the same day by EP-00.1, see "Revision EP-00.1")
 - Date: 2026-12-17
 
 ## Context
@@ -46,7 +47,32 @@ Measured limits shaped the details:
 - An excluded command stays sandboxed when it is chained (`a && b`), piped or redirected,
   and a command that starts with an environment assignment (`FOO=1 make x`) is never
   auto-approved.
-- Writes to `.claude/` directories are refused inside the sandbox.
+- Writes to `.claude/` directories are refused inside the sandbox. (EP-00.1 corrected this:
+  only `settings.json`, `agents/`, `skills/` and `hooks/` are; `.claude/rules/` was writable.)
+
+### Revision EP-00.1
+
+After the owner set Orca to *Approve for me* (Claude `--permission-mode auto`, Codex
+`--approve-for-me`), an adversarial assessment
+([security assessment](../engineering/ai-engineering/security-assessment.md)) found that the
+first revision left indirect ways around its own boundary:
+
+- **Whole CLIs ran outside the sandbox** (`git *`, `gh *`, `orca *`, `docker *`, `claude *`,
+  `codex *`). For every subcommand without an allow rule, auto mode's classifier was the
+  only check, in front of Orca's terminal, exec, automation and plugin commands,
+  `docker run`, nested sessions with `--settings`, and Codex's bypass flag.
+- **Allowed git commands escaped the read block or ran programs**: `git diff --no-index`,
+  `git grep --no-index`, `git blame --contents`, `git rebase --exec`, `git commit -F`,
+  `--pathspec-from-file`, `git fetch <path or refspec>`. git reads work inside the sandbox
+  (measured); only writes need to leave it, because a linked worktree's metadata is
+  write-protected there.
+- **`gh auth status *` was allowed**, and `--show-token` prints the token.
+- **Ask rules bind only the Edit and Write tools.** Only Edit allow and deny rules, and Read
+  deny rules, reach the sandbox, so Bash could write `AGENTS.md`, `CLAUDE.md`,
+  `.claude/rules/`, `.github/`, the checker and `orca.yaml`.
+- **Orca runs `orca.yaml` setup scripts outside every sandbox** when it creates a worktree.
+- **Read-only roles kept a Bash that could write** the coordinator's worktree.
+- **`claude --settings` outranks project settings**; only managed settings outrank it.
 
 ## Decision
 
@@ -54,21 +80,32 @@ Measured limits shaped the details:
    `autoAllowBashIfSandboxed`, and `allowUnsandboxedCommands: false` (no retry outside the
    sandbox). Writes stay in the workspace and `$TMPDIR`. Network reaches only the Python and
    npm package registries. `permissions.blockReadsOutsideWorkingDirectories: true`.
-2. **Exclude only what cannot run sandboxed, and govern it with narrow rules:** `git`
-   (its metadata is outside the worktree), `gh`, `orca` (Unix socket), `docker` and the
-   stack targets (Unix socket; their lifecycle asks), `make test`, `make check` and
-   `make e2e` (localhost services and a browser), `claude` and `codex` (their own
-   permission systems). The reviewed list is in `scripts/check_agent_config.py`.
+2. **Exclude only what cannot run sandboxed, one subcommand at a time** (EP-00.1), and
+   govern it with narrow rules: the git writes (`add`, `commit`, `restore`, `rm`, `mv`,
+   `switch`, `checkout`, `branch`, `merge`, `merge-tree`, `rebase`, `cherry-pick`,
+   `revert`, `stash`; a linked worktree's metadata is write-protected in the sandbox) and
+   exactly `git fetch origin`; the allowed `gh` reads and `gh api` (network and keychain);
+   `orca orchestration`, Orca's read-only status commands, `worktree rm` and `account
+   list` (Unix socket); `docker compose` and the stack targets (Unix socket; their
+   lifecycle asks); `make test`, `make check` and `make e2e` (localhost services and a
+   browser); the authentication status commands; and `claude -p`, which asks. git reads,
+   and every command not named (`git -c`, `gh extension`, `orca terminal`, `docker run`,
+   `claude --settings`, `codex exec`, ...), stay sandboxed, where they cannot reach the
+   socket, the credentials, the network or outside files. The reviewed list is in
+   `scripts/check_agent_config.py`.
 3. **Allow routine engineering, narrowly:** file edits inside the project
    (`Edit(/**)`); git inspection, staging, committing, branching, merging and rebasing in
-   the task's own worktree; GitHub reads (`gh pr view`, `pr list`, `run view`, ...); the
-   `make` gates; `uv sync --frozen` and `npm ci`; Orca orchestration (runs, tasks, workers,
-   mail, gate creation); authentication status checks. Everything else that is sandboxed
-   needs no rule; everything else that is not sandboxed prompts, or goes to the auto-mode
-   classifier.
+   the task's own worktree, and `git fetch origin`; GitHub reads (`gh pr view`, `pr list`,
+   `run view`, ..., and the bare `gh auth status`); the `make` gates; `uv sync --frozen`
+   and `npm ci`; Orca orchestration (runs, tasks, workers, mail, gate creation);
+   authentication status checks. Everything else that is sandboxed needs no rule in
+   `default` mode and goes to the classifier in `auto` mode; everything else that is not
+   sandboxed prompts.
 4. **Deny what no one may do through an agent, in every mode:** pushing to `main`, force
-   pushes, merging pull requests, printing the GitHub token, erasing the Compose volumes,
-   reading secret files, and writing git metadata from the sandbox.
+   pushes, merging pull requests, printing the GitHub token (`gh auth token`, `gh auth
+   status --show-token`/`-t`), approving another agent's permission prompt (`orca
+   orchestration approve`), erasing the Compose volumes, reading secret files, and writing
+   git metadata from the sandbox.
 5. **Ask only at gates and scope boundaries:** any push; GitHub writes (pull requests,
    issues, releases, workflows, repository settings, secrets, `gh api`); starting or
    stopping the shared stack; rewriting refs or discarding work (`reset --hard`, `clean`,
@@ -76,19 +113,39 @@ Measured limits shaped the details:
    applying or dropping the shared stash; removing worktrees; resolving Orca gates,
    resetting Orca state, stopping workers, mail that makes a bot or another computer act;
    authentication and account changes ([ADR-0036](0036-agents-run-on-existing-subscriptions-only.md));
-   edits to the agents' own instructions, the CI workflows and this policy (`.claude/**`,
-   `AGENTS.md`, `CLAUDE.md`, `.github/**`, `scripts/check_agent_config.py`, and the
-   user-level Claude and Codex settings).
+   nested `claude -p` sessions; the options of the excluded git writes that run a program
+   or read a named file (`rebase --exec`/`-x`, `commit -F`/`--file`/`--template`/`-t`,
+   `merge -F`/`--file`, `--pathspec-from-file`); edits to the agents' own instructions,
+   the CI workflows, Orca's setup file and this policy (`.claude/**`, `AGENTS.md`,
+   `CLAUDE.md`, `.github/**`, `orca.yaml`, `scripts/check_agent_config.py`,
+   `scripts/read_only_bash_guard.py`, and the user-level Claude and Codex settings).
 6. **Bypass stays disabled.** Orca should launch Claude with its `auto` preset (or `ask`
    or `own`); `full-access` is turned into `default` mode and gains nothing.
 7. **One machine prerequisite, set by the owner:** user settings
    `"sandbox": {"filesystem": {"allowRead": ["~/.local/share/uv"]}}`, so that sandboxed
    commands can run the project's Python. The project sets `UV_NO_CACHE=1`, so uv needs no
    writable home cache, and `NEXT_TELEMETRY_DISABLED=1`, so builds make no network calls.
-8. **The policy is checked.** `make agents-check` fails if a deny or ask rule is dropped,
-   an allow rule is not in the reviewed list, a command is excluded or a domain allowed
-   without review, the sandbox is disabled or widened, outside reads are unblocked, or a
-   rule uses a pattern that can never match.
+8. **The policy is checked.** `make agents-check`, the first step of `make check`, fails if
+   a deny or ask rule is dropped, an allow rule is not in the reviewed list, a command is
+   excluded or a domain allowed without review, the sandbox is disabled or widened, outside
+   reads are unblocked, a governance path loses its write protection, a read-only role
+   loses its guard or the guard fails its self-test, the `CLAUDE.md` working rules or the
+   `AGENTS.md` reviewer statement disappear, an `orca.yaml` appears, or a rule or
+   exclusion uses a pattern that can never match.
+9. **Sandboxed commands cannot write the governance files** (EP-00.1):
+   `sandbox.filesystem.denyWrite` covers `AGENTS.md`, `CLAUDE.md`, `.claude`, `.github`,
+   `orca.yaml`, the checker and the guard, so the ask rules on those paths cannot be
+   sidestepped with Bash.
+10. **Read-only roles are enforced as subagents** (EP-00.1): the Independent Reviewer and
+    the Security Auditor run every Bash command through `scripts/read_only_bash_guard.py`,
+    a `PreToolUse` hook in their frontmatter that allows a list of read-only commands and
+    refuses everything else, failing closed. It runs on the system Python, because hooks run
+    before any project environment exists.
+11. **Codex reviews start with a preflight** (EP-00.1): the worker reports its effective
+    sandbox, approval and network configuration and runs probes that must be refused,
+    before the review is sent; review specs allow escalation only for Orca's reporting
+    commands. Making Codex reviews read-only is the owner's choice of Orca preset or Codex
+    profile.
 
 ## Alternatives considered
 
@@ -117,3 +174,11 @@ Measured limits shaped the details:
 - Bash rules are still not a security boundary (AER-03), but the sandbox now is for every
   command it runs.
 - Codex does not read these settings (AER-07).
+- EP-00.1: an approved `git push`, GitHub write other than `gh api`, or authentication
+  change runs sandboxed and fails; the human performs those, as the shared rules already
+  say. A nested session needs the owner's approval each time, and the owner must read its
+  flags: only managed settings could lock the sandbox against `--settings` (AER-24).
+- EP-00.1: role-file and settings changes bind sessions started afterwards, not the session
+  that made them; validation therefore always uses fresh sessions.
+- EP-00.1: stuck short git options (`git commit -t<file>`) are not matched by the ask rules
+  (AER-21).

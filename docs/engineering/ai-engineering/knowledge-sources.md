@@ -92,6 +92,7 @@ as the history shows.
 | [workflow.md](workflow.md) | Ownership, isolation, gates, handoffs, reviews, conflicts |
 | [agents.md](agents.md) | Roles, tools, permissions, escalation |
 | [risk-register.md](risk-register.md) | Known risks of agent-driven work and their controls |
+| [security-assessment.md](security-assessment.md) | The effective permission matrix and the owner's open actions (EP-00.1) |
 | [templates/](templates/task-spec.md) | Task spec, handoff and review formats |
 
 ## Untrusted content

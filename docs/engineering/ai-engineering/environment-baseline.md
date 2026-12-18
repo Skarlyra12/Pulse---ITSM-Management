@@ -122,6 +122,18 @@ filtering proxy. Writes to `.claude/` directories are refused.
 | Cartographer | 1.4.0 (user scope) | Generated `docs/CODEBASE_MAP.md` (`last_mapped` 2026-12-14, Phase 03). When run, it also rewrites the summary in `CLAUDE.md`, and in `AGENTS.md` if present |
 | Unslop | `8091f22` (user scope) | No project configuration. When run, writes `unslop/` and `unslop-story/` working folders (now git-ignored) and stops for approval of a design direction |
 
+## EP-00.1 update (2026-12-17)
+
+| Item | State |
+| --- | --- |
+| Claude Code | **2.1.352** (2.1.341 earlier the same day). In `auto` mode, `autoAllowBashIfSandboxed` no longer approves commands; a sandboxed command without an allow rule goes to the classifier |
+| Orca | 1.4.312, set by the owner to **Approve for me**: Claude launches with `--permission-mode auto`, Codex with `--approve-for-me`. 440 CLI commands (`orca agent-context --json`), among them `terminal`, `exec`, `browser`, `computer`, `automations`, `plugin` and `bot` groups; no `orchestration approve` yet, though `orchestration deny` refers to one |
+| Codex CLI | 0.178.0-alpha.5. `--approve-for-me`: "Route approval requests through automatic review using the workspace-write sandbox". Observed in a worker: `workspace-write`, `approvals_reviewer: auto_review`, restricted network, writable roots including `/private/tmp`; it cannot reach Orca's socket without an escalation |
+| Owner prerequisite | `allowRead` for `~/.local/share/uv` still absent from user settings: sandboxed Python gates fail; `make check` (outside the sandbox) runs them |
+| Docker | No socket at `/var/run/docker.sock` from the sandbox; the shared stack was not running |
+| Sandbox network | TCP to localhost refused (EPERM); HTTP(S) only to the three package registries |
+| Worktrees | `ep00-codex-review` is missing on disk (prunable). From inside the sandbox, `git worktree list` marks every worktree it cannot read as prunable, live ones included |
+
 ## Shared resources outside git
 
 - `compose.yaml` pins the Compose project name to `pulse`: every worktree drives the same

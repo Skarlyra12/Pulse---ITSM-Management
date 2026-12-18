@@ -14,7 +14,8 @@ operating manual for that setup.
 | [Workflow](workflow.md) | Who owns what, where agents work, gates G0 to G4, handoffs, reviews, conflict detection, the Orca commands |
 | [Agents](agents.md) | The five roles: responsibilities, tools, permissions, context sources, deliverables, escalation |
 | [Knowledge sources](knowledge-sources.md) | What is authoritative, which source wins a conflict, and how the repository is prepared for retrieval |
-| [Risk register](risk-register.md) | Risks of agent-driven work, AER-01 to AER-23, and their controls |
+| [Risk register](risk-register.md) | Risks of agent-driven work, AER-01 to AER-25, and their controls |
+| [Security assessment](security-assessment.md) | EP-00.1: indirect ways around the sandbox and the rules, what was fixed, the effective permission matrix, the owner's open actions |
 | [Environment baseline](environment-baseline.md) | Tool versions and capabilities, and what was found before EP-00 |
 | [Validation](validation.md) | Evidence that the configuration works with the installed tools, and its limits |
 | [Templates](templates/task-spec.md) | [Task spec](templates/task-spec.md), [handoff report](templates/handoff-report.md), [review report](templates/review-report.md) |
@@ -32,21 +33,26 @@ owner every time.
 
 **Permission model: autonomous engineering with governance.** Routine work inside a task's
 workspace (editing, building, testing, linting, local commits, orchestration) runs without
-prompts, with every Bash command in Claude Code's sandbox. Pushing to `main`, force
-pushes, merges, secrets and erasing shared data are denied. The owner is asked at gates
-and scope boundaries: pushes, GitHub writes, the shared stack, rewriting history,
-authentication, and changes to the agents' own rules. Two settings are the owner's: Orca's
-`auto` preset for Claude, and one user-level line that lets the sandbox run the project's
-Python ([workflow](workflow.md), "Working under the sandbox").
+prompts, with Bash in Claude Code's sandbox; only a short reviewed list of single
+subcommands leaves it. Pushing to `main`, force pushes, merges, secrets, printing tokens,
+approving another agent's prompt and erasing shared data are denied. The owner is asked at
+gates and scope boundaries: pushes, GitHub writes, the shared stack, rewriting history,
+nested agent sessions, authentication, and changes to the agents' own rules, which Bash
+cannot write at all. The read-only roles' Bash is limited to read-only commands by a hook.
+Owner settings: Orca's *Approve for me* preset (set), one user-level line that lets the
+sandbox run the project's Python, and a read-only preset for Codex reviews
+([security assessment](security-assessment.md), "Owner-only actions").
 
 ## Configuration files
 
 - `.claude/agents/`: the five role definitions.
 - `.claude/rules/ai-engineering.md`: the rules every agent follows, loaded by Claude Code at
   session start.
-- `.claude/settings.json`: project permission rules; bypass mode disabled.
+- `.claude/settings.json`: project permission rules and sandbox; bypass mode disabled.
 - `AGENTS.md`: the entry point for Codex, with the same rules.
-- `make agents-check`: fails if any of the above drifts (see [validation](validation.md)).
+- `scripts/read_only_bash_guard.py`: the read-only guard of the reviewer and auditor roles.
+- `make agents-check`, the first step of `make check`: fails if any of the above drifts (see
+  [validation](validation.md)).
 
 ## Starting a phase
 
