@@ -77,6 +77,12 @@ test("compute analytics in the browser: declare the end, follow the job, read th
   await audit(page, "analytics-result-1440");
   await page.setViewportSize(MOBILE);
   await audit(page, "analytics-result-390");
+
+  // The model's results list shows the engine that computed each result.
+  await page.goto(`/models/${modelId}/analytics`);
+  const results = page.getByRole("region", { name: "Results" });
+  await expect(results.getByRole("columnheader", { name: "Engine" })).toBeVisible();
+  await expect(results.getByRole("cell", { name: /^performance \d+\.\d+\.\d+$/ }).first()).toBeVisible();
 });
 
 test("every figure leads to its observations: executions, pairs and cases", async ({ page }) => {
@@ -88,6 +94,10 @@ test("every figure leads to its observations: executions, pairs and cases", asyn
   await expect(processing).toContainText("Median");
   const executions = page.getByRole("region", { name: "Executions and unpaired events" });
   await expect(executions.getByRole("row").nth(1)).toContainText("Paired");
+  // A waiting time names the earlier execution it was measured from.
+  await expect(
+    executions.getByRole("cell", { name: /from .+ completed \d{4}-\d{2}-\d{2} [\d:]+ UTC/ }).first(),
+  ).toBeVisible();
   await audit(page, "analytics-activity-1440");
   await page.getByLabel("Status").selectOption("missing_start");
   await page.getByRole("button", { name: "Apply" }).click();
