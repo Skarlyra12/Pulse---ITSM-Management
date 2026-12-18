@@ -15,6 +15,12 @@ the full stack for the end-to-end tests, applies after the owner merges PR #10. 
 architectural review of PR #10 is in [phase-04-review.md](phase-04-review.md). Still nothing
 was pushed or merged, and no Orca gate, credential, or user or machine setting was changed.
 
+**Review 04 decision (2026-12-18).** The owner accepted the review as CONDITIONAL GO, with
+the dispositions in [phase-04-review.md](phase-04-review.md#owner-decision-2026-12-18).
+They are recorded after the merge (step 6 of section 4). Phase 04.1 Hardening follows the
+framework integration as the first full cycle under framework v0.1, and Phase 05 waits for
+its acceptance.
+
 | Objective | State |
 | --- | --- |
 | 1. Repository review | `main` and PR #10 unchanged; the package holds only engineering scope; one gating blocker: the owner's decision on PR #10 |
@@ -224,6 +230,18 @@ Recommended merge method: create a merge commit, as for PRs #1 to #8.
    [pull request content](integration-pr.md) with the results.
 5. **The owner pushes and opens the pull request.** Agents never push. After the final
    review, the owner merges it with a merge commit.
+6. **The coordinator records the review 04 decision** on a local branch,
+   `review/phase-04-acceptance`, stacked on the integration branch. It contains only
+   documentation:
+   - the corrected traceability claims in `README.md` and the threat model;
+   - ADR-0028 to ADR-0032 accepted, each with the review's qualifications;
+   - ADR-0028's known limitation;
+   - a new technical backlog, with the two corrections that are mandatory before Phase 05,
+     the deferred drill-downs and the 13 smaller findings;
+   - Phase 04.1 and the Phase 05 gate in the roadmap.
+
+   `make check` runs on it. The owner pushes it as its own pull request after the
+   integration pull request.
 
 `main` will equal `8620d0c`'s tree after the merge, so the rebuilt integration should match
 EP-05's validated `75dea3c` in code. It adds the readiness documents, the ADR index rows and
@@ -320,7 +338,7 @@ Nothing in this cleanup is unrecoverable. The local delivery branches (`phase-00
 | Item | Outcome |
 | --- | --- |
 | Worktrees | 15 removed with `orca worktree rm --worktree name:<name>` (no `--force`, no `--delete-branch`); each reported `removed: true`, `branchDeleted: false` |
-| `ep001-commit-validation` | **Kept.** Orca refused it: one modified tracked file, `ep001-commit-probe.txt`. It is intact at `c869251` (Orca lists it; sandboxed `git worktree list` marks it `prunable` only because the sandbox cannot see the folder). The owner decides whether to discard the change |
+| `ep001-commit-validation` | **Kept** at the owner's direction. Orca refused it: one modified tracked file, `ep001-commit-probe.txt`. It is intact at `c869251` (Orca lists it; sandboxed `git worktree list` marks it `prunable` only because the sandbox cannot see the folder). Inspection below |
 | Branches | All 16 worker branches (`<owner>/ep*`) have the same commit ids before and after |
 | Disk | Free space on the data volume went from 37,080,000 to 39,600,000 KB (about 2.4 GB) after the worktree removal, before the scratch deletion |
 
@@ -337,6 +355,31 @@ so only content verified as reproducible or committed was deleted:
 | `ep032/venv/.../certifi/cacert.pem` | **Left in place.** pip's public CA bundle (about 0.3 MB, not a secret); the sandbox refuses every operation on `*.pem`. The owner can remove `dist/ep032/venv` |
 | `ep00-negtest`, `ep001`, `ep01`, `ep03`, `ep031`, `ep04`, and `ep032`'s `dev`, `heldout`, `results` | **Kept** (about 1.8 MB): unique working papers, not verified as disposable |
 | `ep06` | **Kept** until the final integration gates have run |
+
+**Inspection of `ep001-commit-validation` (2026-12-18, at the owner's request).**
+
+The changed file's content cannot be read from the coordinator's session:
+
+- the sandbox hides sibling worktrees from Bash;
+- the Read tool refuses paths outside the session's folders
+  (`permissions.blockReadsOutsideWorkingDirectories`).
+
+Neither was worked around. What the shared repository shows:
+
+| Evidence | Finding |
+| --- | --- |
+| The branch | One commit, `c869251` "test: EP-00.1 routine commit probe" (2026-12-17), which adds `ep001-commit-probe.txt` containing `probe 1` |
+| The worktree's index | Equal to `c869251` (`git diff --cached HEAD` is empty; the index blob `a54a374` is the committed one), so the change was never staged |
+| The worker's task (EP-00.1 V6, `task_6a40540aca5b`) | Step 5 of its spec: change the file to `probe 2`, `git add` it and commit with `-F` |
+| The recorded outcome ([validation.md](../validation.md), V6) | "Its second commit failed in the sandbox on `index.lock`": the worker chained `git add … && git status …`, so the add never ran |
+| The repeat (V7) | `ep001-commit-validation-v7` committed the same step (`211f202`, file content `probe 2`); that branch is kept |
+
+**Conclusion:** the change is almost certainly the one-line `probe 1` to `probe 2` edit
+from V6's failed step 5. It is a superseded test artifact, and V7 already holds the same
+content in a commit. The owner can confirm it in a terminal:
+`git -C <workspaces>/ep001-commit-validation diff`, expecting `-probe 1` and `+probe 2`.
+Discarding it means `orca worktree rm --worktree name:ep001-commit-validation --force`,
+which keeps the branch and `c869251`. That needs the owner's permission.
 
 ## 7. Handover
 

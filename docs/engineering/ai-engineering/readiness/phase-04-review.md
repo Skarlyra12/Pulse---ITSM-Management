@@ -4,6 +4,34 @@ Review of pull request #10 (`phase-04/performance-analytics`, head `8620d0c`) ag
 (`8709b0d`), on 2026-12-18, for the owner's merge decision. The review is read-only: nothing
 on the Phase 04 branch or on GitHub was changed, and the pull request was not merged.
 
+## Owner decision (2026-12-18)
+
+**Accepted as CONDITIONAL GO.** The owner approved these dispositions:
+
+| # | Finding | Disposition | Recorded in, after the merge |
+| --- | --- | --- | --- |
+| 1 | Traceability claims (finding 1) | Correct the claims in `README.md` and the threat model. Register the missing drill-downs as deferred work: the result page's quality and lifecycle counts, event IDs on rework rows, and executions of activities without lifecycle events | `README.md`, `docs/security/threat-model.md`, technical backlog |
+| 2 | An end activity's tied start and complete make the case `undetermined` (finding 2) | Known limitation. **Its correction is mandatory before Phase 05** | ADR-0028 (known limitation), technical backlog (gate: before Phase 05) |
+| 3 | The unknown-activity error echoes submitted names (finding 3) | ADR-0009 compliance defect. **Its correction is mandatory before Phase 05** | Technical backlog (gate: before Phase 05), threat-model rows on echoed input |
+| 4 | ADR-0028 to ADR-0032 (finding 4) | Accepted, each status line stating the review's qualifications | ADR-0028 to ADR-0032, the ADR index |
+| 5 | The 13 smaller findings (5 to 17) | Registered with severity, impact and recommended disposition | A new technical backlog (`technical-backlog.md` in `docs/engineering/`) |
+| 6 | The kept `ep001-commit-validation` worktree | Preserved; inspected and documented before any request to discard it | [Readiness report, section 6](README.md#6-cleanup) |
+
+**Sequence.**
+
+- After the framework integration, **Phase 04.1 Hardening** is prepared as the first
+  engineering cycle run entirely under framework v0.1: planning, agent orchestration,
+  implementation, independent review, QA, evidence and architectural acceptance.
+- Dispositions 2 and 3 are in its scope.
+- **Phase 05 does not begin until Phase 04.1 is accepted.** This goes into the roadmap with
+  the records.
+
+**Why after the merge.** The files these records change exist only on Phase 04's branch,
+which is never modified. The coordinator writes them on a local branch,
+`review/phase-04-acceptance`, stacked on the rebuilt integration branch. It is offered as
+its own documentation-only pull request after the integration pull request, so the
+framework pull request keeps its scope.
+
 ## Outcome
 
 **Recommendation: CONDITIONAL GO at `8620d0c`.** Four independent reviews found no blocker
