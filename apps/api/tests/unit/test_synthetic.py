@@ -9,7 +9,13 @@ from pulse.modules.event_logs.models import SourceFormat
 from pulse.modules.ingestion.normalize import CanonicalEvent, Normalizer
 from pulse.modules.ingestion.options import CsvOptions, FieldMapping
 from pulse.modules.ingestion.sources import Limits, iter_records
-from pulse.synthetic.generator import WRITERS, expected_properties, generate
+from pulse.synthetic.generator import (
+    WRITERS,
+    expected_properties,
+    generate,
+    observe_until,
+    temporal_truth,
+)
 
 DATASETS = Path(__file__).parents[4] / "datasets" / "synthetic"
 COMMITTED = sorted(path for path in DATASETS.glob("*-small") if path.is_dir())
@@ -87,3 +93,35 @@ def test_scenarios_contain_the_planned_edge_cases() -> None:
     assert (
         expected_properties(generate("itsm", 100, seed=20261214))["ambiguous_ordering_groups"] > 0
     )
+
+
+@pytest.mark.parametrize("directory", COMMITTED, ids=lambda path: path.name)
+def test_committed_ground_truth_matches_its_generator(directory: Path) -> None:
+    manifest = json.loads((directory / "manifest.json").read_text())
+    log = generate(manifest["scenario"], manifest["cases"], manifest["seed"])
+    written = (directory / manifest["temporal_truth"]["file"]).read_bytes()
+    assert hashlib.sha256(written).hexdigest() == manifest["temporal_truth"]["sha256"]
+    assert json.loads(written) == temporal_truth(log)
+
+
+def test_the_ground_truth_comes_from_the_simulation_not_the_written_events() -> None:
+    log = generate("o2c", 60, seed=11)
+    for events, truth in zip(log.cases, log.truths, strict=True):
+        picks = [x for x in truth.executions if x.activity == "Pick goods"]
+        assert len(picks) == sum(
+            1 for e in events if e.activity == "Pick goods" and e.lifecycle == "start"
+        )
+        assert all(x.completed >= x.started for x in picks)
+        assert truth.finished
+
+
+def test_an_observation_horizon_leaves_unfinished_cases_and_drops_unstarted_ones() -> None:
+    log = generate("itsm", 50, seed=3)
+    horizon = log.truths[25].started
+    cut = observe_until(log, horizon)
+    assert len(cut.cases) == sum(1 for t in log.truths if t.started <= horizon)
+    assert all(e.timestamp <= horizon for case in cut.cases for e in case)
+    full = {t.case_id: len(events) for events, t in zip(log.cases, log.truths, strict=True)}
+    for events, truth in zip(cut.cases, cut.truths, strict=True):
+        assert truth.finished == (len(events) == full[truth.case_id])
+    assert any(not truth.finished for truth in cut.truths)

@@ -1,0 +1,1456 @@
+{
+ "generator": "pulse-synth/1",
+ "scenario": "itsm",
+ "seed": 20261214,
+ "end_activities": [
+  "Close"
+ ],
+ "cases": {
+  "INC-000001": {
+   "started": "2026-01-05T08:02:54+00:00",
+   "ended": "2026-01-06T03:28:02+00:00",
+   "span_us": 69908000000,
+   "finished": true,
+   "executed": {
+    "Assign to group": 1,
+    "Categorise": 1,
+    "Close": 1,
+    "Register incident": 1,
+    "Resolve": 1
+   },
+   "executions": []
+  },
+  "INC-000002": {
+   "started": "2026-01-05T09:10:42+00:00",
+   "ended": "2026-01-06T07:54:06+00:00",
+   "span_us": 81804000000,
+   "finished": true,
+   "executed": {
+    "Assign to group": 1,
+    "Categorise": 1,
+    "Close": 1,
+    "Reassign": 1,
+    "Register incident": 1,
+    "Resolve": 1
+   },
+   "executions": []
+  },
+  "INC-000003": {
+   "started": "2026-01-05T09:41:07+00:00",
+   "ended": "2026-01-06T02:58:34+00:00",
+   "span_us": 62247000000,
+   "finished": true,
+   "executed": {
+    "Assign to group": 1,
+    "Categorise": 1,
+    "Close": 1,
+    "Register incident": 1,
+    "Resolve": 1
+   },
+   "executions": []
+  },
+  "INC-000004": {
+   "started": "2026-01-05T10:11:19+00:00",
+   "ended": "2026-01-06T09:00:43+00:00",
+   "span_us": 82164000000,
+   "finished": true,
+   "executed": {
+    "Assign to group": 1,
+    "Categorise": 1,
+    "Close": 1,
+    "Register incident": 1,
+    "Resolve": 1
+   },
+   "executions": []
+  },
+  "INC-000005": {
+   "started": "2026-01-05T12:16:54+00:00",
+   "ended": "2026-01-06T07:00:25+00:00",
+   "span_us": 67411000000,
+   "finished": true,
+   "executed": {
+    "Assign to group": 1,
+    "Categorise": 1,
+    "Close": 1,
+    "Register incident": 1,
+    "Resolve": 1
+   },
+   "executions": []
+  },
+  "INC-000006": {
+   "started": "2026-01-05T12:50:29+00:00",
+   "ended": "2026-01-06T15:49:53+00:00",
+   "span_us": 97164000000,
+   "finished": true,
+   "executed": {
+    "Assign to group": 1,
+    "Categorise": 1,
+    "Close": 1,
+    "Register incident": 1,
+    "Resolve": 1
+   },
+   "executions": []
+  },
+  "INC-000007": {
+   "started": "2026-01-05T12:51:27+00:00",
+   "ended": "2026-01-06T15:49:14+00:00",
+   "span_us": 97067000000,
+   "finished": true,
+   "executed": {
+    "Assign to group": 1,
+    "Categorise": 1,
+    "Close": 1,
+    "Register incident": 1,
+    "Resolve": 1
+   },
+   "executions": []
+  },
+  "INC-000008": {
+   "started": "2026-01-05T13:08:20+00:00",
+   "ended": "2026-01-06T04:43:21+00:00",
+   "span_us": 56101000000,
+   "finished": true,
+   "executed": {
+    "Assign to group": 1,
+    "Categorise": 1,
+    "Close": 1,
+    "Register incident": 1,
+    "Resolve": 1
+   },
+   "executions": []
+  },
+  "INC-000009": {
+   "started": "2026-01-05T13:14:03+00:00",
+   "ended": "2026-01-07T05:45:41+00:00",
+   "span_us": 145898000000,
+   "finished": true,
+   "executed": {
+    "Assign to group": 1,
+    "Categorise": 1,
+    "Close": 1,
+    "Reassign": 1,
+    "Register incident": 1,
+    "Resolve": 1
+   },
+   "executions": []
+  },
+  "INC-000010": {
+   "started": "2026-01-05T13:53:04+00:00",
+   "ended": "2026-01-06T14:15:26+00:00",
+   "span_us": 87742000000,
+   "finished": true,
+   "executed": {
+    "Assign to group": 1,
+    "Categorise": 1,
+    "Close": 1,
+    "Escalate": 1,
+    "Register incident": 1,
+    "Resolve": 1
+   },
+   "executions": []
+  },
+  "INC-000011": {
+   "started": "2026-01-05T13:54:59+00:00",
+   "ended": "2026-01-06T13:53:11+00:00",
+   "span_us": 86292000000,
+   "finished": true,
+   "executed": {
+    "Assign to group": 1,
+    "Categorise": 1,
+    "Close": 1,
+    "Reassign": 1,
+    "Register incident": 1,
+    "Resolve": 1
+   },
+   "executions": []
+  },
+  "INC-000012": {
+   "started": "2026-01-05T15:41:27+00:00",
+   "ended": "2026-01-06T19:55:01+00:00",
+   "span_us": 101614000000,
+   "finished": true,
+   "executed": {
+    "Assign to group": 1,
+    "Categorise": 1,
+    "Close": 1,
+    "Reassign": 1,
+    "Register incident": 1,
+    "Reopen": 1,
+    "Resolve": 2
+   },
+   "executions": []
+  },
+  "INC-000013": {
+   "started": "2026-01-05T16:11:14+00:00",
+   "ended": "2026-01-07T06:37:29+00:00",
+   "span_us": 138375000000,
+   "finished": true,
+   "executed": {
+    "Assign to group": 1,
+    "Categorise": 1,
+    "Close": 1,
+    "Escalate": 1,
+    "Register incident": 1,
+    "Reopen": 1,
+    "Resolve": 2
+   },
+   "executions": []
+  },
+  "INC-000014": {
+   "started": "2026-01-05T17:02:50+00:00",
+   "ended": "2026-01-07T06:40:58+00:00",
+   "span_us": 135488000000,
+   "finished": true,
+   "executed": {
+    "Assign to group": 1,
+    "Categorise": 1,
+    "Close": 1,
+    "Register incident": 1,
+    "Resolve": 1
+   },
+   "executions": []
+  },
+  "INC-000015": {
+   "started": "2026-01-05T17:47:45+00:00",
+   "ended": "2026-01-06T16:42:59+00:00",
+   "span_us": 82514000000,
+   "finished": true,
+   "executed": {
+    "Assign to group": 1,
+    "Categorise": 1,
+    "Close": 1,
+    "Register incident": 1,
+    "Resolve": 1
+   },
+   "executions": []
+  },
+  "INC-000016": {
+   "started": "2026-01-05T18:58:19+00:00",
+   "ended": "2026-01-06T16:24:18+00:00",
+   "span_us": 77159000000,
+   "finished": true,
+   "executed": {
+    "Assign to group": 1,
+    "Categorise": 1,
+    "Close": 1,
+    "Escalate": 1,
+    "Register incident": 1,
+    "Resolve": 1
+   },
+   "executions": []
+  },
+  "INC-000017": {
+   "started": "2026-01-05T18:59:13+00:00",
+   "ended": "2026-01-07T03:28:28+00:00",
+   "span_us": 116955000000,
+   "finished": true,
+   "executed": {
+    "Assign to group": 1,
+    "Categorise": 1,
+    "Close": 1,
+    "Reassign": 1,
+    "Register incident": 1,
+    "Resolve": 1
+   },
+   "executions": []
+  },
+  "INC-000018": {
+   "started": "2026-01-05T19:12:41+00:00",
+   "ended": "2026-01-07T00:50:57+00:00",
+   "span_us": 106696000000,
+   "finished": true,
+   "executed": {
+    "Assign to group": 1,
+    "Categorise": 1,
+    "Close": 1,
+    "Register incident": 1,
+    "Resolve": 1
+   },
+   "executions": []
+  },
+  "INC-000019": {
+   "started": "2026-01-05T19:55:46+00:00",
+   "ended": "2026-01-06T20:32:43+00:00",
+   "span_us": 88617000000,
+   "finished": true,
+   "executed": {
+    "Assign to group": 1,
+    "Categorise": 1,
+    "Close": 1,
+    "Register incident": 1,
+    "Resolve": 1
+   },
+   "executions": []
+  },
+  "INC-000020": {
+   "started": "2026-01-05T19:56:02+00:00",
+   "ended": "2026-01-07T01:12:14+00:00",
+   "span_us": 105372000000,
+   "finished": true,
+   "executed": {
+    "Assign to group": 1,
+    "Categorise": 1,
+    "Close": 1,
+    "Reassign": 2,
+    "Register incident": 1,
+    "Resolve": 1
+   },
+   "executions": []
+  },
+  "INC-000021": {
+   "started": "2026-01-05T20:06:33+00:00",
+   "ended": "2026-01-06T17:15:58+00:00",
+   "span_us": 76165000000,
+   "finished": true,
+   "executed": {
+    "Assign to group": 1,
+    "Categorise": 1,
+    "Close": 1,
+    "Register incident": 1,
+    "Resolve": 1
+   },
+   "executions": []
+  },
+  "INC-000022": {
+   "started": "2026-01-05T20:13:10+00:00",
+   "ended": "2026-01-06T10:50:53+00:00",
+   "span_us": 52663000000,
+   "finished": true,
+   "executed": {
+    "Assign to group": 1,
+    "Categorise": 1,
+    "Close": 1,
+    "Register incident": 1,
+    "Resolve": 1
+   },
+   "executions": []
+  },
+  "INC-000023": {
+   "started": "2026-01-05T20:46:16+00:00",
+   "ended": "2026-01-07T18:47:24+00:00",
+   "span_us": 165668000000,
+   "finished": true,
+   "executed": {
+    "Assign to group": 1,
+    "Categorise": 1,
+    "Close": 1,
+    "Register incident": 1,
+    "Reopen": 1,
+    "Resolve": 2
+   },
+   "executions": []
+  },
+  "INC-000024": {
+   "started": "2026-01-05T20:58:48+00:00",
+   "ended": "2026-01-06T21:56:10+00:00",
+   "span_us": 89842000000,
+   "finished": true,
+   "executed": {
+    "Assign to group": 1,
+    "Categorise": 1,
+    "Close": 1,
+    "Register incident": 1,
+    "Reopen": 1,
+    "Resolve": 2
+   },
+   "executions": []
+  },
+  "INC-000025": {
+   "started": "2026-01-05T21:04:12+00:00",
+   "ended": "2026-01-06T21:27:16+00:00",
+   "span_us": 87784000000,
+   "finished": true,
+   "executed": {
+    "Assign to group": 1,
+    "Categorise": 1,
+    "Close": 1,
+    "Register incident": 1,
+    "Resolve": 1
+   },
+   "executions": []
+  },
+  "INC-000026": {
+   "started": "2026-01-05T22:29:45+00:00",
+   "ended": "2026-01-07T07:02:53+00:00",
+   "span_us": 117188000000,
+   "finished": true,
+   "executed": {
+    "Assign to group": 1,
+    "Categorise": 1,
+    "Close": 1,
+    "Reassign": 2,
+    "Register incident": 1,
+    "Resolve": 1
+   },
+   "executions": []
+  },
+  "INC-000027": {
+   "started": "2026-01-05T23:11:40+00:00",
+   "ended": "2026-01-07T19:18:56+00:00",
+   "span_us": 158836000000,
+   "finished": true,
+   "executed": {
+    "Assign to group": 1,
+    "Categorise": 1,
+    "Close": 1,
+    "Register incident": 1,
+    "Reopen": 1,
+    "Resolve": 2
+   },
+   "executions": []
+  },
+  "INC-000028": {
+   "started": "2026-01-06T01:30:03+00:00",
+   "ended": "2026-01-07T21:03:47+00:00",
+   "span_us": 156824000000,
+   "finished": true,
+   "executed": {
+    "Assign to group": 1,
+    "Categorise": 1,
+    "Close": 1,
+    "Escalate": 1,
+    "Reassign": 1,
+    "Register incident": 1,
+    "Resolve": 1
+   },
+   "executions": []
+  },
+  "INC-000029": {
+   "started": "2026-01-06T01:57:31+00:00",
+   "ended": "2026-01-07T11:44:21+00:00",
+   "span_us": 121610000000,
+   "finished": true,
+   "executed": {
+    "Assign to group": 1,
+    "Categorise": 1,
+    "Close": 1,
+    "Register incident": 1,
+    "Reopen": 1,
+    "Resolve": 2
+   },
+   "executions": []
+  },
+  "INC-000030": {
+   "started": "2026-01-06T02:50:52+00:00",
+   "ended": "2026-01-07T16:53:47+00:00",
+   "span_us": 136975000000,
+   "finished": true,
+   "executed": {
+    "Assign to group": 1,
+    "Categorise": 1,
+    "Close": 1,
+    "Reassign": 1,
+    "Register incident": 1,
+    "Resolve": 1
+   },
+   "executions": []
+  },
+  "INC-000031": {
+   "started": "2026-01-06T03:04:12+00:00",
+   "ended": "2026-01-07T11:26:06+00:00",
+   "span_us": 116514000000,
+   "finished": true,
+   "executed": {
+    "Assign to group": 1,
+    "Categorise": 1,
+    "Close": 1,
+    "Reassign": 1,
+    "Register incident": 1,
+    "Resolve": 1
+   },
+   "executions": []
+  },
+  "INC-000032": {
+   "started": "2026-01-06T03:41:27+00:00",
+   "ended": "2026-01-08T06:55:00+00:00",
+   "span_us": 184413000000,
+   "finished": true,
+   "executed": {
+    "Assign to group": 1,
+    "Categorise": 1,
+    "Close": 1,
+    "Register incident": 1,
+    "Reopen": 1,
+    "Resolve": 2
+   },
+   "executions": []
+  },
+  "INC-000033": {
+   "started": "2026-01-06T04:21:20+00:00",
+   "ended": "2026-01-06T23:23:44+00:00",
+   "span_us": 68544000000,
+   "finished": true,
+   "executed": {
+    "Assign to group": 1,
+    "Categorise": 1,
+    "Close": 1,
+    "Register incident": 1,
+    "Resolve": 1
+   },
+   "executions": []
+  },
+  "INC-000034": {
+   "started": "2026-01-06T04:32:11+00:00",
+   "ended": "2026-01-07T04:38:44+00:00",
+   "span_us": 86793000000,
+   "finished": true,
+   "executed": {
+    "Assign to group": 1,
+    "Categorise": 1,
+    "Close": 1,
+    "Register incident": 1,
+    "Resolve": 1
+   },
+   "executions": []
+  },
+  "INC-000035": {
+   "started": "2026-01-06T06:13:59+00:00",
+   "ended": "2026-01-07T19:53:18+00:00",
+   "span_us": 135559000000,
+   "finished": true,
+   "executed": {
+    "Assign to group": 1,
+    "Categorise": 1,
+    "Close": 1,
+    "Reassign": 1,
+    "Register incident": 1,
+    "Resolve": 1
+   },
+   "executions": []
+  },
+  "INC-000036": {
+   "started": "2026-01-06T06:29:08+00:00",
+   "ended": "2026-01-07T14:48:07+00:00",
+   "span_us": 116339000000,
+   "finished": true,
+   "executed": {
+    "Assign to group": 1,
+    "Categorise": 1,
+    "Close": 1,
+    "Reassign": 1,
+    "Register incident": 1,
+    "Resolve": 1
+   },
+   "executions": []
+  },
+  "INC-000037": {
+   "started": "2026-01-06T06:39:44+00:00",
+   "ended": "2026-01-07T13:58:46+00:00",
+   "span_us": 112742000000,
+   "finished": true,
+   "executed": {
+    "Assign to group": 1,
+    "Categorise": 1,
+    "Close": 1,
+    "Register incident": 1,
+    "Resolve": 1
+   },
+   "executions": []
+  },
+  "INC-000038": {
+   "started": "2026-01-06T07:02:54+00:00",
+   "ended": "2026-01-07T23:33:31+00:00",
+   "span_us": 145837000000,
+   "finished": true,
+   "executed": {
+    "Assign to group": 1,
+    "Categorise": 1,
+    "Close": 1,
+    "Register incident": 1,
+    "Reopen": 1,
+    "Resolve": 2
+   },
+   "executions": []
+  },
+  "INC-000039": {
+   "started": "2026-01-06T07:18:16+00:00",
+   "ended": "2026-01-07T16:53:51+00:00",
+   "span_us": 120935000000,
+   "finished": true,
+   "executed": {
+    "Assign to group": 1,
+    "Categorise": 1,
+    "Close": 1,
+    "Register incident": 1,
+    "Resolve": 1
+   },
+   "executions": []
+  },
+  "INC-000040": {
+   "started": "2026-01-06T07:18:19+00:00",
+   "ended": "2026-01-08T07:28:31+00:00",
+   "span_us": 173412000000,
+   "finished": true,
+   "executed": {
+    "Assign to group": 1,
+    "Categorise": 1,
+    "Close": 1,
+    "Register incident": 1,
+    "Reopen": 1,
+    "Resolve": 2
+   },
+   "executions": []
+  },
+  "INC-000041": {
+   "started": "2026-01-06T07:27:42+00:00",
+   "ended": "2026-01-07T10:51:32+00:00",
+   "span_us": 98630000000,
+   "finished": true,
+   "executed": {
+    "Assign to group": 1,
+    "Categorise": 1,
+    "Close": 1,
+    "Reassign": 1,
+    "Register incident": 1,
+    "Resolve": 1
+   },
+   "executions": []
+  },
+  "INC-000042": {
+   "started": "2026-01-06T07:53:39+00:00",
+   "ended": "2026-01-07T13:51:23+00:00",
+   "span_us": 107864000000,
+   "finished": true,
+   "executed": {
+    "Assign to group": 1,
+    "Categorise": 1,
+    "Close": 1,
+    "Register incident": 1,
+    "Resolve": 1
+   },
+   "executions": []
+  },
+  "INC-000043": {
+   "started": "2026-01-06T08:19:58+00:00",
+   "ended": "2026-01-07T01:17:38+00:00",
+   "span_us": 61060000000,
+   "finished": true,
+   "executed": {
+    "Assign to group": 1,
+    "Categorise": 1,
+    "Close": 1,
+    "Escalate": 1,
+    "Register incident": 1,
+    "Resolve": 1
+   },
+   "executions": []
+  },
+  "INC-000044": {
+   "started": "2026-01-06T08:25:21+00:00",
+   "ended": "2026-01-07T14:38:53+00:00",
+   "span_us": 108812000000,
+   "finished": true,
+   "executed": {
+    "Assign to group": 1,
+    "Categorise": 1,
+    "Close": 1,
+    "Register incident": 1,
+    "Resolve": 1
+   },
+   "executions": []
+  },
+  "INC-000045": {
+   "started": "2026-01-06T08:32:30+00:00",
+   "ended": "2026-01-08T03:17:39+00:00",
+   "span_us": 153909000000,
+   "finished": true,
+   "executed": {
+    "Assign to group": 1,
+    "Categorise": 1,
+    "Close": 1,
+    "Register incident": 1,
+    "Resolve": 1
+   },
+   "executions": []
+  },
+  "INC-000046": {
+   "started": "2026-01-06T08:44:10+00:00",
+   "ended": "2026-01-07T09:15:43+00:00",
+   "span_us": 88293000000,
+   "finished": true,
+   "executed": {
+    "Assign to group": 1,
+    "Categorise": 1,
+    "Close": 1,
+    "Register incident": 1,
+    "Reopen": 1,
+    "Resolve": 2
+   },
+   "executions": []
+  },
+  "INC-000047": {
+   "started": "2026-01-06T09:27:00+00:00",
+   "ended": "2026-01-07T12:13:10+00:00",
+   "span_us": 96370000000,
+   "finished": true,
+   "executed": {
+    "Assign to group": 1,
+    "Categorise": 1,
+    "Close": 1,
+    "Register incident": 1,
+    "Resolve": 1
+   },
+   "executions": []
+  },
+  "INC-000048": {
+   "started": "2026-01-06T09:29:47+00:00",
+   "ended": "2026-01-07T06:50:32+00:00",
+   "span_us": 76845000000,
+   "finished": true,
+   "executed": {
+    "Assign to group": 1,
+    "Categorise": 1,
+    "Close": 1,
+    "Register incident": 1,
+    "Resolve": 1
+   },
+   "executions": []
+  },
+  "INC-000049": {
+   "started": "2026-01-06T09:43:59+00:00",
+   "ended": "2026-01-07T17:00:40+00:00",
+   "span_us": 112601000000,
+   "finished": true,
+   "executed": {
+    "Assign to group": 1,
+    "Categorise": 1,
+    "Close": 1,
+    "Register incident": 1,
+    "Resolve": 1
+   },
+   "executions": []
+  },
+  "INC-000050": {
+   "started": "2026-01-06T10:38:44+00:00",
+   "ended": "2026-01-07T15:31:46+00:00",
+   "span_us": 103982000000,
+   "finished": true,
+   "executed": {
+    "Assign to group": 1,
+    "Categorise": 1,
+    "Close": 1,
+    "Register incident": 1,
+    "Resolve": 1
+   },
+   "executions": []
+  },
+  "INC-000051": {
+   "started": "2026-01-06T11:02:14+00:00",
+   "ended": "2026-01-08T03:03:54+00:00",
+   "span_us": 144100000000,
+   "finished": true,
+   "executed": {
+    "Assign to group": 1,
+    "Categorise": 1,
+    "Close": 1,
+    "Register incident": 1,
+    "Reopen": 1,
+    "Resolve": 2
+   },
+   "executions": []
+  },
+  "INC-000052": {
+   "started": "2026-01-06T14:05:05+00:00",
+   "ended": "2026-01-08T16:21:40+00:00",
+   "span_us": 180995000000,
+   "finished": true,
+   "executed": {
+    "Assign to group": 1,
+    "Categorise": 1,
+    "Close": 1,
+    "Register incident": 1,
+    "Resolve": 1
+   },
+   "executions": []
+  },
+  "INC-000053": {
+   "started": "2026-01-06T14:09:54+00:00",
+   "ended": "2026-01-08T00:41:46+00:00",
+   "span_us": 124312000000,
+   "finished": true,
+   "executed": {
+    "Assign to group": 1,
+    "Categorise": 1,
+    "Close": 1,
+    "Register incident": 1,
+    "Reopen": 1,
+    "Resolve": 2
+   },
+   "executions": []
+  },
+  "INC-000054": {
+   "started": "2026-01-06T14:14:35+00:00",
+   "ended": "2026-01-07T19:55:01+00:00",
+   "span_us": 106826000000,
+   "finished": true,
+   "executed": {
+    "Assign to group": 1,
+    "Categorise": 1,
+    "Close": 1,
+    "Register incident": 1,
+    "Resolve": 1
+   },
+   "executions": []
+  },
+  "INC-000055": {
+   "started": "2026-01-06T14:32:13+00:00",
+   "ended": "2026-01-07T19:26:05+00:00",
+   "span_us": 104032000000,
+   "finished": true,
+   "executed": {
+    "Assign to group": 1,
+    "Categorise": 1,
+    "Close": 1,
+    "Reassign": 2,
+    "Register incident": 1,
+    "Resolve": 1
+   },
+   "executions": []
+  },
+  "INC-000056": {
+   "started": "2026-01-06T14:43:24+00:00",
+   "ended": "2026-01-07T06:56:35+00:00",
+   "span_us": 58391000000,
+   "finished": true,
+   "executed": {
+    "Assign to group": 1,
+    "Categorise": 1,
+    "Close": 1,
+    "Register incident": 1,
+    "Resolve": 1
+   },
+   "executions": []
+  },
+  "INC-000057": {
+   "started": "2026-01-06T15:09:12+00:00",
+   "ended": "2026-01-07T09:08:27+00:00",
+   "span_us": 64755000000,
+   "finished": true,
+   "executed": {
+    "Assign to group": 1,
+    "Categorise": 1,
+    "Close": 1,
+    "Reassign": 1,
+    "Register incident": 1,
+    "Resolve": 1
+   },
+   "executions": []
+  },
+  "INC-000058": {
+   "started": "2026-01-06T15:53:31+00:00",
+   "ended": "2026-01-07T20:54:39+00:00",
+   "span_us": 104468000000,
+   "finished": true,
+   "executed": {
+    "Assign to group": 1,
+    "Categorise": 1,
+    "Close": 1,
+    "Register incident": 1,
+    "Resolve": 1
+   },
+   "executions": []
+  },
+  "INC-000059": {
+   "started": "2026-01-06T16:00:53+00:00",
+   "ended": "2026-01-07T21:19:45+00:00",
+   "span_us": 105532000000,
+   "finished": true,
+   "executed": {
+    "Assign to group": 1,
+    "Categorise": 1,
+    "Close": 1,
+    "Register incident": 1,
+    "Resolve": 1
+   },
+   "executions": []
+  },
+  "INC-000060": {
+   "started": "2026-01-06T16:25:47+00:00",
+   "ended": "2026-01-08T05:24:46+00:00",
+   "span_us": 133139000000,
+   "finished": true,
+   "executed": {
+    "Assign to group": 1,
+    "Categorise": 1,
+    "Close": 1,
+    "Register incident": 1,
+    "Resolve": 1
+   },
+   "executions": []
+  },
+  "INC-000061": {
+   "started": "2026-01-06T17:11:10+00:00",
+   "ended": "2026-01-07T23:49:25+00:00",
+   "span_us": 110295000000,
+   "finished": true,
+   "executed": {
+    "Assign to group": 1,
+    "Categorise": 1,
+    "Close": 1,
+    "Register incident": 1,
+    "Resolve": 1
+   },
+   "executions": []
+  },
+  "INC-000062": {
+   "started": "2026-01-06T17:15:04+00:00",
+   "ended": "2026-01-07T06:31:01+00:00",
+   "span_us": 47757000000,
+   "finished": true,
+   "executed": {
+    "Assign to group": 1,
+    "Categorise": 1,
+    "Close": 1,
+    "Register incident": 1,
+    "Resolve": 1
+   },
+   "executions": []
+  },
+  "INC-000063": {
+   "started": "2026-01-06T17:33:31+00:00",
+   "ended": "2026-01-07T11:36:18+00:00",
+   "span_us": 64967000000,
+   "finished": true,
+   "executed": {
+    "Assign to group": 1,
+    "Categorise": 1,
+    "Close": 1,
+    "Register incident": 1,
+    "Resolve": 1
+   },
+   "executions": []
+  },
+  "INC-000064": {
+   "started": "2026-01-06T18:04:09+00:00",
+   "ended": "2026-01-08T04:22:23+00:00",
+   "span_us": 123494000000,
+   "finished": true,
+   "executed": {
+    "Assign to group": 1,
+    "Categorise": 1,
+    "Close": 1,
+    "Register incident": 1,
+    "Resolve": 1
+   },
+   "executions": []
+  },
+  "INC-000065": {
+   "started": "2026-01-06T18:29:11+00:00",
+   "ended": "2026-01-08T14:38:54+00:00",
+   "span_us": 158983000000,
+   "finished": true,
+   "executed": {
+    "Assign to group": 1,
+    "Categorise": 1,
+    "Close": 1,
+    "Register incident": 1,
+    "Resolve": 1
+   },
+   "executions": []
+  },
+  "INC-000066": {
+   "started": "2026-01-06T18:38:25+00:00",
+   "ended": "2026-01-07T20:37:26+00:00",
+   "span_us": 93541000000,
+   "finished": true,
+   "executed": {
+    "Assign to group": 1,
+    "Categorise": 1,
+    "Close": 1,
+    "Register incident": 1,
+    "Resolve": 1
+   },
+   "executions": []
+  },
+  "INC-000067": {
+   "started": "2026-01-06T20:01:52+00:00",
+   "ended": "2026-01-07T16:21:17+00:00",
+   "span_us": 73165000000,
+   "finished": true,
+   "executed": {
+    "Assign to group": 1,
+    "Categorise": 1,
+    "Close": 1,
+    "Register incident": 1,
+    "Resolve": 1
+   },
+   "executions": []
+  },
+  "INC-000068": {
+   "started": "2026-01-06T20:49:20+00:00",
+   "ended": "2026-01-08T16:54:12+00:00",
+   "span_us": 158692000000,
+   "finished": true,
+   "executed": {
+    "Assign to group": 1,
+    "Categorise": 1,
+    "Close": 1,
+    "Register incident": 1,
+    "Resolve": 1
+   },
+   "executions": []
+  },
+  "INC-000069": {
+   "started": "2026-01-06T21:35:16+00:00",
+   "ended": "2026-01-08T19:45:54+00:00",
+   "span_us": 166238000000,
+   "finished": true,
+   "executed": {
+    "Assign to group": 1,
+    "Categorise": 1,
+    "Close": 1,
+    "Register incident": 1,
+    "Resolve": 1
+   },
+   "executions": []
+  },
+  "INC-000070": {
+   "started": "2026-01-06T23:18:24+00:00",
+   "ended": "2026-01-08T09:20:24+00:00",
+   "span_us": 122520000000,
+   "finished": true,
+   "executed": {
+    "Assign to group": 1,
+    "Categorise": 1,
+    "Close": 1,
+    "Register incident": 1,
+    "Reopen": 1,
+    "Resolve": 2
+   },
+   "executions": []
+  },
+  "INC-000071": {
+   "started": "2026-01-06T23:43:59+00:00",
+   "ended": "2026-01-08T07:06:08+00:00",
+   "span_us": 112929000000,
+   "finished": true,
+   "executed": {
+    "Assign to group": 1,
+    "Categorise": 1,
+    "Close": 1,
+    "Register incident": 1,
+    "Resolve": 1
+   },
+   "executions": []
+  },
+  "INC-000072": {
+   "started": "2026-01-07T00:04:54+00:00",
+   "ended": "2026-01-08T08:43:06+00:00",
+   "span_us": 117492000000,
+   "finished": true,
+   "executed": {
+    "Assign to group": 1,
+    "Categorise": 1,
+    "Close": 1,
+    "Reassign": 3,
+    "Register incident": 1,
+    "Resolve": 1
+   },
+   "executions": []
+  },
+  "INC-000073": {
+   "started": "2026-01-07T00:22:05+00:00",
+   "ended": "2026-01-07T23:27:09+00:00",
+   "span_us": 83104000000,
+   "finished": true,
+   "executed": {
+    "Assign to group": 1,
+    "Categorise": 1,
+    "Close": 1,
+    "Reassign": 2,
+    "Register incident": 1,
+    "Resolve": 1
+   },
+   "executions": []
+  },
+  "INC-000074": {
+   "started": "2026-01-07T00:36:13+00:00",
+   "ended": "2026-01-08T08:52:50+00:00",
+   "span_us": 116197000000,
+   "finished": true,
+   "executed": {
+    "Assign to group": 1,
+    "Categorise": 1,
+    "Close": 1,
+    "Register incident": 1,
+    "Resolve": 1
+   },
+   "executions": []
+  },
+  "INC-000075": {
+   "started": "2026-01-07T00:48:04+00:00",
+   "ended": "2026-01-08T06:03:16+00:00",
+   "span_us": 105312000000,
+   "finished": true,
+   "executed": {
+    "Assign to group": 1,
+    "Categorise": 1,
+    "Close": 1,
+    "Register incident": 1,
+    "Resolve": 1
+   },
+   "executions": []
+  },
+  "INC-000076": {
+   "started": "2026-01-07T00:49:48+00:00",
+   "ended": "2026-01-08T01:54:15+00:00",
+   "span_us": 90267000000,
+   "finished": true,
+   "executed": {
+    "Assign to group": 1,
+    "Categorise": 1,
+    "Close": 1,
+    "Register incident": 1,
+    "Resolve": 1
+   },
+   "executions": []
+  },
+  "INC-000077": {
+   "started": "2026-01-07T01:06:24+00:00",
+   "ended": "2026-01-08T03:55:18+00:00",
+   "span_us": 96534000000,
+   "finished": true,
+   "executed": {
+    "Assign to group": 1,
+    "Categorise": 1,
+    "Close": 1,
+    "Register incident": 1,
+    "Resolve": 1
+   },
+   "executions": []
+  },
+  "INC-000078": {
+   "started": "2026-01-07T01:14:40+00:00",
+   "ended": "2026-01-08T09:23:05+00:00",
+   "span_us": 115705000000,
+   "finished": true,
+   "executed": {
+    "Assign to group": 1,
+    "Categorise": 1,
+    "Close": 1,
+    "Register incident": 1,
+    "Resolve": 1
+   },
+   "executions": []
+  },
+  "INC-000079": {
+   "started": "2026-01-07T02:32:46+00:00",
+   "ended": "2026-01-08T08:46:09+00:00",
+   "span_us": 108803000000,
+   "finished": true,
+   "executed": {
+    "Assign to group": 1,
+    "Categorise": 1,
+    "Close": 1,
+    "Reassign": 1,
+    "Register incident": 1,
+    "Resolve": 1
+   },
+   "executions": []
+  },
+  "INC-000080": {
+   "started": "2026-01-07T02:34:24+00:00",
+   "ended": "2026-01-08T20:39:46+00:00",
+   "span_us": 151522000000,
+   "finished": true,
+   "executed": {
+    "Assign to group": 1,
+    "Categorise": 1,
+    "Close": 1,
+    "Register incident": 1,
+    "Resolve": 1
+   },
+   "executions": []
+  },
+  "INC-000081": {
+   "started": "2026-01-07T03:25:01+00:00",
+   "ended": "2026-01-09T03:04:55+00:00",
+   "span_us": 171594000000,
+   "finished": true,
+   "executed": {
+    "Assign to group": 1,
+    "Categorise": 1,
+    "Close": 1,
+    "Reassign": 2,
+    "Register incident": 1,
+    "Resolve": 1
+   },
+   "executions": []
+  },
+  "INC-000082": {
+   "started": "2026-01-07T03:50:19+00:00",
+   "ended": "2026-01-08T00:03:24+00:00",
+   "span_us": 72785000000,
+   "finished": true,
+   "executed": {
+    "Assign to group": 1,
+    "Categorise": 1,
+    "Close": 1,
+    "Reassign": 1,
+    "Register incident": 1,
+    "Resolve": 1
+   },
+   "executions": []
+  },
+  "INC-000083": {
+   "started": "2026-01-07T04:09:43+00:00",
+   "ended": "2026-01-08T03:56:46+00:00",
+   "span_us": 85623000000,
+   "finished": true,
+   "executed": {
+    "Assign to group": 1,
+    "Categorise": 1,
+    "Close": 1,
+    "Reassign": 2,
+    "Register incident": 1,
+    "Resolve": 1
+   },
+   "executions": []
+  },
+  "INC-000084": {
+   "started": "2026-01-07T04:19:57+00:00",
+   "ended": "2026-01-09T03:11:29+00:00",
+   "span_us": 168692000000,
+   "finished": true,
+   "executed": {
+    "Assign to group": 1,
+    "Categorise": 1,
+    "Close": 1,
+    "Register incident": 1,
+    "Resolve": 1
+   },
+   "executions": []
+  },
+  "INC-000085": {
+   "started": "2026-01-07T04:32:57+00:00",
+   "ended": "2026-01-08T06:33:23+00:00",
+   "span_us": 93626000000,
+   "finished": true,
+   "executed": {
+    "Assign to group": 1,
+    "Categorise": 1,
+    "Close": 1,
+    "Register incident": 1,
+    "Resolve": 1
+   },
+   "executions": []
+  },
+  "INC-000086": {
+   "started": "2026-01-07T06:11:13+00:00",
+   "ended": "2026-01-08T10:02:00+00:00",
+   "span_us": 100247000000,
+   "finished": true,
+   "executed": {
+    "Assign to group": 1,
+    "Categorise": 1,
+    "Close": 1,
+    "Reassign": 1,
+    "Register incident": 1,
+    "Resolve": 1
+   },
+   "executions": []
+  },
+  "INC-000087": {
+   "started": "2026-01-07T06:17:37+00:00",
+   "ended": "2026-01-08T06:54:26+00:00",
+   "span_us": 88609000000,
+   "finished": true,
+   "executed": {
+    "Assign to group": 1,
+    "Categorise": 1,
+    "Close": 1,
+    "Register incident": 1,
+    "Resolve": 1
+   },
+   "executions": []
+  },
+  "INC-000088": {
+   "started": "2026-01-07T06:23:14+00:00",
+   "ended": "2026-01-08T14:22:38+00:00",
+   "span_us": 115164000000,
+   "finished": true,
+   "executed": {
+    "Assign to group": 1,
+    "Categorise": 1,
+    "Close": 1,
+    "Reassign": 3,
+    "Register incident": 1,
+    "Resolve": 1
+   },
+   "executions": []
+  },
+  "INC-000089": {
+   "started": "2026-01-07T06:29:35+00:00",
+   "ended": "2026-01-08T01:39:42+00:00",
+   "span_us": 69007000000,
+   "finished": true,
+   "executed": {
+    "Assign to group": 1,
+    "Categorise": 1,
+    "Close": 1,
+    "Register incident": 1,
+    "Resolve": 1
+   },
+   "executions": []
+  },
+  "INC-000090": {
+   "started": "2026-01-07T07:09:51+00:00",
+   "ended": "2026-01-08T13:29:22+00:00",
+   "span_us": 109171000000,
+   "finished": true,
+   "executed": {
+    "Assign to group": 1,
+    "Categorise": 1,
+    "Close": 1,
+    "Register incident": 1,
+    "Resolve": 1
+   },
+   "executions": []
+  },
+  "INC-000091": {
+   "started": "2026-01-07T07:38:10+00:00",
+   "ended": "2026-01-08T08:23:16+00:00",
+   "span_us": 89106000000,
+   "finished": true,
+   "executed": {
+    "Assign to group": 1,
+    "Categorise": 1,
+    "Close": 1,
+    "Escalate": 1,
+    "Register incident": 1,
+    "Resolve": 1
+   },
+   "executions": []
+  },
+  "INC-000092": {
+   "started": "2026-01-07T08:08:08+00:00",
+   "ended": "2026-01-08T23:40:46+00:00",
+   "span_us": 142358000000,
+   "finished": true,
+   "executed": {
+    "Assign to group": 1,
+    "Categorise": 1,
+    "Close": 1,
+    "Register incident": 1,
+    "Reopen": 1,
+    "Resolve": 2
+   },
+   "executions": []
+  },
+  "INC-000093": {
+   "started": "2026-01-07T08:13:18+00:00",
+   "ended": "2026-01-08T10:35:51+00:00",
+   "span_us": 94953000000,
+   "finished": true,
+   "executed": {
+    "Assign to group": 1,
+    "Categorise": 1,
+    "Close": 1,
+    "Register incident": 1,
+    "Resolve": 1
+   },
+   "executions": []
+  },
+  "INC-000094": {
+   "started": "2026-01-07T08:22:55+00:00",
+   "ended": "2026-01-08T03:47:29+00:00",
+   "span_us": 69874000000,
+   "finished": true,
+   "executed": {
+    "Assign to group": 1,
+    "Categorise": 1,
+    "Close": 1,
+    "Register incident": 1,
+    "Resolve": 1
+   },
+   "executions": []
+  },
+  "INC-000095": {
+   "started": "2026-01-07T08:36:38+00:00",
+   "ended": "2026-01-09T01:20:06+00:00",
+   "span_us": 146608000000,
+   "finished": true,
+   "executed": {
+    "Assign to group": 1,
+    "Categorise": 1,
+    "Close": 1,
+    "Register incident": 1,
+    "Resolve": 1
+   },
+   "executions": []
+  },
+  "INC-000096": {
+   "started": "2026-01-07T08:42:57+00:00",
+   "ended": "2026-01-08T17:38:33+00:00",
+   "span_us": 118536000000,
+   "finished": true,
+   "executed": {
+    "Assign to group": 1,
+    "Categorise": 1,
+    "Close": 1,
+    "Reassign": 1,
+    "Register incident": 1,
+    "Resolve": 1
+   },
+   "executions": []
+  },
+  "INC-000097": {
+   "started": "2026-01-07T09:13:55+00:00",
+   "ended": "2026-01-09T02:01:07+00:00",
+   "span_us": 146832000000,
+   "finished": true,
+   "executed": {
+    "Assign to group": 1,
+    "Categorise": 1,
+    "Close": 1,
+    "Register incident": 1,
+    "Reopen": 1,
+    "Resolve": 2
+   },
+   "executions": []
+  },
+  "INC-000098": {
+   "started": "2026-01-07T09:19:04+00:00",
+   "ended": "2026-01-08T11:39:15+00:00",
+   "span_us": 94811000000,
+   "finished": true,
+   "executed": {
+    "Assign to group": 1,
+    "Categorise": 1,
+    "Close": 1,
+    "Register incident": 1,
+    "Resolve": 1
+   },
+   "executions": []
+  },
+  "INC-000099": {
+   "started": "2026-01-07T09:37:48+00:00",
+   "ended": "2026-01-08T20:42:45+00:00",
+   "span_us": 126297000000,
+   "finished": true,
+   "executed": {
+    "Assign to group": 1,
+    "Categorise": 1,
+    "Close": 1,
+    "Register incident": 1,
+    "Resolve": 1
+   },
+   "executions": []
+  },
+  "INC-000100": {
+   "started": "2026-01-07T10:33:52+00:00",
+   "ended": "2026-01-08T08:58:24+00:00",
+   "span_us": 80672000000,
+   "finished": true,
+   "executed": {
+    "Assign to group": 1,
+    "Categorise": 1,
+    "Close": 1,
+    "Reassign": 1,
+    "Register incident": 1,
+    "Resolve": 1
+   },
+   "executions": []
+  }
+ }
+}

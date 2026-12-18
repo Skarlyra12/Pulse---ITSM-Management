@@ -1727,10 +1727,1309 @@
           }
         }
       }
+    },
+    "/api/v1/models/{model_id}/analytics": {
+      "post": {
+        "tags": [
+          "analytics"
+        ],
+        "summary": "Compute performance analytics for a process model",
+        "description": "Returns the job for this model and configuration: a new one (202), one already pending or running (202), or the completed one whose result already exists (200). Identical requests never compute a result twice. Poll the job at `Location`.",
+        "operationId": "request_analytics_api_v1_models__model_id__analytics_post",
+        "parameters": [
+          {
+            "name": "model_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Model Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnalyticsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalyticsJobView"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Already computed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalyticsJobView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "An unknown activity, an unsupported model or too many events.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "analytics"
+        ],
+        "summary": "Analytics results of a model, newest first",
+        "operationId": "list_results_api_v1_models__model_id__analytics_get",
+        "parameters": [
+          {
+            "name": "model_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Model Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AnalyticsResultSummary"
+                  },
+                  "title": "Response List Results Api V1 Models  Model Id  Analytics Get"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/analytics-jobs/{job_id}": {
+      "get": {
+        "tags": [
+          "analytics"
+        ],
+        "summary": "Analytics job status",
+        "operationId": "get_analytics_job_api_v1_analytics_jobs__job_id__get",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Job Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalyticsJobView"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/analytics/{result_id}": {
+      "get": {
+        "tags": [
+          "analytics"
+        ],
+        "summary": "An analytics result: identity, coverage, case throughput and spans",
+        "operationId": "get_result_api_v1_analytics__result_id__get",
+        "parameters": [
+          {
+            "name": "result_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Result Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalyticsResultView"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/analytics/{result_id}/transitions": {
+      "get": {
+        "tags": [
+          "analytics"
+        ],
+        "summary": "Elapsed time per transition, in the model's canonical order",
+        "operationId": "list_transitions_api_v1_analytics__result_id__transitions_get",
+        "parameters": [
+          {
+            "name": "result_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Result Id"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 8192
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1,
+              "default": 100,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransitionMetricPage"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/analytics/{result_id}/transitions/{edge_id}": {
+      "get": {
+        "tags": [
+          "analytics"
+        ],
+        "summary": "One transition's elapsed time",
+        "operationId": "get_transition_api_v1_analytics__result_id__transitions__edge_id__get",
+        "parameters": [
+          {
+            "name": "result_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Result Id"
+            }
+          },
+          {
+            "name": "edge_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Edge Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransitionMetricView"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/analytics/{result_id}/activities": {
+      "get": {
+        "tags": [
+          "analytics"
+        ],
+        "summary": "Executions, rework, processing and waiting time per activity, by name",
+        "operationId": "list_activities_api_v1_analytics__result_id__activities_get",
+        "parameters": [
+          {
+            "name": "result_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Result Id"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 8192
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1,
+              "default": 100,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActivityMetricPage"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/analytics/{result_id}/activities/{node_id}": {
+      "get": {
+        "tags": [
+          "analytics"
+        ],
+        "summary": "The metrics of a model node's activity",
+        "operationId": "get_activity_api_v1_analytics__result_id__activities__node_id__get",
+        "parameters": [
+          {
+            "name": "result_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Result Id"
+            }
+          },
+          {
+            "name": "node_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Node Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NodeMetricView"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/analytics/{result_id}/bottlenecks": {
+      "get": {
+        "tags": [
+          "analytics"
+        ],
+        "summary": "Transitions ranked by elapsed time: where cases were observed to wait",
+        "description": "Observed elapsed time between consecutive events of a case: where cases were seen to spend time. Not a cause: a long transition does not show which activity, team or decision delayed it.",
+        "operationId": "bottlenecks_api_v1_analytics__result_id__bottlenecks_get",
+        "parameters": [
+          {
+            "name": "result_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Result Id"
+            }
+          },
+          {
+            "name": "statistic",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "median",
+                "p90",
+                "p95",
+                "mean",
+                "total"
+              ],
+              "type": "string",
+              "description": "The ranking statistic of each transition's elapsed time.",
+              "default": "median",
+              "title": "Statistic"
+            },
+            "description": "The ranking statistic of each transition's elapsed time."
+          },
+          {
+            "name": "min_samples",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 2147483647,
+              "minimum": 1,
+              "description": "Transitions with fewer pairs are left out.",
+              "default": 5,
+              "title": "Min Samples"
+            },
+            "description": "Transitions with fewer pairs are left out."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1,
+              "default": 20,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BottleneckPage"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/analytics/{result_id}/overlay": {
+      "get": {
+        "tags": [
+          "analytics"
+        ],
+        "summary": "Metrics of the elements of one graph view",
+        "description": "The activities and transitions `GET /models/{id}/graph` shows for the same thresholds, with their metrics, and nothing else. A view too large to draw is refused the same way (`graph-view-too-large`).",
+        "operationId": "overlay_api_v1_analytics__result_id__overlay_get",
+        "parameters": [
+          {
+            "name": "result_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Result Id"
+            }
+          },
+          {
+            "name": "min_activity_occurrences",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 2147483647,
+              "minimum": 1,
+              "description": "As for the graph view: an absolute count, written as plain decimal digits.",
+              "default": 1,
+              "title": "Min Activity Occurrences"
+            },
+            "description": "As for the graph view: an absolute count, written as plain decimal digits."
+          },
+          {
+            "name": "min_transition_occurrences",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 2147483647,
+              "minimum": 1,
+              "description": "As for the graph view: an absolute count, written as plain decimal digits.",
+              "default": 1,
+              "title": "Min Transition Occurrences"
+            },
+            "description": "As for the graph view: an absolute count, written as plain decimal digits."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OverlayView"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Too large to draw (`graph-view-too-large`), or an invalid filter.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/analytics/{result_id}/cases": {
+      "get": {
+        "tags": [
+          "analytics"
+        ],
+        "summary": "Per-case observations: boundary events, span, status and rework",
+        "operationId": "case_contributions_api_v1_analytics__result_id__cases_get",
+        "parameters": [
+          {
+            "name": "result_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Result Id"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "complete",
+                    "open",
+                    "missing_start",
+                    "undetermined"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only cases with this completeness status.",
+              "title": "Status"
+            },
+            "description": "Only cases with this completeness status."
+          },
+          {
+            "name": "rework",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Only cases with rework.",
+              "default": false,
+              "title": "Rework"
+            },
+            "description": "Only cases with rework."
+          },
+          {
+            "name": "order",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "case",
+                "longest"
+              ],
+              "type": "string",
+              "description": "By case ID, or longest span first.",
+              "default": "case",
+              "title": "Order"
+            },
+            "description": "By case ID, or longest span first."
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 8192
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1,
+              "default": 100,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CaseContributionPage"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/analytics/{result_id}/activities/{node_id}/executions": {
+      "get": {
+        "tags": [
+          "analytics"
+        ],
+        "summary": "Paired executions and unpairable lifecycle events of an activity",
+        "operationId": "executions_api_v1_analytics__result_id__activities__node_id__executions_get",
+        "parameters": [
+          {
+            "name": "result_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Result Id"
+            }
+          },
+          {
+            "name": "node_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Node Id"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "paired",
+                    "missing_start",
+                    "missing_complete",
+                    "ambiguous"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 8192
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1,
+              "default": 100,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExecutionPage"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/analytics/{result_id}/activities/{node_id}/rework": {
+      "get": {
+        "tags": [
+          "analytics"
+        ],
+        "summary": "Cases in which an activity was executed more than once",
+        "operationId": "rework_cases_api_v1_analytics__result_id__activities__node_id__rework_get",
+        "parameters": [
+          {
+            "name": "result_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Result Id"
+            }
+          },
+          {
+            "name": "node_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Node Id"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 8192
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1,
+              "default": 100,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReworkCasePage"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/analytics/{result_id}/transitions/{edge_id}/pairs": {
+      "get": {
+        "tags": [
+          "analytics"
+        ],
+        "summary": "The event pairs behind a transition's elapsed times, in canonical trace order",
+        "operationId": "transition_pairs_api_v1_analytics__result_id__transitions__edge_id__pairs_get",
+        "parameters": [
+          {
+            "name": "result_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Result Id"
+            }
+          },
+          {
+            "name": "edge_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Edge Id"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 8192
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1,
+              "default": 100,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ElapsedPairPage"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
+      "ActivityMetricItem": {
+        "properties": {
+          "activity": {
+            "type": "string",
+            "title": "Activity"
+          },
+          "executions": {
+            "type": "integer",
+            "title": "Executions",
+            "description": "Finished executions: events without lifecycle or complete."
+          },
+          "cases": {
+            "type": "integer",
+            "title": "Cases",
+            "description": "Cases with at least one execution."
+          },
+          "rework_cases": {
+            "type": "integer",
+            "title": "Rework Cases",
+            "description": "Cases with more than one execution."
+          },
+          "extra_executions": {
+            "type": "integer",
+            "title": "Extra Executions"
+          },
+          "lifecycle_recorded": {
+            "type": "boolean",
+            "title": "Lifecycle Recorded",
+            "description": "The log has start events for this activity."
+          },
+          "processing": {
+            "$ref": "#/components/schemas/MetricView",
+            "description": "From a start to the complete paired with it."
+          },
+          "waiting": {
+            "$ref": "#/components/schemas/MetricView",
+            "description": "From the case's latest earlier finished execution to a paired start."
+          },
+          "nodes": {
+            "items": {
+              "$ref": "#/components/schemas/NodeRefView"
+            },
+            "type": "array",
+            "title": "Nodes",
+            "description": "The model's nodes of this activity: one, or one per lifecycle transition."
+          }
+        },
+        "type": "object",
+        "required": [
+          "activity",
+          "executions",
+          "cases",
+          "rework_cases",
+          "extra_executions",
+          "lifecycle_recorded",
+          "processing",
+          "waiting",
+          "nodes"
+        ],
+        "title": "ActivityMetricItem"
+      },
+      "ActivityMetricPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ActivityMetricItem"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "ActivityMetricPage"
+      },
+      "ActivityMetricView": {
+        "properties": {
+          "activity": {
+            "type": "string",
+            "title": "Activity"
+          },
+          "executions": {
+            "type": "integer",
+            "title": "Executions",
+            "description": "Finished executions: events without lifecycle or complete."
+          },
+          "cases": {
+            "type": "integer",
+            "title": "Cases",
+            "description": "Cases with at least one execution."
+          },
+          "rework_cases": {
+            "type": "integer",
+            "title": "Rework Cases",
+            "description": "Cases with more than one execution."
+          },
+          "extra_executions": {
+            "type": "integer",
+            "title": "Extra Executions"
+          },
+          "lifecycle_recorded": {
+            "type": "boolean",
+            "title": "Lifecycle Recorded",
+            "description": "The log has start events for this activity."
+          },
+          "processing": {
+            "$ref": "#/components/schemas/MetricView",
+            "description": "From a start to the complete paired with it."
+          },
+          "waiting": {
+            "$ref": "#/components/schemas/MetricView",
+            "description": "From the case's latest earlier finished execution to a paired start."
+          }
+        },
+        "type": "object",
+        "required": [
+          "activity",
+          "executions",
+          "cases",
+          "rework_cases",
+          "extra_executions",
+          "lifecycle_recorded",
+          "processing",
+          "waiting"
+        ],
+        "title": "ActivityMetricView"
+      },
       "ActivityPage": {
         "properties": {
           "items": {
@@ -1851,6 +3150,409 @@
         ],
         "title": "ActivityView"
       },
+      "AnalyticsError": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "examples": [
+              "invariant_violation"
+            ]
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "detail"
+        ],
+        "title": "AnalyticsError"
+      },
+      "AnalyticsJobView": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "dataset_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Dataset Id"
+          },
+          "model_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Model Id"
+          },
+          "status": {
+            "$ref": "#/components/schemas/AnalyticsStatus"
+          },
+          "algorithm": {
+            "type": "string",
+            "title": "Algorithm"
+          },
+          "algorithm_version": {
+            "type": "string",
+            "title": "Algorithm Version"
+          },
+          "config": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Config",
+            "description": "The normalized configuration, policies included."
+          },
+          "attempts": {
+            "type": "integer",
+            "title": "Attempts"
+          },
+          "result_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result Id",
+            "description": "The analytics result, once completed."
+          },
+          "error": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AnalyticsError"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "timings": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "integer"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timings",
+            "description": "Milliseconds per stage of the attempt that completed. Execution metadata: never part of the result's identity or checksum."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "dataset_id",
+          "model_id",
+          "status",
+          "algorithm",
+          "algorithm_version",
+          "config",
+          "attempts",
+          "result_id",
+          "error",
+          "timings",
+          "created_at",
+          "started_at",
+          "finished_at"
+        ],
+        "title": "AnalyticsJobView"
+      },
+      "AnalyticsRequest": {
+        "properties": {
+          "end_activities": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 1000,
+            "title": "End Activities",
+            "description": "Activities that end a case when they are its last event, finished. None declared: no case is known to be complete, and case throughput is unavailable (the observed span is still measured)."
+          },
+          "start_activities": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 1000,
+            "title": "Start Activities",
+            "description": "With end activities: a complete case must also begin with one of these. A case that does not is reported as `missing_start`."
+          },
+          "resources": {
+            "$ref": "#/components/schemas/ResourcePolicy",
+            "description": "`disambiguate` (default): resources separate overlapping executions, and a start and a complete by different resources are not paired. `ignore`: resources are not consulted.",
+            "default": "disambiguate"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "AnalyticsRequest"
+      },
+      "AnalyticsResultSummary": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id",
+            "description": "Result identity: the dataset, the model, the algorithm version and the normalized configuration."
+          },
+          "dataset_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Dataset Id"
+          },
+          "model_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Model Id"
+          },
+          "algorithm": {
+            "type": "string",
+            "title": "Algorithm"
+          },
+          "algorithm_version": {
+            "type": "string",
+            "title": "Algorithm Version"
+          },
+          "schema_version": {
+            "type": "integer",
+            "title": "Schema Version"
+          },
+          "config": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Config"
+          },
+          "checksum": {
+            "type": "string",
+            "title": "Checksum",
+            "description": "SHA-256 of the canonical result, observations included."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "dataset_id",
+          "model_id",
+          "algorithm",
+          "algorithm_version",
+          "schema_version",
+          "config",
+          "checksum",
+          "created_at"
+        ],
+        "title": "AnalyticsResultSummary"
+      },
+      "AnalyticsResultView": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id",
+            "description": "Result identity: the dataset, the model, the algorithm version and the normalized configuration."
+          },
+          "dataset_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Dataset Id"
+          },
+          "model_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Model Id"
+          },
+          "algorithm": {
+            "type": "string",
+            "title": "Algorithm"
+          },
+          "algorithm_version": {
+            "type": "string",
+            "title": "Algorithm Version"
+          },
+          "schema_version": {
+            "type": "integer",
+            "title": "Schema Version"
+          },
+          "config": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Config"
+          },
+          "checksum": {
+            "type": "string",
+            "title": "Checksum",
+            "description": "SHA-256 of the canonical result, observations included."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "dataset_fingerprint": {
+            "type": "string",
+            "title": "Dataset Fingerprint"
+          },
+          "model_checksum": {
+            "type": "string",
+            "title": "Model Checksum"
+          },
+          "unit": {
+            "type": "string",
+            "const": "microseconds",
+            "title": "Unit",
+            "default": "microseconds"
+          },
+          "histogram_edges_us": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Histogram Edges Us",
+            "description": "Lower edges of the histogram bins; the last bin has no upper edge."
+          },
+          "summary": {
+            "$ref": "#/components/schemas/AnalyticsSummary"
+          },
+          "case_throughput": {
+            "$ref": "#/components/schemas/MetricView",
+            "description": "First to last event of the cases the policy declares complete."
+          },
+          "observed_span": {
+            "$ref": "#/components/schemas/MetricView",
+            "description": "First to last observed event of every case with two events or more. Open cases may continue after the log ends: this is not throughput."
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "dataset_id",
+          "model_id",
+          "algorithm",
+          "algorithm_version",
+          "schema_version",
+          "config",
+          "checksum",
+          "created_at",
+          "dataset_fingerprint",
+          "model_checksum",
+          "histogram_edges_us",
+          "summary",
+          "case_throughput",
+          "observed_span"
+        ],
+        "title": "AnalyticsResultView"
+      },
+      "AnalyticsStatus": {
+        "type": "string",
+        "enum": [
+          "pending",
+          "running",
+          "completed",
+          "failed"
+        ],
+        "title": "AnalyticsStatus"
+      },
+      "AnalyticsSummary": {
+        "properties": {
+          "events": {
+            "type": "integer",
+            "title": "Events"
+          },
+          "cases": {
+            "type": "integer",
+            "title": "Cases"
+          },
+          "single_event_cases": {
+            "type": "integer",
+            "title": "Single Event Cases"
+          },
+          "completeness": {
+            "$ref": "#/components/schemas/CompletenessCounts"
+          },
+          "adjacent_pairs": {
+            "type": "integer",
+            "title": "Adjacent Pairs",
+            "description": "Pairs of consecutive events within a case."
+          },
+          "zero_elapsed_pairs": {
+            "type": "integer",
+            "title": "Zero Elapsed Pairs"
+          },
+          "events_at_shared_instants": {
+            "type": "integer",
+            "title": "Events At Shared Instants",
+            "description": "Events sharing their case and timestamp with another: their order is the source order, not an observed one."
+          },
+          "duplicate_looking_events": {
+            "type": "integer",
+            "title": "Duplicate Looking Events",
+            "description": "Events identical to another of their case in activity, lifecycle, time and resource. Kept, as imported."
+          },
+          "lifecycle": {
+            "$ref": "#/components/schemas/LifecycleCounts"
+          },
+          "rework": {
+            "$ref": "#/components/schemas/ReworkCounts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "events",
+          "cases",
+          "single_event_cases",
+          "completeness",
+          "adjacent_pairs",
+          "zero_elapsed_pairs",
+          "events_at_shared_instants",
+          "duplicate_looking_events",
+          "lifecycle",
+          "rework"
+        ],
+        "title": "AnalyticsSummary"
+      },
       "Body_create_ingestion_api_v1_ingestions_post": {
         "properties": {
           "file": {
@@ -1895,6 +3597,158 @@
           "file"
         ],
         "title": "Body_preview_source_api_v1_ingestions_preview_post"
+      },
+      "BottleneckPage": {
+        "properties": {
+          "statistic": {
+            "type": "string",
+            "enum": [
+              "median",
+              "p90",
+              "p95",
+              "mean",
+              "total"
+            ],
+            "title": "Statistic"
+          },
+          "min_samples": {
+            "type": "integer",
+            "title": "Min Samples"
+          },
+          "considered": {
+            "type": "integer",
+            "title": "Considered",
+            "description": "Transitions of the model."
+          },
+          "ranked": {
+            "type": "integer",
+            "title": "Ranked",
+            "description": "Transitions with at least `min_samples` pairs."
+          },
+          "below_min_samples": {
+            "type": "integer",
+            "title": "Below Min Samples"
+          },
+          "interpretation": {
+            "type": "string",
+            "title": "Interpretation",
+            "description": "Fixed: what a ranking means, and does not.",
+            "examples": [
+              "Observed elapsed time between consecutive events of a case: ... Not a cause: ..."
+            ]
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RankedTransitionView"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "statistic",
+          "min_samples",
+          "considered",
+          "ranked",
+          "below_min_samples",
+          "interpretation",
+          "items"
+        ],
+        "title": "BottleneckPage"
+      },
+      "CaseContributionPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CaseContributionView"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "CaseContributionPage"
+      },
+      "CaseContributionView": {
+        "properties": {
+          "case_id": {
+            "type": "string",
+            "title": "Case Id"
+          },
+          "events": {
+            "type": "integer",
+            "title": "Events"
+          },
+          "first_event": {
+            "$ref": "#/components/schemas/EventRefView"
+          },
+          "last_event": {
+            "$ref": "#/components/schemas/EventRefView"
+          },
+          "span_us": {
+            "type": "integer",
+            "title": "Span Us"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "complete",
+              "open",
+              "missing_start",
+              "undetermined"
+            ],
+            "title": "Status"
+          },
+          "status_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status Reason"
+          },
+          "rework_executions": {
+            "type": "integer",
+            "title": "Rework Executions"
+          },
+          "contributes_to_throughput": {
+            "type": "boolean",
+            "title": "Contributes To Throughput",
+            "description": "Complete, with two events or more: counted in case throughput."
+          }
+        },
+        "type": "object",
+        "required": [
+          "case_id",
+          "events",
+          "first_event",
+          "last_event",
+          "span_us",
+          "status",
+          "status_reason",
+          "rework_executions",
+          "contributes_to_throughput"
+        ],
+        "title": "CaseContributionView"
       },
       "CaseCountPage": {
         "properties": {
@@ -1950,6 +3804,37 @@
           "fail"
         ],
         "title": "CheckStatus"
+      },
+      "CompletenessCounts": {
+        "properties": {
+          "complete": {
+            "type": "integer",
+            "title": "Complete"
+          },
+          "open": {
+            "type": "integer",
+            "title": "Open",
+            "description": "Last event not a finished end activity: possibly still running."
+          },
+          "missing_start": {
+            "type": "integer",
+            "title": "Missing Start",
+            "description": "First event not a declared start activity."
+          },
+          "undetermined": {
+            "type": "integer",
+            "title": "Undetermined",
+            "description": "No policy declared, or tied events at a boundary."
+          }
+        },
+        "type": "object",
+        "required": [
+          "complete",
+          "open",
+          "missing_start",
+          "undetermined"
+        ],
+        "title": "CompletenessCounts"
       },
       "ComponentCheck": {
         "properties": {
@@ -2348,6 +4233,127 @@
         ],
         "title": "DiscoveryStatus"
       },
+      "DistributionView": {
+        "properties": {
+          "count": {
+            "type": "integer",
+            "title": "Count",
+            "description": "Values in the distribution."
+          },
+          "zero": {
+            "type": "integer",
+            "title": "Zero",
+            "description": "Values equal to 0: events at the same instant."
+          },
+          "min_us": {
+            "type": "integer",
+            "title": "Min Us"
+          },
+          "max_us": {
+            "type": "integer",
+            "title": "Max Us"
+          },
+          "median_us": {
+            "type": "integer",
+            "title": "Median Us"
+          },
+          "mean_us": {
+            "type": "integer",
+            "title": "Mean Us"
+          },
+          "p90_us": {
+            "type": "integer",
+            "title": "P90 Us"
+          },
+          "p95_us": {
+            "type": "integer",
+            "title": "P95 Us"
+          },
+          "total_us": {
+            "type": "string",
+            "title": "Total Us",
+            "description": "Sum of the values, as a decimal string."
+          },
+          "histogram": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Histogram",
+            "description": "Counts per bin; the bins are `histogram_edges_us`."
+          }
+        },
+        "type": "object",
+        "required": [
+          "count",
+          "zero",
+          "min_us",
+          "max_us",
+          "median_us",
+          "mean_us",
+          "p90_us",
+          "p95_us",
+          "total_us",
+          "histogram"
+        ],
+        "title": "DistributionView",
+        "description": "Statistics of a set of durations (ADR-0031): quantiles by linear interpolation\n(Hyndman and Fan, definition 7), rounded half to even to the microsecond."
+      },
+      "ElapsedPairPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ElapsedPairView"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "ElapsedPairPage"
+      },
+      "ElapsedPairView": {
+        "properties": {
+          "case_id": {
+            "type": "string",
+            "title": "Case Id"
+          },
+          "source": {
+            "$ref": "#/components/schemas/PairEventView"
+          },
+          "target": {
+            "$ref": "#/components/schemas/PairEventView",
+            "description": "The event directly after the source in its case."
+          },
+          "elapsed_us": {
+            "type": "integer",
+            "title": "Elapsed Us"
+          }
+        },
+        "type": "object",
+        "required": [
+          "case_id",
+          "source",
+          "target",
+          "elapsed_us"
+        ],
+        "title": "ElapsedPairView"
+      },
       "Environment": {
         "type": "string",
         "enum": [
@@ -2508,6 +4514,182 @@
           "attributes"
         ],
         "title": "EventRecord"
+      },
+      "EventRefView": {
+        "properties": {
+          "event_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Event Id"
+          },
+          "activity": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Activity",
+            "description": "When it is not the row's own."
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Timestamp"
+          },
+          "resource": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resource"
+          }
+        },
+        "type": "object",
+        "required": [
+          "event_id",
+          "timestamp"
+        ],
+        "title": "EventRefView"
+      },
+      "ExecutionPage": {
+        "properties": {
+          "node": {
+            "$ref": "#/components/schemas/NodeRefView"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ExecutionView"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "node",
+          "items",
+          "next_cursor"
+        ],
+        "title": "ExecutionPage"
+      },
+      "ExecutionView": {
+        "properties": {
+          "case_id": {
+            "type": "string",
+            "title": "Case Id"
+          },
+          "activity": {
+            "type": "string",
+            "title": "Activity"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "paired",
+              "missing_start",
+              "missing_complete",
+              "ambiguous"
+            ],
+            "title": "Status"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason",
+            "description": "For ambiguous events: `overlapping_executions`, `resources_differ` or `suspended_or_resumed`."
+          },
+          "start": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EventRefView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "complete": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EventRefView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "duration_us": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Us",
+            "description": "Processing time; paired executions only."
+          },
+          "previous_completion": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EventRefView"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The latest earlier finished execution of the case, if any."
+          },
+          "waiting_us": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Waiting Us"
+          }
+        },
+        "type": "object",
+        "required": [
+          "case_id",
+          "activity",
+          "status",
+          "reason",
+          "start",
+          "complete",
+          "duration_us",
+          "previous_completion",
+          "waiting_us"
+        ],
+        "title": "ExecutionView"
       },
       "FieldMapping": {
         "properties": {
@@ -3018,6 +5200,53 @@
         "title": "Lifecycle",
         "description": "The XES standard lifecycle model (IEEE 1849, ``lifecycle:transition``)."
       },
+      "LifecycleCounts": {
+        "properties": {
+          "recorded_activities": {
+            "type": "integer",
+            "title": "Recorded Activities",
+            "description": "Activities with at least one start event."
+          },
+          "start_events": {
+            "type": "integer",
+            "title": "Start Events"
+          },
+          "complete_events": {
+            "type": "integer",
+            "title": "Complete Events",
+            "description": "Of those activities: complete or no lifecycle."
+          },
+          "paired": {
+            "type": "integer",
+            "title": "Paired",
+            "description": "Executions with a start and a complete."
+          },
+          "missing_start": {
+            "type": "integer",
+            "title": "Missing Start"
+          },
+          "missing_complete": {
+            "type": "integer",
+            "title": "Missing Complete"
+          },
+          "ambiguous": {
+            "type": "integer",
+            "title": "Ambiguous",
+            "description": "Events that could not be paired without guessing."
+          }
+        },
+        "type": "object",
+        "required": [
+          "recorded_activities",
+          "start_events",
+          "complete_events",
+          "paired",
+          "missing_start",
+          "missing_complete",
+          "ambiguous"
+        ],
+        "title": "LifecycleCounts"
+      },
       "LivenessReport": {
         "properties": {
           "status": {
@@ -3038,6 +5267,309 @@
           "version"
         ],
         "title": "LivenessReport"
+      },
+      "MetricView": {
+        "properties": {
+          "available": {
+            "type": "boolean",
+            "title": "Available",
+            "description": "False when these events cannot support the measure."
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason",
+            "description": "Why the measure is unavailable: `no_completion_policy` or `no_start_events`."
+          },
+          "considered": {
+            "type": "integer",
+            "title": "Considered",
+            "description": "Observations looked at."
+          },
+          "eligible": {
+            "type": "integer",
+            "title": "Eligible",
+            "description": "Observations with a value: the distribution's count."
+          },
+          "excluded": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Excluded",
+            "description": "Observations left out, by reason."
+          },
+          "distribution": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DistributionView"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "None when no value is eligible."
+          }
+        },
+        "type": "object",
+        "required": [
+          "available",
+          "reason",
+          "considered",
+          "eligible",
+          "excluded",
+          "distribution"
+        ],
+        "title": "MetricView",
+        "description": "A measure over a population, with what was left out and why."
+      },
+      "NodeMetricView": {
+        "properties": {
+          "activity": {
+            "type": "string",
+            "title": "Activity"
+          },
+          "executions": {
+            "type": "integer",
+            "title": "Executions",
+            "description": "Finished executions: events without lifecycle or complete."
+          },
+          "cases": {
+            "type": "integer",
+            "title": "Cases",
+            "description": "Cases with at least one execution."
+          },
+          "rework_cases": {
+            "type": "integer",
+            "title": "Rework Cases",
+            "description": "Cases with more than one execution."
+          },
+          "extra_executions": {
+            "type": "integer",
+            "title": "Extra Executions"
+          },
+          "lifecycle_recorded": {
+            "type": "boolean",
+            "title": "Lifecycle Recorded",
+            "description": "The log has start events for this activity."
+          },
+          "processing": {
+            "$ref": "#/components/schemas/MetricView",
+            "description": "From a start to the complete paired with it."
+          },
+          "waiting": {
+            "$ref": "#/components/schemas/MetricView",
+            "description": "From the case's latest earlier finished execution to a paired start."
+          },
+          "node": {
+            "$ref": "#/components/schemas/NodeRefView",
+            "description": "The node asked for; its activity's metrics."
+          }
+        },
+        "type": "object",
+        "required": [
+          "activity",
+          "executions",
+          "cases",
+          "rework_cases",
+          "extra_executions",
+          "lifecycle_recorded",
+          "processing",
+          "waiting",
+          "node"
+        ],
+        "title": "NodeMetricView"
+      },
+      "NodeRefView": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "activity": {
+            "type": "string",
+            "title": "Activity"
+          },
+          "lifecycle": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lifecycle"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "activity",
+          "lifecycle"
+        ],
+        "title": "NodeRefView"
+      },
+      "OverlayActivity": {
+        "properties": {
+          "node": {
+            "$ref": "#/components/schemas/NodeRefView"
+          },
+          "metrics": {
+            "$ref": "#/components/schemas/ActivityMetricView"
+          }
+        },
+        "type": "object",
+        "required": [
+          "node",
+          "metrics"
+        ],
+        "title": "OverlayActivity"
+      },
+      "OverlayTransition": {
+        "properties": {
+          "edge_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Edge Id"
+          },
+          "elapsed": {
+            "$ref": "#/components/schemas/DistributionView"
+          }
+        },
+        "type": "object",
+        "required": [
+          "edge_id",
+          "elapsed"
+        ],
+        "title": "OverlayTransition"
+      },
+      "OverlayView": {
+        "properties": {
+          "result_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Result Id"
+          },
+          "result_checksum": {
+            "type": "string",
+            "title": "Result Checksum"
+          },
+          "model_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Model Id"
+          },
+          "model_checksum": {
+            "type": "string",
+            "title": "Model Checksum"
+          },
+          "view_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "View Id",
+            "description": "The graph view these metrics cover."
+          },
+          "min_activity_occurrences": {
+            "type": "integer",
+            "title": "Min Activity Occurrences"
+          },
+          "min_transition_occurrences": {
+            "type": "integer",
+            "title": "Min Transition Occurrences"
+          },
+          "activities": {
+            "items": {
+              "$ref": "#/components/schemas/OverlayActivity"
+            },
+            "type": "array",
+            "title": "Activities",
+            "description": "The view's activities, in its order."
+          },
+          "transitions": {
+            "items": {
+              "$ref": "#/components/schemas/OverlayTransition"
+            },
+            "type": "array",
+            "title": "Transitions",
+            "description": "The view's transitions, in its order."
+          }
+        },
+        "type": "object",
+        "required": [
+          "result_id",
+          "result_checksum",
+          "model_id",
+          "model_checksum",
+          "view_id",
+          "min_activity_occurrences",
+          "min_transition_occurrences",
+          "activities",
+          "transitions"
+        ],
+        "title": "OverlayView",
+        "description": "Metrics of exactly the elements of one graph view (ADR-0032)."
+      },
+      "PairEventView": {
+        "properties": {
+          "event_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Event Id"
+          },
+          "activity": {
+            "type": "string",
+            "title": "Activity"
+          },
+          "lifecycle": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lifecycle"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Timestamp"
+          },
+          "source_sequence": {
+            "type": "integer",
+            "title": "Source Sequence"
+          },
+          "resource": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resource"
+          }
+        },
+        "type": "object",
+        "required": [
+          "event_id",
+          "activity",
+          "lifecycle",
+          "timestamp",
+          "source_sequence",
+          "resource"
+        ],
+        "title": "PairEventView"
       },
       "PreviewResult": {
         "properties": {
@@ -3584,6 +6116,35 @@
         ],
         "title": "QualityReport"
       },
+      "RankedTransitionView": {
+        "properties": {
+          "rank": {
+            "type": "integer",
+            "title": "Rank",
+            "description": "Competition rank: equal values share it (1, 2, 2, 4)."
+          },
+          "tied": {
+            "type": "boolean",
+            "title": "Tied"
+          },
+          "value_us": {
+            "type": "string",
+            "title": "Value Us",
+            "description": "The ranking statistic, as a decimal string."
+          },
+          "transition": {
+            "$ref": "#/components/schemas/TransitionMetricView"
+          }
+        },
+        "type": "object",
+        "required": [
+          "rank",
+          "tied",
+          "value_us",
+          "transition"
+        ],
+        "title": "RankedTransitionView"
+      },
       "ReadinessReport": {
         "properties": {
           "status": {
@@ -3755,6 +6316,91 @@
         ],
         "title": "ReportWarning"
       },
+      "ResourcePolicy": {
+        "type": "string",
+        "enum": [
+          "disambiguate",
+          "ignore"
+        ],
+        "title": "ResourcePolicy",
+        "description": "Whether resources take part in lifecycle pairing (ADR-0029)."
+      },
+      "ReworkCasePage": {
+        "properties": {
+          "node": {
+            "$ref": "#/components/schemas/NodeRefView"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ReworkCaseView"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "node",
+          "items",
+          "next_cursor"
+        ],
+        "title": "ReworkCasePage"
+      },
+      "ReworkCaseView": {
+        "properties": {
+          "case_id": {
+            "type": "string",
+            "title": "Case Id"
+          },
+          "executions": {
+            "type": "integer",
+            "title": "Executions",
+            "description": "Finished executions of the activity in the case (> 1)."
+          }
+        },
+        "type": "object",
+        "required": [
+          "case_id",
+          "executions"
+        ],
+        "title": "ReworkCaseView"
+      },
+      "ReworkCounts": {
+        "properties": {
+          "executions": {
+            "type": "integer",
+            "title": "Executions",
+            "description": "Finished executions of every activity."
+          },
+          "cases_with_rework": {
+            "type": "integer",
+            "title": "Cases With Rework"
+          },
+          "extra_executions": {
+            "type": "integer",
+            "title": "Extra Executions",
+            "description": "Executions beyond the first, per case and activity."
+          }
+        },
+        "type": "object",
+        "required": [
+          "executions",
+          "cases_with_rework",
+          "extra_executions"
+        ],
+        "title": "ReworkCounts"
+      },
       "SourceFormat": {
         "type": "string",
         "enum": [
@@ -3763,6 +6409,67 @@
           "xes"
         ],
         "title": "SourceFormat"
+      },
+      "TransitionMetricPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/TransitionMetricView"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "TransitionMetricPage"
+      },
+      "TransitionMetricView": {
+        "properties": {
+          "edge_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Edge Id"
+          },
+          "position": {
+            "type": "integer",
+            "title": "Position",
+            "description": "The model's canonical order."
+          },
+          "source": {
+            "$ref": "#/components/schemas/NodeRefView"
+          },
+          "target": {
+            "$ref": "#/components/schemas/NodeRefView"
+          },
+          "elapsed": {
+            "$ref": "#/components/schemas/DistributionView",
+            "description": "Time from each source event to the next event of its case, the target: observed elapsed time between events, not processing time."
+          }
+        },
+        "type": "object",
+        "required": [
+          "edge_id",
+          "position",
+          "source",
+          "target",
+          "elapsed"
+        ],
+        "title": "TransitionMetricView"
       },
       "TransitionPage": {
         "properties": {

@@ -2,8 +2,10 @@
 
 import Link from "next/link";
 
-import { activityLabel, type GraphView, type Selection } from "@/lib/explorer";
-import { count, counted } from "@/lib/format";
+import { excluded, unavailable } from "@/components/analytics/text";
+import type { ActivityMetric, Distribution, MetricView } from "@/lib/api";
+import { activityLabel, type GraphView, type Selection, type Timing } from "@/lib/explorer";
+import { count, counted, duration, share } from "@/lib/format";
 
 import styles from "./explorer.module.css";
 
@@ -12,7 +14,68 @@ type Props = {
   modelId: string;
   selection: Selection;
   onSelect: (selection: Selection) => void;
+  timing?: Timing | null;
 };
+
+/** A distribution's central figures, and how many values it holds. */
+function Times({ distribution, noun }: { distribution: Distribution; noun: string }) {
+  return (
+    <>
+      <dl className={styles.inspectorFacts}>
+        <div>
+          <dt>Median</dt>
+          <dd>{duration(distribution.median_us)}</dd>
+        </div>
+        <div>
+          <dt>90th percentile</dt>
+          <dd>{duration(distribution.p90_us)}</dd>
+        </div>
+        <div>
+          <dt>Mean</dt>
+          <dd>{duration(distribution.mean_us)}</dd>
+        </div>
+        <div>
+          <dt>Longest</dt>
+          <dd>{duration(distribution.max_us)}</dd>
+        </div>
+      </dl>
+      <p className={styles.count}>Over {counted(distribution.count, noun)}</p>
+    </>
+  );
+}
+
+function Measured({ title, metric }: { title: string; metric: MetricView }) {
+  const left = Object.entries(metric.excluded).filter(([, n]) => n > 0);
+  return (
+    <>
+      <h3>{title}</h3>
+      {!metric.available ? (
+        <p className={styles.count}>Not available. {unavailable(metric.reason)}</p>
+      ) : metric.distribution ? (
+        <Times distribution={metric.distribution} noun="execution" />
+      ) : (
+        <p className={styles.count}>None of {counted(metric.considered, "observation")} could be measured</p>
+      )}
+      {metric.available && left.length ? (
+        <p className={styles.count}>Left out: {left.map(([reason, n]) => `${count(n)} ${excluded(reason)}`).join("; ")}</p>
+      ) : null}
+    </>
+  );
+}
+
+function ActivityTimes({ metric, resultId, nodeId }: { metric: ActivityMetric; resultId: string; nodeId: string }) {
+  return (
+    <section className={styles.timing} aria-label="Time">
+      <Measured title="Processing time" metric={metric.processing} />
+      <Measured title="Waiting time" metric={metric.waiting} />
+      <p className={styles.count}>
+        Rework: {counted(metric.rework_cases, "case")} of {count(metric.cases)} ({share(metric.rework_cases, metric.cases)})
+        executed it more than once
+      </p>
+      <Link href={`/analytics/${resultId}/activities/${nodeId}`}>The executions behind these times</Link>
+    </section>
+  );
+}
 
 function Fact({ label, value }: { label: string; value: number }) {
   return (
@@ -24,7 +87,7 @@ function Fact({ label, value }: { label: string; value: number }) {
 }
 
 /** The selected element's actual counts, what the view hides around it, and its evidence. */
-export function Inspector({ view, modelId, selection, onSelect }: Props) {
+export function Inspector({ view, modelId, selection, onSelect, timing = null }: Props) {
   const activities = new Map(view.activities.map((a) => [a.id, a]));
   const name = (id: string) => {
     const activity = activities.get(id);
@@ -54,6 +117,13 @@ export function Inspector({ view, modelId, selection, onSelect }: Props) {
         <Link href={`/models/${modelId}/activities/${activity.id}`}>
           The {counted(activity.occurrences, "event")} behind this count
         </Link>
+        {timing ? (
+          timing.activities.get(activity.id) ? (
+            <ActivityTimes metric={timing.activities.get(activity.id)!} resultId={timing.resultId} nodeId={activity.id} />
+          ) : (
+            <p className={styles.count}>No times for this activity in the analytics result</p>
+          )
+        ) : null}
         <TransitionList title="Comes from" items={incoming} describe={(t) => name(t.source)} onSelect={onSelect} />
         <TransitionList title="Leads to" items={outgoing} describe={(t) => name(t.target)} onSelect={onSelect} />
       </aside>
@@ -79,6 +149,24 @@ export function Inspector({ view, modelId, selection, onSelect }: Props) {
         <Link href={`/models/${modelId}/transitions/${transition.id}`}>
           The {counted(transition.occurrences, "event pair")} behind this count
         </Link>
+        {timing ? (
+          <section className={styles.timing} aria-label="Time">
+            <h3>Time between the two events</h3>
+            {timing.transitions.get(transition.id) ? (
+              <>
+                <Times distribution={timing.transitions.get(transition.id)!} noun="pair" />
+                <p className={styles.count}>
+                  Observed elapsed time between the events, not the time either activity took
+                </p>
+                <Link href={`/analytics/${timing.resultId}/transitions/${transition.id}`}>
+                  The pairs behind these times
+                </Link>
+              </>
+            ) : (
+              <p className={styles.count}>No times for this transition in the analytics result</p>
+            )}
+          </section>
+        ) : null}
         <ul className={styles.links}>
           <li>
             <button type="button" onClick={() => onSelect({ kind: "activity", id: transition.source })}>

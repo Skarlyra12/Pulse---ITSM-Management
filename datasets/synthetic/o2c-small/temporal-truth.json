@@ -1,0 +1,2240 @@
+{
+ "generator": "pulse-synth/1",
+ "scenario": "o2c",
+ "seed": 20261214,
+ "end_activities": [
+  "Receive payment",
+  "Reject order"
+ ],
+ "cases": {
+  "SO-000001": {
+   "started": "2026-01-05T08:02:54+00:00",
+   "ended": "2026-01-20T07:37:10+00:00",
+   "span_us": 1294456000000,
+   "finished": true,
+   "executed": {
+    "Approve order": 1,
+    "Create order": 1,
+    "Pick goods": 1,
+    "Receive payment": 1,
+    "Send invoice": 1,
+    "Ship goods": 1
+   },
+   "executions": [
+    {
+     "activity": "Pick goods",
+     "started": "2026-01-05T09:19:21+00:00",
+     "completed": "2026-01-05T10:17:45+00:00",
+     "duration_us": 3504000000
+    }
+   ]
+  },
+  "SO-000002": {
+   "started": "2026-01-05T08:35:32+00:00",
+   "ended": "2026-01-15T12:23:54+00:00",
+   "span_us": 877702000000,
+   "finished": true,
+   "executed": {
+    "Approve order": 1,
+    "Create order": 1,
+    "Pick goods": 1,
+    "Receive payment": 1,
+    "Send invoice": 1,
+    "Ship goods": 1
+   },
+   "executions": [
+    {
+     "activity": "Pick goods",
+     "started": "2026-01-05T09:34:14+00:00",
+     "completed": "2026-01-05T10:20:46+00:00",
+     "duration_us": 2792000000
+    }
+   ]
+  },
+  "SO-000003": {
+   "started": "2026-01-05T09:18:21+00:00",
+   "ended": "2026-01-22T12:36:25+00:00",
+   "span_us": 1480684000000,
+   "finished": true,
+   "executed": {
+    "Approve order": 1,
+    "Create order": 1,
+    "Pick goods": 1,
+    "Receive payment": 1,
+    "Send invoice": 1,
+    "Ship goods": 1
+   },
+   "executions": [
+    {
+     "activity": "Pick goods",
+     "started": "2026-01-05T10:08:48+00:00",
+     "completed": "2026-01-05T10:43:11+00:00",
+     "duration_us": 2063000000
+    }
+   ]
+  },
+  "SO-000004": {
+   "started": "2026-01-05T09:26:33+00:00",
+   "ended": "2026-01-15T11:03:17+00:00",
+   "span_us": 869804000000,
+   "finished": true,
+   "executed": {
+    "Approve order": 1,
+    "Create order": 1,
+    "Pick goods": 1,
+    "Receive payment": 1,
+    "Send invoice": 1,
+    "Ship goods": 1
+   },
+   "executions": [
+    {
+     "activity": "Pick goods",
+     "started": "2026-01-05T10:14:24+00:00",
+     "completed": "2026-01-05T12:05:31+00:00",
+     "duration_us": 6667000000
+    }
+   ]
+  },
+  "SO-000005": {
+   "started": "2026-01-05T09:53:35+00:00",
+   "ended": "2026-01-31T06:18:19+00:00",
+   "span_us": 2233484000000,
+   "finished": true,
+   "executed": {
+    "Approve order": 1,
+    "Create order": 1,
+    "Pick goods": 1,
+    "Receive payment": 1,
+    "Send invoice": 1,
+    "Send payment reminder": 1,
+    "Ship goods": 1
+   },
+   "executions": [
+    {
+     "activity": "Pick goods",
+     "started": "2026-01-05T11:03:23+00:00",
+     "completed": "2026-01-05T12:38:46+00:00",
+     "duration_us": 5723000000
+    }
+   ]
+  },
+  "SO-000006": {
+   "started": "2026-01-05T10:42:05+00:00",
+   "ended": "2026-02-01T16:02:49+00:00",
+   "span_us": 2352044000000,
+   "finished": true,
+   "executed": {
+    "Approve order": 1,
+    "Create order": 1,
+    "Pick goods": 1,
+    "Receive payment": 1,
+    "Send invoice": 1,
+    "Ship goods": 1
+   },
+   "executions": [
+    {
+     "activity": "Pick goods",
+     "started": "2026-01-05T12:41:45+00:00",
+     "completed": "2026-01-05T14:33:38+00:00",
+     "duration_us": 6713000000
+    }
+   ]
+  },
+  "SO-000007": {
+   "started": "2026-01-05T11:02:18+00:00",
+   "ended": "2026-01-29T09:48:06+00:00",
+   "span_us": 2069148000000,
+   "finished": true,
+   "executed": {
+    "Approve order": 1,
+    "Create order": 1,
+    "Pick goods": 1,
+    "Receive payment": 1,
+    "Send invoice": 1,
+    "Send payment reminder": 1,
+    "Ship goods": 1
+   },
+   "executions": [
+    {
+     "activity": "Pick goods",
+     "started": "2026-01-05T12:07:54+00:00",
+     "completed": "2026-01-05T13:55:19+00:00",
+     "duration_us": 6445000000
+    }
+   ]
+  },
+  "SO-000008": {
+   "started": "2026-01-05T11:22:03+00:00",
+   "ended": "2026-01-22T15:59:50+00:00",
+   "span_us": 1485467000000,
+   "finished": true,
+   "executed": {
+    "Approve order": 1,
+    "Create order": 1,
+    "Pick goods": 1,
+    "Receive payment": 1,
+    "Send invoice": 1,
+    "Ship goods": 1
+   },
+   "executions": [
+    {
+     "activity": "Pick goods",
+     "started": "2026-01-05T12:34:14+00:00",
+     "completed": "2026-01-05T14:30:27+00:00",
+     "duration_us": 6973000000
+    }
+   ]
+  },
+  "SO-000009": {
+   "started": "2026-01-05T11:28:53+00:00",
+   "ended": "2026-01-17T20:02:42+00:00",
+   "span_us": 1067629000000,
+   "finished": true,
+   "executed": {
+    "Approve order": 1,
+    "Create order": 1,
+    "Pick goods": 1,
+    "Receive payment": 1,
+    "Send invoice": 1,
+    "Ship goods": 1
+   },
+   "executions": [
+    {
+     "activity": "Pick goods",
+     "started": "2026-01-05T12:43:40+00:00",
+     "completed": "2026-01-05T14:39:34+00:00",
+     "duration_us": 6954000000
+    }
+   ]
+  },
+  "SO-000010": {
+   "started": "2026-01-05T12:19:34+00:00",
+   "ended": "2026-01-19T02:05:28+00:00",
+   "span_us": 1172754000000,
+   "finished": true,
+   "executed": {
+    "Approve order": 1,
+    "Create order": 1,
+    "Pick goods": 1,
+    "Receive payment": 1,
+    "Send invoice": 1,
+    "Ship goods": 1
+   },
+   "executions": [
+    {
+     "activity": "Pick goods",
+     "started": "2026-01-05T14:12:03+00:00",
+     "completed": "2026-01-05T16:35:21+00:00",
+     "duration_us": 8598000000
+    }
+   ]
+  },
+  "SO-000011": {
+   "started": "2026-01-05T12:23:42+00:00",
+   "ended": "2026-01-18T15:49:23+00:00",
+   "span_us": 1135541000000,
+   "finished": true,
+   "executed": {
+    "Approve order": 1,
+    "Create order": 1,
+    "Pick goods": 1,
+    "Receive payment": 1,
+    "Send invoice": 1,
+    "Ship goods": 1
+   },
+   "executions": [
+    {
+     "activity": "Pick goods",
+     "started": "2026-01-05T13:40:44+00:00",
+     "completed": "2026-01-05T15:20:41+00:00",
+     "duration_us": 5997000000
+    }
+   ]
+  },
+  "SO-000012": {
+   "started": "2026-01-05T13:51:42+00:00",
+   "ended": "2026-02-13T04:29:57+00:00",
+   "span_us": 3335895000000,
+   "finished": true,
+   "executed": {
+    "Approve order": 1,
+    "Create order": 1,
+    "Pick goods": 1,
+    "Receive payment": 1,
+    "Send invoice": 1,
+    "Ship goods": 1
+   },
+   "executions": [
+    {
+     "activity": "Pick goods",
+     "started": "2026-01-05T15:04:01+00:00",
+     "completed": "2026-01-05T15:19:21+00:00",
+     "duration_us": 920000000
+    }
+   ]
+  },
+  "SO-000013": {
+   "started": "2026-01-05T13:59:32+00:00",
+   "ended": "2026-01-14T18:03:58+00:00",
+   "span_us": 792266000000,
+   "finished": true,
+   "executed": {
+    "Approve order": 1,
+    "Create order": 1,
+    "Pick goods": 1,
+    "Receive payment": 1,
+    "Send invoice": 1,
+    "Ship goods": 1
+   },
+   "executions": [
+    {
+     "activity": "Pick goods",
+     "started": "2026-01-05T16:37:20+00:00",
+     "completed": "2026-01-05T19:21:38+00:00",
+     "duration_us": 9858000000
+    }
+   ]
+  },
+  "SO-000014": {
+   "started": "2026-01-05T14:04:39+00:00",
+   "ended": "2026-01-23T04:15:21+00:00",
+   "span_us": 1519842000000,
+   "finished": true,
+   "executed": {
+    "Approve order": 1,
+    "Create order": 1,
+    "Pick goods": 1,
+    "Receive payment": 1,
+    "Send invoice": 1,
+    "Ship goods": 1
+   },
+   "executions": [
+    {
+     "activity": "Pick goods",
+     "started": "2026-01-05T15:28:14+00:00",
+     "completed": "2026-01-05T16:05:03+00:00",
+     "duration_us": 2209000000
+    }
+   ]
+  },
+  "SO-000015": {
+   "started": "2026-01-05T14:06:20+00:00",
+   "ended": "2026-01-19T19:29:07+00:00",
+   "span_us": 1228967000000,
+   "finished": true,
+   "executed": {
+    "Approve order": 1,
+    "Create order": 1,
+    "Pick goods": 1,
+    "Receive payment": 1,
+    "Send invoice": 1,
+    "Ship goods": 1
+   },
+   "executions": [
+    {
+     "activity": "Pick goods",
+     "started": "2026-01-05T15:18:14+00:00",
+     "completed": "2026-01-05T16:09:42+00:00",
+     "duration_us": 3088000000
+    }
+   ]
+  },
+  "SO-000016": {
+   "started": "2026-01-05T15:06:08+00:00",
+   "ended": "2026-01-31T18:36:19+00:00",
+   "span_us": 2259011000000,
+   "finished": true,
+   "executed": {
+    "Approve order": 1,
+    "Create order": 1,
+    "Pick goods": 1,
+    "Receive payment": 1,
+    "Send invoice": 1,
+    "Ship goods": 1
+   },
+   "executions": [
+    {
+     "activity": "Pick goods",
+     "started": "2026-01-05T18:44:37+00:00",
+     "completed": "2026-01-05T21:12:58+00:00",
+     "duration_us": 8901000000
+    }
+   ]
+  },
+  "SO-000017": {
+   "started": "2026-01-05T15:13:25+00:00",
+   "ended": "2026-02-17T00:10:12+00:00",
+   "span_us": 3661007000000,
+   "finished": true,
+   "executed": {
+    "Approve order": 1,
+    "Create order": 1,
+    "Pick goods": 1,
+    "Receive payment": 1,
+    "Send invoice": 1,
+    "Send payment reminder": 2,
+    "Ship goods": 1
+   },
+   "executions": [
+    {
+     "activity": "Pick goods",
+     "started": "2026-01-05T16:39:16+00:00",
+     "completed": "2026-01-05T17:44:24+00:00",
+     "duration_us": 3908000000
+    }
+   ]
+  },
+  "SO-000018": {
+   "started": "2026-01-05T15:14:27+00:00",
+   "ended": "2026-01-17T10:23:41+00:00",
+   "span_us": 1019354000000,
+   "finished": true,
+   "executed": {
+    "Approve order": 1,
+    "Create order": 1,
+    "Pick goods": 1,
+    "Receive payment": 1,
+    "Send invoice": 1,
+    "Send payment reminder": 1,
+    "Ship goods": 1
+   },
+   "executions": [
+    {
+     "activity": "Pick goods",
+     "started": "2026-01-05T17:49:36+00:00",
+     "completed": "2026-01-05T18:21:41+00:00",
+     "duration_us": 1925000000
+    }
+   ]
+  },
+  "SO-000019": {
+   "started": "2026-01-05T15:36:48+00:00",
+   "ended": "2026-01-23T13:27:52+00:00",
+   "span_us": 1547464000000,
+   "finished": true,
+   "executed": {
+    "Approve order": 1,
+    "Create order": 1,
+    "Pick goods": 1,
+    "Receive payment": 1,
+    "Send invoice": 1,
+    "Ship goods": 1
+   },
+   "executions": [
+    {
+     "activity": "Pick goods",
+     "started": "2026-01-05T16:52:30+00:00",
+     "completed": "2026-01-05T18:44:30+00:00",
+     "duration_us": 6720000000
+    }
+   ]
+  },
+  "SO-000020": {
+   "started": "2026-01-05T15:37:55+00:00",
+   "ended": "2026-01-21T10:36:52+00:00",
+   "span_us": 1364337000000,
+   "finished": true,
+   "executed": {
+    "Approve order": 1,
+    "Create order": 1,
+    "Pick goods": 1,
+    "Receive payment": 1,
+    "Send invoice": 1,
+    "Ship goods": 1
+   },
+   "executions": [
+    {
+     "activity": "Pick goods",
+     "started": "2026-01-05T17:00:44+00:00",
+     "completed": "2026-01-05T19:38:17+00:00",
+     "duration_us": 9453000000
+    }
+   ]
+  },
+  "SO-000021": {
+   "started": "2026-01-05T16:09:40+00:00",
+   "ended": "2026-01-11T06:46:26+00:00",
+   "span_us": 484606000000,
+   "finished": true,
+   "executed": {
+    "Approve order": 1,
+    "Create order": 1,
+    "Pick goods": 1,
+    "Receive payment": 1,
+    "Send invoice": 1,
+    "Ship goods": 1
+   },
+   "executions": [
+    {
+     "activity": "Pick goods",
+     "started": "2026-01-05T18:13:46+00:00",
+     "completed": "2026-01-05T19:17:42+00:00",
+     "duration_us": 3836000000
+    }
+   ]
+  },
+  "SO-000022": {
+   "started": "2026-01-05T16:55:01+00:00",
+   "ended": "2026-01-17T04:14:44+00:00",
+   "span_us": 991183000000,
+   "finished": true,
+   "executed": {
+    "Approve order": 1,
+    "Create order": 1,
+    "Pick goods": 1,
+    "Receive payment": 1,
+    "Send invoice": 1,
+    "Ship goods": 1
+   },
+   "executions": [
+    {
+     "activity": "Pick goods",
+     "started": "2026-01-05T18:10:59+00:00",
+     "completed": "2026-01-05T21:21:48+00:00",
+     "duration_us": 11449000000
+    }
+   ]
+  },
+  "SO-000023": {
+   "started": "2026-01-05T17:29:52+00:00",
+   "ended": "2026-02-03T11:39:30+00:00",
+   "span_us": 2484578000000,
+   "finished": true,
+   "executed": {
+    "Approve order": 1,
+    "Create order": 1,
+    "Pick goods": 1,
+    "Receive payment": 1,
+    "Send invoice": 1,
+    "Send payment reminder": 2,
+    "Ship goods": 1
+   },
+   "executions": [
+    {
+     "activity": "Pick goods",
+     "started": "2026-01-05T18:16:04+00:00",
+     "completed": "2026-01-05T19:24:36+00:00",
+     "duration_us": 4112000000
+    }
+   ]
+  },
+  "SO-000024": {
+   "started": "2026-01-05T17:33:50+00:00",
+   "ended": "2026-02-03T05:38:30+00:00",
+   "span_us": 2462680000000,
+   "finished": true,
+   "executed": {
+    "Approve order": 1,
+    "Create order": 1,
+    "Pick goods": 1,
+    "Receive payment": 1,
+    "Send invoice": 1,
+    "Send payment reminder": 1,
+    "Ship goods": 1
+   },
+   "executions": [
+    {
+     "activity": "Pick goods",
+     "started": "2026-01-05T19:59:15+00:00",
+     "completed": "2026-01-05T23:04:26+00:00",
+     "duration_us": 11111000000
+    }
+   ]
+  },
+  "SO-000025": {
+   "started": "2026-01-05T19:52:13+00:00",
+   "ended": "2026-02-12T03:13:15+00:00",
+   "span_us": 3223262000000,
+   "finished": true,
+   "executed": {
+    "Approve order": 1,
+    "Create order": 1,
+    "Pick goods": 1,
+    "Receive payment": 1,
+    "Send invoice": 1,
+    "Send payment reminder": 4,
+    "Ship goods": 1
+   },
+   "executions": [
+    {
+     "activity": "Pick goods",
+     "started": "2026-01-05T21:05:17+00:00",
+     "completed": "2026-01-05T23:48:08+00:00",
+     "duration_us": 9771000000
+    }
+   ]
+  },
+  "SO-000026": {
+   "started": "2026-01-05T21:47:47+00:00",
+   "ended": "2026-02-08T10:44:10+00:00",
+   "span_us": 2897783000000,
+   "finished": true,
+   "executed": {
+    "Approve order": 1,
+    "Create order": 1,
+    "Pick goods": 1,
+    "Receive payment": 1,
+    "Send invoice": 1,
+    "Ship goods": 1
+   },
+   "executions": [
+    {
+     "activity": "Pick goods",
+     "started": "2026-01-05T22:11:19+00:00",
+     "completed": "2026-01-05T22:50:20+00:00",
+     "duration_us": 2341000000
+    }
+   ]
+  },
+  "SO-000027": {
+   "started": "2026-01-05T21:51:35+00:00",
+   "ended": "2026-01-15T09:51:17+00:00",
+   "span_us": 820782000000,
+   "finished": true,
+   "executed": {
+    "Approve order": 1,
+    "Create order": 1,
+    "Pick goods": 1,
+    "Receive payment": 1,
+    "Send invoice": 1,
+    "Ship goods": 1
+   },
+   "executions": [
+    {
+     "activity": "Pick goods",
+     "started": "2026-01-05T23:21:07+00:00",
+     "completed": "2026-01-05T23:47:45+00:00",
+     "duration_us": 1598000000
+    }
+   ]
+  },
+  "SO-000028": {
+   "started": "2026-01-05T22:09:46+00:00",
+   "ended": "2026-02-14T11:09:21+00:00",
+   "span_us": 3416375000000,
+   "finished": true,
+   "executed": {
+    "Approve order": 1,
+    "Create order": 1,
+    "Pick goods": 1,
+    "Receive payment": 1,
+    "Send invoice": 1,
+    "Send payment reminder": 1,
+    "Ship goods": 1
+   },
+   "executions": [
+    {
+     "activity": "Pick goods",
+     "started": "2026-01-05T23:01:45+00:00",
+     "completed": "2026-01-06T01:20:42+00:00",
+     "duration_us": 8337000000
+    }
+   ]
+  },
+  "SO-000029": {
+   "started": "2026-01-05T22:45:15+00:00",
+   "ended": "2026-01-28T01:53:02+00:00",
+   "span_us": 1912067000000,
+   "finished": true,
+   "executed": {
+    "Approve order": 1,
+    "Create order": 1,
+    "Pick goods": 1,
+    "Receive payment": 1,
+    "Send invoice": 1,
+    "Ship goods": 1
+   },
+   "executions": [
+    {
+     "activity": "Pick goods",
+     "started": "2026-01-06T01:04:33+00:00",
+     "completed": "2026-01-06T02:20:48+00:00",
+     "duration_us": 4575000000
+    }
+   ]
+  },
+  "SO-000030": {
+   "started": "2026-01-05T22:56:06+00:00",
+   "ended": "2026-01-15T18:25:01+00:00",
+   "span_us": 847735000000,
+   "finished": true,
+   "executed": {
+    "Approve order": 1,
+    "Create order": 1,
+    "Pick goods": 1,
+    "Receive payment": 1,
+    "Send invoice": 1,
+    "Ship goods": 1
+   },
+   "executions": [
+    {
+     "activity": "Pick goods",
+     "started": "2026-01-06T01:16:26+00:00",
+     "completed": "2026-01-06T03:08:17+00:00",
+     "duration_us": 6711000000
+    }
+   ]
+  },
+  "SO-000031": {
+   "started": "2026-01-05T23:33:49+00:00",
+   "ended": "2026-01-26T20:39:03+00:00",
+   "span_us": 1803914000000,
+   "finished": true,
+   "executed": {
+    "Approve order": 1,
+    "Create order": 1,
+    "Pick goods": 1,
+    "Receive payment": 1,
+    "Send invoice": 1,
+    "Send payment reminder": 1,
+    "Ship goods": 1
+   },
+   "executions": [
+    {
+     "activity": "Pick goods",
+     "started": "2026-01-06T01:36:09+00:00",
+     "completed": "2026-01-06T02:37:30+00:00",
+     "duration_us": 3681000000
+    }
+   ]
+  },
+  "SO-000032": {
+   "started": "2026-01-05T23:38:51+00:00",
+   "ended": "2026-01-11T07:18:21+00:00",
+   "span_us": 459570000000,
+   "finished": true,
+   "executed": {
+    "Approve order": 1,
+    "Create order": 1,
+    "Pick goods": 1,
+    "Receive payment": 1,
+    "Send invoice": 1,
+    "Ship goods": 1
+   },
+   "executions": [
+    {
+     "activity": "Pick goods",
+     "started": "2026-01-06T00:12:33+00:00",
+     "completed": "2026-01-06T01:39:54+00:00",
+     "duration_us": 5241000000
+    }
+   ]
+  },
+  "SO-000033": {
+   "started": "2026-01-05T23:53:10+00:00",
+   "ended": "2026-01-17T16:54:17+00:00",
+   "span_us": 1011667000000,
+   "finished": true,
+   "executed": {
+    "Approve order": 1,
+    "Create order": 1,
+    "Pick goods": 1,
+    "Receive payment": 1,
+    "Send invoice": 1,
+    "Ship goods": 1
+   },
+   "executions": [
+    {
+     "activity": "Pick goods",
+     "started": "2026-01-06T00:38:35+00:00",
+     "completed": "2026-01-06T02:18:37+00:00",
+     "duration_us": 6002000000
+    }
+   ]
+  },
+  "SO-000034": {
+   "started": "2026-01-06T00:32:36+00:00",
+   "ended": "2026-01-29T02:16:48+00:00",
+   "span_us": 1993452000000,
+   "finished": true,
+   "executed": {
+    "Approve order": 1,
+    "Create order": 1,
+    "Pick goods": 1,
+    "Receive payment": 1,
+    "Send invoice": 1,
+    "Send payment reminder": 1,
+    "Ship goods": 1
+   },
+   "executions": [
+    {
+     "activity": "Pick goods",
+     "started": "2026-01-06T02:30:12+00:00",
+     "completed": "2026-01-06T05:56:25+00:00",
+     "duration_us": 12373000000
+    }
+   ]
+  },
+  "SO-000035": {
+   "started": "2026-01-06T01:49:29+00:00",
+   "ended": "2026-02-02T09:29:50+00:00",
+   "span_us": 2360421000000,
+   "finished": true,
+   "executed": {
+    "Approve order": 1,
+    "Create order": 1,
+    "Pick goods": 1,
+    "Receive payment": 1,
+    "Send invoice": 1,
+    "Ship goods": 1
+   },
+   "executions": [
+    {
+     "activity": "Pick goods",
+     "started": "2026-01-06T02:44:58+00:00",
+     "completed": "2026-01-06T05:00:28+00:00",
+     "duration_us": 8130000000
+    }
+   ]
+  },
+  "SO-000036": {
+   "started": "2026-01-06T02:54:06+00:00",
+   "ended": "2026-02-02T11:33:52+00:00",
+   "span_us": 2363986000000,
+   "finished": true,
+   "executed": {
+    "Approve order": 1,
+    "Create order": 1,
+    "Pick goods": 1,
+    "Receive payment": 1,
+    "Send invoice": 1,
+    "Ship goods": 1
+   },
+   "executions": [
+    {
+     "activity": "Pick goods",
+     "started": "2026-01-06T03:56:36+00:00",
+     "completed": "2026-01-06T06:21:23+00:00",
+     "duration_us": 8687000000
+    }
+   ]
+  },
+  "SO-000037": {
+   "started": "2026-01-06T03:17:59+00:00",
+   "ended": "2026-01-14T20:45:37+00:00",
+   "span_us": 754058000000,
+   "finished": true,
+   "executed": {
+    "Approve order": 1,
+    "Create order": 1,
+    "Pick goods": 1,
+    "Receive payment": 1,
+    "Send invoice": 1,
+    "Ship goods": 1
+   },
+   "executions": [
+    {
+     "activity": "Pick goods",
+     "started": "2026-01-06T04:47:37+00:00",
+     "completed": "2026-01-06T05:23:54+00:00",
+     "duration_us": 2177000000
+    }
+   ]
+  },
+  "SO-000038": {
+   "started": "2026-01-06T03:26:02+00:00",
+   "ended": "2026-01-12T00:57:08+00:00",
+   "span_us": 509466000000,
+   "finished": true,
+   "executed": {
+    "Approve order": 1,
+    "Create order": 1,
+    "Pick goods": 1,
+    "Receive payment": 1,
+    "Send invoice": 1,
+    "Ship goods": 1
+   },
+   "executions": [
+    {
+     "activity": "Pick goods",
+     "started": "2026-01-06T04:50:07+00:00",
+     "completed": "2026-01-06T06:52:39+00:00",
+     "duration_us": 7352000000
+    }
+   ]
+  },
+  "SO-000039": {
+   "started": "2026-01-06T05:11:53+00:00",
+   "ended": "2026-01-14T11:39:21+00:00",
+   "span_us": 714448000000,
+   "finished": true,
+   "executed": {
+    "Approve order": 1,
+    "Create order": 1,
+    "Pick goods": 1,
+    "Receive payment": 1,
+    "Send invoice": 1,
+    "Ship goods": 1
+   },
+   "executions": [
+    {
+     "activity": "Pick goods",
+     "started": "2026-01-06T06:46:53+00:00",
+     "completed": "2026-01-06T07:56:47+00:00",
+     "duration_us": 4194000000
+    }
+   ]
+  },
+  "SO-000040": {
+   "started": "2026-01-06T05:30:54+00:00",
+   "ended": "2026-01-19T23:22:56+00:00",
+   "span_us": 1187522000000,
+   "finished": true,
+   "executed": {
+    "Approve order": 1,
+    "Create order": 1,
+    "Pick goods": 1,
+    "Receive payment": 1,
+    "Send invoice": 1,
+    "Ship goods": 1
+   },
+   "executions": [
+    {
+     "activity": "Pick goods",
+     "started": "2026-01-06T08:27:24+00:00",
+     "completed": "2026-01-06T10:31:18+00:00",
+     "duration_us": 7434000000
+    }
+   ]
+  },
+  "SO-000041": {
+   "started": "2026-01-06T06:21:26+00:00",
+   "ended": "2026-01-20T22:28:28+00:00",
+   "span_us": 1267622000000,
+   "finished": true,
+   "executed": {
+    "Approve order": 1,
+    "Create order": 1,
+    "Pick goods": 1,
+    "Receive payment": 1,
+    "Send invoice": 1,
+    "Ship goods": 1
+   },
+   "executions": [
+    {
+     "activity": "Pick goods",
+     "started": "2026-01-06T07:36:50+00:00",
+     "completed": "2026-01-06T09:29:06+00:00",
+     "duration_us": 6736000000
+    }
+   ]
+  },
+  "SO-000042": {
+   "started": "2026-01-06T06:38:08+00:00",
+   "ended": "2026-01-25T22:06:33+00:00",
+   "span_us": 1697305000000,
+   "finished": true,
+   "executed": {
+    "Approve order": 1,
+    "Create order": 1,
+    "Pick goods": 1,
+    "Receive payment": 1,
+    "Send invoice": 1,
+    "Ship goods": 1
+   },
+   "executions": [
+    {
+     "activity": "Pick goods",
+     "started": "2026-01-06T08:16:24+00:00",
+     "completed": "2026-01-06T09:53:31+00:00",
+     "duration_us": 5827000000
+    }
+   ]
+  },
+  "SO-000043": {
+   "started": "2026-01-06T06:58:37+00:00",
+   "ended": "2026-02-02T16:13:10+00:00",
+   "span_us": 2366073000000,
+   "finished": true,
+   "executed": {
+    "Approve order": 1,
+    "Create order": 1,
+    "Pick goods": 1,
+    "Receive payment": 1,
+    "Send invoice": 1,
+    "Send payment reminder": 2,
+    "Ship goods": 1
+   },
+   "executions": [
+    {
+     "activity": "Pick goods",
+     "started": "2026-01-06T09:10:52+00:00",
+     "completed": "2026-01-06T10:05:52+00:00",
+     "duration_us": 3300000000
+    }
+   ]
+  },
+  "SO-000044": {
+   "started": "2026-01-06T07:06:10+00:00",
+   "ended": "2026-01-16T08:49:05+00:00",
+   "span_us": 870175000000,
+   "finished": true,
+   "executed": {
+    "Approve order": 1,
+    "Create order": 1,
+    "Pick goods": 1,
+    "Receive payment": 1,
+    "Send invoice": 1,
+    "Ship goods": 1
+   },
+   "executions": [
+    {
+     "activity": "Pick goods",
+     "started": "2026-01-06T09:07:19+00:00",
+     "completed": "2026-01-06T10:22:28+00:00",
+     "duration_us": 4509000000
+    }
+   ]
+  },
+  "SO-000045": {
+   "started": "2026-01-06T10:03:57+00:00",
+   "ended": "2026-01-20T15:00:58+00:00",
+   "span_us": 1227421000000,
+   "finished": true,
+   "executed": {
+    "Approve order": 1,
+    "Check credit": 1,
+    "Create order": 1,
+    "Pick goods": 1,
+    "Receive payment": 1,
+    "Send invoice": 1,
+    "Ship goods": 1
+   },
+   "executions": [
+    {
+     "activity": "Pick goods",
+     "started": "2026-01-07T01:16:39+00:00",
+     "completed": "2026-01-07T01:57:12+00:00",
+     "duration_us": 2433000000
+    }
+   ]
+  },
+  "SO-000046": {
+   "started": "2026-01-06T10:12:15+00:00",
+   "ended": "2026-01-31T12:22:03+00:00",
+   "span_us": 2167788000000,
+   "finished": true,
+   "executed": {
+    "Approve order": 1,
+    "Create order": 1,
+    "Pick goods": 1,
+    "Receive payment": 1,
+    "Send invoice": 1,
+    "Ship goods": 1
+   },
+   "executions": [
+    {
+     "activity": "Pick goods",
+     "started": "2026-01-06T11:54:06+00:00",
+     "completed": "2026-01-06T12:49:49+00:00",
+     "duration_us": 3343000000
+    }
+   ]
+  },
+  "SO-000047": {
+   "started": "2026-01-06T11:12:23+00:00",
+   "ended": "2026-01-14T00:01:41+00:00",
+   "span_us": 650958000000,
+   "finished": true,
+   "executed": {
+    "Approve order": 1,
+    "Create order": 1,
+    "Pick goods": 1,
+    "Receive payment": 1,
+    "Send invoice": 1,
+    "Ship goods": 1
+   },
+   "executions": [
+    {
+     "activity": "Pick goods",
+     "started": "2026-01-06T12:35:46+00:00",
+     "completed": "2026-01-06T13:50:34+00:00",
+     "duration_us": 4488000000
+    }
+   ]
+  },
+  "SO-000048": {
+   "started": "2026-01-06T11:18:24+00:00",
+   "ended": "2026-01-19T01:45:33+00:00",
+   "span_us": 1088829000000,
+   "finished": true,
+   "executed": {
+    "Approve order": 1,
+    "Create order": 1,
+    "Pick goods": 1,
+    "Receive payment": 1,
+    "Send invoice": 1,
+    "Ship goods": 1
+   },
+   "executions": [
+    {
+     "activity": "Pick goods",
+     "started": "2026-01-06T12:14:35+00:00",
+     "completed": "2026-01-06T13:39:58+00:00",
+     "duration_us": 5123000000
+    }
+   ]
+  },
+  "SO-000049": {
+   "started": "2026-01-06T11:47:54+00:00",
+   "ended": "2026-01-16T18:38:20+00:00",
+   "span_us": 888626000000,
+   "finished": true,
+   "executed": {
+    "Approve order": 1,
+    "Create order": 1,
+    "Pick goods": 1,
+    "Receive payment": 1,
+    "Send invoice": 1,
+    "Ship goods": 1
+   },
+   "executions": [
+    {
+     "activity": "Pick goods",
+     "started": "2026-01-06T14:03:31+00:00",
+     "completed": "2026-01-06T16:22:51+00:00",
+     "duration_us": 8360000000
+    }
+   ]
+  },
+  "SO-000050": {
+   "started": "2026-01-06T12:06:30+00:00",
+   "ended": "2026-01-19T06:33:16+00:00",
+   "span_us": 1103206000000,
+   "finished": true,
+   "executed": {
+    "Approve order": 1,
+    "Create order": 1,
+    "Pick goods": 1,
+    "Receive payment": 1,
+    "Send invoice": 1,
+    "Ship goods": 1
+   },
+   "executions": [
+    {
+     "activity": "Pick goods",
+     "started": "2026-01-06T13:24:52+00:00",
+     "completed": "2026-01-06T15:41:49+00:00",
+     "duration_us": 8217000000
+    }
+   ]
+  },
+  "SO-000051": {
+   "started": "2026-01-06T12:10:37+00:00",
+   "ended": "2026-02-08T21:00:19+00:00",
+   "span_us": 2882982000000,
+   "finished": true,
+   "executed": {
+    "Approve order": 1,
+    "Create order": 1,
+    "Pick goods": 1,
+    "Receive payment": 1,
+    "Send invoice": 1,
+    "Send payment reminder": 1,
+    "Ship goods": 1
+   },
+   "executions": [
+    {
+     "activity": "Pick goods",
+     "started": "2026-01-06T14:02:29+00:00",
+     "completed": "2026-01-06T14:46:20+00:00",
+     "duration_us": 2631000000
+    }
+   ]
+  },
+  "SO-000052": {
+   "started": "2026-01-06T12:13:28+00:00",
+   "ended": "2026-01-24T15:29:14+00:00",
+   "span_us": 1566946000000,
+   "finished": true,
+   "executed": {
+    "Approve order": 1,
+    "Create order": 1,
+    "Pick goods": 1,
+    "Receive payment": 1,
+    "Send invoice": 1,
+    "Send payment reminder": 1,
+    "Ship goods": 1
+   },
+   "executions": [
+    {
+     "activity": "Pick goods",
+     "started": "2026-01-06T13:49:10+00:00",
+     "completed": "2026-01-06T16:55:48+00:00",
+     "duration_us": 11198000000
+    }
+   ]
+  },
+  "SO-000053": {
+   "started": "2026-01-06T13:54:27+00:00",
+   "ended": "2026-01-23T04:17:37+00:00",
+   "span_us": 1434190000000,
+   "finished": true,
+   "executed": {
+    "Approve order": 1,
+    "Create order": 1,
+    "Pick goods": 1,
+    "Receive payment": 1,
+    "Send invoice": 1,
+    "Send payment reminder": 1,
+    "Ship goods": 1
+   },
+   "executions": [
+    {
+     "activity": "Pick goods",
+     "started": "2026-01-06T16:07:33+00:00",
+     "completed": "2026-01-06T17:00:20+00:00",
+     "duration_us": 3167000000
+    }
+   ]
+  },
+  "SO-000054": {
+   "started": "2026-01-06T14:10:51+00:00",
+   "ended": "2026-01-19T21:34:07+00:00",
+   "span_us": 1149796000000,
+   "finished": true,
+   "executed": {
+    "Approve order": 1,
+    "Create order": 1,
+    "Pick goods": 1,
+    "Receive payment": 1,
+    "Send invoice": 1,
+    "Ship goods": 1
+   },
+   "executions": [
+    {
+     "activity": "Pick goods",
+     "started": "2026-01-06T15:25:46+00:00",
+     "completed": "2026-01-06T17:09:51+00:00",
+     "duration_us": 6245000000
+    }
+   ]
+  },
+  "SO-000055": {
+   "started": "2026-01-06T15:05:24+00:00",
+   "ended": "2026-01-29T16:00:21+00:00",
+   "span_us": 1990497000000,
+   "finished": true,
+   "executed": {
+    "Approve order": 1,
+    "Create order": 1,
+    "Pick goods": 1,
+    "Receive payment": 1,
+    "Send invoice": 1,
+    "Ship goods": 1
+   },
+   "executions": [
+    {
+     "activity": "Pick goods",
+     "started": "2026-01-06T16:51:25+00:00",
+     "completed": "2026-01-06T17:34:30+00:00",
+     "duration_us": 2585000000
+    }
+   ]
+  },
+  "SO-000056": {
+   "started": "2026-01-06T15:14:14+00:00",
+   "ended": "2026-01-22T02:27:20+00:00",
+   "span_us": 1336386000000,
+   "finished": true,
+   "executed": {
+    "Approve order": 1,
+    "Create order": 1,
+    "Pick goods": 1,
+    "Receive payment": 1,
+    "Send invoice": 1,
+    "Ship goods": 1
+   },
+   "executions": [
+    {
+     "activity": "Pick goods",
+     "started": "2026-01-06T17:20:01+00:00",
+     "completed": "2026-01-06T19:27:16+00:00",
+     "duration_us": 7635000000
+    }
+   ]
+  },
+  "SO-000057": {
+   "started": "2026-01-06T16:25:30+00:00",
+   "ended": "2026-02-02T14:49:46+00:00",
+   "span_us": 2327056000000,
+   "finished": true,
+   "executed": {
+    "Approve order": 1,
+    "Create order": 1,
+    "Pick goods": 1,
+    "Receive payment": 1,
+    "Send invoice": 1,
+    "Send payment reminder": 1,
+    "Ship goods": 1
+   },
+   "executions": [
+    {
+     "activity": "Pick goods",
+     "started": "2026-01-06T18:09:33+00:00",
+     "completed": "2026-01-06T18:57:21+00:00",
+     "duration_us": 2868000000
+    }
+   ]
+  },
+  "SO-000058": {
+   "started": "2026-01-06T16:48:59+00:00",
+   "ended": "2026-01-21T10:21:01+00:00",
+   "span_us": 1272722000000,
+   "finished": true,
+   "executed": {
+    "Approve order": 1,
+    "Check credit": 1,
+    "Create order": 1,
+    "Pick goods": 1,
+    "Receive payment": 1,
+    "Send invoice": 1,
+    "Ship goods": 1
+   },
+   "executions": [
+    {
+     "activity": "Pick goods",
+     "started": "2026-01-07T00:22:37+00:00",
+     "completed": "2026-01-07T01:27:58+00:00",
+     "duration_us": 3921000000
+    }
+   ]
+  },
+  "SO-000059": {
+   "started": "2026-01-06T17:00:49+00:00",
+   "ended": "2026-01-14T21:56:23+00:00",
+   "span_us": 708934000000,
+   "finished": true,
+   "executed": {
+    "Approve order": 1,
+    "Create order": 1,
+    "Pick goods": 1,
+    "Receive payment": 1,
+    "Send invoice": 1,
+    "Ship goods": 1
+   },
+   "executions": [
+    {
+     "activity": "Pick goods",
+     "started": "2026-01-06T18:15:47+00:00",
+     "completed": "2026-01-06T18:54:37+00:00",
+     "duration_us": 2330000000
+    }
+   ]
+  },
+  "SO-000060": {
+   "started": "2026-01-06T17:06:34+00:00",
+   "ended": "2026-01-18T16:46:05+00:00",
+   "span_us": 1035571000000,
+   "finished": true,
+   "executed": {
+    "Approve order": 1,
+    "Create order": 1,
+    "Pick goods": 1,
+    "Receive payment": 1,
+    "Send invoice": 1,
+    "Ship goods": 1
+   },
+   "executions": [
+    {
+     "activity": "Pick goods",
+     "started": "2026-01-06T21:09:03+00:00",
+     "completed": "2026-01-06T22:04:55+00:00",
+     "duration_us": 3352000000
+    }
+   ]
+  },
+  "SO-000061": {
+   "started": "2026-01-06T17:36:08+00:00",
+   "ended": "2026-01-24T18:36:49+00:00",
+   "span_us": 1558841000000,
+   "finished": true,
+   "executed": {
+    "Approve order": 1,
+    "Create order": 1,
+    "Pick goods": 1,
+    "Receive payment": 1,
+    "Send invoice": 1,
+    "Send payment reminder": 1,
+    "Ship goods": 1
+   },
+   "executions": [
+    {
+     "activity": "Pick goods",
+     "started": "2026-01-06T19:16:51+00:00",
+     "completed": "2026-01-06T20:42:40+00:00",
+     "duration_us": 5149000000
+    }
+   ]
+  },
+  "SO-000062": {
+   "started": "2026-01-06T17:44:14+00:00",
+   "ended": "2026-01-28T07:07:26+00:00",
+   "span_us": 1862592000000,
+   "finished": true,
+   "executed": {
+    "Approve order": 1,
+    "Check credit": 1,
+    "Create order": 1,
+    "Pick goods": 1,
+    "Receive payment": 1,
+    "Send invoice": 1,
+    "Ship goods": 1
+   },
+   "executions": [
+    {
+     "activity": "Pick goods",
+     "started": "2026-01-06T21:07:41+00:00",
+     "completed": "2026-01-06T21:52:14+00:00",
+     "duration_us": 2673000000
+    }
+   ]
+  },
+  "SO-000063": {
+   "started": "2026-01-06T17:56:11+00:00",
+   "ended": "2026-02-08T04:14:45+00:00",
+   "span_us": 2801914000000,
+   "finished": true,
+   "executed": {
+    "Approve order": 1,
+    "Create order": 1,
+    "Pick goods": 1,
+    "Receive payment": 1,
+    "Send invoice": 1,
+    "Ship goods": 1
+   },
+   "executions": [
+    {
+     "activity": "Pick goods",
+     "started": "2026-01-06T20:33:24+00:00",
+     "completed": "2026-01-06T21:37:35+00:00",
+     "duration_us": 3851000000
+    }
+   ]
+  },
+  "SO-000064": {
+   "started": "2026-01-06T18:04:11+00:00",
+   "ended": "2026-02-01T06:02:30+00:00",
+   "span_us": 2203099000000,
+   "finished": true,
+   "executed": {
+    "Approve order": 1,
+    "Create order": 1,
+    "Pick goods": 1,
+    "Receive payment": 1,
+    "Send invoice": 1,
+    "Ship goods": 1
+   },
+   "executions": [
+    {
+     "activity": "Pick goods",
+     "started": "2026-01-06T19:21:44+00:00",
+     "completed": "2026-01-06T22:41:16+00:00",
+     "duration_us": 11972000000
+    }
+   ]
+  },
+  "SO-000065": {
+   "started": "2026-01-06T18:59:23+00:00",
+   "ended": "2026-01-25T00:24:34+00:00",
+   "span_us": 1574711000000,
+   "finished": true,
+   "executed": {
+    "Approve order": 1,
+    "Create order": 1,
+    "Pick goods": 1,
+    "Receive payment": 1,
+    "Send invoice": 1,
+    "Ship goods": 1
+   },
+   "executions": [
+    {
+     "activity": "Pick goods",
+     "started": "2026-01-06T19:31:58+00:00",
+     "completed": "2026-01-06T20:42:28+00:00",
+     "duration_us": 4230000000
+    }
+   ]
+  },
+  "SO-000066": {
+   "started": "2026-01-06T19:32:15+00:00",
+   "ended": "2026-02-05T19:15:37+00:00",
+   "span_us": 2591002000000,
+   "finished": true,
+   "executed": {
+    "Approve order": 1,
+    "Create order": 1,
+    "Pick goods": 1,
+    "Receive payment": 1,
+    "Send invoice": 1,
+    "Ship goods": 1
+   },
+   "executions": [
+    {
+     "activity": "Pick goods",
+     "started": "2026-01-06T20:45:57+00:00",
+     "completed": "2026-01-06T22:00:34+00:00",
+     "duration_us": 4477000000
+    }
+   ]
+  },
+  "SO-000067": {
+   "started": "2026-01-06T21:09:20+00:00",
+   "ended": "2026-01-26T20:24:18+00:00",
+   "span_us": 1725298000000,
+   "finished": true,
+   "executed": {
+    "Approve order": 1,
+    "Create order": 1,
+    "Pick goods": 1,
+    "Receive payment": 1,
+    "Send invoice": 1,
+    "Ship goods": 1
+   },
+   "executions": [
+    {
+     "activity": "Pick goods",
+     "started": "2026-01-06T23:36:17+00:00",
+     "completed": "2026-01-07T01:31:12+00:00",
+     "duration_us": 6895000000
+    }
+   ]
+  },
+  "SO-000068": {
+   "started": "2026-01-06T21:12:20+00:00",
+   "ended": "2026-02-12T16:37:09+00:00",
+   "span_us": 3180289000000,
+   "finished": true,
+   "executed": {
+    "Approve order": 1,
+    "Create order": 1,
+    "Pick goods": 1,
+    "Receive payment": 1,
+    "Send invoice": 1,
+    "Ship goods": 1
+   },
+   "executions": [
+    {
+     "activity": "Pick goods",
+     "started": "2026-01-06T22:26:16+00:00",
+     "completed": "2026-01-07T00:01:49+00:00",
+     "duration_us": 5733000000
+    }
+   ]
+  },
+  "SO-000069": {
+   "started": "2026-01-06T22:30:26+00:00",
+   "ended": "2026-01-24T08:01:32+00:00",
+   "span_us": 1503066000000,
+   "finished": true,
+   "executed": {
+    "Approve order": 1,
+    "Create order": 1,
+    "Pick goods": 1,
+    "Receive payment": 1,
+    "Send invoice": 1,
+    "Send payment reminder": 1,
+    "Ship goods": 1
+   },
+   "executions": [
+    {
+     "activity": "Pick goods",
+     "started": "2026-01-06T23:41:23+00:00",
+     "completed": "2026-01-07T00:40:02+00:00",
+     "duration_us": 3519000000
+    }
+   ]
+  },
+  "SO-000070": {
+   "started": "2026-01-06T22:59:14+00:00",
+   "ended": "2026-01-29T23:45:50+00:00",
+   "span_us": 1989996000000,
+   "finished": true,
+   "executed": {
+    "Approve order": 1,
+    "Create order": 1,
+    "Pick goods": 1,
+    "Receive payment": 1,
+    "Send invoice": 1,
+    "Send payment reminder": 1,
+    "Ship goods": 1
+   },
+   "executions": [
+    {
+     "activity": "Pick goods",
+     "started": "2026-01-07T02:50:57+00:00",
+     "completed": "2026-01-07T04:14:57+00:00",
+     "duration_us": 5040000000
+    }
+   ]
+  },
+  "SO-000071": {
+   "started": "2026-01-06T23:51:55+00:00",
+   "ended": "2026-01-15T16:16:26+00:00",
+   "span_us": 750271000000,
+   "finished": true,
+   "executed": {
+    "Approve order": 1,
+    "Create order": 1,
+    "Pick goods": 1,
+    "Receive payment": 1,
+    "Send invoice": 1,
+    "Ship goods": 1
+   },
+   "executions": [
+    {
+     "activity": "Pick goods",
+     "started": "2026-01-07T01:25:07+00:00",
+     "completed": "2026-01-07T03:17:05+00:00",
+     "duration_us": 6718000000
+    }
+   ]
+  },
+  "SO-000072": {
+   "started": "2026-01-07T00:31:24+00:00",
+   "ended": "2026-01-30T07:16:47+00:00",
+   "span_us": 2011523000000,
+   "finished": true,
+   "executed": {
+    "Approve order": 1,
+    "Check credit": 1,
+    "Create order": 1,
+    "Pick goods": 1,
+    "Receive payment": 1,
+    "Send invoice": 1,
+    "Ship goods": 1
+   },
+   "executions": [
+    {
+     "activity": "Pick goods",
+     "started": "2026-01-07T07:00:00+00:00",
+     "completed": "2026-01-07T08:48:50+00:00",
+     "duration_us": 6530000000
+    }
+   ]
+  },
+  "SO-000073": {
+   "started": "2026-01-07T01:05:33+00:00",
+   "ended": "2026-01-24T14:07:53+00:00",
+   "span_us": 1515740000000,
+   "finished": true,
+   "executed": {
+    "Approve order": 1,
+    "Create order": 1,
+    "Pick goods": 1,
+    "Receive payment": 1,
+    "Send invoice": 1,
+    "Ship goods": 1
+   },
+   "executions": [
+    {
+     "activity": "Pick goods",
+     "started": "2026-01-07T02:08:37+00:00",
+     "completed": "2026-01-07T02:32:30+00:00",
+     "duration_us": 1433000000
+    }
+   ]
+  },
+  "SO-000074": {
+   "started": "2026-01-07T01:20:33+00:00",
+   "ended": "2026-02-08T11:04:16+00:00",
+   "span_us": 2799823000000,
+   "finished": true,
+   "executed": {
+    "Approve order": 1,
+    "Create order": 1,
+    "Pick goods": 1,
+    "Receive payment": 1,
+    "Send invoice": 1,
+    "Send payment reminder": 2,
+    "Ship goods": 1
+   },
+   "executions": [
+    {
+     "activity": "Pick goods",
+     "started": "2026-01-07T02:04:15+00:00",
+     "completed": "2026-01-07T03:26:27+00:00",
+     "duration_us": 4932000000
+    }
+   ]
+  },
+  "SO-000075": {
+   "started": "2026-01-07T01:38:19+00:00",
+   "ended": "2026-02-05T07:13:56+00:00",
+   "span_us": 2525737000000,
+   "finished": true,
+   "executed": {
+    "Approve order": 1,
+    "Create order": 1,
+    "Pick goods": 1,
+    "Receive payment": 1,
+    "Send invoice": 1,
+    "Ship goods": 1
+   },
+   "executions": [
+    {
+     "activity": "Pick goods",
+     "started": "2026-01-07T03:23:20+00:00",
+     "completed": "2026-01-07T05:03:07+00:00",
+     "duration_us": 5987000000
+    }
+   ]
+  },
+  "SO-000076": {
+   "started": "2026-01-07T02:32:42+00:00",
+   "ended": "2026-01-24T11:17:40+00:00",
+   "span_us": 1500298000000,
+   "finished": true,
+   "executed": {
+    "Approve order": 1,
+    "Create order": 1,
+    "Pick goods": 1,
+    "Receive payment": 1,
+    "Send invoice": 1,
+    "Send payment reminder": 1,
+    "Ship goods": 1
+   },
+   "executions": [
+    {
+     "activity": "Pick goods",
+     "started": "2026-01-07T03:57:49+00:00",
+     "completed": "2026-01-07T05:49:25+00:00",
+     "duration_us": 6696000000
+    }
+   ]
+  },
+  "SO-000077": {
+   "started": "2026-01-07T03:45:36+00:00",
+   "ended": "2026-01-31T16:10:35+00:00",
+   "span_us": 2118299000000,
+   "finished": true,
+   "executed": {
+    "Approve order": 1,
+    "Create order": 1,
+    "Pick goods": 1,
+    "Receive payment": 1,
+    "Send invoice": 1,
+    "Ship goods": 1
+   },
+   "executions": [
+    {
+     "activity": "Pick goods",
+     "started": "2026-01-07T04:49:26+00:00",
+     "completed": "2026-01-07T05:21:39+00:00",
+     "duration_us": 1933000000
+    }
+   ]
+  },
+  "SO-000078": {
+   "started": "2026-01-07T05:26:09+00:00",
+   "ended": "2026-01-25T09:25:19+00:00",
+   "span_us": 1569550000000,
+   "finished": true,
+   "executed": {
+    "Approve order": 1,
+    "Create order": 1,
+    "Pick goods": 1,
+    "Receive payment": 1,
+    "Send invoice": 1,
+    "Ship goods": 1
+   },
+   "executions": [
+    {
+     "activity": "Pick goods",
+     "started": "2026-01-07T06:37:20+00:00",
+     "completed": "2026-01-07T08:16:32+00:00",
+     "duration_us": 5952000000
+    }
+   ]
+  },
+  "SO-000079": {
+   "started": "2026-01-07T05:43:12+00:00",
+   "ended": "2026-01-21T16:33:27+00:00",
+   "span_us": 1248615000000,
+   "finished": true,
+   "executed": {
+    "Approve order": 1,
+    "Create order": 1,
+    "Pick goods": 1,
+    "Receive payment": 1,
+    "Send invoice": 1,
+    "Ship goods": 1
+   },
+   "executions": [
+    {
+     "activity": "Pick goods",
+     "started": "2026-01-07T07:30:44+00:00",
+     "completed": "2026-01-07T08:11:45+00:00",
+     "duration_us": 2461000000
+    }
+   ]
+  },
+  "SO-000080": {
+   "started": "2026-01-07T06:20:10+00:00",
+   "ended": "2026-01-20T19:40:46+00:00",
+   "span_us": 1171236000000,
+   "finished": true,
+   "executed": {
+    "Approve order": 1,
+    "Create order": 1,
+    "Pick goods": 1,
+    "Receive payment": 1,
+    "Send invoice": 1,
+    "Ship goods": 1
+   },
+   "executions": [
+    {
+     "activity": "Pick goods",
+     "started": "2026-01-07T09:45:28+00:00",
+     "completed": "2026-01-07T10:50:13+00:00",
+     "duration_us": 3885000000
+    }
+   ]
+  },
+  "SO-000081": {
+   "started": "2026-01-07T06:25:42+00:00",
+   "ended": "2026-01-22T17:37:22+00:00",
+   "span_us": 1336300000000,
+   "finished": true,
+   "executed": {
+    "Approve order": 1,
+    "Create order": 1,
+    "Pick goods": 1,
+    "Receive payment": 1,
+    "Send invoice": 1,
+    "Ship goods": 1
+   },
+   "executions": [
+    {
+     "activity": "Pick goods",
+     "started": "2026-01-07T07:28:28+00:00",
+     "completed": "2026-01-07T09:02:45+00:00",
+     "duration_us": 5657000000
+    }
+   ]
+  },
+  "SO-000082": {
+   "started": "2026-01-07T06:57:42+00:00",
+   "ended": "2026-02-11T14:11:55+00:00",
+   "span_us": 3050053000000,
+   "finished": true,
+   "executed": {
+    "Approve order": 1,
+    "Create order": 1,
+    "Pick goods": 1,
+    "Receive payment": 1,
+    "Send invoice": 1,
+    "Send payment reminder": 1,
+    "Ship goods": 1
+   },
+   "executions": [
+    {
+     "activity": "Pick goods",
+     "started": "2026-01-07T08:43:21+00:00",
+     "completed": "2026-01-07T09:59:49+00:00",
+     "duration_us": 4588000000
+    }
+   ]
+  },
+  "SO-000083": {
+   "started": "2026-01-07T07:54:44+00:00",
+   "ended": "2026-01-11T09:13:03+00:00",
+   "span_us": 350299000000,
+   "finished": true,
+   "executed": {
+    "Approve order": 1,
+    "Create order": 1,
+    "Pick goods": 1,
+    "Receive payment": 1,
+    "Send invoice": 1,
+    "Ship goods": 1
+   },
+   "executions": [
+    {
+     "activity": "Pick goods",
+     "started": "2026-01-07T09:37:34+00:00",
+     "completed": "2026-01-07T10:22:37+00:00",
+     "duration_us": 2703000000
+    }
+   ]
+  },
+  "SO-000084": {
+   "started": "2026-01-07T08:01:03+00:00",
+   "ended": "2026-01-25T12:05:40+00:00",
+   "span_us": 1569877000000,
+   "finished": true,
+   "executed": {
+    "Approve order": 1,
+    "Check credit": 1,
+    "Create order": 1,
+    "Pick goods": 1,
+    "Receive payment": 1,
+    "Send invoice": 1,
+    "Ship goods": 1
+   },
+   "executions": [
+    {
+     "activity": "Pick goods",
+     "started": "2026-01-07T13:29:23+00:00",
+     "completed": "2026-01-07T15:44:34+00:00",
+     "duration_us": 8111000000
+    }
+   ]
+  },
+  "SO-000085": {
+   "started": "2026-01-07T08:11:30+00:00",
+   "ended": "2026-01-16T03:55:01+00:00",
+   "span_us": 762211000000,
+   "finished": true,
+   "executed": {
+    "Approve order": 1,
+    "Create order": 1,
+    "Pick goods": 1,
+    "Receive payment": 1,
+    "Send invoice": 1,
+    "Ship goods": 1
+   },
+   "executions": [
+    {
+     "activity": "Pick goods",
+     "started": "2026-01-07T10:35:48+00:00",
+     "completed": "2026-01-07T11:56:26+00:00",
+     "duration_us": 4838000000
+    }
+   ]
+  },
+  "SO-000086": {
+   "started": "2026-01-07T08:14:36+00:00",
+   "ended": "2026-01-21T23:42:33+00:00",
+   "span_us": 1265277000000,
+   "finished": true,
+   "executed": {
+    "Approve order": 1,
+    "Create order": 1,
+    "Pick goods": 1,
+    "Receive payment": 1,
+    "Send invoice": 1,
+    "Ship goods": 1
+   },
+   "executions": [
+    {
+     "activity": "Pick goods",
+     "started": "2026-01-07T10:29:04+00:00",
+     "completed": "2026-01-07T13:20:09+00:00",
+     "duration_us": 10265000000
+    }
+   ]
+  },
+  "SO-000087": {
+   "started": "2026-01-07T08:21:03+00:00",
+   "ended": "2026-01-16T00:50:17+00:00",
+   "span_us": 750554000000,
+   "finished": true,
+   "executed": {
+    "Approve order": 1,
+    "Check credit": 1,
+    "Create order": 1,
+    "Pick goods": 1,
+    "Receive payment": 1,
+    "Send invoice": 1,
+    "Ship goods": 1
+   },
+   "executions": [
+    {
+     "activity": "Pick goods",
+     "started": "2026-01-07T16:00:23+00:00",
+     "completed": "2026-01-07T17:41:44+00:00",
+     "duration_us": 6081000000
+    }
+   ]
+  },
+  "SO-000088": {
+   "started": "2026-01-07T08:34:51+00:00",
+   "ended": "2026-01-27T21:41:26+00:00",
+   "span_us": 1775195000000,
+   "finished": true,
+   "executed": {
+    "Approve order": 1,
+    "Create order": 1,
+    "Pick goods": 1,
+    "Receive payment": 1,
+    "Send invoice": 1,
+    "Send payment reminder": 1,
+    "Ship goods": 1
+   },
+   "executions": [
+    {
+     "activity": "Pick goods",
+     "started": "2026-01-07T09:41:50+00:00",
+     "completed": "2026-01-07T10:46:09+00:00",
+     "duration_us": 3859000000
+    }
+   ]
+  },
+  "SO-000089": {
+   "started": "2026-01-07T10:03:19+00:00",
+   "ended": "2026-01-28T01:27:04+00:00",
+   "span_us": 1783425000000,
+   "finished": true,
+   "executed": {
+    "Approve order": 1,
+    "Create order": 1,
+    "Pick goods": 1,
+    "Receive payment": 1,
+    "Send invoice": 1,
+    "Send payment reminder": 1,
+    "Ship goods": 1
+   },
+   "executions": [
+    {
+     "activity": "Pick goods",
+     "started": "2026-01-07T10:51:31+00:00",
+     "completed": "2026-01-07T12:11:25+00:00",
+     "duration_us": 4794000000
+    }
+   ]
+  },
+  "SO-000090": {
+   "started": "2026-01-07T10:50:32+00:00",
+   "ended": "2026-02-26T20:53:04+00:00",
+   "span_us": 4356152000000,
+   "finished": true,
+   "executed": {
+    "Approve order": 1,
+    "Create order": 1,
+    "Pick goods": 1,
+    "Receive payment": 1,
+    "Send invoice": 1,
+    "Ship goods": 1
+   },
+   "executions": [
+    {
+     "activity": "Pick goods",
+     "started": "2026-01-07T11:54:44+00:00",
+     "completed": "2026-01-07T13:10:51+00:00",
+     "duration_us": 4567000000
+    }
+   ]
+  },
+  "SO-000091": {
+   "started": "2026-01-07T12:34:53+00:00",
+   "ended": "2026-01-14T11:32:08+00:00",
+   "span_us": 601035000000,
+   "finished": true,
+   "executed": {
+    "Approve order": 1,
+    "Create order": 1,
+    "Pick goods": 1,
+    "Receive payment": 1,
+    "Send invoice": 1,
+    "Ship goods": 1
+   },
+   "executions": [
+    {
+     "activity": "Pick goods",
+     "started": "2026-01-07T13:51:07+00:00",
+     "completed": "2026-01-07T14:51:53+00:00",
+     "duration_us": 3646000000
+    }
+   ]
+  },
+  "SO-000092": {
+   "started": "2026-01-07T13:18:49+00:00",
+   "ended": "2026-01-18T23:30:36+00:00",
+   "span_us": 987107000000,
+   "finished": true,
+   "executed": {
+    "Approve order": 1,
+    "Create order": 1,
+    "Pick goods": 1,
+    "Receive payment": 1,
+    "Send invoice": 1,
+    "Ship goods": 1
+   },
+   "executions": [
+    {
+     "activity": "Pick goods",
+     "started": "2026-01-07T14:31:19+00:00",
+     "completed": "2026-01-07T17:44:05+00:00",
+     "duration_us": 11566000000
+    }
+   ]
+  },
+  "SO-000093": {
+   "started": "2026-01-07T13:27:30+00:00",
+   "ended": "2026-01-23T04:37:17+00:00",
+   "span_us": 1350587000000,
+   "finished": true,
+   "executed": {
+    "Approve order": 1,
+    "Create order": 1,
+    "Pick goods": 1,
+    "Receive payment": 1,
+    "Send invoice": 1,
+    "Ship goods": 1
+   },
+   "executions": [
+    {
+     "activity": "Pick goods",
+     "started": "2026-01-07T14:54:23+00:00",
+     "completed": "2026-01-07T15:21:27+00:00",
+     "duration_us": 1624000000
+    }
+   ]
+  },
+  "SO-000094": {
+   "started": "2026-01-07T13:48:04+00:00",
+   "ended": "2026-01-30T06:03:07+00:00",
+   "span_us": 1959303000000,
+   "finished": true,
+   "executed": {
+    "Approve order": 1,
+    "Create order": 1,
+    "Pick goods": 1,
+    "Receive payment": 1,
+    "Send invoice": 1,
+    "Ship goods": 1
+   },
+   "executions": [
+    {
+     "activity": "Pick goods",
+     "started": "2026-01-07T15:46:19+00:00",
+     "completed": "2026-01-07T17:50:39+00:00",
+     "duration_us": 7460000000
+    }
+   ]
+  },
+  "SO-000095": {
+   "started": "2026-01-07T13:48:17+00:00",
+   "ended": "2026-02-02T22:53:20+00:00",
+   "span_us": 2279103000000,
+   "finished": true,
+   "executed": {
+    "Approve order": 1,
+    "Create order": 1,
+    "Pick goods": 1,
+    "Receive payment": 1,
+    "Send invoice": 1,
+    "Ship goods": 1
+   },
+   "executions": [
+    {
+     "activity": "Pick goods",
+     "started": "2026-01-07T15:24:08+00:00",
+     "completed": "2026-01-07T18:15:38+00:00",
+     "duration_us": 10290000000
+    }
+   ]
+  },
+  "SO-000096": {
+   "started": "2026-01-07T14:35:00+00:00",
+   "ended": "2026-01-18T12:45:09+00:00",
+   "span_us": 943809000000,
+   "finished": true,
+   "executed": {
+    "Approve order": 1,
+    "Create order": 1,
+    "Pick goods": 1,
+    "Receive payment": 1,
+    "Send invoice": 1,
+    "Ship goods": 1
+   },
+   "executions": [
+    {
+     "activity": "Pick goods",
+     "started": "2026-01-07T15:48:58+00:00",
+     "completed": "2026-01-07T16:55:35+00:00",
+     "duration_us": 3997000000
+    }
+   ]
+  },
+  "SO-000097": {
+   "started": "2026-01-07T14:39:22+00:00",
+   "ended": "2026-01-21T10:21:41+00:00",
+   "span_us": 1194139000000,
+   "finished": true,
+   "executed": {
+    "Approve order": 1,
+    "Create order": 1,
+    "Pick goods": 1,
+    "Receive payment": 1,
+    "Send invoice": 1,
+    "Ship goods": 1
+   },
+   "executions": [
+    {
+     "activity": "Pick goods",
+     "started": "2026-01-07T16:09:20+00:00",
+     "completed": "2026-01-07T19:02:52+00:00",
+     "duration_us": 10412000000
+    }
+   ]
+  },
+  "SO-000098": {
+   "started": "2026-01-07T15:41:46+00:00",
+   "ended": "2026-01-15T06:59:27+00:00",
+   "span_us": 659861000000,
+   "finished": true,
+   "executed": {
+    "Approve order": 1,
+    "Create order": 1,
+    "Pick goods": 1,
+    "Receive payment": 1,
+    "Send invoice": 1,
+    "Ship goods": 1
+   },
+   "executions": [
+    {
+     "activity": "Pick goods",
+     "started": "2026-01-07T17:47:56+00:00",
+     "completed": "2026-01-07T19:06:05+00:00",
+     "duration_us": 4689000000
+    }
+   ]
+  },
+  "SO-000099": {
+   "started": "2026-01-07T16:55:45+00:00",
+   "ended": "2026-01-22T09:26:22+00:00",
+   "span_us": 1269037000000,
+   "finished": true,
+   "executed": {
+    "Approve order": 1,
+    "Create order": 1,
+    "Pick goods": 1,
+    "Receive payment": 1,
+    "Send invoice": 1,
+    "Ship goods": 1
+   },
+   "executions": [
+    {
+     "activity": "Pick goods",
+     "started": "2026-01-07T18:11:14+00:00",
+     "completed": "2026-01-07T20:23:18+00:00",
+     "duration_us": 7924000000
+    }
+   ]
+  },
+  "SO-000100": {
+   "started": "2026-01-07T17:12:26+00:00",
+   "ended": "2026-02-07T07:25:14+00:00",
+   "span_us": 2643168000000,
+   "finished": true,
+   "executed": {
+    "Approve order": 1,
+    "Create order": 1,
+    "Pick goods": 1,
+    "Receive payment": 1,
+    "Send invoice": 1,
+    "Ship goods": 1
+   },
+   "executions": [
+    {
+     "activity": "Pick goods",
+     "started": "2026-01-07T20:01:50+00:00",
+     "completed": "2026-01-08T00:08:04+00:00",
+     "duration_us": 14774000000
+    }
+   ]
+  }
+ }
+}

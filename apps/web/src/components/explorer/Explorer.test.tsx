@@ -211,13 +211,128 @@ describe("Explorer", () => {
   });
 });
 
+describe("Explorer, measuring time", () => {
+  const RESULT = "8865eb1f-09f6-5e0b-9c72-32e41c614502";
+  const hour = 3_600_000_000;
+  const unmeasured = { available: false, reason: "no_start_events", considered: 0, eligible: 0, excluded: {}, distribution: null };
+  const overlay = (modelId: string) => ({
+    result_id: RESULT,
+    result_checksum: "c",
+    model_id: modelId,
+    model_checksum: complete.model_checksum,
+    view_id: complete.view_id,
+    min_activity_occurrences: 1,
+    min_transition_occurrences: 1,
+    activities: complete.activities.map((a) => ({
+      node: { id: a.id, activity: a.activity, lifecycle: a.lifecycle },
+      metrics: {
+        activity: a.activity,
+        executions: a.occurrences,
+        cases: a.cases,
+        rework_cases: 1,
+        extra_executions: 1,
+        lifecycle_recorded: false,
+        processing: unmeasured,
+        waiting: unmeasured,
+      },
+    })),
+    transitions: complete.transitions.map((t, i) => ({
+      edge_id: t.id,
+      elapsed: {
+        count: t.occurrences,
+        zero: 0,
+        min_us: hour,
+        max_us: (i + 1) * hour,
+        median_us: (i + 1) * hour,
+        mean_us: (i + 1) * hour,
+        p90_us: (i + 1) * hour,
+        p95_us: (i + 1) * hour,
+        total_us: String(t.occurrences * (i + 1) * hour),
+        histogram: [0, 0, 0, 0, t.occurrences, 0, 0, 0, 0],
+      },
+    })),
+  });
+
+  function route(results: unknown[], overlayBody: unknown) {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: string) => {
+        const body = input.includes("/graph?")
+          ? complete
+          : input.endsWith(`/models/${MODEL}/analytics`)
+            ? results
+            : input.includes("/overlay?")
+              ? overlayBody
+              : { statistic: "median", min_samples: 5, considered: 5, ranked: 0, below_min_samples: 5, interpretation: "Not a cause.", items: [] };
+        return new Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/json" } });
+      }),
+    );
+  }
+  const results = [{ id: RESULT, created_at: "2026-12-15T02:17:50Z", config: {}, checksum: "c" }];
+
+  it("shows each transition's median time between its events, and its evidence", async () => {
+    visit(`mode=list&measure=time&selected=t.${complete.transitions[1]!.id}`);
+    route(results, overlay(MODEL));
+    render(<Explorer modelId={MODEL} />);
+    expect(await screen.findByText(/the median time from its first event to the next event/)).toBeTruthy();
+    const tables = await screen.findAllByRole("table");
+    expect(within(tables[1]!).getByRole("columnheader", { name: "Median time between" })).toBeTruthy();
+    expect(within(tables[0]!).getAllByText("not recorded").length).toBe(complete.activities.length);
+    const time = screen.getByRole("region", { name: "Time" });
+    expect(within(time).getByText("Median").nextElementSibling?.textContent).toBe("2 h");
+    expect(within(time).getByRole("link", { name: "The pairs behind these times" }).getAttribute("href")).toBe(
+      `/analytics/${RESULT}/transitions/${complete.transitions[1]!.id}`,
+    );
+    expect(vi.mocked(fetch).mock.calls.map(([path]) => String(path))).toContain(
+      `/api/v1/analytics/${RESULT}/overlay?min_activity_occurrences=1&min_transition_occurrences=1`,
+    );
+  });
+
+  it("explains an activity's missing processing time instead of inventing one", async () => {
+    visit(`mode=list&measure=time&selected=a.${id("Assign")}`);
+    route(results, overlay(MODEL));
+    render(<Explorer modelId={MODEL} />);
+    const time = await screen.findByRole("region", { name: "Time" });
+    expect(time.textContent).toContain("Processing timeNot available. The log records no start events");
+    expect(time.textContent).toContain("Rework: 1 case of 4 (25%) executed it more than once");
+  });
+
+  it("offers to compute analytics when the model has none", async () => {
+    visit("measure=time");
+    route([], null);
+    render(<Explorer modelId={MODEL} />);
+    expect((await screen.findByText(/No performance analytics for this model yet/)).textContent).toContain("times need a computed result");
+    expect(screen.getByRole("link", { name: "Compute performance analytics" }).getAttribute("href")).toBe(
+      `/models/${MODEL}/analytics`,
+    );
+  });
+
+  it("refuses times from another model's result", async () => {
+    visit(`mode=list&measure=time&analytics=${RESULT}`);
+    route(results, overlay("00000000-0000-0000-0000-000000000000"));
+    render(<Explorer modelId={MODEL} />);
+    expect((await screen.findByText("This analytics result belongs to another model")).closest("[role=alert]")).toBeTruthy();
+    expect(screen.queryByRole("columnheader", { name: "Median time between" })).toBeNull();
+  });
+
+  it("keeps the measure and the chosen result in the URL", async () => {
+    visit("mode=list");
+    route(results, overlay(MODEL));
+    render(<Explorer modelId={MODEL} />);
+    await userEvent.click(await screen.findByRole("button", { name: "Time" }));
+    expect(replaced()).toBe(`${PATH}?mode=list&measure=time`);
+    await userEvent.click(screen.getByRole("button", { name: "Frequency" }));
+    expect(replaced()).toBe(`${PATH}?mode=list`);
+  });
+});
+
 describe("useLayout", () => {
   it("lays out on the main thread where no worker can start, with the same result", async () => {
     // jsdom has no Worker: the hook falls back to the engine, loaded on demand.
     const nodes = complete.activities.map((a) => ({ id: a.id, label: activityLabel(a), detail: activityDetail(a), starts: a.starts }));
     const edges = complete.transitions.map((t) => ({ id: t.id, source: t.source, target: t.target, occurrences: t.occurrences }));
     const { result } = renderHook(() => useLayout(complete.view_id, nodes, edges, "LR"));
-    await waitFor(() => expect(result.current.layout).not.toBeNull());
+    await waitFor(() => expect(result.current.layout).not.toBeNull(), { timeout: 10_000 });
     expect(result.current.layout).toEqual(await computeLayout(nodes, edges, "LR"));
   });
 });

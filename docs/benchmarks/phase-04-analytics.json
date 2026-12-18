@@ -1,0 +1,580 @@
+{
+  "environment": {
+    "os": "Darwin 27.2.0 (arm64)",
+    "cpu": "Apple M5",
+    "logical_cpus": 10,
+    "memory_gib": 16.0,
+    "python": "3.12.16",
+    "polars": "2.2.0",
+    "postgresql": "18.7",
+    "postgresql_runs_in": "Docker (compose service), same host"
+  },
+  "results": [
+    {
+      "scenario": "itsm",
+      "requested_events": 10000,
+      "events": 9931,
+      "cases": 1755,
+      "adjacent_pairs": 8176,
+      "lifecycle": {
+        "paired": 0,
+        "ambiguous": 0,
+        "start_events": 0,
+        "missing_start": 0,
+        "complete_events": 0,
+        "missing_complete": 0,
+        "recorded_activities": 0
+      },
+      "runs": 3,
+      "stages_ms": {
+        "aggregation_ms": {
+          "median": 18,
+          "min": 16,
+          "max": 38
+        },
+        "computation_ms": {
+          "median": 8,
+          "min": 6,
+          "max": 17
+        },
+        "end_to_end_ms": {
+          "median": 101,
+          "min": 95,
+          "max": 147
+        },
+        "ordering_ms": {
+          "median": 1,
+          "min": 1,
+          "max": 3
+        },
+        "persistence_ms": {
+          "median": 40,
+          "min": 39,
+          "max": 54
+        },
+        "retrieval_ms": {
+          "median": 9,
+          "min": 9,
+          "max": 16
+        },
+        "serialization_ms": {
+          "median": 3,
+          "min": 3,
+          "max": 4
+        }
+      },
+      "attempt_ms": {
+        "median": 136,
+        "min": 133,
+        "max": 180
+      },
+      "peak_rss_mib": {
+        "median": 179.8,
+        "min": 179.2,
+        "max": 180.5
+      },
+      "cold_request_ms": {
+        "median": 24.7,
+        "min": 17.5,
+        "max": 42.5
+      },
+      "cache_hit": {
+        "statuses": [
+          "completed"
+        ],
+        "request_ms": {
+          "median": 14.3,
+          "min": 14.2,
+          "max": 16.9
+        }
+      },
+      "provenance_first_page_ms": {
+        "cases.case": 2.7,
+        "cases.longest": 2.1,
+        "rework.most_reworked_activity": 4.0,
+        "transition_pairs.most_frequent": 8.6,
+        "transition_pairs.least_frequent": 14.9,
+        "bottlenecks.median_top20": 4.8
+      },
+      "overlay_complete_view": {
+        "status": 200,
+        "median_ms": 6.7,
+        "bytes": 7458,
+        "gzip_bytes": 1803,
+        "refused": false
+      }
+    },
+    {
+      "scenario": "itsm",
+      "requested_events": 100000,
+      "events": 99144,
+      "cases": 17544,
+      "adjacent_pairs": 81600,
+      "lifecycle": {
+        "paired": 0,
+        "ambiguous": 0,
+        "start_events": 0,
+        "missing_start": 0,
+        "complete_events": 0,
+        "missing_complete": 0,
+        "recorded_activities": 0
+      },
+      "runs": 3,
+      "stages_ms": {
+        "aggregation_ms": {
+          "median": 38,
+          "min": 36,
+          "max": 39
+        },
+        "computation_ms": {
+          "median": 27,
+          "min": 16,
+          "max": 31
+        },
+        "end_to_end_ms": {
+          "median": 498,
+          "min": 497,
+          "max": 514
+        },
+        "ordering_ms": {
+          "median": 3,
+          "min": 2,
+          "max": 6
+        },
+        "persistence_ms": {
+          "median": 313,
+          "min": 298,
+          "max": 343
+        },
+        "retrieval_ms": {
+          "median": 74,
+          "min": 71,
+          "max": 78
+        },
+        "serialization_ms": {
+          "median": 29,
+          "min": 29,
+          "max": 29
+        }
+      },
+      "attempt_ms": {
+        "median": 541,
+        "min": 534,
+        "max": 558
+      },
+      "peak_rss_mib": {
+        "median": 296.2,
+        "min": 296.0,
+        "max": 297.6
+      },
+      "cold_request_ms": {
+        "median": 18.7,
+        "min": 17.0,
+        "max": 24.8
+      },
+      "cache_hit": {
+        "statuses": [
+          "completed"
+        ],
+        "request_ms": {
+          "median": 14.9,
+          "min": 14.3,
+          "max": 23.4
+        }
+      },
+      "provenance_first_page_ms": {
+        "cases.case": 2.2,
+        "cases.longest": 2.1,
+        "rework.most_reworked_activity": 3.4,
+        "transition_pairs.most_frequent": 6.9,
+        "transition_pairs.least_frequent": 6.5,
+        "bottlenecks.median_top20": 4.9
+      },
+      "overlay_complete_view": {
+        "status": 200,
+        "median_ms": 4.9,
+        "bytes": 7539,
+        "gzip_bytes": 1849,
+        "refused": false
+      }
+    },
+    {
+      "scenario": "itsm",
+      "requested_events": 1000000,
+      "events": 991640,
+      "cases": 175439,
+      "adjacent_pairs": 816201,
+      "lifecycle": {
+        "paired": 0,
+        "ambiguous": 0,
+        "start_events": 0,
+        "missing_start": 0,
+        "complete_events": 0,
+        "missing_complete": 0,
+        "recorded_activities": 0
+      },
+      "runs": 3,
+      "stages_ms": {
+        "aggregation_ms": {
+          "median": 363,
+          "min": 300,
+          "max": 839
+        },
+        "computation_ms": {
+          "median": 237,
+          "min": 207,
+          "max": 385
+        },
+        "end_to_end_ms": {
+          "median": 5813,
+          "min": 5647,
+          "max": 6813
+        },
+        "ordering_ms": {
+          "median": 47,
+          "min": 46,
+          "max": 88
+        },
+        "persistence_ms": {
+          "median": 3836,
+          "min": 2686,
+          "max": 5098
+        },
+        "retrieval_ms": {
+          "median": 949,
+          "min": 828,
+          "max": 988
+        },
+        "serialization_ms": {
+          "median": 351,
+          "min": 312,
+          "max": 600
+        }
+      },
+      "attempt_ms": {
+        "median": 5857,
+        "min": 5678,
+        "max": 6902
+      },
+      "peak_rss_mib": {
+        "median": 1002.5,
+        "min": 889.7,
+        "max": 1012.0
+      },
+      "cold_request_ms": {
+        "median": 22.8,
+        "min": 20.9,
+        "max": 79.6
+      },
+      "cache_hit": {
+        "statuses": [
+          "completed"
+        ],
+        "request_ms": {
+          "median": 17.1,
+          "min": 14.9,
+          "max": 26.7
+        }
+      },
+      "provenance_first_page_ms": {
+        "cases.case": 3.8,
+        "cases.longest": 4.3,
+        "rework.most_reworked_activity": 7.5,
+        "transition_pairs.most_frequent": 665.2,
+        "transition_pairs.least_frequent": 89.5,
+        "bottlenecks.median_top20": 10.4
+      },
+      "overlay_complete_view": {
+        "status": 200,
+        "median_ms": 7.4,
+        "bytes": 7621,
+        "gzip_bytes": 1878,
+        "refused": false
+      }
+    },
+    {
+      "scenario": "o2c",
+      "requested_events": 1000000,
+      "events": 983314,
+      "cases": 135136,
+      "adjacent_pairs": 848178,
+      "lifecycle": {
+        "paired": 134460,
+        "ambiguous": 0,
+        "start_events": 134460,
+        "missing_start": 0,
+        "complete_events": 134460,
+        "missing_complete": 0,
+        "recorded_activities": 1
+      },
+      "runs": 3,
+      "stages_ms": {
+        "aggregation_ms": {
+          "median": 601,
+          "min": 519,
+          "max": 665
+        },
+        "computation_ms": {
+          "median": 1068,
+          "min": 1060,
+          "max": 1830
+        },
+        "end_to_end_ms": {
+          "median": 8474,
+          "min": 6758,
+          "max": 9439
+        },
+        "ordering_ms": {
+          "median": 87,
+          "min": 58,
+          "max": 124
+        },
+        "persistence_ms": {
+          "median": 4816,
+          "min": 3237,
+          "max": 4868
+        },
+        "retrieval_ms": {
+          "median": 1258,
+          "min": 965,
+          "max": 1401
+        },
+        "serialization_ms": {
+          "median": 660,
+          "min": 596,
+          "max": 734
+        }
+      },
+      "attempt_ms": {
+        "median": 8511,
+        "min": 6794,
+        "max": 9481
+      },
+      "peak_rss_mib": {
+        "median": 943.9,
+        "min": 757.6,
+        "max": 972.1
+      },
+      "cold_request_ms": {
+        "median": 23.7,
+        "min": 23.6,
+        "max": 31.1
+      },
+      "cache_hit": {
+        "statuses": [
+          "completed"
+        ],
+        "request_ms": {
+          "median": 19.3,
+          "min": 15.3,
+          "max": 40.5
+        }
+      },
+      "provenance_first_page_ms": {
+        "cases.case": 4.0,
+        "cases.longest": 6.5,
+        "executions.busiest_activity": 8.8,
+        "rework.most_reworked_activity": 3.3,
+        "transition_pairs.most_frequent": 829.1,
+        "transition_pairs.least_frequent": 25.8,
+        "bottlenecks.median_top20": 10.0
+      },
+      "overlay_complete_view": {
+        "status": 200,
+        "median_ms": 6.7,
+        "bytes": 9687,
+        "gzip_bytes": 2067,
+        "refused": false
+      }
+    },
+    {
+      "scenario": "high-cardinality",
+      "requested_events": 1000000,
+      "events": 1003536,
+      "cases": 98040,
+      "adjacent_pairs": 905496,
+      "lifecycle": {
+        "paired": 0,
+        "ambiguous": 0,
+        "start_events": 0,
+        "missing_start": 0,
+        "complete_events": 0,
+        "missing_complete": 0,
+        "recorded_activities": 0
+      },
+      "runs": 3,
+      "stages_ms": {
+        "aggregation_ms": {
+          "median": 2019,
+          "min": 1521,
+          "max": 4025
+        },
+        "computation_ms": {
+          "median": 711,
+          "min": 660,
+          "max": 1514
+        },
+        "end_to_end_ms": {
+          "median": 13735,
+          "min": 10357,
+          "max": 18522
+        },
+        "ordering_ms": {
+          "median": 70,
+          "min": 68,
+          "max": 110
+        },
+        "persistence_ms": {
+          "median": 6108,
+          "min": 5558,
+          "max": 8031
+        },
+        "retrieval_ms": {
+          "median": 1327,
+          "min": 1210,
+          "max": 1682
+        },
+        "serialization_ms": {
+          "median": 1131,
+          "min": 714,
+          "max": 4331
+        }
+      },
+      "attempt_ms": {
+        "median": 13840,
+        "min": 10459,
+        "max": 18652
+      },
+      "peak_rss_mib": {
+        "median": 855.7,
+        "min": 788.3,
+        "max": 921.4
+      },
+      "cold_request_ms": {
+        "median": 63.2,
+        "min": 52.5,
+        "max": 124.2
+      },
+      "cache_hit": {
+        "statuses": [
+          "completed"
+        ],
+        "request_ms": {
+          "median": 29.7,
+          "min": 22.6,
+          "max": 49.6
+        }
+      },
+      "provenance_first_page_ms": {
+        "cases.case": 4.6,
+        "cases.longest": 6.3,
+        "transition_pairs.most_frequent": 89.3,
+        "transition_pairs.least_frequent": 68.8,
+        "bottlenecks.median_top20": 234.7
+      },
+      "overlay_complete_view": {
+        "status": 422,
+        "median_ms": 378.4,
+        "bytes": 661,
+        "gzip_bytes": 389,
+        "refused": true
+      }
+    },
+    {
+      "scenario": "adversarial",
+      "requested_events": 200000,
+      "events": 188084,
+      "cases": 10000,
+      "adjacent_pairs": 178084,
+      "lifecycle": {
+        "paired": 16992,
+        "ambiguous": 77182,
+        "start_events": 71506,
+        "missing_start": 59321,
+        "complete_events": 106578,
+        "missing_complete": 7597,
+        "recorded_activities": 3
+      },
+      "runs": 3,
+      "stages_ms": {
+        "aggregation_ms": {
+          "median": 50,
+          "min": 48,
+          "max": 101
+        },
+        "computation_ms": {
+          "median": 361,
+          "min": 332,
+          "max": 439
+        },
+        "end_to_end_ms": {
+          "median": 3603,
+          "min": 3306,
+          "max": 3971
+        },
+        "ordering_ms": {
+          "median": 7,
+          "min": 7,
+          "max": 9
+        },
+        "persistence_ms": {
+          "median": 2802,
+          "min": 2387,
+          "max": 2869
+        },
+        "retrieval_ms": {
+          "median": 157,
+          "min": 122,
+          "max": 168
+        },
+        "serialization_ms": {
+          "median": 305,
+          "min": 271,
+          "max": 357
+        }
+      },
+      "attempt_ms": {
+        "median": 3652,
+        "min": 3424,
+        "max": 4020
+      },
+      "peak_rss_mib": {
+        "median": 456.8,
+        "min": 450.3,
+        "max": 465.0
+      },
+      "cold_request_ms": {
+        "median": 21.3,
+        "min": 19.9,
+        "max": 32.7
+      },
+      "cache_hit": {
+        "statuses": [
+          "completed"
+        ],
+        "request_ms": {
+          "median": 14.3,
+          "min": 14.1,
+          "max": 24.1
+        }
+      },
+      "provenance_first_page_ms": {
+        "cases.case": 4.5,
+        "cases.longest": 2.6,
+        "executions.busiest_activity": 27.5,
+        "rework.most_reworked_activity": 3.3,
+        "transition_pairs.most_frequent": 9.2,
+        "transition_pairs.least_frequent": 62.6,
+        "bottlenecks.median_top20": 10.4
+      },
+      "overlay_complete_view": {
+        "status": 200,
+        "median_ms": 5.9,
+        "bytes": 32767,
+        "gzip_bytes": 7086,
+        "refused": false
+      }
+    }
+  ],
+  "notes": "Adversarial log rerun after the lifecycle tie-ordering fix (code review of Phase 04); the other logs have no ties between a complete and the next start, so their results are unchanged by it."
+}

@@ -1,0 +1,228 @@
+{
+  "projection": "activity_lifecycle",
+  "runs": [
+    {
+      "config": {
+        "end_activities": [],
+        "start_activities": [],
+        "resources": "disambiguate"
+      },
+      "summary": {
+        "events": 19,
+        "cases": 5,
+        "lifecycle": {
+          "recorded_activities": 2,
+          "start_events": 8,
+          "complete_events": 8,
+          "paired": 3,
+          "missing_start": 1,
+          "missing_complete": 1,
+          "ambiguous": 8
+        }
+      },
+      "case_throughput": {
+        "available": false,
+        "reason": "no_completion_policy",
+        "considered": 5,
+        "eligible": 0,
+        "excluded": {},
+        "distribution": null
+      },
+      "activities": {
+        "Inspect": {
+          "lifecycle_recorded": true,
+          "processing": {
+            "available": true,
+            "reason": null,
+            "considered": 10,
+            "eligible": 3,
+            "excluded": {
+              "ambiguous": 6,
+              "missing_complete": 0,
+              "missing_start": 1
+            },
+            "distribution": {
+              "count": 3,
+              "zero": 0,
+              "min": 1800000000,
+              "max": 5400000000,
+              "median": 3600000000,
+              "mean": 3600000000,
+              "p90": 5040000000,
+              "p95": 5220000000,
+              "total": 10800000000,
+              "histogram": [
+                0,
+                0,
+                0,
+                1,
+                2,
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          },
+          "waiting": {
+            "available": true,
+            "reason": null,
+            "considered": 3,
+            "eligible": 0,
+            "excluded": {
+              "first_in_case": 3
+            },
+            "distribution": null
+          }
+        },
+        "Repair": {
+          "lifecycle_recorded": true,
+          "processing": {
+            "available": true,
+            "reason": null,
+            "considered": 3,
+            "eligible": 0,
+            "excluded": {
+              "ambiguous": 2,
+              "missing_complete": 1,
+              "missing_start": 0
+            },
+            "distribution": null
+          },
+          "waiting": {
+            "available": true,
+            "reason": null,
+            "considered": 0,
+            "eligible": 0,
+            "excluded": {
+              "first_in_case": 0
+            },
+            "distribution": null
+          }
+        },
+        "Close": {
+          "lifecycle_recorded": false,
+          "processing": {
+            "available": false,
+            "reason": "no_start_events",
+            "considered": 0,
+            "eligible": 0,
+            "excluded": {},
+            "distribution": null
+          }
+        }
+      },
+      "executions": {
+        "paired": 3,
+        "missing_start": 1,
+        "missing_complete": 1,
+        "ambiguous": 8,
+        "reasons": {
+          "overlapping_executions": 4,
+          "resources_differ": 2,
+          "suspended_or_resumed": 2
+        }
+      }
+    },
+    {
+      "config": {
+        "end_activities": [],
+        "start_activities": [],
+        "resources": "ignore"
+      },
+      "summary": {
+        "lifecycle": {
+          "recorded_activities": 2,
+          "start_events": 8,
+          "complete_events": 8,
+          "paired": 2,
+          "missing_start": 1,
+          "missing_complete": 1,
+          "ambiguous": 10
+        }
+      },
+      "activities": {
+        "Inspect": {
+          "processing": {
+            "available": true,
+            "reason": null,
+            "considered": 11,
+            "eligible": 2,
+            "excluded": {
+              "ambiguous": 8,
+              "missing_complete": 0,
+              "missing_start": 1
+            },
+            "distribution": {
+              "count": 2,
+              "zero": 0,
+              "min": 2700000000,
+              "max": 3600000000,
+              "median": 3150000000,
+              "mean": 3150000000,
+              "p90": 3510000000,
+              "p95": 3555000000,
+              "total": 6300000000,
+              "histogram": [
+                0,
+                0,
+                0,
+                1,
+                1,
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          },
+          "waiting": {
+            "available": true,
+            "reason": null,
+            "considered": 2,
+            "eligible": 0,
+            "excluded": {
+              "first_in_case": 2
+            },
+            "distribution": null
+          }
+        },
+        "Repair": {
+          "lifecycle_recorded": true,
+          "processing": {
+            "available": true,
+            "reason": null,
+            "considered": 3,
+            "eligible": 0,
+            "excluded": {
+              "ambiguous": 2,
+              "missing_complete": 1,
+              "missing_start": 0
+            },
+            "distribution": null
+          },
+          "waiting": {
+            "available": true,
+            "reason": null,
+            "considered": 0,
+            "eligible": 0,
+            "excluded": {
+              "first_in_case": 0
+            },
+            "distribution": null
+          }
+        }
+      },
+      "executions": {
+        "paired": 2,
+        "missing_start": 1,
+        "missing_complete": 1,
+        "ambiguous": 10,
+        "reasons": {
+          "overlapping_executions": 8,
+          "suspended_or_resumed": 2
+        }
+      }
+    }
+  ]
+}

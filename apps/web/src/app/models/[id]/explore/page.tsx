@@ -33,6 +33,7 @@ export default async function ExplorePage({ params }: { params: Promise<{ id: st
           </h1>
           <span className={ui.actions}>
             <Link href={`/models/${model.id}`}>Model tables</Link>
+            <Link href={`/models/${model.id}/analytics`}>Performance analytics</Link>
             {dataset.kind === "ok" ? (
               <Link href={`/datasets/${model.dataset_id}`}>
                 {dataset.data.name} v{dataset.data.version}

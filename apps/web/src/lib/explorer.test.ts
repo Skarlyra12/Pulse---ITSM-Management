@@ -15,7 +15,14 @@ import {
 
 const ACTIVITY = "3f0c8a2e-0d6b-5d0e-9a51-2b7c4e6f8a10";
 const MODEL = complete.model_id;
-const DEFAULTS: ExplorerState = { minActivity: 1, minTransition: 1, selection: null, mode: "graph" };
+const DEFAULTS: ExplorerState = {
+  minActivity: 1,
+  minTransition: 1,
+  selection: null,
+  mode: "graph",
+  measure: "frequency",
+  analytics: null,
+};
 
 const parse = (search: string) => parseExplorerParams(new URLSearchParams(search));
 
@@ -31,6 +38,8 @@ describe("explorer URL state", () => {
         minTransition: 12,
         selection: { kind: "transition", id: ACTIVITY },
         mode: "list",
+        measure: "frequency",
+        analytics: null,
       },
       ignored: [],
     });
@@ -81,10 +90,24 @@ describe("explorer URL state", () => {
       minTransition: 1,
       selection: { kind: "activity", id: ACTIVITY },
       mode: "list",
+      measure: "time",
+      analytics: ACTIVITY,
     };
     const search = explorerSearch(state);
-    expect(search).toBe(`?min_activity=2&selected=a.${ACTIVITY}&mode=list`);
+    expect(search).toBe(`?min_activity=2&selected=a.${ACTIVITY}&mode=list&measure=time&analytics=${ACTIVITY}`);
     expect(parse(search.slice(1))).toEqual({ state, ignored: [] });
+  });
+
+  it("reads the time measure and an analytics result, and ignores what it cannot read", () => {
+    expect(parse(`measure=time&analytics=${ACTIVITY}`).state).toMatchObject({ measure: "time", analytics: ACTIVITY });
+    expect(parse("measure=speed&analytics=latest")).toEqual({
+      state: DEFAULTS,
+      ignored: [
+        { name: "measure", value: "speed" },
+        { name: "analytics", value: "latest" },
+      ],
+    });
+    expect(parse("measure=frequency")).toEqual({ state: DEFAULTS, ignored: [] });
   });
 
   it("keeps an unreadable threshold in the URL until it is corrected", () => {

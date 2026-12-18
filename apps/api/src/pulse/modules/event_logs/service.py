@@ -48,6 +48,7 @@ from pulse.modules.event_logs.models import (
 
 # Part of this module's public interface: other modules use these, never ``models``.
 __all__ = [
+    "ANALYSIS_EVENT_SCHEMA",
     "EVENT_COLUMNS",
     "ActivityMatch",
     "CaseCount",
@@ -70,6 +71,7 @@ __all__ = [
     "list_datasets",
     "list_events",
     "lock_published_dataset",
+    "read_analysis_events",
     "read_dataset_identity",
     "read_trace_events",
     "transition_cases",
@@ -398,6 +400,52 @@ def read_trace_events(connection: Connection, dataset_id: uuid.UUID) -> pl.DataF
         "lifecycle",
         pl.col("timestamp_us").cast(pl.Datetime("us", "UTC")).alias("timestamp"),
         "source_sequence",
+    )
+
+
+ANALYSIS_EVENT_SCHEMA = {
+    **TRACE_EVENT_SCHEMA,
+    "event_id": pl.String(),
+    "resource": pl.String(),
+}
+
+
+def read_analysis_events(connection: Connection, dataset_id: uuid.UUID) -> pl.DataFrame:
+    """Every event of a dataset for temporal analysis (Process Analytics), unordered.
+
+    The columns of ``read_trace_events``, plus each event's ``event_id`` (text) and its
+    ``resource`` (text or null), so results can name the events they come from. Read
+    the same way: ``COPY`` into memory, in the caller's REPEATABLE READ snapshot.
+    """
+    statement = (
+        "COPY (SELECT case_id, activity, lifecycle,"
+        " (extract(epoch FROM timestamp) * 1000000)::bigint, source_sequence,"
+        " event_id::text, resource"
+        " FROM event WHERE dataset_id = %s) TO STDOUT (FORMAT csv)"
+    )
+    buffer = io.BytesIO()
+    raw = connection.connection.driver_connection
+    with raw.cursor() as cursor, cursor.copy(statement, (dataset_id,)) as copy:  # type: ignore[union-attr]
+        for chunk in copy:
+            buffer.write(chunk)
+    if buffer.tell() == 0:
+        frame = pl.DataFrame(schema=ANALYSIS_EVENT_SCHEMA)
+    else:
+        buffer.seek(0)
+        frame = pl.read_csv(
+            buffer,
+            has_header=False,
+            new_columns=list(ANALYSIS_EVENT_SCHEMA),
+            schema=ANALYSIS_EVENT_SCHEMA,
+        )
+    return frame.select(
+        "case_id",
+        "activity",
+        "lifecycle",
+        pl.col("timestamp_us").cast(pl.Datetime("us", "UTC")).alias("timestamp"),
+        "source_sequence",
+        "event_id",
+        "resource",
     )
 
 

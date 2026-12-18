@@ -10,11 +10,16 @@ from celery.signals import setup_logging
 
 from pulse.celery_app import create_celery_app
 from pulse.config import get_settings
+from pulse.modules.analytics.jobs import RECONCILE_TASK_NAME as ANALYTICS_RECONCILE_TASK
 from pulse.modules.discovery.jobs import RECONCILE_TASK_NAME as DISCOVERY_RECONCILE_TASK
 from pulse.modules.ingestion.tasks import RECONCILE_TASK_NAME as INGESTION_RECONCILE_TASK
 from pulse.observability import configure_logging
 
-TASK_MODULES = ("pulse.modules.ingestion.tasks", "pulse.modules.discovery.tasks")
+TASK_MODULES = (
+    "pulse.modules.ingestion.tasks",
+    "pulse.modules.discovery.tasks",
+    "pulse.modules.analytics.tasks",
+)
 
 
 @setup_logging.connect
@@ -38,6 +43,11 @@ celery_app.conf.beat_schedule = {
     },
     "reconcile-discovery": {
         "task": DISCOVERY_RECONCILE_TASK,
+        "schedule": settings.reconcile_interval_seconds,
+        "options": {"expires": settings.reconcile_interval_seconds},
+    },
+    "reconcile-analytics": {
+        "task": ANALYTICS_RECONCILE_TASK,
         "schedule": settings.reconcile_interval_seconds,
         "options": {"expires": settings.reconcile_interval_seconds},
     },

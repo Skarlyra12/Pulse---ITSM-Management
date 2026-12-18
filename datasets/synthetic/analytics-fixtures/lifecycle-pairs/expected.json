@@ -1,0 +1,255 @@
+{
+  "projection": "activity_lifecycle",
+  "runs": [
+    {
+      "config": {
+        "end_activities": [
+          "Ship"
+        ],
+        "start_activities": [],
+        "resources": "disambiguate"
+      },
+      "summary": {
+        "events": 14,
+        "cases": 2,
+        "adjacent_pairs": 12,
+        "zero_elapsed_pairs": 3,
+        "events_at_shared_instants": 5,
+        "duplicate_looking_events": 0,
+        "completeness": {
+          "complete": 2,
+          "open": 0,
+          "missing_start": 0,
+          "undetermined": 0
+        },
+        "lifecycle": {
+          "recorded_activities": 2,
+          "start_events": 5,
+          "complete_events": 5,
+          "paired": 5,
+          "missing_start": 0,
+          "missing_complete": 0,
+          "ambiguous": 0
+        },
+        "rework": {
+          "executions": 9,
+          "cases_with_rework": 1,
+          "extra_executions": 1
+        }
+      },
+      "case_throughput": {
+        "available": true,
+        "reason": null,
+        "considered": 2,
+        "eligible": 2,
+        "excluded": {
+          "missing_start": 0,
+          "open": 0,
+          "single_event": 0,
+          "undetermined": 0
+        },
+        "distribution": {
+          "count": 2,
+          "zero": 0,
+          "min": 3600000000,
+          "max": 10800000000,
+          "median": 7200000000,
+          "mean": 7200000000,
+          "p90": 10080000000,
+          "p95": 10440000000,
+          "total": 14400000000,
+          "histogram": [
+            0,
+            0,
+            0,
+            0,
+            2,
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "activities": {
+        "Pick": {
+          "executions": 3,
+          "cases": 2,
+          "rework_cases": 1,
+          "extra_executions": 1,
+          "lifecycle_recorded": true,
+          "processing": {
+            "available": true,
+            "reason": null,
+            "considered": 3,
+            "eligible": 3,
+            "excluded": {
+              "ambiguous": 0,
+              "missing_complete": 0,
+              "missing_start": 0
+            },
+            "distribution": {
+              "count": 3,
+              "zero": 1,
+              "min": 0,
+              "max": 3600000000,
+              "median": 1200000000,
+              "mean": 1600000000,
+              "p90": 3120000000,
+              "p95": 3360000000,
+              "total": 4800000000,
+              "histogram": [
+                1,
+                0,
+                0,
+                1,
+                1,
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          },
+          "waiting": {
+            "available": true,
+            "reason": null,
+            "considered": 3,
+            "eligible": 3,
+            "excluded": {
+              "first_in_case": 0
+            },
+            "distribution": {
+              "count": 3,
+              "zero": 2,
+              "min": 0,
+              "max": 1800000000,
+              "median": 0,
+              "mean": 600000000,
+              "p90": 1440000000,
+              "p95": 1620000000,
+              "total": 1800000000,
+              "histogram": [
+                2,
+                0,
+                0,
+                1,
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        "Pack": {
+          "executions": 2,
+          "cases": 2,
+          "rework_cases": 0,
+          "extra_executions": 0,
+          "lifecycle_recorded": true,
+          "processing": {
+            "available": true,
+            "reason": null,
+            "considered": 2,
+            "eligible": 2,
+            "excluded": {
+              "ambiguous": 0,
+              "missing_complete": 0,
+              "missing_start": 0
+            },
+            "distribution": {
+              "count": 2,
+              "zero": 0,
+              "min": 900000000,
+              "max": 1800000000,
+              "median": 1350000000,
+              "mean": 1350000000,
+              "p90": 1710000000,
+              "p95": 1755000000,
+              "total": 2700000000,
+              "histogram": [
+                0,
+                0,
+                0,
+                2,
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          },
+          "waiting": {
+            "available": true,
+            "reason": null,
+            "considered": 2,
+            "eligible": 2,
+            "excluded": {
+              "first_in_case": 0
+            },
+            "distribution": {
+              "count": 2,
+              "zero": 0,
+              "min": 600000000,
+              "max": 900000000,
+              "median": 750000000,
+              "mean": 750000000,
+              "p90": 870000000,
+              "p95": 885000000,
+              "total": 1500000000,
+              "histogram": [
+                0,
+                0,
+                0,
+                2,
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        "Receive": {
+          "lifecycle_recorded": false,
+          "processing": {
+            "available": false,
+            "reason": "no_start_events",
+            "considered": 0,
+            "eligible": 0,
+            "excluded": {},
+            "distribution": null
+          },
+          "waiting": {
+            "available": false,
+            "reason": "no_start_events",
+            "considered": 0,
+            "eligible": 0,
+            "excluded": {},
+            "distribution": null
+          }
+        },
+        "Ship": {
+          "executions": 2,
+          "lifecycle_recorded": false
+        }
+      },
+      "cases": {
+        "P1": {
+          "status": "complete",
+          "span": 10800000000,
+          "rework_executions": 1
+        },
+        "P2": {
+          "status": "complete",
+          "span": 3600000000,
+          "rework_executions": 0
+        }
+      }
+    }
+  ]
+}

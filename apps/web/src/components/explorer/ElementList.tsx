@@ -1,7 +1,7 @@
 "use client";
 
-import { activityLabel, type GraphView, type Selection } from "@/lib/explorer";
-import { count } from "@/lib/format";
+import { activityLabel, type GraphView, type Selection, type Timing } from "@/lib/explorer";
+import { count, duration } from "@/lib/format";
 
 import ui from "../../app/ui.module.css";
 import styles from "./explorer.module.css";
@@ -11,11 +11,22 @@ export function ElementList({
   view,
   selection,
   onSelect,
+  timing = null,
 }: {
   view: GraphView;
   selection: Selection;
   onSelect: (selection: Selection) => void;
+  timing?: Timing | null;
 }) {
+  const processing = (id: string) => {
+    const metric = timing?.activities.get(id)?.processing;
+    if (!metric?.available) return "not recorded";
+    return metric.distribution ? duration(metric.distribution.median_us) : "-";
+  };
+  const between = (id: string) => {
+    const elapsed = timing?.transitions.get(id);
+    return elapsed ? duration(elapsed.median_us) : "-";
+  };
   const names = new Map(view.activities.map((a) => [a.id, activityLabel(a)]));
   const byOccurrences = <T extends { occurrences: number }>(items: T[]) =>
     [...items].sort((a, b) => b.occurrences - a.occurrences);
@@ -31,6 +42,7 @@ export function ElementList({
               <th scope="col" className={ui.numeric}>Cases</th>
               <th scope="col" className={ui.numeric}>Starts</th>
               <th scope="col" className={ui.numeric}>Ends</th>
+              {timing ? <th scope="col" className={ui.numeric}>Median processing</th> : null}
             </tr>
           </thead>
           <tbody>
@@ -50,6 +62,7 @@ export function ElementList({
                 <td className={ui.numeric}>{count(a.cases)}</td>
                 <td className={ui.numeric}>{count(a.starts)}</td>
                 <td className={ui.numeric}>{count(a.ends)}</td>
+                {timing ? <td className={ui.numeric}>{processing(a.id)}</td> : null}
               </tr>
             ))}
           </tbody>
@@ -63,6 +76,7 @@ export function ElementList({
               <th scope="col">From and to</th>
               <th scope="col" className={ui.numeric}>Times</th>
               <th scope="col" className={ui.numeric}>Cases</th>
+              {timing ? <th scope="col" className={ui.numeric}>Median time between</th> : null}
             </tr>
           </thead>
           <tbody>
@@ -80,6 +94,7 @@ export function ElementList({
                 </th>
                 <td className={ui.numeric}>{count(t.occurrences)}</td>
                 <td className={ui.numeric}>{count(t.cases)}</td>
+                {timing ? <td className={ui.numeric}>{between(t.id)}</td> : null}
               </tr>
             ))}
           </tbody>

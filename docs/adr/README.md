@@ -31,11 +31,16 @@ start a new record.
 | [0020](0020-provenance-and-drill-down.md) | Provenance and drill-down | Accepted (Phase 02 review, with corrections) |
 | [0021](0021-discovery-execution-and-caching.md) | Discovery execution lifecycle and caching | Accepted (Phase 02 review, with corrections) |
 | [0022](0022-discovery-limits-and-complexity.md) | Discovery resource limits and analytical complexity | Accepted (Phase 02 review, with corrections) |
-| [0023](0023-graph-view-and-filter-contract.md) | Graph views are derived from the stored model, bounded, and refused whole | Proposed |
-| [0024](0024-graph-layout-elk-in-a-worker.md) | Layout with ELK's layered algorithm in a Web Worker, ordered by the process | Proposed |
-| [0025](0025-rendering-budgets-and-degradation.md) | Rendering budgets of 300 activities and 1,500 transitions, with explicit degradation | Proposed |
-| [0026](0026-explorer-interaction-and-accessibility.md) | Explorer interaction: URL state, keyboard paths, an inspector, a non-graph alternative | Proposed |
-| [0027](0027-view-identity-cursors-and-caching.md) | View identity, no view cursors, and no view caching | Proposed |
+| [0023](0023-graph-view-and-filter-contract.md) | Graph views are derived from the stored model, bounded, and refused whole | Accepted (Phase 03 review) |
+| [0024](0024-graph-layout-elk-in-a-worker.md) | Layout with ELK's layered algorithm in a Web Worker, ordered by the process | Accepted (Phase 03 review, with F-13) |
+| [0025](0025-rendering-budgets-and-degradation.md) | Rendering budgets of 300 activities and 1,500 transitions, with explicit degradation | Accepted (Phase 03 review) |
+| [0026](0026-explorer-interaction-and-accessibility.md) | Explorer interaction: URL state, keyboard paths, an inspector, a non-graph alternative | Accepted (Phase 03 review, with F-14 and F-17) |
+| [0027](0027-view-identity-cursors-and-caching.md) | View identity, no view cursors, and no view caching | Accepted (Phase 03 review, with F-15 and F-16) |
+| [0028](0028-temporal-semantics-and-case-completeness.md) | Temporal metric semantics, case completeness and censoring | Proposed |
+| [0029](0029-lifecycle-pairing.md) | Lifecycle pairing: which start and which complete form one execution | Proposed |
+| [0030](0030-analytics-identity-execution-and-caching.md) | Analytics result identity, versioning, execution and caching | Proposed |
+| [0031](0031-distribution-statistics-and-bottleneck-indicators.md) | Distribution statistics and bottleneck indicators | Proposed |
+| [0032](0032-metric-provenance-and-overlays.md) | Metric provenance, reconciliation, and overlays on graph views | Proposed |
 
 ADRs 0001–0013 were reviewed at the Phase 00 architectural review (2026-12-14). All were
 accepted; 0011 with a restriction on rolling deployments; 0004 after revision to

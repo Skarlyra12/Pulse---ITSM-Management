@@ -86,6 +86,7 @@ def test_the_model_registry_finds_every_module_table() -> None:
     loaded = {module.__name__ for module in load_all_models()}
 
     assert loaded == {
+        "pulse.modules.analytics.models",
         "pulse.modules.discovery.models",
         "pulse.modules.event_logs.models",
         "pulse.modules.ingestion.models",
@@ -93,6 +94,8 @@ def test_the_model_registry_finds_every_module_table() -> None:
     assert {
         "dataset", "event", "ingestion_job", "ingestion_rejection", "discovery_job",
         "process_model", "process_model_activity", "process_model_transition",
+        "analytics_job", "analytics_result", "analytics_transition", "analytics_activity",
+        "analytics_case", "analytics_execution", "analytics_rework",
     } <= set(Base.metadata.tables)  # fmt: skip
 
 

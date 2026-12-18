@@ -11,14 +11,29 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 
 
+@dataclass(frozen=True)
+class ExecutionTruth:
+    """One execution the simulation ran with a recorded start: what it really took."""
+
+    activity: str
+    started: datetime
+    completed: datetime
+
+
 @dataclass
 class CaseBuilder:
-    """Accumulates the events of one case on a moving clock."""
+    """Accumulates the events of one case on a moving clock.
+
+    Besides the events, it keeps what the simulation *did* (``executions``): the ground
+    truth that analytics results are checked against, independent of how Pulse pairs
+    lifecycle events afterwards.
+    """
 
     case_id: str
     clock: datetime
     rng: random.Random
     events: list["GeneratedEvent"] = field(default_factory=list)
+    executions: list[ExecutionTruth] = field(default_factory=list)
 
     def wait(self, minutes_median: float, spread: float = 0.6) -> None:
         minutes = self.rng.lognormvariate(0, spread) * minutes_median
@@ -42,6 +57,16 @@ class CaseBuilder:
             )
         )
 
+    def execute(
+        self, activity: str, resource: str | None, minutes_median: float, **attributes: str | None
+    ) -> None:
+        """Start an activity, work on it, complete it: two events, one known execution."""
+        self.emit(activity, resource, lifecycle="start", **attributes)
+        started = self.clock
+        self.wait(minutes_median)
+        self.emit(activity, resource, lifecycle="complete", **attributes)
+        self.executions.append(ExecutionTruth(activity, started, self.clock))
+
 
 @dataclass(frozen=True)
 class GeneratedEvent:
@@ -60,6 +85,9 @@ class Scenario:
     case_prefix: str
     attribute_names: tuple[str, ...]
     simulate: Callable[[CaseBuilder], None]
+    # The activities every simulated case ends with: the generating model's end, declared
+    # here rather than read from the events (ADR-0028).
+    end_activities: tuple[str, ...] = ()
 
 
 # --- IT Service Management: incident management --------------------------------------------
@@ -126,9 +154,7 @@ def _o2c(case: CaseBuilder) -> None:
             return
     case.emit("Approve order", "Sales Manager", amount=amount, region=region)
     case.wait(60)
-    case.emit("Pick goods", "Warehouse", lifecycle="start", amount=amount, region=region)
-    case.wait(90)
-    case.emit("Pick goods", "Warehouse", lifecycle="complete", amount=amount, region=region)
+    case.execute("Pick goods", "Warehouse", 90, amount=amount, region=region)
     case.wait(180)
     case.emit("Ship goods", "Logistics", amount=amount, region=region)
     case.wait(20)
@@ -206,6 +232,7 @@ SCENARIOS: dict[str, Scenario] = {
         "INC",
         ("priority", "category"),
         _itsm,
+        ("Close",),
     ),
     "o2c": Scenario(
         "o2c",
@@ -214,6 +241,7 @@ SCENARIOS: dict[str, Scenario] = {
         "SO",
         ("amount", "region"),
         _o2c,
+        ("Receive payment", "Reject order"),
     ),
     "onboarding": Scenario(
         "onboarding",
@@ -222,6 +250,7 @@ SCENARIOS: dict[str, Scenario] = {
         "EMP",
         ("department", "location"),
         _onboarding,
+        ("First working day",),
     ),
     "high-cardinality": Scenario(
         "high-cardinality",
