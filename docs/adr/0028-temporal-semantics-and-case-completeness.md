@@ -1,6 +1,6 @@
 # ADR-0028: Temporal metric semantics, case completeness and censoring
 
-- Status: Proposed
+- Status: Accepted with a known limitation, TB-02 (architectural review 04, 2026-12-18)
 - Date: 2026-12-14
 
 ## Context
@@ -97,3 +97,17 @@ distribution, and an unavailable measure says why.
   or waiting time. The interface says so.
 - Each policy names a different result (ADR-0030). Changing the policy is a new
   computation, not an edit.
+
+## Review 04 qualifications (2026-12-18)
+
+Accepted at the [final architectural review of Phase 04](../engineering/ai-engineering/readiness/phase-04-review.md) with these
+qualifications. Backlog entries are in the [technical backlog](../engineering/technical-backlog.md).
+
+- **Known limitation (TB-02): an end activity's tied start and complete make the case
+  `undetermined`.** The completeness check counts only finished events as ends at the
+  last instant. When a case's end activity records a start and a complete at the same
+  last timestamp, the two disagree, so the case is `undetermined` with reason
+  `tied_last_events` and leaves throughput. ADR-0029 already orders a start before its
+  own complete at the same instant; this record's tie check does not use that order
+  yet. The outcome is visible and explained, never a wrong number. **The correction is
+  mandatory before Phase 05**, carried by Phase 04.1.

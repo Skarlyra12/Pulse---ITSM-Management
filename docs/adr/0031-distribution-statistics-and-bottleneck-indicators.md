@@ -1,6 +1,6 @@
 # ADR-0031: Distribution statistics and bottleneck indicators
 
-- Status: Proposed
+- Status: Accepted with qualifications (architectural review 04, 2026-12-18)
 - Date: 2026-12-14
 
 ## Context
@@ -75,3 +75,13 @@ no red, amber or green severity, and never colour alone: the value is always wri
 - Every figure can be recomputed by hand from the provenance pages. The hand-calculated
   fixtures (`datasets/synthetic/analytics-fixtures`) do this.
 - A ranking changes with its parameters; the response echoes them.
+
+## Review 04 qualifications (2026-12-18)
+
+Accepted at the [final architectural review of Phase 04](../engineering/ai-engineering/readiness/phase-04-review.md) with these
+qualifications. Backlog entries are in the [technical backlog](../engineering/technical-backlog.md).
+
+- The exact quantile arithmetic assumes values below about 4.6 × 10^17 µs before
+  scaling. Real timestamps respect the bound, but the code does not document it, and
+  the large-value test asserts only the total and the mean (TB-12, TB-16).
+- The web bottleneck list shows the top 10 without saying so (TB-09).

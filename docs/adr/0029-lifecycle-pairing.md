@@ -1,6 +1,6 @@
 # ADR-0029: Lifecycle pairing: which start and which complete form one execution
 
-- Status: Proposed
+- Status: Accepted with qualifications (architectural review 04, 2026-12-18)
 - Date: 2026-12-14
 
 ## Context
@@ -91,3 +91,14 @@ recorded idle time before the start, not a dependency.
   lifecycle values, so both projections of a log give the same executions.
 - An independent reference implementation, written separately and compared under
   property-based tests, holds the engine to these rules.
+
+## Review 04 qualifications (2026-12-18)
+
+Accepted at the [final architectural review of Phase 04](../engineering/ai-engineering/readiness/phase-04-review.md) with these
+qualifications. Backlog entries are in the [technical backlog](../engineering/technical-backlog.md).
+
+- Its same-instant order (a start before its own complete) governs. ADR-0028's
+  completeness check is aligned with it under TB-02, mandatory before Phase 05.
+- Tests do not yet assert the earlier event a waiting time cites
+  (`previous_event_id`), and the property test leaves waiting times and ambiguity
+  reasons out of the comparison with the reference implementation (TB-12).
