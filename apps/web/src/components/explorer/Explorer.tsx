@@ -14,6 +14,7 @@ import {
   parseExplorerParams,
   readableThresholds,
   type Selection,
+  type Timing,
   type ViewResult,
 } from "@/lib/explorer";
 import { counted } from "@/lib/format";
@@ -28,6 +29,7 @@ import styles from "./explorer.module.css";
 import { FilterBar } from "./FilterBar";
 import { GraphCanvas } from "./GraphCanvas";
 import { Inspector } from "./Inspector";
+import { TimeControls, TimeLegend, useTiming, WaitingRanking } from "./TimeMeasure";
 import { TooLarge } from "./TooLarge";
 import { ViewStatus } from "./ViewStatus";
 
@@ -74,6 +76,8 @@ export function Explorer({ modelId, mainThreadBudget }: { modelId: string; mainT
   const current = result?.key === key ? result.value : null;
   const view = current?.kind === "view" ? current.view : null;
   const select = (selection: Selection) => update({ selection });
+  const time = useTiming(modelId, state.measure === "time", state.analytics, thresholds, view);
+  const timing = state.measure === "time" ? time.timing : null;
 
   return (
     <div className={styles.workspace}>
@@ -90,8 +94,32 @@ export function Explorer({ modelId, mainThreadBudget }: { modelId: string; mainT
             List
           </button>
         </div>
+        <div className={styles.modes} role="group" aria-label="Measure">
+          <button
+            type="button"
+            aria-pressed={state.measure === "frequency"}
+            onClick={() => update({ measure: "frequency" })}
+          >
+            Frequency
+          </button>
+          <button type="button" aria-pressed={state.measure === "time"} onClick={() => update({ measure: "time" })}>
+            Time
+          </button>
+        </div>
         {view ? <ActivitySearch view={view} onSelect={select} /> : null}
       </div>
+
+      {state.measure === "time" ? (
+        <TimeControls
+          modelId={modelId}
+          results={time.results}
+          resultId={time.resultId}
+          problem={time.problem}
+          loading={time.loading}
+          onChoose={(analytics) => update({ analytics })}
+        />
+      ) : null}
+      {timing ? <TimeLegend /> : null}
 
       {ignored.length > 0 ? (
         <p className={ui.meta} role="status">
@@ -127,7 +155,7 @@ export function Explorer({ modelId, mainThreadBudget }: { modelId: string; mainT
           <ViewStatus view={view} />
           <div className={styles.main}>
             {state.mode === "list" ? (
-              <ElementList view={view} selection={state.selection} onSelect={select} />
+              <ElementList view={view} selection={state.selection} onSelect={select} timing={timing} />
             ) : view.activities.length === 0 ? (
               <div className={styles.canvas}>
                 <p className={styles.canvasNote}>No activity reaches these thresholds</p>
@@ -142,19 +170,21 @@ export function Explorer({ modelId, mainThreadBudget }: { modelId: string; mainT
                   view={view}
                   selection={state.selection}
                   mainThreadBudget={mainThreadBudget ?? MAIN_THREAD_LAYOUT_BUDGET}
+                  timing={timing}
                   onSelect={select}
                   onShowList={() => update({ mode: "list" })}
                 />
               </div>
             )}
             <div id="explorer-selection" tabIndex={-1} className={styles.selection}>
-              <Inspector view={view} modelId={modelId} selection={state.selection} onSelect={select} />
+              <Inspector view={view} modelId={modelId} selection={state.selection} onSelect={select} timing={timing} />
             </div>
             {/* One short sentence per selection, not the whole panel read again. */}
             <p className={ui.visuallyHidden} aria-live="polite">
               {announce(view, state.selection)}
             </p>
           </div>
+          {timing ? <WaitingRanking resultId={timing.resultId} view={view} onSelect={select} /> : null}
           <p className={ui.meta}>
             A transition means one activity was recorded directly after another in the same case:
             an observed succession, not a cause, a choice or parallel work. Positions in the graph
@@ -190,7 +220,11 @@ function ignoredMessage(ignored: IgnoredParam[]): string {
     .map((param) =>
       param.name === "selected"
         ? `This link's selection ${quote(param.value)} is not an activity or transition reference, so nothing is selected.`
-        : `This link's display mode ${quote(param.value)} is not graph or list, so the graph is shown.`,
+        : param.name === "mode"
+          ? `This link's display mode ${quote(param.value)} is not graph or list, so the graph is shown.`
+          : param.name === "measure"
+            ? `This link's measure ${quote(param.value)} is not frequency or time, so frequencies are shown.`
+            : `This link's analytics result ${quote(param.value)} is not a result reference, so the newest result is used.`,
     )
     .join(" ");
 }
@@ -217,12 +251,14 @@ function DrawnGraph({
   view,
   selection,
   mainThreadBudget,
+  timing,
   onSelect,
   onShowList,
 }: {
   view: GraphView;
   selection: Selection;
   mainThreadBudget: MainThreadBudget;
+  timing: Timing | null;
   onSelect: (selection: Selection) => void;
   onShowList: () => void;
 }) {
@@ -276,7 +312,14 @@ function DrawnGraph({
     );
   }
   return (
-    <GraphCanvas view={view} layout={layout} direction={direction} selection={selection} onSelect={onSelect} />
+    <GraphCanvas
+      view={view}
+      layout={layout}
+      direction={direction}
+      selection={selection}
+      onSelect={onSelect}
+      timing={timing}
+    />
   );
 }
 

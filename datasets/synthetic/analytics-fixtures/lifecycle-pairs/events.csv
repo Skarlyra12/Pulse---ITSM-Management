@@ -1,0 +1,15 @@
+case_id,activity,timestamp,lifecycle,resource
+P1,Receive,2026-03-02T08:00:00+00:00,complete,Ann
+P1,Pick,2026-03-02T08:30:00+00:00,start,Bob
+P1,Pick,2026-03-02T09:30:00+00:00,complete,Bob
+P1,Pack,2026-03-02T09:45:00+00:00,start,Cy
+P1,Pack,2026-03-02T10:00:00+00:00,complete,Cy
+P1,Pick,2026-03-02T10:00:00+00:00,start,Bob
+P1,Pick,2026-03-02T10:20:00+00:00,complete,Bob
+P1,Ship,2026-03-02T11:00:00+00:00,,Dee
+P2,Receive,2026-03-02T08:00:00+00:00,complete,Ann
+P2,Pick,2026-03-02T08:00:00+00:00,complete,Bob
+P2,Pick,2026-03-02T08:00:00+00:00,start,Bob
+P2,Pack,2026-03-02T08:10:00+00:00,start,Cy
+P2,Pack,2026-03-02T08:40:00+00:00,,Cy
+P2,Ship,2026-03-02T09:00:00+00:00,complete,Dee

@@ -97,13 +97,20 @@ enforces it.
   provenance queries) and the platform's lease protocol (`pulse.leasing`). Never on
   Data Ingestion.
 
-### 5. Process Analytics
+### 5. Process Analytics (built in Phase 04)
 
-- **Responsibility:** performance and frequency measures: case throughput time, waiting
-  and processing time per activity, rework, bottlenecks, and arrival rates, each with
-  the written definition from the [glossary](glossary.md).
-- **Owns:** `analysis_result` rows for its measures, with provenance.
-- **Depends on:** Event Log Management.
+- **Responsibility:** temporal measures over a stored process model's events:
+  inter-event elapsed time per transition, observed case span, case throughput under a
+  declared completion policy, lifecycle-supported processing and waiting time, rework,
+  and bottleneck indicators derived on request. Definitions in ADR-0028 to ADR-0031;
+  arrival rates are not built yet.
+- **Owns:** `analytics_job`, `analytics_result` and its observation tables
+  (`analytics_transition`, `analytics_activity`, `analytics_case`, `analytics_execution`,
+  `analytics_rework`), immutable, with provenance (ADR-0032).
+- **Depends on:** Event Log Management (events with IDs and resources, dataset identity
+  and lock) and Process Discovery (the stored model, its node labels, graph views and
+  transition provenance), through their public services only. A pure engine
+  (`analytics.engine`) imports neither.
 
 ### 6. Process Variants
 

@@ -19,6 +19,21 @@ export type ProcessModel = Schemas["ProcessModelView"];
 export type ProcessModelSummary = Schemas["ProcessModelSummary"];
 export type Activity = Schemas["ActivityView"];
 export type Transition = Schemas["TransitionView"];
+export type AnalyticsJob = Schemas["AnalyticsJobView"];
+export type AnalyticsResult = Schemas["AnalyticsResultView"];
+export type AnalyticsResultSummary = Schemas["AnalyticsResultSummary"];
+export type MetricView = Schemas["MetricView"];
+export type Distribution = Schemas["DistributionView"];
+export type TransitionMetric = Schemas["TransitionMetricView"];
+export type ActivityMetric = Schemas["ActivityMetricView"];
+export type ActivityMetricItem = Schemas["ActivityMetricItem"];
+export type NodeMetric = Schemas["NodeMetricView"];
+export type Bottlenecks = Schemas["BottleneckPage"];
+export type Overlay = Schemas["OverlayView"];
+export type CaseContribution = Schemas["CaseContributionView"];
+export type Execution = Schemas["ExecutionView"];
+export type ReworkCase = Schemas["ReworkCaseView"];
+export type ElapsedPair = Schemas["ElapsedPairView"];
 
 export type ApiResult<T> =
   | { kind: "ok"; data: T }

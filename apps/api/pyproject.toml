@@ -182,6 +182,44 @@ forbidden_modules = [
 ]
 
 [[tool.importlinter.contracts]]
+name = "Event Log Management, Data Ingestion and Process Discovery do not depend on Process Analytics"
+type = "forbidden"
+source_modules = ["pulse.modules.event_logs", "pulse.modules.ingestion", "pulse.modules.discovery"]
+forbidden_modules = ["pulse.modules.analytics"]
+
+[[tool.importlinter.contracts]]
+name = "Process Analytics reaches other modules only through their public interfaces"
+type = "forbidden"
+source_modules = ["pulse.modules.analytics"]
+forbidden_modules = [
+    "pulse.modules.ingestion",
+    "pulse.modules.event_logs.models", "pulse.modules.event_logs.api",
+    "pulse.modules.event_logs.schemas",
+    "pulse.modules.discovery.models", "pulse.modules.discovery.api",
+    "pulse.modules.discovery.schemas", "pulse.modules.discovery.pipeline",
+    "pulse.modules.discovery.jobs", "pulse.modules.discovery.tasks",
+    "pulse.modules.discovery.identity", "pulse.modules.discovery.engine",
+]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "The analytics engine is pure computation: no database, HTTP, queue or other module"
+type = "forbidden"
+source_modules = ["pulse.modules.analytics.engine"]
+forbidden_modules = [
+    "sqlalchemy", "fastapi", "starlette", "celery", "psycopg", "redis", "pydantic",
+    "structlog", "httpx", "numpy",
+    "pulse.config", "pulse.database", "pulse.leasing", "pulse.errors", "pulse.pagination",
+    "pulse.observability", "pulse.http_limits", "pulse.write_guard", "pulse.dependencies",
+    "pulse.health", "pulse.main", "pulse.worker", "pulse.synthetic",
+    "pulse.modules.event_logs", "pulse.modules.ingestion", "pulse.modules.discovery",
+    "pulse.modules.analytics.models", "pulse.modules.analytics.service",
+    "pulse.modules.analytics.api", "pulse.modules.analytics.pipeline",
+    "pulse.modules.analytics.tasks", "pulse.modules.analytics.jobs",
+    "pulse.modules.analytics.identity", "pulse.modules.analytics.schemas",
+]
+
+[[tool.importlinter.contracts]]
 name = "Data Ingestion reaches Event Log Management only through its public interface"
 type = "forbidden"
 source_modules = ["pulse.modules.ingestion"]

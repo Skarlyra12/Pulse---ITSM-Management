@@ -1,0 +1,196 @@
+{
+  "projection": "activity_lifecycle",
+  "runs": [
+    {
+      "config": {
+        "end_activities": [
+          "Ship"
+        ],
+        "start_activities": [],
+        "resources": "disambiguate"
+      },
+      "summary": {
+        "events": 9,
+        "cases": 3,
+        "single_event_cases": 0,
+        "completeness": {
+          "complete": 3,
+          "open": 0,
+          "missing_start": 0,
+          "undetermined": 0
+        },
+        "adjacent_pairs": 6,
+        "zero_elapsed_pairs": 0,
+        "events_at_shared_instants": 0,
+        "duplicate_looking_events": 0,
+        "rework": {
+          "executions": 9,
+          "cases_with_rework": 0,
+          "extra_executions": 0
+        }
+      },
+      "case_throughput": {
+        "available": true,
+        "reason": null,
+        "considered": 3,
+        "eligible": 3,
+        "excluded": {
+          "missing_start": 0,
+          "open": 0,
+          "single_event": 0,
+          "undetermined": 0
+        },
+        "distribution": {
+          "count": 3,
+          "zero": 0,
+          "min": 3600000000,
+          "max": 14400000000,
+          "median": 7200000000,
+          "mean": 8400000000,
+          "p90": 12960000000,
+          "p95": 13680000000,
+          "total": 25200000000,
+          "histogram": [
+            0,
+            0,
+            0,
+            0,
+            3,
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "observed_span": {
+        "available": true,
+        "reason": null,
+        "considered": 3,
+        "eligible": 3,
+        "excluded": {
+          "single_event": 0
+        },
+        "distribution": {
+          "count": 3,
+          "zero": 0,
+          "min": 3600000000,
+          "max": 14400000000,
+          "median": 7200000000,
+          "mean": 8400000000,
+          "p90": 12960000000,
+          "p95": 13680000000,
+          "total": 25200000000,
+          "histogram": [
+            0,
+            0,
+            0,
+            0,
+            3,
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "transitions": [
+        {
+          "source": [
+            "Receive",
+            null
+          ],
+          "target": [
+            "Check",
+            null
+          ],
+          "elapsed": {
+            "count": 3,
+            "zero": 0,
+            "min": 600000000,
+            "max": 3600000000,
+            "median": 1800000000,
+            "mean": 2000000000,
+            "p90": 3240000000,
+            "p95": 3420000000,
+            "total": 6000000000,
+            "histogram": [
+              0,
+              0,
+              0,
+              2,
+              1,
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "source": [
+            "Check",
+            null
+          ],
+          "target": [
+            "Ship",
+            null
+          ],
+          "elapsed": {
+            "count": 3,
+            "zero": 0,
+            "min": 3000000000,
+            "max": 10800000000,
+            "median": 5400000000,
+            "mean": 6400000000,
+            "p90": 9720000000,
+            "p95": 10260000000,
+            "total": 19200000000,
+            "histogram": [
+              0,
+              0,
+              0,
+              1,
+              2,
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        }
+      ],
+      "activities": {
+        "Check": {
+          "executions": 3,
+          "cases": 3,
+          "rework_cases": 0,
+          "extra_executions": 0,
+          "lifecycle_recorded": false,
+          "processing": {
+            "available": false,
+            "reason": "no_start_events",
+            "considered": 0,
+            "eligible": 0,
+            "excluded": {},
+            "distribution": null
+          }
+        }
+      },
+      "cases": {
+        "L1": {
+          "status": "complete",
+          "status_reason": null,
+          "span": 3600000000,
+          "rework_executions": 0
+        },
+        "L3": {
+          "status": "complete",
+          "status_reason": null,
+          "span": 14400000000,
+          "rework_executions": 0
+        }
+      }
+    }
+  ]
+}

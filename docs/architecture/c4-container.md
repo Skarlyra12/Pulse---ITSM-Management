@@ -10,7 +10,7 @@ flowchart TB
     subgraph pulse["Pulse (docker compose project 'pulse')"]
         web["<b>Web</b><br/>[Next.js 16, Node 24]<br/>Server-renders the UI; calls the API<br/>server-side; never exposes its URL.<br/>Serves the explorer, whose graph layout<br/>runs in the browser, in a Web Worker<br/>:3000"]
         api["<b>API</b><br/>[FastAPI on uvicorn, Python 3.12]<br/>HTTP API, OpenAPI docs,<br/>health and readiness<br/>:8000"]
-        worker["<b>Worker</b><br/>[Celery 5, same image as API]<br/>Ingestion and discovery jobs;<br/>reconciliation"]
+        worker["<b>Worker</b><br/>[Celery 5, same image as API]<br/>Ingestion, discovery and<br/>analytics jobs; reconciliation"]
         scheduler["<b>Scheduler</b><br/>[Celery beat, same image as API]<br/>Sends the reconciliation tasks<br/>every minute"]
         uploads[("<b>Uploads</b><br/>[Docker volume]<br/>Staged files, deleted<br/>when a job ends")]
         migrate["<b>Migrate</b><br/>[Alembic, same image as API]<br/>One-shot: upgrade schema to head,<br/>then exit"]

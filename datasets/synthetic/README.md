@@ -16,6 +16,18 @@ the mapping to use, and the expected properties, computed independently of the i
 code. A test regenerates every dataset and compares checksums, so the generator stays
 deterministic.
 
+`temporal-truth.json` (Phase 04) is what the simulation did, recorded while it ran: when
+each case began and ended, whether it finished, every execution it ran with a start and a
+complete and how long it took, and how often each activity ran. It is never derived from
+the written events, nor by the analytics engine it is checked against
+(`tests/unit/test_analytics_engine.py`). `observe_until` cuts a generated log at an
+extraction horizon, giving right-censored cases whose truth is known.
+
+| Directory | Content | Origin |
+| --- | --- | --- |
+| [`dfg-fixtures/`](dfg-fixtures/README.md) | Directly-follows graphs calculated by hand (Phase 02) | Written by hand |
+| [`analytics-fixtures/`](analytics-fixtures/README.md) | Temporal metrics calculated by hand (Phase 04) | Written by hand |
+
 Larger tiers (benchmarks) are generated on demand into the git-ignored
 `datasets/generated/`; see `scripts/benchmark_ingestion.py`.
 

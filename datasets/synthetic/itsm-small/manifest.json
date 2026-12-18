@@ -58,5 +58,9 @@
     "earliest_timestamp": "2026-01-05T08:02:54+00:00",
     "latest_timestamp": "2026-01-09T03:11:29+00:00"
   },
-  "license": "CC0-1.0"
+  "license": "CC0-1.0",
+  "temporal_truth": {
+    "file": "temporal-truth.json",
+    "sha256": "f6a2713871b4516aaec3714eef6509cbf05608fb0e25e4e4be31cd25b33a2202"
+  }
 }

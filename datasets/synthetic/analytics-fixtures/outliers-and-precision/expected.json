@@ -1,0 +1,130 @@
+{
+  "projection": "activity_lifecycle",
+  "runs": [
+    {
+      "config": {
+        "end_activities": [
+          "End"
+        ],
+        "start_activities": [],
+        "resources": "disambiguate"
+      },
+      "summary": {
+        "events": 8,
+        "cases": 4,
+        "adjacent_pairs": 4,
+        "zero_elapsed_pairs": 0
+      },
+      "case_throughput": {
+        "available": true,
+        "reason": null,
+        "considered": 4,
+        "eligible": 4,
+        "excluded": {
+          "missing_start": 0,
+          "open": 0,
+          "single_event": 0,
+          "undetermined": 0
+        },
+        "distribution": {
+          "count": 4,
+          "zero": 0,
+          "min": 1,
+          "max": 34560000000000,
+          "median": 1750002,
+          "mean": 8640000875001,
+          "p90": 24192000600001,
+          "p95": 29376000300000,
+          "total": 34560003500004,
+          "histogram": [
+            1,
+            2,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1
+          ]
+        }
+      },
+      "observed_span": {
+        "available": true,
+        "reason": null,
+        "considered": 4,
+        "eligible": 4,
+        "excluded": {
+          "single_event": 0
+        },
+        "distribution": {
+          "count": 4,
+          "zero": 0,
+          "min": 1,
+          "max": 34560000000000,
+          "median": 1750002,
+          "mean": 8640000875001,
+          "p90": 24192000600001,
+          "p95": 29376000300000,
+          "total": 34560003500004,
+          "histogram": [
+            1,
+            2,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1
+          ]
+        }
+      },
+      "transitions": [
+        {
+          "source": [
+            "Start",
+            null
+          ],
+          "target": [
+            "End",
+            null
+          ],
+          "elapsed": {
+            "count": 4,
+            "zero": 0,
+            "min": 1,
+            "max": 34560000000000,
+            "median": 1750002,
+            "mean": 8640000875001,
+            "p90": 24192000600001,
+            "p95": 29376000300000,
+            "total": 34560003500004,
+            "histogram": [
+              1,
+              2,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              1
+            ]
+          }
+        }
+      ],
+      "cases": {
+        "O1": {
+          "span": 1
+        },
+        "O3": {
+          "span": 2000003
+        },
+        "O4": {
+          "span": 34560000000000
+        }
+      }
+    }
+  ]
+}

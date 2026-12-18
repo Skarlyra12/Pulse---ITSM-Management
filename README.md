@@ -11,12 +11,13 @@ Every figure Pulse reports is computed deterministically from source events and 
 traced back to them. There are no generative models in the engine and no placeholder
 metrics ([ADR-0012](docs/adr/0012-deterministic-traceable-analytics.md)).
 
-> **Status: Phase 03 (process explorer), in review.** Pulse imports CSV, JSON and XES
-> event logs with a traceable quality report, discovers directly-follows graphs natively,
-> and draws them in an interactive explorer: absolute frequency filters that say exactly
-> what they hide, a keyboard path to every activity, a list mode as the non-graph
-> alternative, and every count opening onto the exact events behind it. See the
-> [roadmap](docs/roadmap.md).
+> **Status: Phase 04 (performance and bottleneck analysis), in review.** Pulse imports
+> CSV, JSON and XES event logs with a traceable quality report, discovers directly-follows
+> graphs natively, and draws them in an interactive explorer. It now measures time:
+> elapsed time between events, case throughput under a declared completion policy,
+> processing and waiting time where start events support them, rework, and transitions
+> ranked by where cases waited. Each figure opens onto the cases, executions or event
+> pairs it was computed from. See the [roadmap](docs/roadmap.md).
 >
 > Pulse has **no accounts, by design**. Run it on your own machine; every port binds to
 > `127.0.0.1`. The planned public demo will be read-only, on synthetic data

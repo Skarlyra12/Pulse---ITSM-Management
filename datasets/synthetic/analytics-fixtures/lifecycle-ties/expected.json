@@ -1,0 +1,205 @@
+{
+  "projection": "activity_lifecycle",
+  "runs": [
+    {
+      "config": {
+        "end_activities": [],
+        "start_activities": [],
+        "resources": "disambiguate"
+      },
+      "summary": {
+        "events": 11,
+        "cases": 3,
+        "lifecycle": {
+          "recorded_activities": 1,
+          "start_events": 5,
+          "complete_events": 6,
+          "paired": 5,
+          "missing_start": 1,
+          "missing_complete": 0,
+          "ambiguous": 0
+        }
+      },
+      "activities": {
+        "Review": {
+          "executions": 6,
+          "cases": 3,
+          "rework_cases": 3,
+          "extra_executions": 3,
+          "lifecycle_recorded": true,
+          "processing": {
+            "available": true,
+            "reason": null,
+            "considered": 6,
+            "eligible": 5,
+            "excluded": {
+              "ambiguous": 0,
+              "missing_complete": 0,
+              "missing_start": 1
+            },
+            "distribution": {
+              "count": 5,
+              "zero": 1,
+              "min": 0,
+              "max": 3600000000,
+              "median": 3600000000,
+              "mean": 2880000000,
+              "p90": 3600000000,
+              "p95": 3600000000,
+              "total": 14400000000,
+              "histogram": [
+                1,
+                0,
+                0,
+                0,
+                4,
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          },
+          "waiting": {
+            "available": true,
+            "reason": null,
+            "considered": 5,
+            "eligible": 2,
+            "excluded": {
+              "first_in_case": 3
+            },
+            "distribution": {
+              "count": 2,
+              "zero": 2,
+              "min": 0,
+              "max": 0,
+              "median": 0,
+              "mean": 0,
+              "p90": 0,
+              "p95": 0,
+              "total": 0,
+              "histogram": [
+                2,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          }
+        }
+      },
+      "executions": {
+        "paired": 5,
+        "missing_start": 1,
+        "missing_complete": 0,
+        "ambiguous": 0,
+        "reasons": {}
+      }
+    },
+    {
+      "config": {
+        "end_activities": [],
+        "start_activities": [],
+        "resources": "ignore"
+      },
+      "summary": {
+        "events": 11,
+        "cases": 3,
+        "lifecycle": {
+          "recorded_activities": 1,
+          "start_events": 5,
+          "complete_events": 6,
+          "paired": 5,
+          "missing_start": 1,
+          "missing_complete": 0,
+          "ambiguous": 0
+        }
+      },
+      "activities": {
+        "Review": {
+          "executions": 6,
+          "cases": 3,
+          "rework_cases": 3,
+          "extra_executions": 3,
+          "lifecycle_recorded": true,
+          "processing": {
+            "available": true,
+            "reason": null,
+            "considered": 6,
+            "eligible": 5,
+            "excluded": {
+              "ambiguous": 0,
+              "missing_complete": 0,
+              "missing_start": 1
+            },
+            "distribution": {
+              "count": 5,
+              "zero": 1,
+              "min": 0,
+              "max": 3600000000,
+              "median": 3600000000,
+              "mean": 2880000000,
+              "p90": 3600000000,
+              "p95": 3600000000,
+              "total": 14400000000,
+              "histogram": [
+                1,
+                0,
+                0,
+                0,
+                4,
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          },
+          "waiting": {
+            "available": true,
+            "reason": null,
+            "considered": 5,
+            "eligible": 2,
+            "excluded": {
+              "first_in_case": 3
+            },
+            "distribution": {
+              "count": 2,
+              "zero": 2,
+              "min": 0,
+              "max": 0,
+              "median": 0,
+              "mean": 0,
+              "p90": 0,
+              "p95": 0,
+              "total": 0,
+              "histogram": [
+                2,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          }
+        }
+      },
+      "executions": {
+        "paired": 5,
+        "missing_start": 1,
+        "missing_complete": 0,
+        "ambiguous": 0,
+        "reasons": {}
+      }
+    }
+  ]
+}

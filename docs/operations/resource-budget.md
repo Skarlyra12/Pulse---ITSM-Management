@@ -78,6 +78,31 @@ same as for ingestion, and fits the 3 GiB default. The graph's size (activities 
 transitions) adds little memory; it adds time, and is capped by
 `PULSE_DISCOVERY_MAX_ACTIVITIES` and `PULSE_DISCOVERY_MAX_TRANSITIONS`.
 
+## Analytics jobs (Phase 04)
+
+Analytics runs in the same pool. One attempt holds the events and the observations
+derived from them: adjacent pairs, one row per case, and the lifecycle executions
+([analytics baseline](../benchmarks/phase-04-analytics.md)). Medians of three runs:
+
+| Log | Events | Peak RSS of one attempt |
+| --- | ---: | ---: |
+| ITSM | 99,144 | 296 MiB |
+| ITSM | 991,640 | 1,003 MiB |
+| Order-to-Cash, with lifecycle | 983,314 | 944 MiB |
+| High cardinality (2,000 / 80,000) | 1,003,536 | 856 MiB |
+
+That is about 0.9 KiB per event above the 120 MiB base, twice a discovery attempt. At
+discovery's limit of 2,000,000 events, one job would peak near 1.9 GiB, and two at once
+would exceed the 3 GiB container. `PULSE_ANALYTICS_MAX_EVENTS` therefore defaults to
+**1,000,000**: two concurrent jobs at the limit are about 2.1 GiB with the main process. A
+larger dataset is refused at request time, with the limit in the message. To analyse
+larger logs, raise the limit together with `PULSE_WORKER_MEMORY_LIMIT` (or lower the
+concurrency) by the same rule:
+
+```text
+container limit  >  concurrency × (0.12 GiB + 0.9 KiB × PULSE_ANALYTICS_MAX_EVENTS)  +  main process
+```
+
 ## Disk
 
 - Every upload is staged on the `uploads` volume until its job ends, at most
