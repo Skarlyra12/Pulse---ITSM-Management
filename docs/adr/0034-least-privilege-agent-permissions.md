@@ -146,7 +146,10 @@ first revision left indirect ways around its own boundary:
     that names a path outside the project or a secret file. Ask rules for these options
     matched commit messages and prompted for routine commits, so routine commands are
     listed in the checker and must match no ask or deny rule. Agents commit with quoted
-    `-m` arguments: Claude Code's `$(cat <<'EOF' …)` form never leaves the sandbox.
+    `-m` arguments, each git write as its own call: Claude Code's `$(cat <<'EOF' …)` form,
+    and any chained git write, never leave the sandbox. The same guard asks for Orca
+    commands aimed at a bot, another computer or another Orca environment, replacing ask
+    rules that matched worker reports.
 11. **Codex reviews start with a preflight** (EP-00.1): the worker reports its effective
     sandbox, approval and network configuration and runs probes that must be refused,
     before the review is sent; review specs allow escalation only for Orca's reporting

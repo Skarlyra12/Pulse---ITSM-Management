@@ -149,11 +149,11 @@ REQUIRED_DENY = frozenset(
         ),
     }
 )
-_GATED_ORCA = (  # AER-18, and mail that makes a bot act outside the repository
+# AER-18. Mail to a bot or to another computer asks through the option guard, which reads
+# the arguments: the ask rules `send *bot*` and `send *--on*` matched report bodies.
+_GATED_ORCA = (
     "orchestration gate-resolve *",
     "orchestration reset *",
-    "orchestration send *bot*",  # not "*bot:*": a trailing ":*" is the legacy prefix form
-    "orchestration send *--on*",
 )
 _GH_WRITES = (  # AER-01: GitHub writes; reads are allowed below
     "api *",
@@ -207,6 +207,10 @@ ROUTINE_COMMANDS = (
     "git stash list",
     "git log --oneline -5",
     "orca orchestration task-list --environment local",
+    "orca orchestration send --from orca_session_id:w1 --type worker_done --subject 'V6 done' "
+    "--body 'ran git log --oneline -3; the bottleneck ranking; both commits made'",
+    "/Applications/Orca.app/Contents/Resources/bin/orca orchestration send --to dispatch:ctx_1 "
+    "--subject 'robot' --body 'on --on'",
     "make lint",
     "make check",
 )

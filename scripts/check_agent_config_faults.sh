@@ -61,3 +61,4 @@ inject "y governance-path checkout ask removed (R-2)" '.permissions.ask -= ["Bas
 # Routine commits must not prompt (the rule found responsible, and an async guard)
 inject "1 the commit -F ask rule re-added" '.permissions.ask += ["Bash(git commit *-F*)"]'
 inject "2 git option guard made async" '.hooks.PreToolUse[0].hooks[0].async = true'
+inject "3 the send --on ask re-added (worker reports prompted)" '.permissions.ask += ["Bash(orca orchestration send *--on*)"]'

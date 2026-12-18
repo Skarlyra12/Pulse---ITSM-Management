@@ -49,11 +49,14 @@ they do not replace them.
 
 ## Committing
 
-- Commit with one standalone command and the message in quoted `-m` arguments, one per
-  paragraph: `git commit -m "<subject>" -m "<body>" -m "Co-Authored-By: <trailer>"`. A
-  single quoted `-m` with line breaks works too.
-- Do not pass the message through `$(cat <<'EOF' ... EOF)`, a pipe or a redirect. Such a
-  command stays in the sandbox, where git cannot write its metadata, and fails with
-  `index.lock: Operation not permitted`. Do not route around that failure; use `-m`.
+- Run `git add` and `git commit` each as its own Bash call, alone: no `&&`, `;`, `|`,
+  redirect or trailing `echo`. A chained or redirected git write stays in the sandbox,
+  where git cannot write its metadata, and fails with `index.lock: Operation not
+  permitted`. When that happens, run the same command again on its own; do not route
+  around it in any other way.
+- Put the message in quoted `-m` arguments, one per paragraph:
+  `git commit -m "<subject>" -m "<body>" -m "Co-Authored-By: <trailer>"`. Do not use
+  `$(cat <<'EOF' ... EOF)`, and keep `$(`, backticks and `<<` out of the message text even
+  when quoted: either keeps the command in the sandbox.
 - `git commit -F <file>` works for a message file inside the worktree. A file option that
   reaches outside the worktree, and `git rebase --exec`, ask the owner.

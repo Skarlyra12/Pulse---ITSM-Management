@@ -507,6 +507,20 @@ remediated policy: the `X-Frame-Options` message, `-F dist/ep001/commit-msg.txt`
 reason. Fault injection: re-adding `Bash(git commit *-F*)` is reported as catching two
 routine commands; removing the hook or making it `async` is reported.
 
+**V6, a fresh Orca Auto worker** (Claude, Haiku, launched by Orca with *Approve for me*,
+task `task_6a40540aca5b`, worktree `ep001-commit-validation` at `03c22fd`; it quoted "While
+auto mode is active" from its context). `git add` and the `-m` commit, whose message
+contained `X-Frame-Options, --file, -F and --template`, ran with **no approval**
+(`c869251`). Its second commit failed in the sandbox on `index.lock`: the worker had
+chained `git add … && git status …` and `git commit -F … ; echo …`, and a chained git write
+never leaves the sandbox. Its `worker_done` then **waited for the owner** (who allowed
+it): the body said `git log --oneline`, which `Bash(orca orchestration send *--on*)`
+matched. Both findings were fixed: the rules file now says to run each git write alone,
+and the option guard reads Orca arguments (self-test 52 of 52), replacing the `*bot*` and
+`*--on*` text rules. **V8, fresh, `auto`:** a report-style `send` whose body said
+`--oneline`, "bottleneck" and "both" ran with no prompt; mail to `bot:…`, `--on` and a
+foreign `--environment` each required approval with the guard's reason.
+
 ### Quality gates
 
 | Gate | Command | Result |

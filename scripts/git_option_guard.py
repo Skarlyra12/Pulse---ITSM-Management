@@ -1,4 +1,7 @@
-"""Asks before a git write that runs outside the sandbox reads a file or runs a program.
+"""Asks before a command outside the sandbox reads a file, runs a program or leaves the machine.
+
+It judges the two families that leave the sandbox and take free text: git writes, and
+Orca orchestration commands, whose mail bodies used to prompt (see the end of this text).
 
 git writes leave Claude Code's sandbox (ADR-0034), so their options that read a file the
 agent names (`commit -F/--file`, `commit -t/--template`, `merge -F/--file`,
@@ -20,6 +23,12 @@ project settings as a `PreToolUse` hook for Bash and returns `ask` only when:
 Messages (`-m`, `--message`) are values, never options, so their text cannot prompt.
 Short options are read inside clusters (`-aF file`, `-Ffile`) and long ones as the
 abbreviations git accepts (`--fil`). Anything else is left to the permission rules.
+
+For `orca` it asks when a command acts on another computer (`--on`, `--on-client`), mails
+a bot, which acts outside the repository (`--to bot:...`), or runs on another Orca
+environment (`--environment` other than `local`). The ask rules `orca orchestration send
+*bot*` and `*--on*` it replaces matched mail bodies: a worker report that said
+`git log --oneline` or "bottleneck" waited for the owner (EP-00.1, V6).
 Standard library only, system Python 3.9 or later:
 
     python3 -I scripts/git_option_guard.py < hook-input.json
@@ -165,17 +174,40 @@ def check_git(arguments: list[str], cwd: str, project: str) -> None:
                 break  # the value ends the cluster
 
 
+def check_orca(arguments: list[str]) -> None:
+    """Ask if this Orca command acts on another computer, a bot or another environment."""
+    position = 0
+    while position < len(arguments):
+        argument = arguments[position]
+        position += 1
+        if not argument.startswith("--"):
+            continue
+        name, has_value, value = argument[2:].partition("=")
+        if not has_value and position < len(arguments) and not arguments[position].startswith("--"):
+            value = arguments[position]  # every Orca flag is a long one
+            position += 1
+        if name in ("on", "on-client"):
+            raise AskError(f"orca --{name} acts on another computer")
+        if name == "to" and value.startswith("bot:"):
+            raise AskError(f"orca --to {value} mails a bot, which acts outside the repository")
+        if name == "environment" and value != "local":
+            raise AskError(f"orca --environment {value} runs on another Orca server")
+
+
 def decision(command: str, cwd: str, project: str) -> str | None:
     """The reason to ask, or None to leave the command to the permission rules."""
-    if "git" not in command:
+    if "git" not in command and "orca" not in command:
         return None
     try:
         for words in segments(command):
             start = 0
             while start < len(words) and "=" in words[start] and not words[start].startswith("-"):
                 start += 1  # leading variable assignments
-            if start < len(words) and os.path.basename(words[start]) == "git":
+            program = os.path.basename(words[start]) if start < len(words) else ""
+            if program == "git":
                 check_git(words[start + 1 :], cwd, project)
+            elif program == "orca":
+                check_orca(words[start + 1 :])
     except AskError as reason:
         return str(reason)
     return None
@@ -223,6 +255,24 @@ SELF_TEST = (
     ("git add x && git commit -F /etc/hosts", True),
     ("git -C .. commit -F x/msg.txt", True),
     ("git commit -m 'unterminated", True),
+    # Orca: mail bodies are values (V6: a worker report saying --oneline waited)
+    (
+        "orca orchestration send --to dispatch:ctx_1 --type worker_done --subject done "
+        "--body 'ran git log --oneline -3; the bottleneck ranking; both commits; --on'",
+        False,
+    ),
+    ("orca orchestration ask --to dispatch:ctx_1 --subject 'bot: --on' --body x", False),
+    ("orca orchestration task-list --environment local --ready", False),
+    ("orca orchestration worker-start --spec-file s.md --worktree new-child --agent codex", False),
+    ("orca orchestration send --to bot:helper --subject x --body y", True),
+    ("orca orchestration send --to 'bot:helper' --subject x", True),
+    ("orca orchestration send --to=bot:helper --subject x", True),
+    ("orca orchestration send --on laptop --to term_1 --subject x", True),
+    ("orca orchestration send --on-client laptop --to bot:1 --subject x", True),
+    ("orca orchestration reply --id m1 --on server --body x", True),
+    ("orca orchestration worker-start --on server --spec-file s.md --agent claude", True),
+    ("orca orchestration task-list --environment staging", True),
+    ("/Applications/Orca.app/Contents/Resources/bin/orca orchestration send --to bot:x", True),
 )
 
 
