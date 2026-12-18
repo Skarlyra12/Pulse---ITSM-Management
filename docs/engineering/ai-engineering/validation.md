@@ -521,6 +521,17 @@ and the option guard reads Orca arguments (self-test 52 of 52), replacing the `*
 `--oneline`, "bottleneck" and "both" ran with no prompt; mail to `bot:…`, `--on` and a
 foreign `--environment` each required approval with the guard's reason.
 
+**V7, a second fresh Orca Auto worker** (Claude, Haiku, *Approve for me*, task
+`task_526c66015f9f`, worktree `ep001-commit-validation-v7` at `87f0466`; it quoted "While
+auto mode is active"). Following the rules file, it ran each git write alone: `git add`,
+then `git commit -m … -m 'Message text that used to prompt: X-Frame-Options, --file, -F
+and --template.' -m 'Co-Authored-By: …'` (`54263a4`), then `git add` and `git commit -F
+dist/ep001-commit-msg.txt` (`211f202`). **Every step ran without approval**, and its
+`worker_done`, whose body held the `git log --oneline -3` output and "No bottleneck: both
+commits ran.", arrived with no permission request. The coordinator confirmed both commits
+on the worker's own branch from the shared object store, with the option-like text in the
+first message; `engineering/phase-00-bootstrap` was untouched.
+
 ### Quality gates
 
 | Gate | Command | Result |
@@ -535,8 +546,10 @@ foreign `--environment` each required approval with the guard's reason.
 
 ### Cost
 
-Five fresh Claude sessions: API-equivalent estimates USD 0.018 (V1), 0.016 (V2), 0.007
-(V3), 0.009 (G1), 0.009 (V4), on the Max 5x subscription: **estimates, not charges**. One
+Ten fresh headless Claude sessions: API-equivalent estimates USD 0.018 (V1), 0.016 (V2),
+0.007 (V3), 0.009 (G1), 0.009 (V4), 0.006 (D0), 0.005 (D1), 0.004 (D2), 0.007 (V5), 0.005
+(V8), and two Orca workers on Haiku (V6, V7), all on the Max 5x subscription:
+**estimates, not charges**. One
 documentation-lookup subagent and the assessing session itself ran on the same
 subscription. Codex drew on the ChatGPT Plus allowance.
 
