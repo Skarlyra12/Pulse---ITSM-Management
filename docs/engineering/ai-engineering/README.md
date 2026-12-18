@@ -22,6 +22,8 @@ operating manual for that setup.
 | [EP-03.1 report](benchmarks/ep031/README.md) | Retrieval v3, the Cartographer map as a source, Unslop routing, a fresh held-out evaluation (explicit ADR references, lexical, LSA hybrid) and the embedding candidates |
 | [EP-03.2 report](benchmarks/ep032/README.md) | The Cartographer map refresh, knowledge routing, a local embedding experiment (potion-base-8M), and explicit references against lexical and hybrid retrieval on a fresh held-out set, by question category |
 | [EP-04 pilot](benchmarks/ep04/README.md) | One governed task through the whole framework: routing, explicit references, Engineer, independent review, mutation-checked compliance, metrics, the Phase 04 map conflict, and the adoption recommendation |
+| [EP-05 report](benchmarks/ep05/README.md) | Targeted framework improvements, the integration-ready package validated against Phase 04, report hygiene, open risks and owner-only requirements |
+| [Reusable framework](../framework/README.md) | The project-independent kit: templates for roles, orchestration, knowledge routing, governance, handoffs, review, evaluation, Cartographer, Unslop and optional retrieval, and the GhostShift rollout plan |
 | [Security assessment](security-assessment.md) | EP-00.1: indirect ways around the sandbox and the rules, what was fixed, the effective permission matrix, the owner's open actions |
 | [Environment baseline](environment-baseline.md) | Tool versions and capabilities, and what was found before EP-00 |
 | [Validation](validation.md) | Evidence that the configuration works with the installed tools, and its limits |

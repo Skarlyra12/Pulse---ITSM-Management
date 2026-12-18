@@ -134,7 +134,7 @@ From the repository root, for each arm's commit:
 `git show <commit>:experiments/ep03/quality.py > /tmp/q.py`, then
 `python3 -I docs/engineering/ai-engineering/benchmarks/ep03/kit/score.py /tmp/q.py`.
 Arms' final commits: R0 `970ddfe` (before review `703b88b`), R1 `7714f54` (before review
-`36ce3c8`), on local branches `Skarlyra12/ep03-r0-eng` and `Skarlyra12/ep03-r1-eng`.
+`36ce3c8`), on local branches `<owner>/ep03-r0-eng` and `<owner>/ep03-r1-eng`.
 Packs, from the repository root (both regenerate the stored packs byte for byte; the review
 pack was built once from the reviewer template, before each arm's commit was filled in):
 

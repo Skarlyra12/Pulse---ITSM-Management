@@ -1,7 +1,7 @@
-Engineer worker_done, dispatch ctx_11aa6a101386 (task_ef8120b33efc), 2026-12-18. Verbatim.
+Engineer worker_done, dispatch ctx_11aa6a101386 (task_ef8120b33efc), 2026-12-18. Verbatim, except that the branch owner prefix is redacted as <owner>.
 
 ## Handoff report
-**What I did:** Added apps/web/src/lib/layout.worker.test.ts (6 tests), one commit bd2de0b on Skarlyra12/ep04-eng, no product code, package.json or lockfile touched. ELK is replaced by a vi.doMock of ./layout-engine; queued work is driven by fake timers (setTimeout only), and self.postMessage is spied; vi.resetModules per test resets the worker's module-level latest id.
+**What I did:** Added apps/web/src/lib/layout.worker.test.ts (6 tests), one commit bd2de0b on <owner>/ep04-eng, no product code, package.json or lockfile touched. ELK is replaced by a vi.doMock of ./layout-engine; queued work is driven by fake timers (setTimeout only), and self.postMessage is spied; vi.resetModules per test resets the worker's module-level latest id.
 **Acceptance, each asserted:**
 1. Reply carries id, the engine's layout (same object) and ms as a number.
 2. Error failure gives { id, error: message }; a non-Error rejection ('plain failure') gives its string form; a synchronous throw is also answered, so the view never waits.

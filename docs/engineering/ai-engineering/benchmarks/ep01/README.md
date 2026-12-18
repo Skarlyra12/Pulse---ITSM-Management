@@ -188,5 +188,5 @@ From the repository root: write each implementation to `experiments/ep01/dfg.py`
 own branch from the base commit, then
 `python3 -I docs/engineering/ai-engineering/benchmarks/ep01/kit/score.py <dfg.py> .`,
 `.../kit/probe_findings.py <dfg.py>` and `.../kit/metrics.py <dfg.py> <test_dfg.py>`.
-The specs used are in [`specs/`](specs/); the benchmark branches (`Skarlyra12/ep01-r1`,
-`Skarlyra12/ep01-r2-*`) stay local and unmerged until the owner removes them.
+The specs used are in [`specs/`](specs/); the benchmark branches (`<owner>/ep01-r1`,
+`<owner>/ep01-r2-*`) stay local and unmerged until the owner removes them.
