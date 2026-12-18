@@ -50,10 +50,12 @@ from pulse.modules.analytics.models import (
     AnalyticsStatus,
     CaseRow,
     ExecutionRow,
+    ReworkRow,
 )
 from pulse.modules.analytics.pipeline import AnalyticsPipeline
 from pulse.modules.discovery.api import get_discovery_queue
 from pulse.modules.event_logs.service import read_analysis_events
+from pulse.pagination import cursor_scope, encode_cursor
 
 pytestmark = pytest.mark.integration
 
@@ -574,6 +576,115 @@ def test_cursors_belong_to_their_own_list(
         ).status_code
         == 400
     )
+
+
+@pytest.mark.parametrize("value", [2**31, 2**63, 2**64])
+def test_a_forged_integer_cursor_is_refused_not_a_server_error(
+    api: ContractClient,
+    import_dataset: Callable[..., uuid.UUID],  # noqa: F811
+    value: int,
+) -> None:
+    dataset = import_dataset(SYNTHETIC / "itsm-small" / "events.csv", "itsm", LIFECYCLE_MAPPING)
+    job = analytics_of(api, model_of(api, dataset, "activity"), end_activities=["Close"])
+    result_id = job["result_id"]
+    path = f"/api/v1/analytics/{result_id}"
+    activities = get(api, "/api/v1/analytics/{result_id}/activities", f"{path}/activities")
+    node_id = uuid.UUID(activities["items"][0]["nodes"][0]["id"])
+    base = "/api/v1/analytics/{result_id}"
+    # (template, path, parameters, scope, key): Integer positions stop at 2**31 - 1
+    lists: list[tuple[str, str, dict[str, str], str, list[Any]]] = [
+        (
+            f"{base}/transitions",
+            f"{path}/transitions",
+            {},
+            cursor_scope("analytics-transitions/1", result_id),
+            [value],
+        ),
+        (
+            f"{base}/activities",
+            f"{path}/activities",
+            {},
+            cursor_scope("analytics-activities/1", result_id),
+            [value],
+        ),
+        (
+            f"{base}/activities/{{node_id}}/executions",
+            f"{path}/activities/{node_id}/executions",
+            {},
+            cursor_scope("analytics-executions/1", result_id, node_id, None),
+            [value],
+        ),
+    ]
+    for template, url, params, scope, key in lists:
+        response = api.call(
+            "GET", template, url, params={**params, "cursor": encode_cursor(key, scope=scope)}
+        )
+        assert response.status_code == 400, (template, value, response.status_code)
+        assert response.json()["type"] == "urn:pulse:problem:invalid-cursor"
+        assert str(value) not in response.text
+    # the longest-first cases cursor holds a span, a BigInteger: only 64-bit overflow is refused
+    longest = api.call(
+        "GET",
+        f"{base}/cases",
+        f"{path}/cases",
+        params={
+            "order": "longest",
+            "cursor": encode_cursor(
+                [value, "a"],
+                scope=cursor_scope("analytics-cases/1", result_id, None, False, "longest"),
+            ),
+        },
+    )
+    assert longest.status_code == (200 if value < 2**63 else 400), longest.text
+
+
+def test_a_drill_down_that_outlasts_the_provenance_timeout_is_a_problem(
+    api: ContractClient,
+    import_dataset: Callable[..., uuid.UUID],  # noqa: F811
+    ingestion_settings: Settings,
+    queue: InlineDiscoveryQueue,  # noqa: F811
+    analytics_queue: InlineAnalyticsQueue,
+) -> None:
+    dataset = import_dataset(SYNTHETIC / "itsm-small" / "events.csv", "itsm", LIFECYCLE_MAPPING)
+    job = analytics_of(api, model_of(api, dataset, "activity"), end_activities=["Close"])
+    path = f"/api/v1/analytics/{job['result_id']}"
+    activities = get(api, "/api/v1/analytics/{result_id}/activities", f"{path}/activities")
+    node_id = activities["items"][0]["nodes"][0]["id"]
+    base = "/api/v1/analytics/{result_id}"
+    requests = [
+        (f"{base}/cases", f"{path}/cases", {"rework": "true"}, CaseRow),
+        (f"{base}/cases", f"{path}/cases", {"order": "longest", "status": "open"}, CaseRow),
+        (
+            f"{base}/activities/{{node_id}}/executions",
+            f"{path}/activities/{node_id}/executions",
+            {"status": "paired"},
+            ExecutionRow,
+        ),
+        (
+            f"{base}/activities/{{node_id}}/rework",
+            f"{path}/activities/{node_id}/rework",
+            {},
+            ReworkRow,
+        ),
+    ]
+    quick = ingestion_settings.model_copy(update={"provenance_timeout_ms": 100})
+    app = create_app(quick)
+    app.dependency_overrides[get_discovery_queue] = lambda: queue
+    app.dependency_overrides[get_analytics_queue] = lambda: analytics_queue
+    engine = create_sync_engine(ingestion_settings)
+    try:
+        with TestClient(app) as client:
+            for template, url, params, model in requests:
+                # another transaction holds the table, so the read waits for it
+                with engine.begin() as blocker:
+                    blocker.execute(
+                        text(f"LOCK TABLE {model.__tablename__} IN ACCESS EXCLUSIVE MODE")
+                    )
+                    response = ContractClient(client).call("GET", template, url, params=params)
+                assert response.status_code == 503, (url, params, response.status_code)
+                assert response.json()["type"] == "urn:pulse:problem:provenance-timeout"
+    finally:
+        engine.dispose()
 
 
 # --- identity ------------------------------------------------------------------------------
