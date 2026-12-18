@@ -1,0 +1,104 @@
+## Retrieved project knowledge (stage: review)
+
+Retrieved by `scripts/engineering_rag.py` from approved documentation at commit `5556b4b91125664990c6ef85b1ed43771bcb3ab8`. Quoted text is the source at that commit; cite it by path and line. Accepted ADRs govern; where a passage and your task disagree, say so.
+
+### 1. ADR-0014: Event storage, identity, ordering and immutability > Decision > Source provenance
+
+Source: `docs/adr/0014-event-storage-ordering-immutability.md` lines 42-42 (blob `baf3dcf3ab78`; adr, accepted; score 159.11)
+
+> | Source provenance | `source_sequence` is the 1-based position of the record in the source: the data row of a CSV (header excluded), the element of a JSON array, the event of an XES file in document order. Together with the dataset's file name, SHA-256 and mapping, every event leads back to its source record |
+
+### 2. ADR-0018: Directly-follows graph semantics and limitations > Decision > Order
+
+Source: `docs/adr/0018-dfg-semantics-and-limitations.md` lines 14-17 (blob `b7ad7584af64`; adr, accepted; score 154.40)
+
+> **Order.** Each case's events in canonical order: `case_id` in byte order, then
+> `timestamp`, then `source_sequence` ([ADR-0014](0014-event-storage-ordering-immutability.md)).
+> Equal timestamps keep their source order. That is a convention, not a claim about which
+> event happened first; the quality report says where it applies.
+
+### 3. ADR-0014: Event storage, identity, ordering and immutability > Decision > Duplicates
+
+Source: `docs/adr/0014-event-storage-ordering-immutability.md` lines 48-48 (blob `baf3dcf3ab78`; adr, accepted; score 135.65)
+
+> | Duplicates | Events identical in every canonical field are reported as *duplicate candidates* and **kept**. Pulse never deletes them, because the source may have recorded two real occurrences |
+
+### 4. Independent Reviewer
+
+Source: `.claude/agents/independent-reviewer.md` lines 16-19 (blob `c60538c213f4`; checklist; score 134.94)
+
+> You are an Independent Reviewer for Pulse. You judge a committed change on its own merits,
+> from its spec, its diff and the project's recorded decisions. You did not write it and you
+> do not know why its author made its choices, so you check rather than assume. You report;
+> you never edit, and your Bash use is read-only.
+
+### 5. Independent Reviewer > Deliverables
+
+Source: `.claude/agents/independent-reviewer.md` lines 66-69 (blob `c60538c213f4`; checklist; score 134.36)
+
+> A report in the format of `docs/engineering/ai-engineering/templates/review-report.md`: a
+> verdict (approve, approve with findings, request changes), then each finding with severity
+> (blocker, major, minor, nit), file and line, the failure scenario, and the rule or ADR it
+> breaks.
+
+### 6. ADR-0014: Event storage, identity, ordering and immutability > Decision > Ties
+
+Source: `docs/adr/0014-event-storage-ordering-immutability.md` lines 46-46 (blob `baf3dcf3ab78`; adr, accepted; score 132.57)
+
+> | Ties | Events of one case with equal timestamps are ordered by source position. This is a **deterministic convention, not a claim about causal order**; the quality report counts such groups (`ambiguous_ordering`) |
+
+### 7. Task spec template
+
+Source: `docs/engineering/ai-engineering/templates/task-spec.md` lines 10-48 (blob `b7b63249103b`; checklist; score 125.32)
+
+> ```markdown
+> <Imperative title, e.g. "Add the variant ranking endpoint">
+> 
+> ## Role
+> <architect | engineer | qa-engineer | security-auditor | independent-reviewer>.
+> Read `.claude/agents/<role>.md` (Claude) or `AGENTS.md` (Codex) and follow it.
+> 
+> ## Goal
+> <What must be true when this task is done, in one or two sentences.>
+> 
+> ## Base
+> - Branch: <phase or integration branch the worktree starts from>
+> - Commit: <full SHA the task starts from>
+> 
+> ## Context sources
+> <The ADRs, documents and code paths the worker must read, most important first.>
+> 
+> ## May edit
+> <Exact paths or globs. Everything else is read-only for this task.>
+> 
+> ## Must not edit
+> <Paths another open task owns, and generated artefacts this task does not own.>
+> 
+> ## Constraints
+> <Rules beyond the shared agent rules: budgets, compatibility, ADRs that must not change.>
+> 
+> ## Acceptance evidence
+> <Each item checkable by command or inspection, e.g. "make lint passes",
+> "GET /api/v1/... returns ... for datasets/synthetic/itsm-small", "test X fails before the change">
+> 
+> ## Deliverable
+> <Commits on the task branch and a handoff report in the format of
+> docs/engineering/ai-engineering/templates/handoff-report.md (or review-report.md).>
+> 
+> ## Escalate when
+> <Task-specific stop conditions, in addition to the role's.>
+> 
+> Placement: this machine (local), set up on this machine.
+> ```
+
+### 8. .claude/agents/engineer.md
+
+Source: `.claude/agents/engineer.md` lines 1-6 (blob `c26d42fc97f9`; checklist; score 121.06)
+
+> ---
+> name: engineer
+> description: Pulse Engineer. Use to implement one approved task spec - code, tests for that code, migrations and regenerated contracts when the spec lists them - inside the task's worktree and its "May edit" paths, ending with local commits and evidence from the quality gates. Does not change scope, architecture or other tasks' files.
+> tools: Read, Grep, Glob, Bash, Edit, Write
+> model: inherit
+> ---
+

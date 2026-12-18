@@ -1,0 +1,445 @@
+{
+ "commit": "64490ba455d696ce9bf950d93dc34fb8efa2475d",
+ "systems": {
+  "document BM25": {
+   "passages": 60,
+   "governing@1": 0.5,
+   "recall@5": 0.75,
+   "mrr": 0.604,
+   "ndcg@5": 0.565,
+   "mean_chars_top5": 33461,
+   "queries": [
+    {
+     "id": "T1",
+     "governing_rank": 2,
+     "top1": "docs/architecture/glossary.md:1 docs/architecture/glossary.md"
+    },
+    {
+     "id": "T2",
+     "governing_rank": 1,
+     "top1": "docs/adr/0014-event-storage-ordering-immutability.md:1 docs/adr/0014-event-storage-ordering-immutability.md"
+    },
+    {
+     "id": "T3",
+     "governing_rank": null,
+     "top1": "docs/engineering/license-compliance.md:1 docs/engineering/license-compliance.md"
+    },
+    {
+     "id": "T4",
+     "governing_rank": 1,
+     "top1": "docs/adr/0014-event-storage-ordering-immutability.md:1 docs/adr/0014-event-storage-ordering-immutability.md"
+    },
+    {
+     "id": "T5",
+     "governing_rank": null,
+     "top1": "docs/adr/0020-provenance-and-drill-down.md:1 docs/adr/0020-provenance-and-drill-down.md"
+    },
+    {
+     "id": "T6",
+     "governing_rank": null,
+     "top1": "docs/adr/0017-discovery-engine-architecture.md:1 docs/adr/0017-discovery-engine-architecture.md"
+    },
+    {
+     "id": "T7",
+     "governing_rank": 2,
+     "top1": "docs/architecture/glossary.md:1 docs/architecture/glossary.md"
+    },
+    {
+     "id": "T8",
+     "governing_rank": 1,
+     "top1": "docs/adr/0014-event-storage-ordering-immutability.md:1 docs/adr/0014-event-storage-ordering-immutability.md"
+    },
+    {
+     "id": "T9",
+     "governing_rank": 1,
+     "top1": "docs/adr/0018-dfg-semantics-and-limitations.md:1 docs/adr/0018-dfg-semantics-and-limitations.md"
+    },
+    {
+     "id": "T10",
+     "governing_rank": 1,
+     "top1": "docs/adr/0018-dfg-semantics-and-limitations.md:1 docs/adr/0018-dfg-semantics-and-limitations.md"
+    },
+    {
+     "id": "T11",
+     "governing_rank": 3,
+     "top1": "docs/architecture/glossary.md:1 docs/architecture/glossary.md"
+    },
+    {
+     "id": "T12",
+     "governing_rank": 1,
+     "top1": "docs/adr/0018-dfg-semantics-and-limitations.md:1 docs/adr/0018-dfg-semantics-and-limitations.md"
+    },
+    {
+     "id": "T13",
+     "governing_rank": 1,
+     "top1": "docs/adr/0018-dfg-semantics-and-limitations.md:1 docs/adr/0018-dfg-semantics-and-limitations.md"
+    },
+    {
+     "id": "T14",
+     "governing_rank": 2,
+     "top1": "docs/architecture/glossary.md:1 docs/architecture/glossary.md"
+    },
+    {
+     "id": "T15",
+     "governing_rank": 4,
+     "top1": "docs/adr/0017-discovery-engine-architecture.md:1 docs/adr/0017-discovery-engine-architecture.md"
+    },
+    {
+     "id": "T16",
+     "governing_rank": 1,
+     "top1": "docs/adr/0014-event-storage-ordering-immutability.md:1 docs/adr/0014-event-storage-ordering-immutability.md"
+    },
+    {
+     "id": "T17",
+     "governing_rank": 1,
+     "top1": "docs/adr/0014-event-storage-ordering-immutability.md:1 docs/adr/0014-event-storage-ordering-immutability.md"
+    },
+    {
+     "id": "C1",
+     "governing_rank": 1,
+     "top1": "docs/adr/0010-observability-structured-logging.md:1 docs/adr/0010-observability-structured-logging.md"
+    },
+    {
+     "id": "C2",
+     "governing_rank": null,
+     "top1": "docs/engineering/ai-engineering/workflow.md:1 docs/engineering/ai-engineering/workflow.md"
+    },
+    {
+     "id": "C3",
+     "governing_rank": null,
+     "top1": ".claude/agents/architect.md:1 .claude/agents/architect.md"
+    }
+   ]
+  },
+  "window BM25": {
+   "passages": 776,
+   "governing@1": 0.35,
+   "recall@5": 0.6,
+   "mrr": 0.458,
+   "ndcg@5": 0.578,
+   "mean_chars_top5": 4037,
+   "queries": [
+    {
+     "id": "T1",
+     "governing_rank": null,
+     "top1": "docs/architecture/glossary.md:17 docs/architecture/glossary.md"
+    },
+    {
+     "id": "T2",
+     "governing_rank": 1,
+     "top1": "docs/adr/0014-event-storage-ordering-immutability.md:33 docs/adr/0014-event-storage-ordering-immutability.md"
+    },
+    {
+     "id": "T3",
+     "governing_rank": null,
+     "top1": "docs/engineering/license-compliance.md:25 docs/engineering/license-compliance.md"
+    },
+    {
+     "id": "T4",
+     "governing_rank": 1,
+     "top1": "docs/adr/0014-event-storage-ordering-immutability.md:41 docs/adr/0014-event-storage-ordering-immutability.md"
+    },
+    {
+     "id": "T5",
+     "governing_rank": null,
+     "top1": "docs/adr/0020-provenance-and-drill-down.md:65 docs/adr/0020-provenance-and-drill-down.md"
+    },
+    {
+     "id": "T6",
+     "governing_rank": null,
+     "top1": "docs/architecture/domain-modules.md:81 docs/architecture/domain-modules.md"
+    },
+    {
+     "id": "T7",
+     "governing_rank": 3,
+     "top1": "docs/architecture/glossary.md:57 docs/architecture/glossary.md"
+    },
+    {
+     "id": "T8",
+     "governing_rank": 1,
+     "top1": "docs/adr/0014-event-storage-ordering-immutability.md:41 docs/adr/0014-event-storage-ordering-immutability.md"
+    },
+    {
+     "id": "T9",
+     "governing_rank": 1,
+     "top1": "docs/adr/0018-dfg-semantics-and-limitations.md:33 docs/adr/0018-dfg-semantics-and-limitations.md"
+    },
+    {
+     "id": "T10",
+     "governing_rank": 2,
+     "top1": "docs/architecture/glossary.md:113 docs/architecture/glossary.md"
+    },
+    {
+     "id": "T11",
+     "governing_rank": 1,
+     "top1": "docs/adr/0018-dfg-semantics-and-limitations.md:33 docs/adr/0018-dfg-semantics-and-limitations.md"
+    },
+    {
+     "id": "T12",
+     "governing_rank": 1,
+     "top1": "docs/adr/0018-dfg-semantics-and-limitations.md:33 docs/adr/0018-dfg-semantics-and-limitations.md"
+    },
+    {
+     "id": "T13",
+     "governing_rank": 2,
+     "top1": "docs/adr/0021-discovery-execution-and-caching.md:33 docs/adr/0021-discovery-execution-and-caching.md"
+    },
+    {
+     "id": "T14",
+     "governing_rank": 2,
+     "top1": "docs/architecture/glossary.md:97 docs/architecture/glossary.md"
+    },
+    {
+     "id": "T15",
+     "governing_rank": null,
+     "top1": "docs/adr/0017-discovery-engine-architecture.md:33 docs/adr/0017-discovery-engine-architecture.md"
+    },
+    {
+     "id": "T16",
+     "governing_rank": 3,
+     "top1": "docs/adr/0014-event-storage-ordering-immutability.md:57 docs/adr/0014-event-storage-ordering-immutability.md"
+    },
+    {
+     "id": "T17",
+     "governing_rank": null,
+     "top1": "docs/architecture/domain-modules.md:57 docs/architecture/domain-modules.md"
+    },
+    {
+     "id": "C1",
+     "governing_rank": 1,
+     "top1": "docs/adr/0010-observability-structured-logging.md:17 docs/adr/0010-observability-structured-logging.md"
+    },
+    {
+     "id": "C2",
+     "governing_rank": null,
+     "top1": "docs/engineering/ai-engineering/agents.md:17 docs/engineering/ai-engineering/agents.md"
+    },
+    {
+     "id": "C3",
+     "governing_rank": null,
+     "top1": "docs/adr/0001-record-architecture-decisions.md:1 docs/adr/0001-record-architecture-decisions.md"
+    }
+   ]
+  },
+  "passage BM25, no prior": {
+   "passages": 1300,
+   "governing@1": 0.4,
+   "recall@5": 0.7,
+   "mrr": 0.518,
+   "ndcg@5": 0.555,
+   "mean_chars_top5": 1838,
+   "queries": [
+    {
+     "id": "T1",
+     "governing_rank": 5,
+     "top1": "docs/architecture/glossary.md:77 Glossary \u203a Event data \u203a Ambiguous ordering"
+    },
+    {
+     "id": "T2",
+     "governing_rank": null,
+     "top1": "docs/adr/0014-event-storage-ordering-immutability.md:43 ADR-0014: Event storage, identity, ordering and immutability \u203a Decisio"
+    },
+    {
+     "id": "T3",
+     "governing_rank": null,
+     "top1": "docs/adr/0015-ingestion-job-lifecycle.md:34 ADR-0015: Ingestion job lifecycle: state machine, leases, idempotency "
+    },
+    {
+     "id": "T4",
+     "governing_rank": 3,
+     "top1": "docs/adr/0016-browser-api-proxy.md:44 ADR-0016: Browser access to the API through a same-origin proxy \u203a Alte"
+    },
+    {
+     "id": "T5",
+     "governing_rank": 2,
+     "top1": "docs/security/threat-model.md:126 Threat model \u203a Threats and controls \u203a B8: process discovery (Phase 02)"
+    },
+    {
+     "id": "T6",
+     "governing_rank": 3,
+     "top1": "docs/architecture/glossary.md:125 Glossary \u203a Process models and discovery \u203a Process discovery"
+    },
+    {
+     "id": "T7",
+     "governing_rank": 2,
+     "top1": "docs/architecture/glossary.md:57 Glossary \u203a Event data \u203a Source sequence"
+    },
+    {
+     "id": "T8",
+     "governing_rank": 1,
+     "top1": "docs/adr/0014-event-storage-ordering-immutability.md:47 ADR-0014: Event storage, identity, ordering and immutability \u203a Decisio"
+    },
+    {
+     "id": "T9",
+     "governing_rank": 1,
+     "top1": "docs/adr/0018-dfg-semantics-and-limitations.md:31 ADR-0018: Directly-follows graph semantics and limitations \u203a Decision "
+    },
+    {
+     "id": "T10",
+     "governing_rank": 2,
+     "top1": "docs/architecture/glossary.md:115 Glossary \u203a Process models and discovery \u203a Projection"
+    },
+    {
+     "id": "T11",
+     "governing_rank": 1,
+     "top1": "docs/adr/0018-dfg-semantics-and-limitations.md:31 ADR-0018: Directly-follows graph semantics and limitations \u203a Decision "
+    },
+    {
+     "id": "T12",
+     "governing_rank": 1,
+     "top1": "docs/adr/0018-dfg-semantics-and-limitations.md:43 ADR-0018: Directly-follows graph semantics and limitations \u203a Decision "
+    },
+    {
+     "id": "T13",
+     "governing_rank": null,
+     "top1": "docs/adr/0018-dfg-semantics-and-limitations.md:8 ADR-0018: Directly-follows graph semantics and limitations \u203a Context"
+    },
+    {
+     "id": "T14",
+     "governing_rank": 1,
+     "top1": "docs/adr/0018-dfg-semantics-and-limitations.md:64 ADR-0018: Directly-follows graph semantics and limitations \u203a What a DF"
+    },
+    {
+     "id": "T15",
+     "governing_rank": 1,
+     "top1": "docs/adr/0014-event-storage-ordering-immutability.md:45 ADR-0014: Event storage, identity, ordering and immutability \u203a Decisio"
+    },
+    {
+     "id": "T16",
+     "governing_rank": 1,
+     "top1": "docs/adr/0014-event-storage-ordering-immutability.md:43 ADR-0014: Event storage, identity, ordering and immutability \u203a Decisio"
+    },
+    {
+     "id": "T17",
+     "governing_rank": null,
+     "top1": "docs/architecture/glossary.md:52 Glossary \u203a Event data \u203a Dataset"
+    },
+    {
+     "id": "C1",
+     "governing_rank": 1,
+     "top1": "docs/adr/0010-observability-structured-logging.md:15 ADR-0010: Structured JSON logging with request correlation \u203a Decision"
+    },
+    {
+     "id": "C2",
+     "governing_rank": null,
+     "top1": ".claude/agents/independent-reviewer.md:57 Independent Reviewer \u203a Context sources, in order"
+    },
+    {
+     "id": "C3",
+     "governing_rank": null,
+     "top1": "docs/adr/0001-record-architecture-decisions.md:24 ADR-0001: Record architecture decisions \u203a Alternatives considered"
+    }
+   ]
+  },
+  "passage BM25 + prior (prototype)": {
+   "passages": 1300,
+   "governing@1": 0.6,
+   "recall@5": 0.75,
+   "mrr": 0.675,
+   "ndcg@5": 0.672,
+   "mean_chars_top5": 1887,
+   "queries": [
+    {
+     "id": "T1",
+     "governing_rank": 2,
+     "top1": "docs/adr/0018-dfg-semantics-and-limitations.md:31 ADR-0018: Directly-follows graph semantics and limitations \u203a Decision "
+    },
+    {
+     "id": "T2",
+     "governing_rank": null,
+     "top1": "docs/adr/0014-event-storage-ordering-immutability.md:43 ADR-0014: Event storage, identity, ordering and immutability \u203a Decisio"
+    },
+    {
+     "id": "T3",
+     "governing_rank": null,
+     "top1": "docs/adr/0015-ingestion-job-lifecycle.md:34 ADR-0015: Ingestion job lifecycle: state machine, leases, idempotency "
+    },
+    {
+     "id": "T4",
+     "governing_rank": 1,
+     "top1": "docs/adr/0014-event-storage-ordering-immutability.md:49 ADR-0014: Event storage, identity, ordering and immutability \u203a Decisio"
+    },
+    {
+     "id": "T5",
+     "governing_rank": 1,
+     "top1": "docs/adr/0014-event-storage-ordering-immutability.md:43 ADR-0014: Event storage, identity, ordering and immutability \u203a Decisio"
+    },
+    {
+     "id": "T6",
+     "governing_rank": 1,
+     "top1": "docs/adr/0018-dfg-semantics-and-limitations.md:14 ADR-0018: Directly-follows graph semantics and limitations \u203a Decision "
+    },
+    {
+     "id": "T7",
+     "governing_rank": 1,
+     "top1": "docs/adr/0014-event-storage-ordering-immutability.md:42 ADR-0014: Event storage, identity, ordering and immutability \u203a Decisio"
+    },
+    {
+     "id": "T8",
+     "governing_rank": 1,
+     "top1": "docs/adr/0014-event-storage-ordering-immutability.md:47 ADR-0014: Event storage, identity, ordering and immutability \u203a Decisio"
+    },
+    {
+     "id": "T9",
+     "governing_rank": 1,
+     "top1": "docs/adr/0018-dfg-semantics-and-limitations.md:31 ADR-0018: Directly-follows graph semantics and limitations \u203a Decision "
+    },
+    {
+     "id": "T10",
+     "governing_rank": 2,
+     "top1": "docs/architecture/glossary.md:115 Glossary \u203a Process models and discovery \u203a Projection"
+    },
+    {
+     "id": "T11",
+     "governing_rank": 1,
+     "top1": "docs/adr/0018-dfg-semantics-and-limitations.md:31 ADR-0018: Directly-follows graph semantics and limitations \u203a Decision "
+    },
+    {
+     "id": "T12",
+     "governing_rank": 1,
+     "top1": "docs/adr/0018-dfg-semantics-and-limitations.md:43 ADR-0018: Directly-follows graph semantics and limitations \u203a Decision "
+    },
+    {
+     "id": "T13",
+     "governing_rank": null,
+     "top1": "docs/adr/0018-dfg-semantics-and-limitations.md:59 ADR-0018: Directly-follows graph semantics and limitations \u203a Decision "
+    },
+    {
+     "id": "T14",
+     "governing_rank": 1,
+     "top1": "docs/adr/0018-dfg-semantics-and-limitations.md:64 ADR-0018: Directly-follows graph semantics and limitations \u203a What a DF"
+    },
+    {
+     "id": "T15",
+     "governing_rank": 1,
+     "top1": "docs/adr/0014-event-storage-ordering-immutability.md:45 ADR-0014: Event storage, identity, ordering and immutability \u203a Decisio"
+    },
+    {
+     "id": "T16",
+     "governing_rank": 1,
+     "top1": "docs/adr/0014-event-storage-ordering-immutability.md:43 ADR-0014: Event storage, identity, ordering and immutability \u203a Decisio"
+    },
+    {
+     "id": "T17",
+     "governing_rank": 2,
+     "top1": "docs/adr/0014-event-storage-ordering-immutability.md:21 ADR-0014: Event storage, identity, ordering and immutability \u203a Decisio"
+    },
+    {
+     "id": "C1",
+     "governing_rank": 1,
+     "top1": "docs/adr/0010-observability-structured-logging.md:15 ADR-0010: Structured JSON logging with request correlation \u203a Decision"
+    },
+    {
+     "id": "C2",
+     "governing_rank": null,
+     "top1": "docs/engineering/ai-engineering/workflow.md:3 Engineering workflow"
+    },
+    {
+     "id": "C3",
+     "governing_rank": null,
+     "top1": "docs/adr/0001-record-architecture-decisions.md:19 ADR-0001: Record architecture decisions \u203a Decision"
+    }
+   ]
+  }
+ }
+}

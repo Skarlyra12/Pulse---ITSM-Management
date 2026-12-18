@@ -1,0 +1,86 @@
+{
+ "about": "EP-03.2 semantic retrieval experiment: pinned artifacts, verified on download (2026-12-18). Unpacked under dist/ep032/ (git-ignored) by fetch_artifacts.sh; never installed into any global Python.",
+ "python": "system Python 3.9.6 (macOS arm64), run with -I inside the sandbox",
+ "packages": [
+  {
+   "name": "numpy",
+   "version": "2.0.2",
+   "file": "numpy-2.0.2-cp39-cp39-macosx_11_0_arm64.whl",
+   "url": "https://files.pythonhosted.org/packages/39/bc/fd298f308dcd232b56a4031fd6ddf11c43f9917fbc937e53762f7b5a3bb1/numpy-2.0.2-cp39-cp39-macosx_11_0_arm64.whl",
+   "sha256": "423e89b23490805d2a5a96fe40ec507407b8ee786d66f7328be214f9679df6dd",
+   "license": "BSD-3-Clause (wheel METADATA; bundles 0BSD, MIT, Zlib, CC0-1.0)",
+   "use": "runtime"
+  },
+  {
+   "name": "safetensors",
+   "version": "0.7.0",
+   "file": "safetensors-0.7.0-cp38-abi3-macosx_11_0_arm64.whl",
+   "url": "https://files.pythonhosted.org/packages/e8/00/374c0c068e30cd31f1e1b46b4b5738168ec79e7689ca82ee93ddfea05109/safetensors-0.7.0-cp38-abi3-macosx_11_0_arm64.whl",
+   "sha256": "94fd4858284736bb67a897a41608b5b0c2496c9bdb3bf2af1fa3409127f20d57",
+   "license": "Apache-2.0",
+   "use": "runtime"
+  },
+  {
+   "name": "tokenizers",
+   "version": "0.22.2",
+   "file": "tokenizers-0.22.2-cp39-abi3-macosx_11_0_arm64.whl",
+   "url": "https://files.pythonhosted.org/packages/2e/47/174dca0502ef88b28f1c9e06b73ce33500eedfac7a7692108aec220464e7/tokenizers-0.22.2-cp39-abi3-macosx_11_0_arm64.whl",
+   "sha256": "1e418a55456beedca4621dbab65a318981467a2b188e982a23e117f115ce5001",
+   "license": "Apache-2.0",
+   "use": "runtime"
+  },
+  {
+   "name": "model2vec",
+   "version": "0.7.0",
+   "file": "model2vec-0.7.0-py3-none-any.whl",
+   "url": "https://files.pythonhosted.org/packages/bd/3d/473b1d960a2e27b4115c7599b5d47adf3a487c44798468375d408b5fb825/model2vec-0.7.0-py3-none-any.whl",
+   "sha256": "f7a6ebf1b9ca384ba1158c4ecc9a2d450407f63526c0a26e268711071e280c27",
+   "license": "MIT",
+   "use": "source only: StaticModel (its hub loader is not imported)"
+  },
+  {
+   "name": "joblib",
+   "version": "1.5.3",
+   "file": "joblib-1.5.3-py3-none-any.whl",
+   "url": "https://files.pythonhosted.org/packages/7b/91/984aca2ec129e2757d1e4e3c81c3fcda9d0f85b74670a094cc443d9ee949/joblib-1.5.3-py3-none-any.whl",
+   "sha256": "5fc3c5039fc5ca8c0276333a188bbd59d6b7ab37fe6632daa76bc7f9ec18e713",
+   "license": "BSD-3-Clause",
+   "use": "runtime"
+  },
+  {
+   "name": "tqdm",
+   "version": "4.70.1",
+   "file": "tqdm-4.70.1-py3-none-any.whl",
+   "url": "https://files.pythonhosted.org/packages/a7/03/921a3d3c75785aca9ebfbfcabfbc3a1be12e2ab5265deb026d55a5a3f83e/tqdm-4.70.1-py3-none-any.whl",
+   "sha256": "c293e525e6fef9c20e8728fd4612df02a0aa31bb5fe91ecd93e123b1b7bffa73",
+   "license": "MPL-2.0 AND MIT",
+   "use": "runtime"
+  }
+ ],
+ "model": {
+  "repo": "minishlab/potion-base-8M",
+  "license": "MIT (model card)",
+  "revision": "bf8b056651a2c21b8d2565580b8569da283cab23",
+  "files": [
+   {
+    "name": "model.safetensors",
+    "size": 30236760,
+    "sha256": "f65d0f325faadc1e121c319e2faa41170d3fa07d8c89abd48ca5358d9a223de2"
+   },
+   {
+    "name": "config.json",
+    "size": 202,
+    "git_blob": "7df26884a1aaaefbd7a30b37c32a25477cfb4c0e"
+   },
+   {
+    "name": "tokenizer.json",
+    "size": 683666,
+    "git_blob": "3e511f68ccf95c33b9ffd214a94c6d25bdb3034f"
+   }
+  ],
+  "hosts": [
+   "huggingface.co",
+   "us.aws.cdn.hf.co (redirect for the weights)"
+  ]
+ }
+}

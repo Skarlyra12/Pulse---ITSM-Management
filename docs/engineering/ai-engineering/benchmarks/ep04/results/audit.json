@@ -1,0 +1,17 @@
+{
+ "source": "orca orchestration worker-read (transcripts), run run_6f5e77b541f9, read by an audit subagent on 2026-12-18; tool inputs and long outputs were clipped by Orca, counts come from the visible tool-call blocks",
+ "dispatches": [
+  {"dispatch": "ctx_11aa6a101386", "role": "Engineer", "first_message_utc": "2026-12-18T04:39:30.243Z", "last_message_utc": "2026-12-18T04:40:36.925Z", "duration_seconds": 66.7,
+   "tool_calls": {"total": 18, "Read": 5, "Write": 1, "Bash": 12}, "reads": {"ADR-0024": true, "CODEBASE_MAP": false, "layout.worker.ts": true, "useLayout.test.ts": true},
+   "retrieval_tool_uses": 0, "permission_prompts": 0, "sandbox_refusals": 2, "sandbox_refusal_causes": ["npm log and cache under the home folder (EPERM); worked around with --cache under TMPDIR"],
+   "test_runs": 2, "commits": ["bd2de0b"]},
+  {"dispatch": "ctx_f8bd6e1faa15", "role": "independent Reviewer", "first_message_utc": "2026-12-18T04:40:44.559Z", "last_message_utc": "2026-12-18T04:44:12.439Z", "duration_seconds": 207.9,
+   "tool_calls": {"total": 9, "Read": 2, "Bash": 7}, "reads": {"ADR-0024": true, "CODEBASE_MAP": false, "layout.worker.ts": true, "useLayout.test.ts": false},
+   "retrieval_tool_uses": 0, "permission_prompts": 1, "permission_prompt_cause": "orca orchestration send with a command substitution and heredoc body; allowed by the owner, then failed in the sandbox (runtime_access_denied); resent standalone after one coordinator message",
+   "sandbox_refusals": 2, "sandbox_refusal_causes": ["npx vitest: npm cache EPERM, no node_modules in the read-only worktree (tests not run)", "the heredoc send above"],
+   "test_runs": 1, "commits": []},
+  {"dispatch": "ctx_8f699090fce2", "role": "Engineer, fix round (same session)", "first_message_utc": "2026-12-18T04:44:24.252Z", "last_message_utc": "2026-12-18T04:44:46.747Z", "duration_seconds": 22.5,
+   "tool_calls": {"total": 7, "Edit": 1, "Bash": 6}, "retrieval_tool_uses": 0, "permission_prompts": 0, "sandbox_refusals": 1,
+   "sandbox_refusal_causes": ["cd && git add: a chained git write stayed in the sandbox (index.lock); standalone retry succeeded"], "test_runs": 2, "commits": ["11eb02d"]}
+ ]
+}

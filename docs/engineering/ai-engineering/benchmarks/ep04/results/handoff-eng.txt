@@ -1,0 +1,26 @@
+Engineer worker_done, dispatch ctx_11aa6a101386 (task_ef8120b33efc), 2026-12-18. Verbatim, except that the branch owner prefix is redacted as <owner>.
+
+## Handoff report
+**What I did:** Added apps/web/src/lib/layout.worker.test.ts (6 tests), one commit bd2de0b on <owner>/ep04-eng, no product code, package.json or lockfile touched. ELK is replaced by a vi.doMock of ./layout-engine; queued work is driven by fake timers (setTimeout only), and self.postMessage is spied; vi.resetModules per test resets the worker's module-level latest id.
+**Acceptance, each asserted:**
+1. Reply carries id, the engine's layout (same object) and ms as a number.
+2. Error failure gives { id, error: message }; a non-Error rejection ('plain failure') gives its string form; a synchronous throw is also answered, so the view never waits.
+3. Requests 1, 2, 3 sent before the queue runs: the engine is called once and only id 3 is answered.
+4. After id 5 is answered, a later id 3 is neither laid out nor answered (engine and postMessage counts stay at 1).
+**Commands and results:**
+- npm ci: added 484 packages, 0 vulnerabilities. The default ~/.npm cache is unreadable in the sandbox (EPERM), so I ran npm ci --cache $TMPDIR/npm-cache; no config or settings changed.
+- npm run test -w @pulse/web -- --coverage: Test Files 7 passed (7), Tests 112 passed (112).
+- Coverage: the text table did not list layout.worker.ts (apparently it omits fully covered rows; layout-budget.ts is absent too). A json-summary run shows layout.worker.ts lines 10/10 = 100%.
+- npm run lint -w @pulse/web: exit 0. npm run typecheck -w @pulse/web: exit 0.
+**Findings:** The worker's behaviour matches ADR-0024; no contradiction and no escalation. One note: ADR says unit tests cover each failure mode, but 'worker does not answer in 60 s' is a hook concern (already tested in useLayout.test.ts), not the worker's.
+**Left:** Nothing in scope; not pushed (human's action).
+$ git status --short
+(empty)
+$ git log --oneline -2
+bd2de0b test(web): unit tests for the layout worker contract (ADR-0024)
+5f0c2bb docs(adr): ADR-0037 accepted at the EP-03.2 architectural review
+
+------------------------------------------------------------------------------------------
+Fix round worker_done, dispatch ctx_8f699090fce2 (task_c5eb772b27e2). Verbatim.
+
+Added the test 'defers the layout to a macrotask: not by microtask, and by no more than a zero delay' in layout.worker.test.ts, commit 11eb02d, no product code touched. It posts one request, awaits five microtask turns, asserts the engine was not called, then runs vi.advanceTimersByTime(0) and asserts exactly one call, so queueMicrotask, an awaited resolved promise (called too early) and a 50 ms delay (not called at 0) would each fail it; I did not run those mutants because product code must stay unchanged. Results: worker test file 1 file, 7 tests passed; npm run lint -w @pulse/web exit 0; npm run typecheck -w @pulse/web exit 0.

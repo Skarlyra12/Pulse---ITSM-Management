@@ -1,0 +1,43 @@
+Brief given to the independent author of the EP-03.1 held-out set (a separate Claude
+subagent, Sonnet, 2026-12-18, before any EP-03.1 change to the retriever). Its report
+returned only counts and the file's SHA-256; the coordinator did not see the questions
+until the single scoring run at a223eb5.
+
+------------------------------------------------------------------------------------------
+
+You are writing a fresh, held-out relevance-judgement set for evaluating a documentation retriever in the Pulse repository (current working directory, a git worktree at commit b0692e4; the working tree is clean, so files on disk equal HEAD). You are independent of the retriever's author: your questions must not be shaped by how the retriever works.
+
+## Isolation rules (strict)
+- Do NOT open, grep or list: anything under `scripts/`, `dist/` (except your output folder below), `docs/engineering/ai-engineering/` (except `docs/engineering/ai-engineering/templates/`), any file named `*qrels*`, `docs/adr/0037-*`, and `docs/engineering/ai-engineering/benchmarks/`.
+- Read only these sources: `docs/adr/[0-9]*.md` (except 0037), `docs/architecture/*.md`, `docs/CODEBASE_MAP.md`, `docs/engineering/*.md` (top level only), `docs/security/threat-model.md`, `docs/roadmap.md`, `docs/engineering/ai-engineering/templates/*.md`, `.claude/agents/*.md`. You may also read `docs/adr/README.md` to find ADR titles and statuses.
+- Write exactly one file: `dist/ep031/heldout/qrels-heldout.json` (create the folder). Do not write anything else, do not commit, do not run git write commands, do not start other agents.
+- Synthetic project documentation only; no personal or corporate data.
+
+## What to produce
+30 questions, as an engineer starting a task would ask them, each judged against the passage that decides it. Distribution:
+- 16 governed by **accepted** ADRs, spread over at least 10 different ADRs; include at least 3 governed by ADR-0014 and at least 3 by ADR-0018.
+- 2 governed by **proposed** ADRs (check each ADR's `- Status:` line).
+- 5 answered by `docs/CODEBASE_MAP.md` (where something lives, which module does what, how parts connect).
+- 3 answered by `docs/architecture/*.md`.
+- 2 answered by `docs/engineering/*.md` or `docs/security/threat-model.md`.
+- 1 answered by `docs/roadmap.md`.
+- 1 answered by a review checklist (`docs/engineering/ai-engineering/templates/*.md` or `.claude/agents/*.md`).
+
+Question style: one or two sentences, phrased the way an engineer or a task spec would put it. Paraphrase: do not copy distinctive phrases or headings from the governing passage, and never put ADR numbers, file names or section titles in the question. Vary vocabulary (synonyms, everyday wording) as real users would. Each question must have one clear governing passage.
+
+Judgements per question (1 to 3 items):
+- grade 2: the passage that decides the question (at least one per question; two only if two passages genuinely both decide it).
+- grade 1 (optional): related text that mentions the topic without deciding it (context, a rejected alternative, a cross-reference).
+- Each item: {"path": "<repo-relative path>", "marker": "<exact substring>", "grade": 2 or 1}.
+- The marker must be an exact substring of ONE line of that passage, occurring exactly once in the whole file. Prefer, in order: a table row's first cell including its pipes (e.g. `| Ties |`), a bold lead (e.g. `**Order.**`), otherwise a distinctive phrase of 15+ characters from the passage's first line. A "passage" is a single table row, a single list item, or a single paragraph (a block of lines between blank lines) under its heading.
+- `governed_by`: the list of ADR ids a spec author would cite (e.g. ["ADR-0014"]) when the governing passage is in an ADR; [] otherwise.
+
+File format (JSON, UTF-8):
+{"about": "<one paragraph: who wrote it, when, rules followed>",
+ "queries": [{"id": "H1", "query": "...", "governed_by": ["ADR-0014"], "relevant": [{"path": "...", "marker": "...", "grade": 2}]}, ...]}
+
+## Verify before finishing
+Run a check with the system Python: the JSON parses; 30 queries; ids unique; every marker occurs exactly once in its file; every query has a grade-2 item; distribution counts match the list above; no query text contains "ADR", ".md" or a marker string. Fix and re-check until clean.
+
+## Report back
+Report ONLY: the number of questions, the count of grade-2 judgements per source file (file names and counts), the number of distinct ADRs used, the verification result, and the SHA-256 of the file. Do NOT include any question text or markers in your report.

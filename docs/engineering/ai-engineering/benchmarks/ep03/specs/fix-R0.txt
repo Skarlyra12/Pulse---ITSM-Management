@@ -1,0 +1,25 @@
+Address the independent review of 703b88b
+
+An independent Reviewer reviewed 5556b4b..703b88b. Its findings, verbatim:
+
+> ### R-1 Timestamp syntax is narrower than Pulse's, so valid Pulse timestamps are rejected (major)
+> - Location: experiments/ep03/quality.py:87-93 (_ISO regex); documented at :40-44
+> - Scenario: a row 'c,a,20260302T100000Z' (ISO 8601 basic format), or one using a lowercase 't' separator, or an ISO week date such as '2026-W10-1T10:00Z', is rejected here as invalid_timestamp (I ran the first three). Pulse parses with datetime.fromisoformat on Python 3.12 (normalize.py:~176), which as I recall accepts all of these. That would give a different accepted count and canonical_order for the same file. I could not run 3.12 here (not installed), so the claim about 3.12 is from memory, not a run.
+> - Rule: spec 'Semantics' (timestamp interpretation follows Pulse's established semantics; only an unparseable timestamp's code is the author's choice); ADR-0014 'Timestamp' row. The module docstring admits a hand-written syntax, but it does not say this is a deliberate narrowing.
+> - Suggestion: widen the regex to the formats 3.12 fromisoformat accepts, or state the narrowing as a known divergence in the docstring and test it.
+>
+> ### R-2 Offset minutes and seconds above 59 are accepted (minor)
+> - Location: experiments/ep03/quality.py:93 and :102-113 (_OFFSET, _parse_offset)
+> - Scenario: '2026-03-02T10:00:00+01:99' and '+00:60' are accepted, as UTC offsets of 2h39m and 1h. The code only checks that the offset is under 24 h. I could not confirm whether Pulse's fromisoformat accepts them. A malformed offset silently shifts the instant, which changes canonical order and tie groups.
+> - Rule: spec 'Semantics' and ADR-0014 'Nothing guessed' spirit; no test covers it.
+> - Suggestion: reject minutes or seconds above 59 as invalid_timestamp and add a test.
+>
+> ### R-3 Rejection code for a record with several problems is an arbitrary pick (nit)
+> - Location: experiments/ep03/quality.py:230 (min(problems))
+> - Scenario: a row with an empty activity and an unparseable timestamp reports invalid_timestamp (alphabetically first), not missing_required_field. It is documented (:36-39) and tested (test_one_reason_per_record_first_alphabetically), and it matches Pulse's sort key. Listed only because the spec allows one reason and a hidden check might expect field order instead.
+
+For each finding: fix it, with a test that fails before the fix, or say why you reject it.
+Same requirements, same May edit list (`experiments/ep03/quality.py`,
+`experiments/ep03/test_quality.py`) and same rules as your task. Edit files with the Edit
+tool. Commit, then send `worker_done` with the new commit SHA, the test command's last
+output line, and one line per finding: fixed (test name) or rejected (reason).

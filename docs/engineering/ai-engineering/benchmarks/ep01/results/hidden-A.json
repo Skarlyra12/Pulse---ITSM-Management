@@ -1,0 +1,123 @@
+{
+ "target": "dist/ep01/eval/A/experiments/ep01/dfg.py",
+ "passed": 29,
+ "total": 29,
+ "results": [
+  {
+   "test": "fixture alternative-paths / activity",
+   "ok": true
+  },
+  {
+   "test": "fixture alternative-paths / activity_lifecycle",
+   "ok": true
+  },
+  {
+   "test": "fixture boundaries / activity",
+   "ok": true
+  },
+  {
+   "test": "fixture boundaries / activity_lifecycle",
+   "ok": true
+  },
+  {
+   "test": "fixture four-incidents / activity",
+   "ok": true
+  },
+  {
+   "test": "fixture four-incidents / activity_lifecycle",
+   "ok": true
+  },
+  {
+   "test": "fixture lifecycle / activity",
+   "ok": true
+  },
+  {
+   "test": "fixture lifecycle / activity_lifecycle",
+   "ok": true
+  },
+  {
+   "test": "fixture self-loops-and-rework / activity",
+   "ok": true
+  },
+  {
+   "test": "fixture self-loops-and-rework / activity_lifecycle",
+   "ok": true
+  },
+  {
+   "test": "fixture ties-and-source-order / activity",
+   "ok": true
+  },
+  {
+   "test": "fixture ties-and-source-order / activity_lifecycle",
+   "ok": true
+  },
+  {
+   "test": "Z offset equals +00:00",
+   "ok": true
+  },
+  {
+   "test": "instants across offsets",
+   "ok": true
+  },
+  {
+   "test": "naive timestamp -> row",
+   "ok": true
+  },
+  {
+   "test": "unparseable timestamp -> row",
+   "ok": true
+  },
+  {
+   "test": "empty activity -> row",
+   "ok": true
+  },
+  {
+   "test": "missing column -> row None",
+   "ok": true
+  },
+  {
+   "test": "extra and reordered columns",
+   "ok": true
+  },
+  {
+   "test": "no lifecycle column -> null",
+   "ok": true
+  },
+  {
+   "test": "header only -> empty graph",
+   "ok": true
+  },
+  {
+   "test": "unknown projection -> ValueError",
+   "ok": true
+  },
+  {
+   "test": "single-event case",
+   "ok": true
+  },
+  {
+   "test": "null sorts before strings",
+   "ok": true
+  },
+  {
+   "test": "CLI default projection",
+   "ok": true
+  },
+  {
+   "test": "CLI --projection",
+   "ok": true
+  },
+  {
+   "test": "CLI error -> exit 2, row on stderr",
+   "ok": true
+  },
+  {
+   "test": "itsm-small 571 events / activity",
+   "ok": true
+  },
+  {
+   "test": "itsm-small 571 events / activity_lifecycle",
+   "ok": true
+  }
+ ]
+}

@@ -1,0 +1,55 @@
+{
+  "about": "Held-out test judgements for scripts/engineering_rag.py, written after the first evaluation on rag-qrels.json and before any ranker change, in wording that does not reuse the development questions. Evaluated once per ranker version. Same grading as rag-qrels.json.",
+  "queries": [
+    {"id": "S1", "query": "Are rows with the same case, activity and time deleted when a log is loaded?",
+     "relevant": [
+       {"path": "docs/adr/0014-event-storage-ordering-immutability.md", "marker": "| Duplicates |", "grade": 2},
+       {"path": "docs/adr/0014-event-storage-ordering-immutability.md", "marker": "Deduplicating identical events", "grade": 1}]},
+    {"id": "S2", "query": "A log records local wall-clock times with no zone. May we assume the server's zone?",
+     "relevant": [
+       {"path": "docs/adr/0014-event-storage-ordering-immutability.md", "marker": "| Missing timezone |", "grade": 2},
+       {"path": "docs/adr/0014-event-storage-ordering-immutability.md", "marker": "Inferring missing time zones", "grade": 1},
+       {"path": "docs/adr/0014-event-storage-ordering-immutability.md", "marker": "| Timestamp |", "grade": 1}]},
+    {"id": "S3", "query": "Several events of a case share one instant: in which order are they processed?",
+     "relevant": [
+       {"path": "docs/adr/0014-event-storage-ordering-immutability.md", "marker": "| Ties |", "grade": 2},
+       {"path": "docs/adr/0018-dfg-semantics-and-limitations.md", "marker": "**Order.**", "grade": 2}]},
+    {"id": "S4", "query": "Is the case id B sorted before the case id a?",
+     "relevant": [
+       {"path": "docs/adr/0014-event-storage-ordering-immutability.md", "marker": "| Canonical order |", "grade": 2},
+       {"path": "docs/adr/0018-dfg-semantics-and-limitations.md", "marker": "**Order.**", "grade": 1}]},
+    {"id": "S5", "query": "What position number does the first data row of a CSV export get?",
+     "relevant": [
+       {"path": "docs/adr/0014-event-storage-ordering-immutability.md", "marker": "| Source provenance |", "grade": 2}]},
+    {"id": "S6", "query": "Which activities count as the beginning of a case in the graph statistics?",
+     "relevant": [
+       {"path": "docs/adr/0018-dfg-semantics-and-limitations.md", "marker": "count the cases whose first or last event it is", "grade": 2}]},
+    {"id": "S7", "query": "By default, are the start and the completion of an activity merged into one label?",
+     "relevant": [
+       {"path": "docs/adr/0018-dfg-semantics-and-limitations.md", "marker": "| `activity_lifecycle` (default) |", "grade": 2},
+       {"path": "docs/adr/0018-dfg-semantics-and-limitations.md", "marker": "`activity` as the default", "grade": 2},
+       {"path": "docs/adr/0018-dfg-semantics-and-limitations.md", "marker": "| `activity` | activity |", "grade": 1}]},
+    {"id": "S8", "query": "What must the total of all edge frequencies equal for N events in C cases?",
+     "relevant": [
+       {"path": "docs/adr/0018-dfg-semantics-and-limitations.md", "marker": "edge occurrences sum to N", "grade": 2}]},
+    {"id": "S9", "query": "An activity directly follows itself. Is that loop kept in the graph or filtered out?",
+     "relevant": [
+       {"path": "docs/adr/0018-dfg-semantics-and-limitations.md", "marker": "**Kept as observed:**", "grade": 2},
+       {"path": "docs/adr/0018-dfg-semantics-and-limitations.md", "marker": "| `activity` | activity |", "grade": 1}]},
+    {"id": "S10", "query": "Does the process graph show how long each step between activities took?",
+     "relevant": [
+       {"path": "docs/adr/0018-dfg-semantics-and-limitations.md", "marker": "**No time.**", "grade": 2}]},
+    {"id": "S11", "query": "What happens to an event dated in the year 10000?",
+     "relevant": [
+       {"path": "docs/adr/0014-event-storage-ordering-immutability.md", "marker": "| Timestamp |", "grade": 2}]},
+    {"id": "S12", "query": "Daylight saving time: what if a local time never existed on that day?",
+     "relevant": [
+       {"path": "docs/adr/0014-event-storage-ordering-immutability.md", "marker": "| Missing timezone |", "grade": 2}]},
+    {"id": "S13", "query": "How long are uploaded files and import reports kept?",
+     "relevant": [
+       {"path": "docs/adr/0014-event-storage-ordering-immutability.md", "marker": "| Retention |", "grade": 2}]},
+    {"id": "S14", "query": "May an agent push to main or merge a pull request?",
+     "relevant": [
+       {"path": ".claude/rules/ai-engineering.md", "marker": "Never push, merge", "grade": 2}]}
+  ]
+}

@@ -1,0 +1,55 @@
+Review the layout worker contract tests (independent review)
+
+## Role
+independent-reviewer. Read `.claude/agents/independent-reviewer.md` and
+`.claude/rules/ai-engineering.md` and follow them. You did not write this change and have not
+seen the author's conversation.
+
+## Base
+- Review range: `5f0c2bb6e945382b0d3b34404e061cc2dc0c074f..bd2de0b8c6da6a3b523d3e063126702e97f693b0`. Your worktree starts at bd2de0b8c6da6a3b523d3e063126702e97f693b0.
+
+Governed by: ADR-0024.
+
+## Context sources
+Explicit references, read them whole:
+1. `docs/adr/0024-graph-layout-elk-in-a-worker.md` (the decision the tests must prove).
+2. The requirements below (identical to the author's).
+3. `apps/web/src/lib/layout.worker.ts` (the unit under test), `apps/web/src/lib/useLayout.test.ts`
+   (the project's test style), and the map's "Process explorer (web, Phase 03)" section in
+   `docs/CODEBASE_MAP.md` for navigation.
+
+## Isolation
+You are read-only: do not edit, commit or change any ref. Scratch files only under `dist/`
+of your own worktree (git-ignored).
+
+## Requirements the change must meet (given to the author)
+`apps/web/src/lib/layout.worker.ts` had no unit test, although ADR-0024 says "Unit tests cover
+each of these" for its failure modes. A new test file must prove the worker's side of the
+contract without changing product code. May edit: only `apps/web/src/lib/layout.worker.test.ts`.
+No new dependency; ELK replaced by a test double; no dependence on wall-clock time.
+Each item asserted by a test:
+1. A reply carries the request's `id`, the `layout` the engine returned, and `ms`, a number.
+2. A layout that fails with an `Error` is answered with `{ id, error: <its message> }`; a
+   failure that is not an `Error` is answered with its string form.
+3. Requests superseded while queued are skipped: when several requests arrive before the
+   queued work runs, only the newest is laid out (the engine is called once) and answered.
+4. A request older than the newest seen, arriving later, is neither laid out nor answered.
+
+## What to check
+- Each requirement is asserted, and the assertion would fail if the behaviour broke. For each
+  test, name one concrete change to `layout.worker.ts` it catches (for example: removing the
+  `id < latest` check, dropping `id` from a reply, letting a rejection escape). Report any
+  plausible defect that no test catches.
+- The tests are deterministic (no reliance on real time), isolate module state between tests
+  (the worker keeps `latest` at module level), and never load ELK.
+- Scope: the commit adds only the new file; no product file, dependency or lockfile changed.
+- Consistency with ADR-0024 and with the project's test style.
+
+## Deliverable
+A review report in the format of `docs/engineering/ai-engineering/templates/review-report.md`,
+as the body of your `worker_done`: a verdict (approve, approve with findings, request changes)
+and each finding with severity (blocker, major, minor, nit), file and line, a concrete failing
+case or mutation, and the requirement or decision it breaks. End with `git status --short`.
+Send the report as one standalone command (no `cd …;` or `&&` before it).
+
+Placement: this machine (local), set up on this machine.

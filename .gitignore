@@ -45,3 +45,8 @@ datasets/**/*.local.*
 datasets/private/
 datasets/generated/
 .playwright-mcp/
+
+# Agent tooling: personal Claude Code settings and Unslop working folders.
+.claude/settings.local.json
+unslop/
+unslop-story/

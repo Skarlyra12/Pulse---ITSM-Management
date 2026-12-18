@@ -1,0 +1,50 @@
+Independent review, dispatch ctx_f8bd6e1faa15 (task_e099d0905ae9), 2026-12-18. Verbatim, as received, except that the branch owner prefix is redacted as <owner>.
+
+# Review: layout worker contract tests (<owner>/ep04-rev)
+
+- Reviewer: independent-reviewer
+- Range: 5f0c2bb6e945382b0d3b34404e061cc2dc0c074f..bd2de0b8c6da6a3b523d3e063126702e97f693b0   Spec: task_e099d0905ae9 (ADR-0024)
+- Verdict: approve with findings
+
+## Findings
+
+### R-1 The tests were not run in this review (minor, process)
+- Location: apps/web (no node_modules in this worktree; npx failed with EPERM on the npm cache)
+- Scenario: vitest, tsc and eslint did not run, so "the tests pass" is unverified here. Everything below comes from reading the code. No mutation runs were made, because the review is read-only.
+- Rule: ai-engineering rule 8 (a check that did not run is reported as not run)
+- Suggestion: the author or QA should report the results of: cd apps/web and npx vitest run src/lib/layout.worker.test.ts; npm run typecheck; npm run lint. The non-null assertions on mock.calls suggest noUncheckedIndexedAccess is on, so the typecheck matters.
+
+### R-2 Nothing proves the "let queued requests arrive first" deferral is a macrotask (minor)
+- Location: layout.worker.test.ts:106-118 (and send, line 30)
+- Scenario: send(1), send(2), send(3) run synchronously in one task, and only setTimeout is faked. If layout.worker.ts changed the setTimeout of 0 to queueMicrotask, or to run behind an await Promise.resolve(), the test would still pass: all three onmessage calls finish before any microtask runs. In a real worker each message is its own task, so the microtask variant would lay out every request. Changing the delay to 50 is also not caught. The test proves "run is deferred past the current synchronous code", not "past messages queued behind it".
+- Rule: requirement 3 (several requests arrive before the queued work runs)
+- Suggestion: optional. Spy on setTimeout and assert one call per message, or deliver the messages in separate fake-timer steps and assert the layout count. Otherwise accept this as a test-double limit.
+
+### R-3 Supersession during an in-flight layout is unspecified and untested (nit)
+- Location: layout.worker.ts run; layout.worker.test.ts
+- Scenario: request 1 is awaiting computeLayout when request 2 arrives. Request 1 is still posted, because the id < latest check runs only before the await. The requirements and ADR-0024 do not ask for this, and the page ignores the stale answer by id. Nothing pins the behaviour either way.
+- Rule: ADR-0024 (a late or superseded answer is ignored is the page job)
+- Suggestion: none required.
+
+## Test-to-mutation map (what each test catches in layout.worker.ts)
+1. "answers with the request id, the engine layout and a duration" (line 55): fails if id is dropped or replaced in the reply, if layout is wrapped or cloned (toBe), if ms is dropped (typeof) or is NaN or negative (>= 0), or if the engine arguments are reordered. It does not check that ms is really elapsed time; the requirement only asks for a number.
+2. "Error by its message" (72): fails if the reply uses String(error), which gives "Error: ELK failed", if id is missing from the error reply (exact-match toHaveBeenCalledWith), or if an extra key is added. Also fails if the try/catch is removed, because a rejection would escape and nothing would be posted.
+3. "not an Error by its string form" (83): fails if the code always reads error.message, which gives undefined, or if the instanceof Error branch is removed.
+4. "throws synchronously" (94), beyond the requirements: fails if computeLayout were called outside the try block. A reasonable extra, in scope.
+5. "lays out only the newest" (106): fails if the id < latest check is removed (3 engine calls), if the check becomes <= (the newest would be skipped and nothing answered), if setTimeout is replaced by a direct synchronous run (id 1 would run before 2 and 3 arrive), if latest is not updated, or if the reply carries the wrong id. See R-2 for the microtask and delay variants it does not catch.
+6. "older than the newest seen, arriving later" (120): fails if the id < latest check is removed, or if Math.max is replaced by plain assignment (send 5 then 3 gives latest 3, so 3 would run). Only this test catches the Math.max mutation; test 5 alone would not.
+
+No plausible defect other than R-2 and R-3 escapes the suite.
+
+## Checked and found sound
+- Determinism: useFakeTimers with toFake setTimeout and clearTimeout leaves performance.now real, so ms is real but only asserted as a number >= 0. Nothing depends on wall-clock time. runAllTimersAsync flushes the timeout and the promises behind it. useRealTimers runs in afterEach.
+- State isolation: vi.resetModules plus a fresh import of the worker in every test gives each a new latest. self.onmessage is reassigned on each import. restoreMocks true in vitest.config.mts restores the self.postMessage spy, and beforeEach re-installs it. doUnmock in afterEach avoids leaking the mock.
+- ELK is never loaded: vi.doMock of ./layout-engine uses the path the worker imports, resolved from the same directory, and vi.hoisted makes the engine double available. The worker imports only types from ./layout.
+- Scope: the diff touches one file, apps/web/src/lib/layout.worker.test.ts (+135). No product code, dependency or lockfile changed.
+- ADR-0024: the tests cover the worker side of "a worker that throws answers with the error", "answers carry the request id" and the skipping of superseded requests. Style matches the project (vitest, jsdom, in-file doubles, comments in the same register as useLayout.test.ts).
+
+## Not checked
+- Execution of vitest, tsc and eslint (see R-1). No mutations were applied, since the review is read-only.
+- useLayout.test.ts was not compared line by line. The style judgement rests on the vitest config and the ADR.
+
+git status --short: (empty, clean worktree)

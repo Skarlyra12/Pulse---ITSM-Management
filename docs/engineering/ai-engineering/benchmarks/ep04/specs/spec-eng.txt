@@ -1,0 +1,68 @@
+Add unit tests for the layout worker's contract (ADR-0024)
+
+## Role
+engineer. Read `.claude/agents/engineer.md` and `.claude/rules/ai-engineering.md` and follow them.
+
+## Goal
+`apps/web/src/lib/layout.worker.ts` has no unit test (0% coverage), although ADR-0024 says
+"Unit tests cover each of these" for its failure modes. When this task is done, a new test
+file proves the worker's side of the contract that ADR-0024 decides, without changing any
+product code.
+
+## Base
+- Branch: engineering/phase-00-bootstrap
+- Commit: 5f0c2bb6e945382b0d3b34404e061cc2dc0c074f (its product code is identical to `main` at 8709b0d)
+
+Governed by: ADR-0024.
+
+## Context sources
+Explicit references, read them whole, in this order:
+1. `docs/adr/0024-graph-layout-elk-in-a-worker.md`: the decision. The worker's obligations are
+   in "In a Web Worker, kept out of the page" and in the failure modes ("The worker fails",
+   "A late or superseded answer").
+2. `docs/CODEBASE_MAP.md`: the "Process explorer (web, Phase 03)" section and the Gotchas
+   about `layout-engine.ts` (code navigation; a generated map: the code wins if they differ).
+3. Code: `apps/web/src/lib/layout.worker.ts` (the unit under test), `apps/web/src/lib/layout.ts`
+   (its types), `apps/web/src/lib/useLayout.ts` and `apps/web/src/lib/useLayout.test.ts` (how the
+   page talks to the worker, and the project's test style), `apps/web/vitest.config.ts`.
+
+## May edit
+- `apps/web/src/lib/layout.worker.test.ts` (new)
+
+## Must not edit
+Everything else, in particular `apps/web/src/lib/layout.worker.ts` and every other product file,
+`package.json` and the lockfile.
+
+## Constraints
+- No new dependency; use Vitest as the project already does.
+- ELK must not run in these tests: replace `./layout-engine` with a test double.
+- Do not depend on wall-clock time: drive the queued work deterministically.
+- No fake data beyond minimal synthetic nodes and edges in the test.
+
+## Acceptance evidence
+Each item must be asserted by a test in the new file:
+1. A reply carries the request's `id`, the `layout` the engine returned, and `ms`, a number.
+2. A layout that fails with an `Error` is answered with `{ id, error: <its message> }`; a
+   failure that is not an `Error` is answered with its string form. The view never waits.
+3. Requests superseded while queued are skipped: when several requests arrive before the
+   queued work runs, only the newest is laid out (the engine is called once) and answered.
+4. A request older than the newest seen, arriving later, is neither laid out nor answered.
+And, with the commands and their last lines in your report:
+- `npm ci` (once: a new worktree has no `node_modules`; it runs in the sandbox, which allows
+  the npm registry).
+- `npm run test -w @pulse/web -- --coverage`: all web tests pass, and the coverage table
+  shows `layout.worker.ts` at 100% of lines.
+- `npm run lint -w @pulse/web` and `npm run typecheck -w @pulse/web` pass.
+
+## Deliverable
+One commit on your branch containing only the new file, and a handoff report in the format
+of `docs/engineering/ai-engineering/templates/handoff-report.md` as the body of your
+`worker_done`, ending with `git status --short` and `git log --oneline -2`. Run each git
+write as its own command, with `-m` messages (see the rules file, "Committing").
+
+## Escalate when
+- The worker's behaviour contradicts ADR-0024 (do not change product code: report it).
+- A test cannot be written without changing product code or adding a dependency.
+- `npm ci` or a gate fails for a reason outside this task.
+
+Placement: this machine (local), set up on this machine.

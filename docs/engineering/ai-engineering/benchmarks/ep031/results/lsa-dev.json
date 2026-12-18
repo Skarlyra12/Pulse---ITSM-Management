@@ -1,0 +1,27 @@
+{
+ "commit": "a223eb5ba0fe8075ebceb6d16fe91b337274a3a0",
+ "rank": 104,
+ "build_seconds": 4.3,
+ "systems": {
+  "v3": {
+   "governing@1": 0.627,
+   "recall@5": 0.882,
+   "queries": 51
+  },
+  "lsa": {
+   "governing@1": 0.235,
+   "recall@5": 0.569,
+   "queries": 51
+  },
+  "rrf": {
+   "governing@1": 0.392,
+   "recall@5": 0.784,
+   "queries": 51
+  },
+  "blend": {
+   "governing@1": 0.608,
+   "recall@5": 0.882,
+   "queries": 51
+  }
+ }
+}

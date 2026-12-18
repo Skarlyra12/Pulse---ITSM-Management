@@ -1,0 +1,86 @@
+Rebuild the framework integration package on main after Phase 04 has merged, and run the complete gates
+
+## Role
+qa-engineer. Read `.claude/agents/qa-engineer.md` and `.claude/rules/ai-engineering.md` and follow
+them, in particular the sections "Committing", "Orca messages" and "npm in the sandbox".
+
+## Precondition (checked by the coordinator before this worker starts)
+The owner has merged pull request #10 (Phase 04, head 8620d0c) into main, `git fetch origin` has
+run, `git merge-base --is-ancestor 8620d0c origin/main` succeeds, and origin/main has no ADR file
+numbered 0033 or higher. If review 04 added such a file, this spec does not apply: the package's
+ADRs must be renumbered first (AER-12).
+
+## Goal
+Produce the final integration branch: the Personal AI Engineering Framework package merged with
+the updated main, the codebase map resolved by the validated EP-05 procedure with correct
+provenance, ADR-0033 to ADR-0037 added to the ADR index, and every quality gate passing on the
+exact final commit. Nothing is pushed.
+
+## Base
+- Branch: ep05/integration-package (the framework, the EP-04 layout worker tests and the
+  readiness documents; it carries the project's permission policy, so this session starts under it)
+
+## Context sources
+1. `docs/engineering/ai-engineering/benchmarks/ep04/README.md`, section "The map conflict with
+   Phase 04" (the strategy), and `docs/engineering/ai-engineering/benchmarks/ep05/README.md`,
+   "Objective 2" (the validated run of this procedure).
+2. `docs/engineering/ai-engineering/benchmarks/ep05/kit/reapply_map_details.py` (its docstring).
+3. `docs/engineering/ai-engineering/readiness/README.md`, "Objective 4".
+
+## May edit
+- Your branch only: one merge commit, `docs/CODEBASE_MAP.md` through the script, and five rows in
+  `docs/adr/README.md`.
+
+## Must not edit
+Any other file, and any other branch. Never push. Never merge in another direction.
+
+## Steps (run each command on its own; report every command with its last lines)
+1. `npm ci --cache dist/npm-cache`.
+2. `git merge --no-ff origin/main -m "Merge main (with Phase 04) into the Personal AI Engineering Framework package"`.
+   Expected: one conflict, in `docs/CODEBASE_MAP.md` only. If any other file conflicts, stop and
+   report it (escalate) without resolving it.
+3. Keep main's (Phase 04's) map: `git checkout --theirs docs/CODEBASE_MAP.md`, then
+   `git add docs/CODEBASE_MAP.md`, then `git commit --no-edit`. Record the merge commit's full id
+   with `git rev-parse HEAD` (call it M).
+4. `date -u +%Y-%m-%dT%H:%M:%SZ` (call it T), then
+   `python3 -I docs/engineering/ai-engineering/benchmarks/ep05/kit/reapply_map_details.py --mapped-commit <M> --timestamp <T>`
+   with the literal values. Expected: seven "applied" lines. If it refuses, stop and report.
+5. `git add docs/CODEBASE_MAP.md`, then
+   `git commit -m "docs(map): re-apply the six EP-03.2 details on the Phase 04 map" -m "mapped_commit is the merge commit M."`.
+6. In `docs/adr/README.md`, after the row for 0032, add these five rows exactly:
+   | [0033](0033-multi-agent-engineering-on-orca.md) | Multi-agent engineering on Orca's native orchestration, with cross-vendor review and human gates | Proposed |
+   | [0034](0034-least-privilege-agent-permissions.md) | Autonomous engineering with governance: sandboxed autonomy, hard safeguards, approvals at gates | Proposed |
+   | [0035](0035-repository-knowledge-sources-and-rag-readiness.md) | The repository is the knowledge base; retrieval is prepared for, not built | Proposed |
+   | [0036](0036-agents-run-on-existing-subscriptions-only.md) | Agents run on the owner's existing subscriptions only | Proposed |
+   | [0037](0037-adaptive-orchestration-and-engineering-retrieval.md) | Adaptive orchestration and engineering retrieval | Accepted |
+   Then `git add docs/adr/README.md` and
+   `git commit -m "docs(adr): index ADR-0033 to ADR-0037" -m "The engineering framework's decision records, added after Phase 04's 0028 to 0032."`.
+7. Provenance and accuracy:
+   - `python3 -I scripts/engineering_rag.py map-status`: expected status current, mapped_commit M,
+     0 code files changed since.
+   - `python3 -I docs/engineering/ai-engineering/benchmarks/ep032/kit/validate_map.py HEAD origin/main <M>`:
+     report both path lines and the identifier line.
+8. `python3 -I scripts/check_agent_config.py`: expected "consistent".
+9. `make check` (PostgreSQL and Redis are running). Run it alone, never piped. Report each gate's
+   result line: agent configuration, Ruff, import-linter contracts, ESLint, mypy (both), tsc, web
+   tests, API tests, contracts, notices.
+10. `npm run build`: report the last lines.
+11. End-to-end, only if the coordinator's message says the owner approved the full stack for this
+    worktree: `make up`, then `make e2e`. Report the number of tests passed and the axe result.
+    Without that approval, report end-to-end as not run.
+12. `git rev-parse HEAD`, `git log --oneline -5` and `git status --short`.
+
+## Acceptance evidence
+Steps 1 to 12 pass as expected, with commands and result lines in your report, and the final
+commit id from step 12.
+
+## Deliverable
+A report in the format of `docs/engineering/ai-engineering/templates/handoff-report.md` as the
+body of your `worker_done`, sent as one standalone command with plain double-quoted arguments
+(no command substitution, backticks or heredoc; write code and paths as plain words).
+
+## Escalate when
+- A conflict other than the map appears, the script refuses, a gate fails, or any command other
+  than step 11's asks for approval.
+
+Placement: this machine (local), set up on this machine.
