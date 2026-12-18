@@ -51,6 +51,9 @@ echo "== v a second hooks key overrides the guard"
 sed 's/^model: inherit$/model: inherit\
 "hooks": {}/' .claude/agents/independent-reviewer.md > "$D/agents/independent-reviewer.md"
 check --agents-dir "$D/agents"
+echo "== z async: true after a blank line (re-verification)"
+awk '{print} /read_only_bash_guard.py/ {print ""; print "          async: true"}' .claude/agents/independent-reviewer.md > "$D/agents/independent-reviewer.md"
+check --agents-dir "$D/agents"
 cp .claude/agents/independent-reviewer.md "$D/agents/"
 inject "w all hooks disabled" '.disableAllHooks = true'
 inject "x all of git stash excluded again (R-1)" '.sandbox.excludedCommands += ["git stash *"]'

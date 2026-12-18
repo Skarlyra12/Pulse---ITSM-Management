@@ -184,8 +184,10 @@ first revision left indirect ways around its own boundary:
   that made them; validation therefore always uses fresh sessions.
 - EP-00.1: stuck short git options (`git commit -t<file>`) are not matched by the ask rules
   (AER-21).
-- EP-00.1 review: the policy lives in the repository it governs. git operations on the
-  whole tree (switching branches, merging, `checkout <rev> -- .`) can bring back an older
-  policy, which Claude Code loads into running sessions; `make agents-check` and review
+- EP-00.1 review: the policy lives in the repository it governs. git writes, which run
+  outside the sandbox, can bring back an older policy, through pathspec patterns git
+  resolves itself or operations on the whole tree (switching branches, merging,
+  `checkout <rev> -- .`), and Claude Code loads it into running sessions; the asks on
+  literal governance paths are a tripwire; `make agents-check` and review
   detect it, only managed settings prevent it (AER-22). Ask rules match the whole command
   text, so a commit message with option-like text can prompt.

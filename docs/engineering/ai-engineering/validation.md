@@ -452,9 +452,20 @@ coordinator found that git accepts abbreviated long options in `diff` and `commi
 ran the guard self-test, the checker and the fault script, and experiments only in its
 worktree's `dist/`; `git status --short --ignored` was empty at the end.
 
+**Re-verification** (task `task_11108faca7b0`, the same session, range
+`637897e..95c80c3`): R-1, R-4 and R-6 fixed, R-3 fixed for the reported forms; **request
+changes** on R-2 (pathspec patterns such as `'AGENTS.m[d]'` match no ask), R-5 (a blank
+line, then `async: true`, passed the structural check) and a new guard bypass
+(`uniq - -out` wrote `-out`); `cat ~` passed although the documentation said expansions
+were refused. Each was reproduced by the coordinator and handled in the final commit; the
+reviewer's worktree status was empty at the end.
+
 ### After the review
 
-- **Guard:** `--self-test` 89 of 89 (the review's cases, `sort --outp=`, `git grep -iOcat`,
+- **Final guard:** `--self-test` 94 of 94, adding `uniq - -out`, `cat ~` and `cat ~/x`
+  (refused) and `git log HEAD~1 -1`, `sort a | uniq -c` (allowed). Fault z (the
+  re-verification's `async: true` after a blank line) is reported.
+- **Guard after the first review:** `--self-test` 89 of 89 (the review's cases, `sort --outp=`, `git grep -iOcat`,
   `git diff --ext`, `ls docs/*.md`, and allowed forms such as `sort -rn` and quoted
   `'*.py'`).
 - **Fault injection, round 6:** a to t as before, plus u the guard moved to `PostToolUse`

@@ -121,6 +121,11 @@ FILTERS = frozenset(
     {"cat", "column", "cut", "egrep", "fgrep", "grep", "head", "nl", "sort", "tail", "tr"}
     | {"uniq", "wc"}
 )
+# uniq takes an output operand, and "-" or "-name" can be one (`uniq - -out` writes -out):
+# only these flags, reading standard input.
+UNIQ_OPTIONS = frozenset(
+    {"-c", "-d", "-u", "-i", "--count", "--repeated", "--unique", "--ignore-case"}
+)
 SORT_FORBIDDEN_LONG = ("--output", "--temporary-directory", "--compress-program")
 SORT_FORBIDDEN_SHORT = "oT"  # also inside clusters such as -ro
 FIND_FORBIDDEN = frozenset(
@@ -187,6 +192,8 @@ def unquoted(char: str, words: Words) -> str:
         words.end_segment()
     elif char in SHELL_OPERATORS:
         raise RefusedError(f"shell operator or pattern '{char}' outside quotes")
+    elif char == "~" and not words.in_word:
+        raise RefusedError("'~' at the start of a word expands to a home folder")
     else:
         words.add(char)
     return ""
@@ -263,8 +270,8 @@ def check_segment(words: list[str], position: int) -> None:
         option_hits(argument, SORT_FORBIDDEN_LONG, SORT_FORBIDDEN_SHORT) for argument in arguments
     ):
         raise RefusedError("sort can write files or run a compression program")
-    elif name == "uniq" and any(not argument.startswith("-") for argument in arguments):
-        raise RefusedError("uniq with file arguments can write its output file")
+    elif name == "uniq" and not UNIQ_OPTIONS.issuperset(arguments):
+        raise RefusedError("uniq with operands can write its output file")
     elif name == "cd" and len(arguments) > 1:
         raise RefusedError("cd takes one directory")
 
@@ -362,6 +369,11 @@ SELF_TEST = (
     ("git diff --no-ext-diff HEAD", True),
     ("git log --exit-code -1", True),
     ("sort --compress-program=sh in", False),
+    ("uniq - -out", False),  # re-verification: "-out" is uniq's output operand
+    ("sort a | uniq -c", True),
+    ("cat ~", False),  # tilde expansion
+    ("cat ~/x", False),
+    ("git log HEAD~1 -1", True),
     ("jq -n env", False),
     ("grep -rn x --include=*.py .", False),
     ("uniq in out", False),

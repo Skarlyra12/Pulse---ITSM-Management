@@ -747,7 +747,10 @@ def guard_registered(lines: list[str]) -> bool:
     end = start + len(GUARD_HOOK_BLOCK)
     if tuple(lines[start:end]) != GUARD_HOOK_BLOCK:
         return False
-    return end == len(lines) or not lines[end].startswith((" ", "\t", "-", "#"))
+    # Blank lines do not end a YAML mapping: the next non-blank line must be a top-level
+    # key, or the block could gain properties such as `async: true` (re-verification).
+    following = [line for line in lines[end:] if line.strip()]
+    return not following or not following[0].startswith((" ", "\t", "-", "#"))
 
 
 def check_guard() -> Iterator[str]:
