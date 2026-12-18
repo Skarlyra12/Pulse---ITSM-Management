@@ -33,7 +33,7 @@ roles, review, gates), [ADR-0034](../../adr/0034-least-privilege-agent-permissio
 [ADR-0036](../../adr/0036-agents-run-on-existing-subscriptions-only.md) (existing
 subscriptions only),
 [ADR-0037](../../adr/0037-adaptive-orchestration-and-engineering-retrieval.md) (adaptive
-routing and engineering retrieval; accepted in part, retrieval experimental).
+routing and engineering retrieval; accepted, retrieval experimental and optional).
 
 Agents run on the owner's Claude Max 5x and ChatGPT Plus subscriptions. Checking
 authentication status is autonomous; changing authentication, accounts or billing needs the

@@ -1,10 +1,11 @@
 # ADR-0037: Adaptive orchestration and engineering retrieval
 
-- Status: Accepted in part (architectural review of EP-03.1, 2026-12-18): adaptive routing
-  (decision 1), the Cartographer map as a knowledge source (5) and skills by route (7) are
-  accepted; retrieval (3, 6) is experimental; the LSA hybrid is rejected. Revised for
-  EP-03.2 with its measured results; the explicit-reference default with knowledge routing
-  (2) and the embeddings outcome (8) await review. Production readiness is not approved.
+- Status: Accepted (architectural review of EP-03.2, 2026-12-18), with these decisions:
+  explicit authoritative references are the default; deterministic knowledge routing is
+  adopted; Cartographer remains the codebase mapping tool; Unslop remains the UI/UX
+  specialization tool; lexical retrieval remains experimental and optional; potion
+  embeddings and LSA are not adopted; no further retrieval optimization cycle is
+  authorized. Production readiness of retrieval is not approved.
 - Date: 2026-12-18
 
 ## Context
