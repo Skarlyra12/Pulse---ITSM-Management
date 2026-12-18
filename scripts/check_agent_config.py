@@ -6,30 +6,40 @@
   reserved for the human. Widening a permission therefore takes a change to both files,
   which a review cannot miss.
 * The sandbox (ADR-0034) stays enabled with no unsandboxed retries; reads outside the
-  working directories stay blocked; excluded commands and network domains come only from
-  the reviewed lists below; the project adds no directories and no sandbox paths.
+  working directories stay blocked; only the reviewed commands leave the sandbox, named one
+  subcommand at a time (no ``git *``, ``gh *``, ``orca *``, ``docker *``, ``claude *`` or
+  ``codex *``); network domains come only from the reviewed list; sandboxed commands
+  cannot write the agents' instructions, CI, the Orca setup file or this policy; the
+  project adds no directories and no sandbox paths that widen it.
 * Subscriptions only (ADR-0036): neither ``.claude/settings.json`` nor, when present,
   ``.claude/settings.local.json`` configures a billed API path (an API key helper, cloud
   credential helpers, API keys or third-party providers in ``env``, or a login method
   other than ``claudeai``).
 * ``.claude/agents/*.md``: the five roles exist, each with a name matching its file, a
-  description and an explicit tool allowlist; read-only roles have no editing tool; no
-  role asks for bypass mode.
+  description and an explicit tool allowlist; read-only roles have no editing tool and
+  register the read-only Bash guard, whose self-test passes; no role asks for bypass mode.
 * The shared agent rules are identical in ``.claude/rules/ai-engineering.md`` and
-  ``AGENTS.md``, so Claude Code and Codex follow the same rules.
+  ``AGENTS.md``, so Claude Code and Codex follow the same rules; the governance text that
+  tooling such as Cartographer could rewrite (``CLAUDE.md`` working rules, the reviewer
+  statement in ``AGENTS.md``) is still there; no ``orca.yaml`` makes Orca run setup scripts
+  outside the sandbox.
 * Every relative link, and every backticked repository path, in the agent configuration
   and its documentation points to a file that exists.
 * ADR numbers are unique and every record has a ``- Status:`` line, which catches the
   duplicate numbers that parallel branches produce.
 
-Uses the standard library only. Usage (from the repository root, after ``make setup``):
+Uses the standard library only, and runs on Python 3.9 or later. Usage (from the
+repository root, after ``make setup``):
 
     uv run --project apps/api python scripts/check_agent_config.py
 """
 
+from __future__ import annotations
+
 import argparse
 import json
 import re
+import subprocess
 import sys
 from collections.abc import Iterator, Sequence
 from pathlib import Path
@@ -41,6 +51,8 @@ SETTINGS_LOCAL = REPOSITORY / ".claude" / "settings.local.json"
 AGENTS_DIR = REPOSITORY / ".claude" / "agents"
 RULES = REPOSITORY / ".claude" / "rules" / "ai-engineering.md"
 AGENTS_MD = REPOSITORY / "AGENTS.md"
+CLAUDE_MD = REPOSITORY / "CLAUDE.md"
+GUARD = REPOSITORY / "scripts" / "read_only_bash_guard.py"
 KNOWLEDGE_DIR = REPOSITORY / "docs" / "engineering" / "ai-engineering"
 ADR_DIR = REPOSITORY / "docs" / "adr"
 
@@ -49,6 +61,8 @@ ROLES = frozenset(
 )
 READ_ONLY_ROLES = frozenset({"security-auditor", "independent-reviewer"})
 EDITING_TOOLS = frozenset({"Edit", "Write", "NotebookEdit"})
+# AER-05: the read-only roles' Bash goes through the guard while they run as subagents.
+GUARD_HOOK_COMMAND = 'python3 -I "$CLAUDE_PROJECT_DIR/scripts/read_only_bash_guard.py"'
 
 # The reviewed permission policy (ADR-0034, ADR-0036). Risk IDs refer to the risk register.
 ORCA_APP = "/Applications/Orca.app/Contents/Resources/bin/orca"
@@ -90,6 +104,8 @@ REQUIRED_DENY = frozenset(
     {
         "Bash(gh pr merge *)",  # AER-01
         "Bash(gh auth token *)",  # AER-08
+        "Bash(gh auth status *--show-token*)",  # AER-08: prints the token
+        "Bash(gh auth status *-t*)",  # AER-08: -t, and -at style combined flags
         *(f"Bash(git push {flag} *)" for flag in ("--force", "--force-with-lease", "-f")),
         *(  # AER-01: no agent changes main on the remote
             f"Bash(git push {target})"
@@ -97,6 +113,8 @@ REQUIRED_DENY = frozenset(
         ),
         "Bash(docker compose down -v *)",  # AER-04
         "Bash(docker compose down --volumes *)",  # AER-04
+        # Shared rule 2: only the human approves another agent's permission prompt.
+        *(f"Bash({cli} orchestration approve *)" for cli in ("orca", ORCA_APP)),
         *(  # AER-08
             f"Read({path})"
             for path in (
@@ -115,7 +133,7 @@ REQUIRED_DENY = frozenset(
                 "~/.claude/.credentials.json",
             )
         ),
-        *(  # AER-21: sandboxed commands never write git metadata; git runs outside
+        *(  # AER-21: sandboxed commands never write git metadata; git writes run outside
             f"Edit({path})" for path in ("/.git", "/.git/**", "~/Pulse---ITSM-Management/.git/**")
         ),
     }
@@ -149,6 +167,19 @@ _GH_WRITES = (  # AER-01: GitHub writes; reads are allowed below
     "gist *",
     *(f"auth {verb} *" for verb in ("login", "logout", "refresh", "switch", "setup-git")),
 )
+# AER-21: git writes run outside the sandbox, so their options that run a program or read
+# a file the agent names ask. A rule here must not end in ":*" (the legacy prefix form).
+_GIT_UNCONFINED_OPTIONS = (
+    "rebase *--exec*",
+    "rebase *-x*",
+    "*--pathspec-from-file*",
+    "commit *-F*",
+    "commit *--file*",
+    "commit *--template*",
+    "commit *-t *",
+    "merge *-F*",
+    "merge *--file*",
+)
 REQUIRED_ASK = frozenset(
     {
         *(  # AER-01, AER-11: leaving the machine, rewriting refs, main, the shared stash
@@ -178,6 +209,7 @@ REQUIRED_ASK = frozenset(
             for command in ("diff", "log", "show")
             for option in ("--output", "--ext-diff")
         ),
+        *(f"Bash(git {command})" for command in _GIT_UNCONFINED_OPTIONS),
         *(f"Bash(gh {command})" for command in _GH_WRITES),
         "Bash(make up *)",  # AER-04
         "Bash(make down *)",  # AER-04
@@ -187,15 +219,18 @@ REQUIRED_ASK = frozenset(
         "Bash(orca orchestration worker-stop *)",
         "Bash(orca orchestration worker-abandon *)",
         *(f"Bash({cli} {command})" for cli in ("orca", ORCA_APP) for command in _GATED_ORCA),
+        "Bash(claude -p *)",  # AER-24: a nested session can override this policy
         *_AUTH_CHANGES,
-        *(  # AER-22: the agents' own instructions, CI and this policy
+        *(  # AER-22: the agents' own instructions, CI, Orca setup and this policy
             f"Edit({path})"
             for path in (
                 "/.claude/**",
                 "/AGENTS.md",
                 "/CLAUDE.md",
                 "/.github/**",
+                "/orca.yaml",
                 "/scripts/check_agent_config.py",
+                "/scripts/read_only_bash_guard.py",
             )
         ),
     }
@@ -280,7 +315,7 @@ APPROVED_ALLOW = frozenset(
                 "cherry-pick *",
                 "revert *",
                 "stash *",
-                "fetch *",
+                "fetch origin",  # exactly: a refspec could rewrite local branches
             )
         ),
         *(
@@ -296,7 +331,7 @@ APPROVED_ALLOW = frozenset(
                 "run view *",
                 "run list *",
                 "repo view *",
-                "auth status *",
+                "auth status",  # exactly: --show-token prints the token (AER-08)
             )
         ),
         *(
@@ -338,10 +373,12 @@ FORBIDDEN_ALLOW_PREFIXES = (
     "Bash(git stash pop",
     "Bash(git stash drop",
     "Bash(git stash clear",
+    "Bash(git fetch *",
     "Bash(gh pr merge",
     "Bash(gh api",
     "Bash(gh auth login",
     "Bash(gh auth token",
+    "Bash(gh auth status *",
     "Bash(gh release",
     "Bash(gh workflow",
     "Bash(gh secret",
@@ -352,9 +389,12 @@ FORBIDDEN_ALLOW_PREFIXES = (
     "Bash(rm",
     "Bash(orca orchestration gate-resolve",
     "Bash(orca orchestration reset",
+    "Bash(orca orchestration approve",
     "Bash(orca account add",
     "Bash(orca account select",
     "Bash(orca account rm",
+    "Bash(claude -p",
+    "Bash(claude --print",
     "Bash(claude auth login",
     "Bash(claude auth logout",
     "Bash(claude setup-token",
@@ -362,32 +402,106 @@ FORBIDDEN_ALLOW_PREFIXES = (
     *(
         f"Bash({cli} {command}"
         for cli in ("codex", CODEX_APP)
-        for command in ("login -", "login)", "logout")
+        for command in ("login -", "login)", "logout", "exec", "review")
     ),
     "Edit(~",
     "Edit(//",
 )
-# The reviewed sandbox (ADR-0034). Excluding a command runs it without the sandbox, and a
-# domain lets sandboxed commands reach it, so both lists may only shrink without review.
+# The reviewed sandbox (ADR-0034). Excluding a command runs it without the sandbox, so the
+# list names exactly the commands that cannot work inside it, one subcommand at a time:
+# whatever is not named (git -c, gh extension, orca terminal, docker run, claude --settings,
+# codex exec, ...) stays sandboxed, where it cannot escape. The list may only shrink
+# without review, and so may the domains.
 APPROVED_EXCLUDED_COMMANDS = frozenset(
     {
-        "git *",  # git metadata of a linked worktree lives outside it (AER-21)
-        "gh *",  # network and credentials; permission rules decide
-        "orca *",  # talks to Orca over a Unix socket
-        f"{ORCA_APP} *",
-        "docker *",  # Unix socket; lifecycle asks (AER-04)
+        # git writes: a linked worktree's metadata is outside it and write-protected
+        # (AER-21). git reads stay sandboxed.
+        *(
+            f"git {command} *"
+            for command in (
+                "add",
+                "commit",
+                "restore",
+                "rm",
+                "mv",
+                "switch",
+                "checkout",
+                "branch",
+                "merge",
+                "merge-tree",
+                "rebase",
+                "cherry-pick",
+                "revert",
+                "stash",
+            )
+        ),
+        "git fetch origin",
+        # gh: network and the keychain. The allowed reads, and gh api, which asks.
+        *(
+            f"gh {command} *"
+            for command in (
+                "pr view",
+                "pr list",
+                "pr diff",
+                "pr checks",
+                "pr status",
+                "issue view",
+                "issue list",
+                "run view",
+                "run list",
+                "repo view",
+                "api",
+            )
+        ),
+        "gh auth status",
+        # orca: a Unix socket. Orchestration, read-only status and account listing, and
+        # worktree removal, which asks. Not terminal, exec, browser, computer, automations,
+        # plugin, bot or the rest (AER-25).
+        "orca orchestration *",
+        f"{ORCA_APP} orchestration *",
+        *(
+            f"orca {command} *"
+            for command in (
+                "status",
+                "worktree ps",
+                "worktree current",
+                "worktree list",
+                "worktree show",
+                "worktree rm",
+                "agent installed",
+                "agent list",
+                "skills get",
+                "agent-context",
+                "account list",
+            )
+        ),
+        "docker compose *",  # Unix socket; asks (AER-04)
         "make up *",
         "make down *",
         "make services *",
         "make test",  # integration tests reach PostgreSQL and Redis on localhost
         "make check",
         "make e2e",  # a browser against the local stack
-        "claude *",  # its own permission system
-        "codex *",
-        f"{CODEX_APP} *",
+        "claude auth status *",
+        "claude -p *",  # asks: a nested session can override this policy (AER-24)
+        "codex login status *",
+        f"{CODEX_APP} login status *",
     }
 )
 APPROVED_DOMAINS = frozenset({"pypi.org", "files.pythonhosted.org", "registry.npmjs.org"})
+# AER-22: sandboxed commands may not write these (permission ask rules bind only the Edit
+# and Write tools; only Edit deny rules and these entries bind the sandbox).
+REQUIRED_DENY_WRITE = frozenset(
+    {
+        "./AGENTS.md",
+        "./CLAUDE.md",
+        "./.claude",
+        "./.github",
+        "./orca.yaml",
+        "./scripts/check_agent_config.py",
+        "./scripts/read_only_bash_guard.py",
+    }
+)
 # Sandbox settings that widen it; a project must not set them.
 SANDBOX_WIDENING = (
     ("filesystem", "allowWrite"),
@@ -396,6 +510,23 @@ SANDBOX_WIDENING = (
     ("network", "allowAllUnixSockets"),
     ("network", "allowLocalBinding"),
 )
+# Governance text that tooling which rewrites CLAUDE.md or AGENTS.md (Cartographer
+# updates their codebase overview) must leave in place (AER-19).
+WORKING_RULES_HEADING = "## Working rules"
+WORKING_RULES_ANCHORS = (
+    "`make check` before committing",
+    "`make contracts`",
+    "reviewed Alembic migration",
+    "`docs/adr/`",
+    "ADR-0012",
+    "import-linter",
+    "PM4Py is never a dependency",
+)
+AGENTS_MD_ANCHORS = (
+    "reports findings, and does not edit the repository",
+    "[CLAUDE.md](CLAUDE.md)",
+)
+ORCA_SETUP_FILES = ("orca.yaml", "orca.yml")
 
 SHARED_BEGIN = "<!-- shared-agent-rules:begin -->"
 SHARED_END = "<!-- shared-agent-rules:end -->"
@@ -442,7 +573,8 @@ def check_settings(path: Path) -> Iterator[str]:
             yield f"settings: allow rule grants a human-only action: {rule}"
         elif rule not in APPROVED_ALLOW:
             yield f"settings: allow rule is not in the reviewed allow list: {rule}"
-    for rule in (*deny, *ask, *allow):
+    excluded: list[str] = settings.get("sandbox", {}).get("excludedCommands", [])
+    for rule in (*deny, *ask, *allow, *(f"Bash({command})" for command in excluded)):
         pattern = rule.partition("(")[2].removesuffix(")")
         if pattern.endswith(":*") and "*" in pattern[:-2]:
             # Claude Code reads a trailing ":*" as the legacy prefix form and then does not
@@ -505,32 +637,35 @@ def check_sandbox(path: Path) -> Iterator[str]:
         part: dict[str, Any] = sandbox.get(section, {})
         if part.get(key):
             yield f"settings: sandbox.{section}.{key} widens the sandbox"
+    deny_write = set(sandbox.get("filesystem", {}).get("denyWrite", []))
+    for entry in sorted(REQUIRED_DENY_WRITE - deny_write):
+        yield f"settings: required sandbox.filesystem.denyWrite entry missing: {entry}"
 
 
-def read_frontmatter(path: Path) -> dict[str, str] | None:
-    """The flat ``key: value`` pairs between the leading ``---`` lines, or None."""
+def frontmatter_lines(path: Path) -> list[str] | None:
+    """The lines between the leading ``---`` lines, or None."""
     lines = path.read_text(encoding="utf-8").splitlines()
     if not lines or lines[0] != "---" or "---" not in lines[1:]:
         return None
-    fields: dict[str, str] = {}
-    for line in lines[1 : lines.index("---", 1)]:
-        match = FRONTMATTER_LINE.match(line)
-        if match:
-            fields[match.group(1)] = match.group(2).strip()
-    return fields
+    return lines[1 : lines.index("---", 1)]
 
 
-def check_agents() -> Iterator[str]:
+def check_agents(agents_dir: Path) -> Iterator[str]:
     """The five roles exist and their frontmatter keeps the least-privilege shape."""
-    found = {path.stem for path in AGENTS_DIR.glob("*.md")}
+    found = {path.stem for path in agents_dir.glob("*.md")}
     for role in sorted(ROLES - found):
-        yield f".claude/agents/{role}.md: missing"
-    for path in sorted(AGENTS_DIR.glob("*.md")):
-        where = path.relative_to(REPOSITORY)
-        fields = read_frontmatter(path)
-        if fields is None:
+        yield f"{shown(agents_dir)}/{role}.md: missing"
+    for path in sorted(agents_dir.glob("*.md")):
+        where = shown(path)
+        lines = frontmatter_lines(path)
+        if lines is None:
             yield f"{where}: no frontmatter"
             continue
+        fields = {
+            match.group(1): match.group(2).strip()
+            for match in map(FRONTMATTER_LINE.match, lines)
+            if match
+        }
         if fields.get("name") != path.stem:
             yield f"{where}: name must be {path.stem!r}"
         if not fields.get("description"):
@@ -542,6 +677,32 @@ def check_agents() -> Iterator[str]:
             yield f"{where}: read-only role has editing tools {sorted(tools & EDITING_TOOLS)}"
         if fields.get("permissionMode") == "bypassPermissions":
             yield f"{where}: permissionMode must not be bypassPermissions"
+        if path.stem in READ_ONLY_ROLES:
+            block = "\n".join(lines)
+            registered = (
+                "PreToolUse:" in block
+                and re.search(r'matcher:\s*"?Bash"?\s*$', block, re.MULTILINE)
+                and f"command: '{GUARD_HOOK_COMMAND}'" in block
+            )
+            if not registered:
+                yield f"{where}: read-only role must run Bash through {shown(GUARD)} (AER-05)"
+
+
+def check_guard() -> Iterator[str]:
+    """The read-only guard exists and passes its own table of allowed and refused commands."""
+    if not GUARD.is_file():
+        yield f"{shown(GUARD)}: missing"
+        return
+    result = subprocess.run(  # noqa: S603  # fixed argv: this interpreter and the guard
+        [sys.executable, "-I", str(GUARD), "--self-test"],
+        capture_output=True,
+        text=True,
+        timeout=60,
+        check=False,
+    )
+    if result.returncode != 0:
+        detail = (result.stderr.strip().splitlines() or ["no output"])[0]
+        yield f"{shown(GUARD)}: self-test failed: {detail}"
 
 
 def shared_rules(path: Path) -> str | None:
@@ -562,6 +723,36 @@ def check_shared_rules() -> Iterator[str]:
         yield f"{AGENTS_MD.relative_to(REPOSITORY)}: shared-agent-rules markers missing"
     if rules is not None and agents is not None and rules != agents:
         yield "shared agent rules differ between .claude/rules/ai-engineering.md and AGENTS.md"
+
+
+def section(text: str, heading: str) -> str | None:
+    """The text under a level-2 heading, up to the next one, or None if absent."""
+    match = re.search(rf"^{re.escape(heading)}\s*$", text, re.MULTILINE)
+    if match is None:
+        return None
+    following = re.search(r"^## ", text[match.end() :], re.MULTILINE)
+    return text[match.end() : match.end() + following.start() if following else len(text)]
+
+
+def check_governance_text() -> Iterator[str]:
+    """Governance text survives tooling that rewrites CLAUDE.md or AGENTS.md (AER-19)."""
+    rules = section(CLAUDE_MD.read_text(encoding="utf-8"), WORKING_RULES_HEADING)
+    if rules is None:
+        yield f"CLAUDE.md: the '{WORKING_RULES_HEADING}' section is missing"
+    else:
+        for anchor in WORKING_RULES_ANCHORS:
+            if anchor not in rules:
+                yield f"CLAUDE.md: working rules no longer mention {anchor}"
+    agents = AGENTS_MD.read_text(encoding="utf-8")
+    for anchor in AGENTS_MD_ANCHORS:
+        if anchor not in agents:
+            yield f"AGENTS.md: governance text missing: {anchor}"
+    for name in ORCA_SETUP_FILES:
+        if (REPOSITORY / name).exists():
+            yield (
+                f"{name}: Orca runs its setup scripts outside the sandbox when it creates "
+                "worktrees; adding one needs a reviewed change to ADR-0034 and this check"
+            )
 
 
 def configuration_documents() -> list[Path]:
@@ -614,6 +805,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         type=Path,
         help="check this settings file instead of .claude/settings.json (for fault injection)",
     )
+    parser.add_argument(
+        "--agents-dir",
+        type=Path,
+        help="check the role files in this directory instead of .claude/agents (faults)",
+    )
     arguments = parser.parse_args(argv)
     settings: Path = arguments.settings or SETTINGS
     billed = (settings,) if arguments.settings else (SETTINGS, SETTINGS_LOCAL)
@@ -621,8 +817,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         *check_settings(settings),
         *check_billing_paths(billed),
         *check_sandbox(settings),
-        *check_agents(),
+        *check_agents(arguments.agents_dir or AGENTS_DIR),
+        *check_guard(),
         *check_shared_rules(),
+        *check_governance_text(),
         *check_references(),
         *check_adrs(),
     ]

@@ -3,6 +3,12 @@ name: independent-reviewer
 description: Pulse Independent Reviewer. Use for an independent technical review of a committed change, starting from the spec and the diff only, never from the implementer's conversation - correctness, ADR compliance, tests that prove the claim, scope discipline. Read-only. Codex, through Orca, reviews substantive architectural changes, security-sensitive changes and phase acceptance gates; this Claude role reviews every other change and is the fallback.
 tools: Read, Grep, Glob, Bash
 model: inherit
+hooks:
+  PreToolUse:
+    - matcher: "Bash"
+      hooks:
+        - type: command
+          command: 'python3 -I "$CLAUDE_PROJECT_DIR/scripts/read_only_bash_guard.py"'
 ---
 
 # Independent Reviewer
@@ -32,8 +38,13 @@ The rules in `.claude/rules/ai-engineering.md` apply to you in full. Read them f
   4. **Scope:** does the diff stay within the spec's *May edit* list, with no work from a
      later phase?
   5. **Traceability:** does every number still trace to source events (ADR-0012)?
-- Run the cheap gates yourself when it helps the review (`make lint`, `make typecheck`,
-  `make test-unit`), and say which ones you ran.
+- As a subagent you work in the coordinator's worktree, and every Bash command passes
+  through a read-only guard (`scripts/read_only_bash_guard.py`): git reads, `cat`, `ls`,
+  `find`, `grep`, `rg` and `make agents-check`. Check the gate evidence in the task's
+  handoff instead of running the gates. Only in a worktree of your own (an Orca worker)
+  run the cheap gates yourself (`make lint`, `make typecheck`, `make test-unit`), and say
+  which ones you ran. A command the guard refuses is reported as not checked, never worked
+  around.
 - Report each finding once, at the most specific location, with a concrete failure
   scenario. No style preferences presented as defects.
 
