@@ -36,11 +36,11 @@ start a new record.
 | [0025](0025-rendering-budgets-and-degradation.md) | Rendering budgets of 300 activities and 1,500 transitions, with explicit degradation | Accepted (Phase 03 review) |
 | [0026](0026-explorer-interaction-and-accessibility.md) | Explorer interaction: URL state, keyboard paths, an inspector, a non-graph alternative | Accepted (Phase 03 review, with F-14 and F-17) |
 | [0027](0027-view-identity-cursors-and-caching.md) | View identity, no view cursors, and no view caching | Accepted (Phase 03 review, with F-15 and F-16) |
-| [0028](0028-temporal-semantics-and-case-completeness.md) | Temporal metric semantics, case completeness and censoring | Proposed |
-| [0029](0029-lifecycle-pairing.md) | Lifecycle pairing: which start and which complete form one execution | Proposed |
-| [0030](0030-analytics-identity-execution-and-caching.md) | Analytics result identity, versioning, execution and caching | Proposed |
-| [0031](0031-distribution-statistics-and-bottleneck-indicators.md) | Distribution statistics and bottleneck indicators | Proposed |
-| [0032](0032-metric-provenance-and-overlays.md) | Metric provenance, reconciliation, and overlays on graph views | Proposed |
+| [0028](0028-temporal-semantics-and-case-completeness.md) | Temporal metric semantics, case completeness and censoring | Accepted (Phase 04 review, with the known limitation TB-02, mandatory before Phase 05) |
+| [0029](0029-lifecycle-pairing.md) | Lifecycle pairing: which start and which complete form one execution | Accepted (Phase 04 review, with qualifications) |
+| [0030](0030-analytics-identity-execution-and-caching.md) | Analytics result identity, versioning, execution and caching | Accepted (Phase 04 review, with qualifications: retention TB-06, memory TB-04) |
+| [0031](0031-distribution-statistics-and-bottleneck-indicators.md) | Distribution statistics and bottleneck indicators | Accepted (Phase 04 review, with qualifications) |
+| [0032](0032-metric-provenance-and-overlays.md) | Metric provenance, reconciliation, and overlays on graph views | Accepted (Phase 04 review, with TB-01 deferred) |
 | [0033](0033-multi-agent-engineering-on-orca.md) | Multi-agent engineering on Orca's native orchestration, with cross-vendor review and human gates | Proposed |
 | [0034](0034-least-privilege-agent-permissions.md) | Autonomous engineering with governance: sandboxed autonomy, hard safeguards, approvals at gates | Proposed |
 | [0035](0035-repository-knowledge-sources-and-rag-readiness.md) | The repository is the knowledge base; retrieval is prepared for, not built | Proposed |

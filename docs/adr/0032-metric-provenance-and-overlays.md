@@ -1,6 +1,6 @@
 # ADR-0032: Metric provenance, reconciliation, and overlays on graph views
 
-- Status: Proposed
+- Status: Accepted with TB-01 deferred (architectural review 04, 2026-12-18)
 - Date: 2026-12-14
 
 ## Context
@@ -79,3 +79,21 @@ message, never drawn.
   in the Phase 04 benchmark.
 - An overlay request recomputes its view, so it costs as much as the view (ADR-0027, F-16),
   plus two indexed reads.
+
+## Review 04 qualifications (2026-12-18)
+
+Accepted at the [final architectural review of Phase 04](../engineering/ai-engineering/readiness/phase-04-review.md) with these
+qualifications. Backlog entries are in the [technical backlog](../engineering/technical-backlog.md).
+
+- **Not every displayed figure drills down yet (TB-01, deferred by the owner).** The
+  result page's quality and lifecycle counts have no observation list; rework rows
+  carry no event IDs, although the decision says every row carries the IDs of its
+  events; the UI lists no executions for an activity without lifecycle events. The
+  reconciliation test covers cases, transitions, one activity's executions and rework,
+  on one dataset. The README and the threat model were corrected to say so.
+- **The explorer's waiting ranking is model-wide.** It lists elements hidden by the
+  current filter and labels them so, although this record's context says the explorer
+  never describes elements outside the view. Accepted as designed: the ranking is a
+  model-level figure, and the labels keep it apart from the view's own figures.
+- The activity page shows a waiting time without the earlier execution it was
+  measured from (TB-08).

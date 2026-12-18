@@ -10,8 +10,9 @@ when its criteria are demonstrably met.
 | 01 | Event log ingestion | Event Log Management, Data Ingestion, synthetic data generators | Done (merged 2026-12-14 after review 01) |
 | 02 | Native process discovery engine | Process Discovery | Done (merged 2026-12-14 after review 02) |
 | 03 | Interactive process explorer | Process Discovery (graph views), web: process explorer | Done (merged 2026-12-14 after review 03) |
-| 04 | Performance and bottleneck analysis | Process Analytics, web: analytics and the explorer's time measure | **In review** |
-| 05 | Process variant explorer | Process Variants | Planned |
+| 04 | Performance and bottleneck analysis | Process Analytics, web: analytics and the explorer's time measure | Done (merged 2026-12-18; accepted at review 04 with qualifications) |
+| 04.1 | Hardening | Process Analytics | **Next**: mandatory before Phase 05 |
+| 05 | Process variant explorer | Process Variants | Planned (starts only after Phase 04.1 is accepted) |
 | 06 | Conformance checking | Conformance Checking | Planned |
 | 07 | Organizational and SLA intelligence | Organizational Intelligence | Planned |
 | 08 | Scenario simulation | Simulation | Planned |
@@ -155,6 +156,31 @@ networks, simulation, prediction and causal analysis are not part of this phase.
 implementation and the scenarios' ground truth; each figure drills down to the
 observations it was computed from, and they reconcile; no duration exists without the
 events to support it.
+
+**Review 04 (2026-12-18): accepted as CONDITIONAL GO**, with the dispositions in the
+[final review](engineering/ai-engineering/readiness/phase-04-review.md). ADR-0028 to ADR-0032
+are accepted with qualifications. The drill-down criterion is partly met: some quality and
+lifecycle counts do not drill down yet (TB-01, deferred). Open items are in the
+[technical backlog](engineering/technical-backlog.md).
+
+## Phase 04.1: Hardening
+
+A hardening cycle between Phase 04 and Phase 05, and the first engineering cycle run
+entirely under the Personal AI Engineering Framework v0.1: planning, agent orchestration,
+implementation, independent review, QA, evidence and architectural acceptance
+([workflow](engineering/ai-engineering/future-phases.md)).
+
+- **Mandatory scope:** the two corrections review 04 requires before Phase 05: TB-02 (an
+  end activity's tied start and complete make a case `undetermined`; ADR-0028) and TB-03
+  (the unknown-activity error echoes submitted names; ADR-0009).
+- Further [backlog](engineering/technical-backlog.md) items only as the approved brief (G0)
+  names them. No Phase 05 work.
+
+**Exit criteria:** TB-02 and TB-03 are corrected, with tests that fail on the old
+behaviour; the affected decision records are amended; every delivery gate passes on the
+exact delivered commit; the phase is accepted at its architectural review.
+
+**Phase 05 does not begin until Phase 04.1 is accepted.**
 
 ## Phase 05: Process variant explorer
 

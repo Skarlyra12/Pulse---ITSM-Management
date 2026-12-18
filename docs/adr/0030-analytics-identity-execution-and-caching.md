@@ -1,6 +1,6 @@
 # ADR-0030: Analytics result identity, versioning, execution and caching
 
-- Status: Proposed
+- Status: Accepted with qualifications (architectural review 04, 2026-12-18)
 - Date: 2026-12-14
 
 ## Context
@@ -91,3 +91,19 @@ ADR-0032) and not stored. No other cache or store is added.
   results. Old results stay readable as they were computed.
 - Persistence is the largest stage for large logs, because every case and lifecycle
   observation is stored for provenance (measured in the Phase 04 benchmark).
+
+## Review 04 qualifications (2026-12-18)
+
+Accepted at the [final architectural review of Phase 04](../engineering/ai-engineering/readiness/phase-04-review.md) with these
+qualifications. Backlog entries are in the [technical backlog](../engineering/technical-backlog.md).
+
+- **Retention is not decided.** Every completion or resource policy stores a full copy
+  of the case and execution rows; jobs and results per model are unbounded in local
+  mode, and a model's list of results is not paged (TB-06). Retention is decided by an
+  amendment to this record.
+- The 1,000,000-event limit rests on about 0.9 KiB per event measured on benign logs;
+  lifecycle-dense and long-identifier logs were not measured at the limit (TB-04).
+- ADR-0012 rule 3 (the library versions recorded with each result) is not met:
+  results record the algorithm and schema versions, not the library versions.
+  Inherited from Phase 02, and recorded here as a known gap.
+- The leased job machinery duplicates discovery's and ingestion's (TB-13).

@@ -17,6 +17,16 @@ on the Phase 04 branch or on GitHub was changed, and the pull request was not me
 | 5 | The 13 smaller findings (5 to 17) | Registered with severity, impact and recommended disposition | A new technical backlog (`technical-backlog.md` in `docs/engineering/`) |
 | 6 | The kept `ep001-commit-validation` worktree | Preserved; inspected and documented. Its cleanup is deferred: it is never force-removed while its change is unverified. It is not an integration blocker | [Readiness report, section 6](README.md#6-cleanup) |
 
+**Recorded (2026-12-18)** on the local branch `review/phase-04-acceptance`, after `main`
+merged PR #10 as `924b120`:
+
+- dispositions 1 to 3 and 5 in the [technical backlog](../../technical-backlog.md)
+  (TB-01 to TB-16);
+- the corrected claims in `README.md` and `docs/security/threat-model.md`;
+- the accepted and qualified [ADR-0028](../../../adr/0028-temporal-semantics-and-case-completeness.md)
+  to [ADR-0032](../../../adr/0032-metric-provenance-and-overlays.md) and the ADR index;
+- Phase 04.1 and the Phase 05 gate in the [roadmap](../../../roadmap.md).
+
 **Sequence.**
 
 - After the framework integration, **Phase 04.1 Hardening** is prepared as the first
