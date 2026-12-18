@@ -28,7 +28,7 @@ its acceptance.
 | 3. Branch protection | Ruleset **active** since 2026-12-18 (id 29894527, [main-ruleset.json](main-ruleset.json)); required status checks wait for CI to run again ([main-ruleset-required-checks.json](main-ruleset-required-checks.json)) |
 | 4. Phase 04 integration | PR #10 is ready for the owner's decision; the post-merge rebuild is specified ([spec](spec-final-integration.txt)) and waits for the merge |
 | 5. Environment readiness | Four owner-only configuration items, with exact steps; Codex deferred |
-| 6. Cleanup | **Done 2026-12-18:** 15 worktrees removed, 1 kept (uncommitted change), all 16 branches unchanged; 121 MB of re-downloadable scratch removed; about 2.5 GB freed in total |
+| 6. Cleanup | **Done 2026-12-18:** 15 worktrees removed, 1 kept (uncommitted change; its cleanup deferred by the owner, not an integration blocker), all 16 branches unchanged; 121 MB of re-downloadable scratch removed; about 2.5 GB freed in total |
 | 7. Handover | This report, [framework v0.1](../../framework/README.md), [future phases](../future-phases.md), [pull request content](integration-pr.md) |
 
 ## 1. Repository review
@@ -379,7 +379,11 @@ from V6's failed step 5. It is a superseded test artifact, and V7 already holds 
 content in a commit. The owner can confirm it in a terminal:
 `git -C <workspaces>/ep001-commit-validation diff`, expecting `-probe 1` and `+probe 2`.
 Discarding it means `orca worktree rm --worktree name:ep001-commit-validation --force`,
-which keeps the branch and `c869251`. That needs the owner's permission.
+which keeps the branch and `c869251`.
+
+**Cleanup deferred (owner, 2026-12-18).** The worktree stays as it is. A worktree whose
+uncommitted change has not been verified is never force-removed. The deferral does not
+block the integration.
 
 ## 7. Handover
 

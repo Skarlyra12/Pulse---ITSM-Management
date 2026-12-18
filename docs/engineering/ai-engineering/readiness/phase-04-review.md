@@ -15,7 +15,7 @@ on the Phase 04 branch or on GitHub was changed, and the pull request was not me
 | 3 | The unknown-activity error echoes submitted names (finding 3) | ADR-0009 compliance defect. **Its correction is mandatory before Phase 05** | Technical backlog (gate: before Phase 05), threat-model rows on echoed input |
 | 4 | ADR-0028 to ADR-0032 (finding 4) | Accepted, each status line stating the review's qualifications | ADR-0028 to ADR-0032, the ADR index |
 | 5 | The 13 smaller findings (5 to 17) | Registered with severity, impact and recommended disposition | A new technical backlog (`technical-backlog.md` in `docs/engineering/`) |
-| 6 | The kept `ep001-commit-validation` worktree | Preserved; inspected and documented before any request to discard it | [Readiness report, section 6](README.md#6-cleanup) |
+| 6 | The kept `ep001-commit-validation` worktree | Preserved; inspected and documented. Its cleanup is deferred: it is never force-removed while its change is unverified. It is not an integration blocker | [Readiness report, section 6](README.md#6-cleanup) |
 
 **Sequence.**
 
