@@ -34,7 +34,9 @@ The fetch brought four new Dependabot branches, outside this work.
 configuration, guard scripts, checker, engineering documentation, ADR-0033 to ADR-0037, the
 refreshed codebase map, the benchmark evidence) and a merge of the EP-04 pilot
 (`layout.worker.test.ts` in `apps/web/src/lib/`). 30 commits and 118 files ahead of `main`. Against
-Phase 04 it conflicts only in `docs/CODEBASE_MAP.md`.
+Phase 04 it conflicts only in `docs/CODEBASE_MAP.md`. Later merges into the package carry this report and the framework kit only: `git diff --name-only d86bcca <tip>` lists no file under
+`apps`, `packages`, `tests`, `infrastructure`, `scripts`, `.claude`, or `AGENTS.md`, `CLAUDE.md`, `compose.yaml`,
+`Makefile`, so the validation below holds for the tip.
 
 **Validation in a temporary worktree** (`ep05-integration-tmp`, an Orca worker worktree, QA
 Engineer, [spec](specs/spec-qa-integration.txt), [reports](results/qa-integration.txt)):
