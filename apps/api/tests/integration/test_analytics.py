@@ -280,7 +280,7 @@ def test_requests_are_validated_before_any_job_exists(
     model = model_of(api, import_dataset(FIXTURES / "lifecycle" / "events.csv", "lifecycle"))
     path = f"/api/v1/models/{model}/analytics"
     capsys.readouterr()
-    submitted = ["Teleport", "Téléporter ✈ 転送", "Quote \" and ' marks", "L" * 5000]
+    submitted = ["Teleport", "Téléporter ✈ 転送", "Quote \" and ' marks", "L" * 4096]
     unknown = api.call(
         "POST",
         "/api/v1/models/{model_id}/analytics",
