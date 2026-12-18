@@ -1,0 +1,23 @@
+{
+ "tier": "medium",
+ "roles": [
+  "engineer",
+  "independent-reviewer"
+ ],
+ "reviewer": "Claude independent-reviewer (guarded subagent or isolated worker)",
+ "retrieval": {
+  "engineer": "implement",
+  "independent-reviewer": "review"
+ },
+ "reasons": [
+  "medium: product code in web",
+  "medium: governed by architecture decisions"
+ ],
+ "codex": "not needed",
+ "governed_by": [
+  "ADR-0024"
+ ],
+ "skills": {},
+ "rules": [],
+ "followups": []
+}

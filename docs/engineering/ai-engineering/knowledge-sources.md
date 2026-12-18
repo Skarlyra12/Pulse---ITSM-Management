@@ -159,6 +159,12 @@ contents.
    (`engineering_rag.py map-status`): a stale map is visible, not hidden.
 4. **Reviewers verify** what a change relies on against the accepted ADRs and the code,
    which win over any generated summary.
+5. **On integration, the newer map is the base.** When two branches each refreshed the map
+   (the engineering branch in EP-03.2, Phase 04 later and for more code), resolve the
+   conflict to the newer map, re-apply only what it lacks with one incremental update
+   against the merged commit, set `mapped_commit` to that commit, and check it with
+   `map-status` and the EP-03.2 map validator ([EP-04 report](benchmarks/ep04/README.md),
+   "The map conflict with Phase 04").
 
 **Contamination controls:** packs read one commit of the active branch, never another
 worktree's branch; `docs/engineering/ai-engineering/benchmarks/`, `datasets/` and `dist/`
