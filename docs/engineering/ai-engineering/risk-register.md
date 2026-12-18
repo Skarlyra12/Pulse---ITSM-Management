@@ -7,6 +7,11 @@ the [threat model](../../security/threat-model.md); this register is the threat 
 engineering process. It should be folded into the threat model as a new trust boundary once
 Phase 04, which also edits that file, has merged.
 
+**Architectural review, 2026-12-17:** EP-00.1 conditionally accepted for a controlled
+pilot, not for production, push or merge. Every risk below that is Open or Accepted stays
+unresolved at that acceptance; the summary is in the
+[security assessment](security-assessment.md), "Architectural review decision".
+
 Likelihood and impact: **H**igh, **M**edium, **L**ow. Status: **Controlled** (controls in
 this branch reduce it to the residual stated), **Open** (needs a decision or an action
 outside the repository), **Accepted** (lived with, for the reason given).

@@ -32,6 +32,32 @@ The evidence is in [validation](validation.md), section 10; the risks are tracke
 - **Fresh sessions** (headless, Haiku, the Max 5x subscription) validated the proposed
   policy before it was committed and the committed policy after.
 
+## Architectural review decision (2026-12-17)
+
+**EP-00.1 is conditionally accepted for a controlled pilot.** The acceptance does not
+authorise production readiness, a push or a merge, and no further broad
+permission-hardening cycle is to start. Codex is not used autonomously until S-07 is
+resolved. The Orca decision gate `gate_985a29816919` stays with the owner.
+
+Unresolved security risks at acceptance, all carried by the [risk register](risk-register.md):
+
+| Risk | Unresolved part | Who can close it |
+| --- | --- | --- |
+| AER-01 | `main` has no branch protection | Owner (GitHub) |
+| AER-07, S-07 | The Codex reviewer runs `workspace-write`, an automatic reviewer approves its escalations, and it reads outside its worktree | Owner (Orca preset or Codex profile) |
+| AER-22 | git writes can bring back an older policy (pathspec patterns, branch switches, whole-tree checkouts); settings reload into running sessions | Owner (managed settings) |
+| AER-24 | An approved nested `claude -p` can carry `--settings` that outrank the project | Owner (managed settings); read every such prompt |
+| AER-23 | The sandbox cannot run the project's Python until the user-level `allowRead` exists | Owner (one line in user settings) |
+| AER-08 | No secret scan runs anywhere (gitleaks not installed, CI locked) | Owner |
+| AER-09 | User-scope allow rules are unverified: agents cannot read user settings | Owner |
+| AER-03 | `make test`, `make check` and `make e2e` run repository code outside the sandbox | Accepted; EP-01+ (`allowLocalBinding` evaluation) |
+| AER-05 | Read-only roles started as Orca Claude workers are full sessions without the guard | Accepted; run Claude reviews as subagents, or verify with `git status` |
+| AER-21 | The option guard and the read-only guard are hooks: a user-level `disableAllHooks` or a `--bare` session disables them | Accepted; owner keeps hooks enabled |
+| AER-25, S-15 | Orca's file flags (`--body-file`, `--spec-file`, ...) read outside the sandbox | Accepted; EP-01+ |
+| AER-17 | Excluded commands are not covered by the read block | Accepted |
+| AER-10 | Prompt injection | Accepted by nature |
+| Review | The last fixes (`fa71b87` onward) were verified by the coordinator, not by a third Codex pass | Owner's choice |
+
 ## Findings
 
 Severity is the impact if an agent were misled (prompt injection) or wrong, given the
