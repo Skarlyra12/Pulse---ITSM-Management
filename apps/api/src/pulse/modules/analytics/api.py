@@ -46,7 +46,13 @@ from pulse.modules.analytics.schemas import (
     TransitionMetricView,
 )
 from pulse.modules.event_logs.service import EventCursor
-from pulse.pagination import InvalidCursorError, cursor_scope, decode_cursor, encode_cursor
+from pulse.pagination import (
+    INT32_MAX,
+    InvalidCursorError,
+    cursor_scope,
+    decode_cursor,
+    encode_cursor,
+)
 
 router = APIRouter(prefix="/api/v1", tags=["analytics"])
 
@@ -112,7 +118,7 @@ def _int_key(cursor: str | None, scope: str) -> int | None:
     if cursor is None:
         return None
     (value,) = decode_cursor(cursor, 1, scope=scope)
-    if not isinstance(value, int) or isinstance(value, bool) or value < 0:
+    if not isinstance(value, int) or isinstance(value, bool) or not 0 <= value <= INT32_MAX:
         raise InvalidCursorError("The cursor is not one this API issued.")
     return value
 
@@ -352,6 +358,7 @@ async def case_contributions(
         valid = (
             isinstance(after[0], int)
             and not isinstance(after[0], bool)
+            and after[0] >= 0
             and isinstance(after[1], str)
             if order == "longest"
             else isinstance(after[0], str)

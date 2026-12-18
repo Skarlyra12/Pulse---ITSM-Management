@@ -20,6 +20,8 @@ from typing import Any
 from pulse.errors import PulseError
 
 CURSOR_FORMAT = 2  # 1 was an unscoped JSON list (Phases 01-02 before review 02)
+INT32_MAX = 2_147_483_647  # the largest value of an ``Integer`` column
+_INT64_MIN, _INT64_MAX = -(2**63), 2**63 - 1  # PostgreSQL ``bigint``: SQL refuses more
 
 
 class InvalidCursorError(PulseError):
@@ -69,6 +71,9 @@ def decode_cursor(token: str, length: int, *, scope: str) -> list[Any]:
         not isinstance(key, list)
         or len(key) != length
         or any(isinstance(part, str) and "\x00" in part for part in key)
+        or any(
+            isinstance(part, int) and not _INT64_MIN <= part <= _INT64_MAX for part in key
+        )
     ):
         raise InvalidCursorError("The cursor is not one this API issued.")
     return key

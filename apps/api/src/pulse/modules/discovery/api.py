@@ -43,7 +43,13 @@ from pulse.modules.discovery.schemas import (
     ViewTransition,
 )
 from pulse.modules.event_logs.service import EventCursor
-from pulse.pagination import InvalidCursorError, cursor_scope, decode_cursor, encode_cursor
+from pulse.pagination import (
+    INT32_MAX,
+    InvalidCursorError,
+    cursor_scope,
+    decode_cursor,
+    encode_cursor,
+)
 
 router = APIRouter(prefix="/api/v1", tags=["discovery"])
 
@@ -105,7 +111,7 @@ def _rank(cursor: str | None, scope: str) -> int | None:
     if cursor is None:
         return None
     (rank,) = decode_cursor(cursor, 1, scope=scope)
-    if not isinstance(rank, int) or isinstance(rank, bool) or rank < 0:
+    if not isinstance(rank, int) or isinstance(rank, bool) or not 0 <= rank <= INT32_MAX:
         raise InvalidCursorError("The cursor is not one this API issued.")
     return rank
 
