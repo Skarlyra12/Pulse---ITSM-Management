@@ -103,6 +103,19 @@ describe("layout worker", () => {
     expect(post).toHaveBeenCalledWith({ id: 6, error: "bad input" });
   });
 
+  it("defers the layout to a macrotask: not by microtask, and by no more than a zero delay", async () => {
+    await load();
+
+    send(1);
+    // Microtasks (queueMicrotask, an awaited resolved promise) would have run by now.
+    for (let i = 0; i < 5; i++) await Promise.resolve();
+    expect(engine.computeLayout).not.toHaveBeenCalled();
+
+    // A zero-delay timer is due; a longer delay (e.g. 50 ms) is not.
+    vi.advanceTimersByTime(0);
+    expect(engine.computeLayout).toHaveBeenCalledTimes(1);
+  });
+
   it("lays out only the newest of the requests that arrive before the queued work runs", async () => {
     await load();
 
