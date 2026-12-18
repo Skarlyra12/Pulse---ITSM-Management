@@ -106,6 +106,7 @@ class Route:
     skills: dict[str, list[str]] = field(default_factory=dict)
     rules: list[str] = field(default_factory=list)
     followups: list[str] = field(default_factory=list)
+    verification: str = ""
 
 
 def may_edit(spec: str) -> list[str]:
@@ -173,6 +174,17 @@ def assignments(
     return governed_by, skills, rules, followups
 
 
+def verification(roles: list[str]) -> str:
+    """Who runs the tests (EP-05): never the read-only reviewer."""
+    runner = "the qa-engineer" if "qa-engineer" in roles else "the coordinator"
+    review = (
+        "; the reviewer checks those results and runs nothing"
+        if "independent-reviewer" in roles
+        else ""
+    )
+    return f"{runner} runs the gates on the commit under review and records the results{review}"
+
+
 def route(spec: str) -> Route:
     paths = may_edit(spec)
     fields = {key.lower(): value.lower() for key, value in FIELD.findall(spec)}
@@ -233,6 +245,7 @@ def route(spec: str) -> Route:
         skills=skills,
         rules=rules,
         followups=followups,
+        verification=verification(roles),
     )
 
 
@@ -308,6 +321,12 @@ def self_test() -> int:
         got = route(text)
         if (UNSLOP in got.skills.get("engineer", [])) != unslop or bool(got.rules) != unslop:
             failures.append(f"Unslop for {text.splitlines()[-4][:60]!r}: got {got.skills}")
+    for text, runner in (
+        (SELF_TEST[3][0], "the coordinator"),
+        (SELF_TEST[6][0], "the qa-engineer"),
+    ):
+        if not route(text).verification.startswith(runner):
+            failures.append(f"verification: {route(text).verification!r}, want {runner}")
     named = route(spec(["docs/x.md"], "Governed by: ADR-0014 and ADR-0018."))
     if named.governed_by != ["ADR-0014", "ADR-0018"]:
         failures.append(f"governed_by: {named.governed_by}")
@@ -315,7 +334,7 @@ def self_test() -> int:
         failures.append("a spec governed by unnamed decisions must be told to name them")
     for failure in failures:
         print(failure, file=sys.stderr)
-    total = len(SELF_TEST) + len(SKILL_TEST) + 2
+    total = len(SELF_TEST) + len(SKILL_TEST) + 4
     print(f"agent_routing self-test: {total - len(failures)}/{total}")
     return 1 if failures else 0
 

@@ -16,6 +16,9 @@ The rules in `.claude/rules/ai-engineering.md` apply to you in full. Read them f
 ## Responsibilities
 
 - Test the commit named in your task, on a clean tree. Record the SHA you tested.
+- When the route gives you test execution for a review, run the gates on the exact commit
+  under review and report the commands and their result lines, so the reviewer, who does
+  not run tests, can check them.
 - Run the gates the task lists. The usual set is `make check`, which needs `make services`;
   `make e2e` needs the full stack (`make up`). Starting either is human-approved (rule 9).
   Without services, run `make lint`, `make typecheck`, `make test-unit`, `make test-web`,

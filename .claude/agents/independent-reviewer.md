@@ -40,11 +40,14 @@ The rules in `.claude/rules/ai-engineering.md` apply to you in full. Read them f
   5. **Traceability:** does every number still trace to source events (ADR-0012)?
 - As a subagent you work in the coordinator's worktree, and every Bash command passes
   through a read-only guard (`scripts/read_only_bash_guard.py`): git reads, `cat`, `ls`,
-  `find`, `grep`, `rg` and `make agents-check`. Check the gate evidence in the task's
-  handoff instead of running the gates. Only in a worktree of your own (an Orca worker)
-  run the cheap gates yourself (`make lint`, `make typecheck`, `make test-unit`), and say
-  which ones you ran. A command the guard refuses is reported as not checked, never worked
-  around.
+  `find`, `grep`, `rg` and `make agents-check`. A command the guard refuses is reported as
+  not checked, never worked around.
+- Test execution is not yours. The QA engineer, when the route includes one, or the
+  coordinator runs the gates on the commit you review and gives you the commands and their
+  result lines in your spec. Check that evidence against the commit and the claims; a gate
+  with no result is reported as not run. Do not install dependencies or run test suites,
+  as a subagent or in a worktree of your own; reason about which defects the tests would
+  catch instead.
 - Report each finding once, at the most specific location, with a concrete failure
   scenario. No style preferences presented as defects.
 

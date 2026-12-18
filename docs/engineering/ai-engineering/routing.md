@@ -34,7 +34,10 @@ routing output says when ADR-0036 would call for it.
    review template and its role file. A retrieval pack for the role's stage may be
    appended (`--stage implement` for the Engineer, `--stage review` for the Reviewer); it
    is experimental and never replaces the named sources ([retrieval](rag.md)).
-4. Start the workers; one fix round after the review, more only for a blocker.
+4. Start the workers. Before the review, the runner the route names (`verification`: the
+   QA engineer when the route includes one, otherwise the coordinator) runs the gates on
+   the commit under review and gives the reviewer the commands and results; the reviewer
+   runs nothing. One fix round after the review, more only for a blocker.
 5. After the merge, when the route asked for it: `engineering_rag.py map-status`; if the
    map is stale, the owner decides on a Cartographer update.
 

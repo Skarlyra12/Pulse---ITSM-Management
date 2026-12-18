@@ -104,6 +104,10 @@ Orca has no command that lets an agent approve another agent's permission prompt
   `index.lock`; `-F` works with a message file inside the worktree. The git option guard
   (`scripts/git_option_guard.py`, a project hook) asks only when a git write runs a program
   or reads a file outside the project; commit messages never prompt.
+- **Send Orca messages the same way** (rules, "Orca messages"): each `orca orchestration`
+  command on its own, with plain double-quoted arguments and no `$`, backticks or `<<`. In
+  EP-04 a report written with a heredoc asked the owner for approval and then failed in the
+  sandbox.
 - **Governance files are write-protected for Bash.** `AGENTS.md`, `CLAUDE.md`, `.claude/`,
   `.github/`, `orca.yaml`, the checker and the guard change only through the Edit and Write
   tools, which ask the owner.
@@ -114,8 +118,9 @@ Orca has no command that lets an agent approve another agent's permission prompt
 - **Integration tests and e2e** need the stack the human started (`make services`,
   `make up`); the tests create their own databases, so concurrent runs are safe.
 - **A new worktree** gets its Python dependencies with `uv sync --frozen --project apps/api`
-  (autonomous). `npm ci` cannot reach npm's cache from the sandbox: the owner or Orca's
-  setup runs it once per worktree.
+  (autonomous) and its web dependencies with `npm ci --cache dist/npm-cache` (autonomous: a
+  cache inside the worktree, git-ignored, because npm's default cache in the home folder is
+  not writable from the sandbox).
 - **A blocked command is a finding, not an obstacle.** Report the restriction and the
   exact command for the human; never look for another route around it.
 
@@ -277,6 +282,13 @@ them after the merges instead of merging them by hand.
 - **Outside Orca:** `codex review --base <branch>` (Codex CLI 0.178) runs a
   non-interactive review of the current branch. The CLI ships inside the ChatGPT app and
   is not on `PATH` by default ([environment baseline](environment-baseline.md)).
+
+- **Test execution is routed, not reviewed.** The reviewer stays read-only and runs no test
+  suite. Before the review, the QA engineer (when the route includes one) or the
+  coordinator runs the gates on the commit under review and puts the commands and result
+  lines in the reviewer's spec; `agent_routing.py` names who (`verification`). In EP-04 the
+  reviewer could not run the web tests, and the coordinator's runs, with mutation checks,
+  supplied the evidence.
 
 ## Conflict detection and resolution
 

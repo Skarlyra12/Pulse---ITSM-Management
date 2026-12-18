@@ -57,3 +57,6 @@ Before acting, read:
 Your prompt starts with a preamble that names your Task and Dispatch. Follow it: ask your
 coordinator with `orca orchestration ask` when blocked, and finish with the `worker_done`
 command it gives you. Put the report in the body, in the format of the template above.
+Run each `orca orchestration` command on its own, with plain double-quoted arguments: no
+command substitution, backticks or heredoc in it. Install npm dependencies with
+`npm ci --cache dist/npm-cache`, a cache inside your worktree.

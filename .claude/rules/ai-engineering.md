@@ -60,3 +60,19 @@ they do not replace them.
   when quoted: either keeps the command in the sandbox.
 - `git commit -F <file>` works for a message file inside the worktree. A file option that
   reaches outside the worktree, and `git rebase --exec`, ask the owner.
+
+## Orca messages
+
+- Run each `orca orchestration` command (`send`, `reply`, the `worker_done` report) as its
+  own Bash call, alone: no `cd …;`, `&&`, `|` or redirect. A chained command stays in the
+  sandbox, where Orca cannot read its runtime file (`runtime_access_denied`).
+- Write the text like a commit message: plain, double-quoted `--subject` and `--body`
+  arguments. No `$(cat <<'EOF' ... EOF)`, and keep `$`, backticks and `<<` out of the text:
+  they keep the command in the sandbox and can stop for the owner's approval. Write code
+  and paths in the body as plain words.
+
+## npm in the sandbox
+
+- The npm cache in the home folder is not writable here. Install with a cache inside your
+  worktree: `npm ci --cache dist/npm-cache` (`dist/` is git-ignored). Do not change npm's
+  configuration or settings.
