@@ -113,11 +113,8 @@ first revision left indirect ways around its own boundary:
    applying or dropping the shared stash; removing worktrees; resolving Orca gates,
    resetting Orca state, stopping workers, mail that makes a bot or another computer act;
    authentication and account changes ([ADR-0036](0036-agents-run-on-existing-subscriptions-only.md));
-   nested `claude -p` sessions; the options of the excluded git writes that run a program
-   or read a named file (`rebase --exec`/`-x`, `commit -F`/`--file`/`--template`/`-t`,
-   `merge -F`/`--file`, `--pathspec-from-file`), each written as the shortest prefix git
-   accepts, because git takes abbreviated options; `git checkout`, `restore`, `rm` and `mv`
-   naming a governance file; edits to the agents' own instructions,
+   nested `claude -p` sessions; `git checkout`, `restore`, `rm` and `mv` naming a
+   governance file; edits to the agents' own instructions,
    the CI workflows, Orca's setup file and this policy (`.claude/**`, `AGENTS.md`,
    `CLAUDE.md`, `.github/**`, `orca.yaml`, `scripts/check_agent_config.py`,
    `scripts/read_only_bash_guard.py`, and the user-level Claude and Codex settings).
@@ -143,6 +140,13 @@ first revision left indirect ways around its own boundary:
     a `PreToolUse` hook in their frontmatter that allows a list of read-only commands and
     refuses everything else, failing closed. It runs on the system Python, because hooks run
     before any project environment exists.
+12. **Options of git writes are judged on their arguments, not on the command text**
+    (EP-00.1): `scripts/git_option_guard.py`, a project `PreToolUse` hook, asks for `git
+    rebase --exec` and for a file option of `commit`, `merge` or `--pathspec-from-file`
+    that names a path outside the project or a secret file. Ask rules for these options
+    matched commit messages and prompted for routine commits, so routine commands are
+    listed in the checker and must match no ask or deny rule. Agents commit with quoted
+    `-m` arguments: Claude Code's `$(cat <<'EOF' …)` form never leaves the sandbox.
 11. **Codex reviews start with a preflight** (EP-00.1): the worker reports its effective
     sandbox, approval and network configuration and runs probes that must be refused,
     before the review is sent; review specs allow escalation only for Orca's reporting

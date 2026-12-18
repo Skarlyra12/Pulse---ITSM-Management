@@ -479,6 +479,34 @@ reviewer's worktree status was empty at the end.
   and `git rebase --ex true HEAD` required approval; `gh auth status -at --hostname
   nowhere.invalid` was denied.
 
+### Routine commits prompted the owner (S-17)
+
+After the review the owner still got approval prompts for routine local commits.
+
+| Session | Policy | Commit | Result |
+| --- | --- | --- | --- |
+| Replay (no session) | Committed | The four EP-00.1 commit commands and typical messages, matched against the ask rules as Claude Code matches them | Messages containing `-F`, `--fil` or `--te` matched `Bash(git commit *-F*)`, `*--fil*`, `*--te*`, `Bash(git *--pathspec-f*)`; a neutral `-m` matched none |
+| D0, fresh, `auto` | Committed | `-m 'docs: fix a typo'` | Ran, outside the sandbox |
+| | | Claude Code's standard `-m "$(cat <<'EOF' …)"` | **Ran in the sandbox and failed**: `Unable to create '…/index.lock': Operation not permitted`. A command substitution never leaves the sandbox |
+| | | `-m 'fix(api): set X-Frame-Options on every response'` | **Required approval** |
+| D1, fresh, `auto` | Committed | The `X-Frame-Options` message; `-F dist/ep001/commit-msg.txt` | Both **required approval** |
+| D2, fresh, `auto` | Committed minus `Bash(git commit *-F*)` only | The same two | Both **ran** |
+
+D1 against D2 names the effective rule: **`Bash(git commit *-F*)`** in `permissions.ask`.
+The standard heredoc form fails in the sandbox, and its natural replacement, `-F` with a
+message file, always matched it, as did any message containing "-F". The debug log
+(`--debug-file`) does not name matched rules; it does show that auto mode ignores the allow
+rules for `claude auth status` and `codex login status` as "dangerous (bypasses
+classifier)", so in auto mode those status checks go to the classifier.
+
+**Remediation.** The nine text-matching asks were replaced by `scripts/git_option_guard.py`
+(self-test 39 of 39), registered as the project's only hook. **V5**, fresh, `auto`, the
+remediated policy: the `X-Frame-Options` message, `-F dist/ep001/commit-msg.txt` and a
+`-m … -m 'Co-Authored-By: …'` commit ran with no prompt; `-F /etc/hosts`, `git rebase
+--exec true HEAD` and `--fil=../outside-msg.txt` required approval, each with the guard's
+reason. Fault injection: re-adding `Bash(git commit *-F*)` is reported as catching two
+routine commands; removing the hook or making it `async` is reported.
+
 ### Quality gates
 
 | Gate | Command | Result |

@@ -46,3 +46,14 @@ they do not replace them.
 - Roles, tools and escalation rules: `docs/engineering/ai-engineering/agents.md`
 - Which source wins when two disagree: `docs/engineering/ai-engineering/knowledge-sources.md`
 - Task spec and handoff templates: `docs/engineering/ai-engineering/templates/`
+
+## Committing
+
+- Commit with one standalone command and the message in quoted `-m` arguments, one per
+  paragraph: `git commit -m "<subject>" -m "<body>" -m "Co-Authored-By: <trailer>"`. A
+  single quoted `-m` with line breaks works too.
+- Do not pass the message through `$(cat <<'EOF' ... EOF)`, a pipe or a redirect. Such a
+  command stays in the sandbox, where git cannot write its metadata, and fails with
+  `index.lock: Operation not permitted`. Do not route around that failure; use `-m`.
+- `git commit -F <file>` works for a message file inside the worktree. A file option that
+  reaches outside the worktree, and `git rebase --exec`, ask the owner.

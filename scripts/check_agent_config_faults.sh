@@ -29,7 +29,7 @@ inject "l all of orca excluded again" '.sandbox.excludedCommands += ["orca *"]'
 inject "m nested sessions excluded again" '.sandbox.excludedCommands += ["claude *"]'
 inject "n AGENTS.md writable from the sandbox" '.sandbox.filesystem.denyWrite -= ["./AGENTS.md"]'
 inject "o token-printing gh auth status allowed" '.permissions.allow += ["Bash(gh auth status *)"]'
-inject "p rebase --exec ask removed" '.permissions.ask -= ["Bash(git rebase *--ex*)"]'
+inject "p git option guard hook removed" 'del(.hooks)'
 inject "q legacy :* pattern in an exclusion" '.sandbox.excludedCommands += ["git fetch *:*"]'
 inject "r agents may approve prompts" '.permissions.deny -= ["Bash(orca orchestration approve *)"]'
 
@@ -58,3 +58,6 @@ cp .claude/agents/independent-reviewer.md "$D/agents/"
 inject "w all hooks disabled" '.disableAllHooks = true'
 inject "x all of git stash excluded again (R-1)" '.sandbox.excludedCommands += ["git stash *"]'
 inject "y governance-path checkout ask removed (R-2)" '.permissions.ask -= ["Bash(git checkout *.claude*)"]'
+# Routine commits must not prompt (the rule found responsible, and an async guard)
+inject "1 the commit -F ask rule re-added" '.permissions.ask += ["Bash(git commit *-F*)"]'
+inject "2 git option guard made async" '.hooks.PreToolUse[0].hooks[0].async = true'

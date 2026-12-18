@@ -51,6 +51,8 @@ sandbox run the project's Python, and a read-only preset for Codex reviews
 - `.claude/settings.json`: project permission rules and sandbox; bypass mode disabled.
 - `AGENTS.md`: the entry point for Codex, with the same rules.
 - `scripts/read_only_bash_guard.py`: the read-only guard of the reviewer and auditor roles.
+- `scripts/git_option_guard.py`: the project hook that asks before a git write runs a
+  program or reads a file outside the project; commit messages never prompt.
 - `make agents-check`, the first step of `make check`: fails if any of the above drifts (see
   [validation](validation.md)).
 

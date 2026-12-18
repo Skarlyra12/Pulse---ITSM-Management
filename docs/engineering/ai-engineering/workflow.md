@@ -90,6 +90,11 @@ Orca has no command that lets an agent approve another agent's permission prompt
   sandbox.
 - **Run the excluded commands on their own.** They leave the sandbox only as standalone
   commands: chained (`&&`, `;`), piped or redirected, they stay sandboxed and fail.
+- **Commit with quoted `-m` arguments** (`.claude/rules/ai-engineering.md`, "Committing").
+  Claude Code's `-m "$(cat <<'EOF' …)"` form never leaves the sandbox and fails on
+  `index.lock`; `-F` works with a message file inside the worktree. The git option guard
+  (`scripts/git_option_guard.py`, a project hook) asks only when a git write runs a program
+  or reads a file outside the project; commit messages never prompt.
 - **Governance files are write-protected for Bash.** `AGENTS.md`, `CLAUDE.md`, `.claude/`,
   `.github/`, `orca.yaml`, the checker and the guard change only through the Edit and Write
   tools, which ask the owner.

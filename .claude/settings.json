@@ -65,15 +65,6 @@
       "Bash(git log *--ext-diff*)",
       "Bash(git show *--output*)",
       "Bash(git show *--ext-diff*)",
-      "Bash(git rebase *--ex*)",
-      "Bash(git rebase *-x*)",
-      "Bash(git *--pathspec-f*)",
-      "Bash(git commit *-F*)",
-      "Bash(git commit *--fil*)",
-      "Bash(git commit *--te*)",
-      "Bash(git commit *-t *)",
-      "Bash(git merge *-F*)",
-      "Bash(git merge *--fil*)",
       "Bash(git checkout *.claude*)",
       "Bash(git checkout *AGENTS.md*)",
       "Bash(git checkout *CLAUDE.md*)",
@@ -102,6 +93,10 @@
       "Bash(git mv *orca.yaml*)",
       "Bash(git mv *check_agent_config*)",
       "Bash(git mv *read_only_bash_guard*)",
+      "Bash(git checkout *git_option_guard*)",
+      "Bash(git restore *git_option_guard*)",
+      "Bash(git rm *git_option_guard*)",
+      "Bash(git mv *git_option_guard*)",
       "Bash(gh api *)",
       "Bash(gh pr create *)",
       "Bash(gh pr comment *)",
@@ -176,6 +171,7 @@
       "Edit(/orca.yaml)",
       "Edit(/scripts/check_agent_config.py)",
       "Edit(/scripts/read_only_bash_guard.py)",
+      "Edit(/scripts/git_option_guard.py)",
       "Edit(~/.claude/settings.json)",
       "Edit(~/.codex/config.toml)"
     ],
@@ -280,6 +276,19 @@
       "Bash(/Applications/Orca.app/Contents/Resources/bin/orca orchestration task-update *)"
     ]
   },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 -I \"$CLAUDE_PROJECT_DIR/scripts/git_option_guard.py\""
+          }
+        ]
+      }
+    ]
+  },
   "sandbox": {
     "enabled": true,
     "autoAllowBashIfSandboxed": true,
@@ -355,7 +364,8 @@
         "./.github",
         "./orca.yaml",
         "./scripts/check_agent_config.py",
-        "./scripts/read_only_bash_guard.py"
+        "./scripts/read_only_bash_guard.py",
+        "./scripts/git_option_guard.py"
       ]
     },
     "network": {

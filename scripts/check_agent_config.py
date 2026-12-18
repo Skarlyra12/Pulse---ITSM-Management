@@ -179,19 +179,36 @@ _GH_WRITES = (  # AER-01: GitHub writes; reads are allowed below
     *(f"auth {verb} *" for verb in ("login", "logout", "refresh", "switch", "setup-git")),
 )
 # AER-21: git writes run outside the sandbox, so their options that run a program or read
-# a file the agent names ask. git's option parser accepts unique prefixes (`--fil` for
-# `--file`, `--te` for `--template`), so each rule names the shortest one. A rule here must
-# not end in ":*" (the legacy prefix form).
-_GIT_UNCONFINED_OPTIONS = (
-    "rebase *--ex*",
-    "rebase *-x*",
-    "*--pathspec-f*",
-    "commit *-F*",
-    "commit *--fil*",
-    "commit *--te*",
-    "commit *-t *",
-    "merge *-F*",
-    "merge *--fil*",
+# a file the agent names must ask. Ask rules cannot do it: a pattern matches the whole
+# command text, so `Bash(git commit *-F*)` also prompted for every commit message that
+# contains "-F" and for `-F <file in the worktree>` (EP-00.1, routine commits). The
+# git option guard, a PreToolUse hook in the project settings, reads the command's
+# arguments instead and asks only for real options that reach outside the project.
+GIT_GUARD = REPOSITORY / "scripts" / "git_option_guard.py"
+GIT_GUARD_COMMAND = 'python3 -I "$CLAUDE_PROJECT_DIR/scripts/git_option_guard.py"'
+REQUIRED_HOOKS = {
+    "PreToolUse": [
+        {"matcher": "Bash", "hooks": [{"type": "command", "command": GIT_GUARD_COMMAND}]}
+    ]
+}
+# Routine engineering that must never prompt or be refused: each command must match an
+# allow rule and no ask or deny rule. The texts are those that prompted before.
+ROUTINE_COMMANDS = (
+    "git status --short",
+    "git add -A",
+    "git commit -m 'fix(api): set X-Frame-Options; notes on --file, --template, -t and -F'",
+    "git commit -m 'feat(api): add the variant ranking endpoint\n\n"
+    "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>'",
+    "git commit -F dist/commit-msg.txt",
+    "git commit -am 'chore: tidy'",
+    "git merge --no-ff -m 'Merge the X-Forwarded-For fix' task-branch",
+    "git rebase main",
+    "git switch -c task-branch",
+    "git stash list",
+    "git log --oneline -5",
+    "orca orchestration task-list --environment local",
+    "make lint",
+    "make check",
 )
 # AER-22: git writes that run outside the sandbox and name a governance file would
 # rewrite it past the sandbox write deny (EP-00.1 review R-2). Whole-tree operations
@@ -204,6 +221,7 @@ GOVERNANCE_NAMES = (
     "orca.yaml",
     "check_agent_config",
     "read_only_bash_guard",
+    "git_option_guard",
 )
 _GIT_GOVERNANCE_WRITES = tuple(
     f"{command} *{name}*"
@@ -239,7 +257,6 @@ REQUIRED_ASK = frozenset(
             for command in ("diff", "log", "show")
             for option in ("--output", "--ext-diff")
         ),
-        *(f"Bash(git {command})" for command in _GIT_UNCONFINED_OPTIONS),
         *(f"Bash(git {command})" for command in _GIT_GOVERNANCE_WRITES),
         *(f"Bash(gh {command})" for command in _GH_WRITES),
         "Bash(make up *)",  # AER-04
@@ -262,6 +279,7 @@ REQUIRED_ASK = frozenset(
                 "/orca.yaml",
                 "/scripts/check_agent_config.py",
                 "/scripts/read_only_bash_guard.py",
+                "/scripts/git_option_guard.py",
             )
         ),
     }
@@ -547,6 +565,7 @@ REQUIRED_DENY_WRITE = frozenset(
         "./orca.yaml",
         "./scripts/check_agent_config.py",
         "./scripts/read_only_bash_guard.py",
+        "./scripts/git_option_guard.py",
     }
 )
 # Sandbox settings that widen it; a project must not set them.
@@ -629,6 +648,35 @@ def check_settings(path: Path) -> Iterator[str]:
             # Claude Code reads a trailing ":*" as the legacy prefix form and then does not
             # expand the other "*": the rule never matches.
             yield f"settings: rule mixes * with a trailing :* and never matches: {rule}"
+    if settings.get("hooks") != REQUIRED_HOOKS:
+        yield (
+            "settings: hooks must be exactly the git option guard "
+            f"(PreToolUse, Bash, {GIT_GUARD_COMMAND!r}) (AER-21)"
+        )
+    yield from check_routine_commands(deny, ask, allow)
+
+
+def bash_rule(rule: str) -> re.Pattern[str] | None:
+    """A Bash permission rule as Claude Code matches it: `*` is any text, whole command."""
+    if not rule.startswith("Bash(") or not rule.endswith(")"):
+        return None
+    parts = rule[len("Bash(") : -1].split("*")
+    return re.compile("^" + ".*".join(map(re.escape, parts)) + "$", re.DOTALL)
+
+
+def check_routine_commands(deny: set[str], ask: set[str], allow: list[str]) -> Iterator[str]:
+    """Routine commands stay allowed with no prompt (EP-00.1: commits prompted)."""
+    compiled = {
+        name: [(rule, bash_rule(rule)) for rule in sorted(rules)]
+        for name, rules in (("deny", deny), ("ask", ask), ("allow", set(allow)))
+    }
+    for command in ROUTINE_COMMANDS:
+        for kind in ("deny", "ask"):
+            for rule, pattern in compiled[kind]:
+                if pattern is not None and pattern.match(command):
+                    yield f"settings: {kind} rule {rule} catches routine command {command!r}"
+        if not any(p is not None and p.match(command) for _, p in compiled["allow"]):
+            yield f"settings: no allow rule covers routine command {command!r}"
 
 
 def check_billing_paths(paths: Sequence[Path]) -> Iterator[str]:
@@ -754,20 +802,21 @@ def guard_registered(lines: list[str]) -> bool:
 
 
 def check_guard() -> Iterator[str]:
-    """The read-only guard exists and passes its own table of allowed and refused commands."""
-    if not GUARD.is_file():
-        yield f"{shown(GUARD)}: missing"
-        return
-    result = subprocess.run(  # noqa: S603  # fixed argv: this interpreter and the guard
-        [sys.executable, "-I", str(GUARD), "--self-test"],
-        capture_output=True,
-        text=True,
-        timeout=60,
-        check=False,
-    )
-    if result.returncode != 0:
-        detail = (result.stderr.strip().splitlines() or ["no output"])[0]
-        yield f"{shown(GUARD)}: self-test failed: {detail}"
+    """Both hook scripts exist and pass their own tables of commands."""
+    for guard in (GUARD, GIT_GUARD):
+        if not guard.is_file():
+            yield f"{shown(guard)}: missing"
+            continue
+        result = subprocess.run(  # noqa: S603  # fixed argv: this interpreter and the guard
+            [sys.executable, "-I", str(guard), "--self-test"],
+            capture_output=True,
+            text=True,
+            timeout=60,
+            check=False,
+        )
+        if result.returncode != 0:
+            detail = (result.stderr.strip().splitlines() or ["no output"])[0]
+            yield f"{shown(guard)}: self-test failed: {detail}"
 
 
 def shared_rules(path: Path) -> str | None:
