@@ -1,0 +1,66 @@
+# Phase 04.1: the owner's G1 decision
+
+- Decision: **G1 approved** by the owner, 2026-12-18, in writing, after the acceptance pull
+  request (#12, merged as `f31b7d3`) put the [plan](plan.md) on `main`.
+- Recorded by the coordinator on `phase-04.1/hardening`. Every task spec is dispatched with
+  the directions below that apply to it.
+
+## Scope
+
+- Mandatory: TB-02 and TB-03.
+- Approved additional items: TB-05, TB-07, TB-08 and TB-10.
+- TB-09, TB-14 and every other backlog item stay in the
+  [technical backlog](../../technical-backlog.md).
+
+## Technical direction
+
+- **TB-02:** the pairing-based rule, subject to ADR-0038's approval at GX-1, before any
+  change to the analytics engine. ADR-0038 documents explicitly:
+  - ambiguous pairing;
+  - the resource policy;
+  - simultaneous events at the last instant, of one activity and of several;
+  - deterministic behaviour: the same events give the same status whatever their source
+    record order.
+- **Version:** `ALGORITHM_VERSION` 1.1.0. Results of 1.0.0 stay as originally computed.
+- **TB-03:** the error stays HTTP 422 and exposes only `unknown_activity_count`. Contract
+  compatibility is verified, and no unknown activity name appears in an error message, a
+  response or a log.
+- **TB-05:** reuses the existing database timeout policy.
+- **TB-07:** reproduced before it is corrected.
+- **Regression tests:** every correction has tests that fail against the original
+  behaviour.
+
+## Execution
+
+- **Orchestration:** Orca orchestration with the adaptive routing policy (`agent_routing.py`
+  routes in each spec).
+- **Models:** the strongest subscription model for T2 and T9, the default elsewhere. That
+  is `opus` (Opus 5.5, the strongest model confirmed available on the existing subscription)
+  at high effort, and `sonnet` at medium effort elsewhere.
+- **Knowledge:** the codebase map (Cartographer) for navigation, explicit ADR references
+  for architectural context. Experimental retrieval and embeddings stay disabled.
+- **Unslop** only where UI or UX changes warrant it (T4).
+- **No Codex and no paid APIs.**
+
+## Infrastructure
+
+- PostgreSQL and Redis may stay running during T2 to T7.
+- `make up` and `make e2e` are authorized for T7 and T11. Only the containers that run
+  started are stopped afterwards.
+
+## Governance
+
+- **Autonomy:** routine engineering is autonomous within the existing permissions. GX-1 is
+  presented to the owner before T2 starts.
+- **Delivery:** G2 is one consolidated report.
+- **Never:** pushing or merging, starting Phase 05, touching GhostShift, framework
+  development, or machine-level settings.
+
+## Adaptations of the plan, and why
+
+| Plan | Adaptation | Reason |
+| --- | --- | --- |
+| G1 as an Orca gate on T1 | Recorded here from the owner's written decision; no Orca gate | The owner already decided it; a gate would ask for the same approval twice |
+| T8 and T9 as Orca workers | Claude subagents with the role's read-only tools and guard hook | The owner required verified read-only reviewers. An Orca worker is a full session, and the coordinator's sandbox cannot run `git status` in its worktree; a subagent keeps the guard (workflow, "Claude reviews run as subagents") |
+| `make up` and `make e2e` inside T7 and T11 | Run by the coordinator on the commit under test; T7's worker writes the tests and runs `make check` | The stack commands are owner-approved for the coordinator's session; inside a worker they would stop for approval |
+| T11 as a QA worker | Run by the coordinator | It edits nothing; the verified gitleaks 8.30.1 copy is in the coordinator's worktree; the stack runs there (future phases: "the QA engineer, or the coordinator, runs the gates") |
