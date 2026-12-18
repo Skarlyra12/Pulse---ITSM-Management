@@ -676,11 +676,20 @@ def test_a_drill_down_that_outlasts_the_provenance_timeout_is_a_problem(
         with TestClient(app) as client:
             for template, url, params, model in requests:
                 # another transaction holds the table, so the read waits for it
+                answers: list[Any] = []
+                call = threading.Thread(
+                    target=lambda t=template, u=url, p=params: answers.append(  # type: ignore[misc]
+                        ContractClient(client).call("GET", t, u, params=p)
+                    )
+                )
                 with engine.begin() as blocker:
                     blocker.execute(
                         text(f"LOCK TABLE {model.__tablename__} IN ACCESS EXCLUSIVE MODE")
                     )
-                    response = ContractClient(client).call("GET", template, url, params=params)
+                    call.start()
+                    call.join(3)  # an unbounded query is still waiting here
+                call.join()  # ... and is released when the lock is
+                (response,) = answers
                 assert response.status_code == 503, (url, params, response.status_code)
                 assert response.json()["type"] == "urn:pulse:problem:provenance-timeout"
     finally:
