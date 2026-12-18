@@ -1,9 +1,11 @@
 # AI-assisted engineering
 
-Pulse is built by a human working with AI coding agents: Claude Code plans and implements,
-Codex reviews independently, and Orca coordinates them across isolated git worktrees. The
-human approves every gate and performs every outward action. This directory is the
-operating manual for that setup.
+Pulse is built by a human working with AI coding agents: Claude Code plans, implements and
+reviews independently, and Orca coordinates them across isolated git worktrees. Codex
+reviews are optional and deferred (owner, 2026-12-18). The human approves every gate and
+performs every outward action. This directory is the operating manual for that setup: Pulse's
+instance of the Personal AI Engineering Framework v0.1, a neutral working name for an
+independent personal initiative that is not associated with any company or AI provider.
 
 > The engineering track has its own phases, written **EP-00**, **EP-01**, ... They are
 > separate from the product roadmap phases 00 to 10 in [`docs/roadmap.md`](../../roadmap.md).
@@ -14,7 +16,7 @@ operating manual for that setup.
 | [Workflow](workflow.md) | Who owns what, where agents work, gates G0 to G4, handoffs, reviews, conflict detection, the Orca commands |
 | [Agents](agents.md) | The five roles: responsibilities, tools, permissions, context sources, deliverables, escalation |
 | [Knowledge sources](knowledge-sources.md) | What is authoritative, which source wins a conflict, and how the repository is prepared for retrieval |
-| [Risk register](risk-register.md) | Risks of agent-driven work, AER-01 to AER-25, and their controls |
+| [Risk register](risk-register.md) | Risks of agent-driven work, AER-01 to AER-26, and their controls |
 | [Routing](routing.md) | Which roles and skills a task gets (low, medium, high, critical; Unslop for UI work), which source answers which kind of question, and the coordinator's steps |
 | [Retrieval](rag.md) | The local engineering retriever (experimental): what it indexes and excludes, the codebase map, knowledge routing, its CLI, its measured quality, the semantic experiments and limits |
 | [EP-01 benchmark](benchmarks/ep01/README.md) | Single agent against Architect, Engineer and Reviewer on one task: results, evidence, lessons, Engineering RAG recommendations |
@@ -23,7 +25,9 @@ operating manual for that setup.
 | [EP-03.2 report](benchmarks/ep032/README.md) | The Cartographer map refresh, knowledge routing, a local embedding experiment (potion-base-8M), and explicit references against lexical and hybrid retrieval on a fresh held-out set, by question category |
 | [EP-04 pilot](benchmarks/ep04/README.md) | One governed task through the whole framework: routing, explicit references, Engineer, independent review, mutation-checked compliance, metrics, the Phase 04 map conflict, and the adoption recommendation |
 | [EP-05 report](benchmarks/ep05/README.md) | Targeted framework improvements, the integration-ready package validated against Phase 04, report hygiene, open risks and owner-only requirements |
-| [Reusable framework](../framework/README.md) | The project-independent kit: templates for roles, orchestration, knowledge routing, governance, handoffs, review, evaluation, Cartographer, Unslop and optional retrieval, and the GhostShift rollout plan |
+| [Future phases](future-phases.md) | How a product phase runs with the framework, from brief to merge: commands, review, delivery gates |
+| [Readiness report](readiness/README.md) | The final integration and readiness pass: repository review, secret scanning, the prepared `main` ruleset, the Phase 04 integration procedure, environment readiness, cleanup and owner-only actions |
+| [Reusable framework](../framework/README.md) | Personal AI Engineering Framework v0.1, the project-independent kit: templates for roles, orchestration, knowledge routing, governance, handoffs, review, evaluation, Cartographer, Unslop and optional retrieval, and the GhostShift rollout plan |
 | [Security assessment](security-assessment.md) | EP-00.1: indirect ways around the sandbox and the rules, what was fixed, the effective permission matrix, the owner's open actions |
 | [Environment baseline](environment-baseline.md) | Tool versions and capabilities, and what was found before EP-00 |
 | [Validation](validation.md) | Evidence that the configuration works with the installed tools, and its limits |
@@ -51,8 +55,8 @@ gates and scope boundaries: pushes, GitHub writes, the shared stack, rewriting h
 nested agent sessions, authentication, and changes to the agents' own rules, which Bash
 cannot write at all. The read-only roles' Bash is limited to read-only commands by a hook.
 Owner settings: Orca's *Approve for me* preset (set), one user-level line that lets the
-sandbox run the project's Python, and a read-only preset for Codex reviews
-([security assessment](security-assessment.md), "Owner-only actions").
+sandbox run the project's Python, and, only if Codex reviews are enabled again, a read-only preset for them
+([security assessment](security-assessment.md), "Owner-only actions"; [readiness](readiness/README.md)).
 
 ## Configuration files
 
@@ -75,6 +79,7 @@ sandbox run the project's Python, and a read-only preset for Codex reviews
    gate, and stops.
 3. After the human resolves G1, the Architect starts workers for the ready tasks and ends
    its turn; Orca wakes it as workers report.
-4. When every task has settled and Codex has reviewed the integrated branch, the Architect
-   asks for G2 with the evidence. The human pushes, opens the pull request and runs the
+4. When every task has settled and the integrated branch has had its independent review
+   (the Claude independent reviewer while Codex is deferred), the Architect asks for G2
+   with the evidence ([future phases](future-phases.md)). The human pushes, opens the pull request and runs the
    architectural review.

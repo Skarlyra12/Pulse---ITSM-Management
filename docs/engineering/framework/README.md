@@ -1,4 +1,4 @@
-# AI-assisted engineering framework (reusable kit)
+# Personal AI Engineering Framework, v0.1
 
 A project-independent way of building software with a human owner, Claude Code agents and
 Orca: explicit decisions, routed roles, an independent reviewer, evidence-based gates and a
@@ -6,6 +6,19 @@ sandboxed permission model. It was developed and measured on Pulse (engineering 
 EP-00 to EP-05) and is written here without Pulse's decisions or domain, so another
 project can adopt it. Pulse's own instance lives in
 [`docs/engineering/ai-engineering/`](../ai-engineering/README.md).
+
+"Personal AI Engineering Framework" is a neutral working name. This is an independent
+personal engineering initiative, not associated with any company, commercial organisation
+or AI provider; Claude Code and Orca (and, optionally, Codex) are tools it runs on,
+nothing more.
+
+**Version 0.1 (2026-12-18)** is this kit as consolidated in EP-05, with the readiness pass
+that followed it: the five roles, adaptive routing with test execution routed to QA or the
+coordinator, deterministic knowledge routing with explicit references, the sandboxed
+permission model with its guards and checker, handoff contracts, architectural review,
+evaluation protocols, Cartographer and Unslop integration, and retrieval as an optional
+experiment. Codex reviews are optional and off by default in v0.1. A change to the kit is a
+new version, decided at an architectural review, never during a delivery phase.
 
 **What not to copy into another project:** Pulse's ADRs (0001 to 0037), its glossary,
 requirements, codebase map, judgement sets, benchmark results, and any Pulse path, module
@@ -25,7 +38,7 @@ or command. Each project writes its own decisions; the kit only says which decis
 | [Cartographer](cartographer.md) | The codebase map as a generated, provenance-tracked source |
 | [Unslop](unslop.md) | UI/UX specialisation, routed only to UI work |
 | [Experimental retrieval](rag-optional.md) | Optional lexical retrieval, off by default, and how to evaluate it |
-| [GhostShift rollout plan](rollout/ghostshift.md) | A lightweight adoption plan for the next project |
+| [GhostShift rollout plan](rollout/ghostshift.md) | A lightweight adoption plan for another project; **deferred**: the owner keeps the framework on Pulse for now, and GhostShift is not modified |
 
 ## Components: reusable, adapt, or never copy
 

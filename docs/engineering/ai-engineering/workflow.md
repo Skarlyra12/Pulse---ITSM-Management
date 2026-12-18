@@ -48,7 +48,7 @@ flowchart LR
 | **G0** brief | Human | The brief names the roadmap phase, scope and exit criteria | The brief itself |
 | **G1** plan | Human | Plan, proposed ADRs, task graph with disjoint *May edit* lists | Orca decision gate on the first implementation task |
 | **GX** exception | Human | Any new dependency, migration, contract change, threat-model change, or deviation from an accepted ADR not in the approved plan | Orca decision gate on the task that needs it |
-| **G2** delivery | Human | All tasks settled; gates green or explained; Codex has reviewed the integrated phase branch; every review finding triaged | Orca decision gate on the integration task |
+| **G2** delivery | Human | All tasks settled; gates green or explained; the integrated phase branch has had its independent review (Codex when enabled; while Codex is deferred, the Claude independent reviewer); every review finding triaged | Orca decision gate on the integration task |
 | **G3** architectural review | Human (external review) | Review findings answered | Pull request discussion, ADR status changes |
 | **G4** merge | Human only | G3 approval | The merge commit |
 
@@ -243,6 +243,12 @@ them after the merges instead of merging them by hand.
 - **Status** goes into `orca orchestration task-update --note`, which wakes no one.
 
 ## Independent review
+
+> **Codex is deferred (owner direction, 2026-12-18).** Codex is not required for Pulse;
+> the Claude independent reviewer reviews every change, including the three cases below,
+> and autonomous Codex stays disabled until a Codex-based review is actually needed and
+> S-07 is resolved ([ADR-0033](../../adr/0033-multi-agent-engineering-on-orca.md)). The
+> rest of this section describes Codex reviews for when they are enabled again.
 
 - **Who.** Codex, as an Orca worker (`--agent codex`), is reserved for three cases
   ([ADR-0036](../../adr/0036-agents-run-on-existing-subscriptions-only.md)), because it

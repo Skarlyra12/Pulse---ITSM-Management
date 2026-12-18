@@ -39,6 +39,11 @@ Verified on this machine (EP-00 [environment baseline](../engineering/ai-enginee
    and every phase acceptance gate (G2). Other changes are reviewed by the Claude
    Independent Reviewer, which is also the fallback. The scope is set by the plans'
    allowance ([ADR-0036](0036-agents-run-on-existing-subscriptions-only.md)).
+   **Deferred by the owner (2026-12-18):** Codex is not required for Pulse. Until a
+   Codex-based review is actually needed, the Claude Independent Reviewer reviews every
+   change, including the three cases above, and autonomous Codex stays disabled. Making
+   Codex reviews read-only (S-07, AER-07) is deferred with it and must be resolved before
+   Codex is used again.
 4. **One task, one owner, one worktree.** Each task has a single Dispatch, its own Orca
    child worktree and branch, and an explicit *May edit* list. Parallel tasks have
    disjoint lists and never both regenerate a serialised artefact (contracts, notices,
