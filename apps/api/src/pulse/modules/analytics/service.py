@@ -132,12 +132,15 @@ async def request_analytics(
         )
     names = {activity for activity, _ in (await discovery.node_labels(session, model_id)).values()}
     declared = (*config.completion.end_activities, *config.completion.start_activities)
-    unknown = sorted({name for name in declared if name not in names}, key=str.encode)
+    unknown = {name for name in declared if name not in names}
     if unknown:
-        raise UnknownActivityError(
-            "Not activities of this model: " + ", ".join(repr(name) for name in unknown) + ".",
-            extensions={"unknown_activities": unknown},
-        )
+        # ADR-0009: the count only; no submitted text, nor anything derived from it.
+        count = len(unknown)
+        if count == 1:
+            detail = "1 declared activity is not an activity of this model."
+        else:
+            detail = f"{count} declared activities are not activities of this model."
+        raise UnknownActivityError(detail, extensions={"unknown_activity_count": count})
     fingerprint = identity.fingerprint()
     key = cache_key(fingerprint, model.id, model.checksum, config)
     for _ in range(3):  # a live job can fail between our insert and our read
