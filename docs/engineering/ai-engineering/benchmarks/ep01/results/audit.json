@@ -1,0 +1,11 @@
+{
+  "source": "orca orchestration worker-show --json --full and worker-read, run run_7feef066c54c; read by an audit subagent, 2026-12-18",
+  "dispatches": {
+    "A": {"role": "single agent", "dispatchedAt": "2026-12-18T02:22:26Z", "completedAt": "2026-12-18T02:23:34.801Z", "durationSeconds": 68.8, "model": "sonnet", "sessionId": "43910eee-8c28-47a2-9a6c-4736ca879284", "toolCalls": 8, "bashCalls": 8, "editWriteCalls": 0, "testRuns": 3, "permissionEvents": 0, "contamination": []},
+    "B1": {"role": "architect", "dispatchedAt": "2026-12-18T02:23:54Z", "completedAt": "2026-12-18T02:25:23.375Z", "durationSeconds": 89.4, "model": "sonnet", "sessionId": "2974cb9a-d9bd-4b07-b347-f777088baca5", "toolCalls": 7, "bashCalls": 6, "editWriteCalls": 1, "testRuns": 0, "permissionEvents": 0, "contamination": []},
+    "B2": {"role": "engineer", "dispatchedAt": "2026-12-18T02:25:31Z", "completedAt": "2026-12-18T02:27:03.422Z", "durationSeconds": 92.4, "model": "sonnet", "sessionId": "d2621814-ff6c-4a39-bc1d-08075880b458", "toolCalls": 12, "bashCalls": 7, "editWriteCalls": 4, "testRuns": 2, "permissionEvents": 0, "contamination": []},
+    "B3": {"role": "reviewer", "dispatchedAt": "2026-12-18T02:27:16Z", "completedAt": "2026-12-18T02:28:01.588Z", "durationSeconds": 45.6, "model": "sonnet", "sessionId": "2496043f-d542-428f-9280-80bc43ed9c3e", "toolCalls": 4, "bashCalls": 4, "editWriteCalls": 0, "testRuns": 1, "permissionEvents": 0, "contamination": []},
+    "B4": {"role": "engineer, fix round (same session as B2)", "dispatchedAt": "2026-12-18T02:28:17Z", "completedAt": "2026-12-18T02:29:26.342Z", "durationSeconds": 69.3, "model": "sonnet", "sessionId": "d2621814-ff6c-4a39-bc1d-08075880b458", "toolCalls": 20, "bashCalls": 6, "editWriteCalls": 13, "testRuns": 2, "permissionEvents": 1, "contamination": []}
+  },
+  "notes": "dispatchedAt carries no zone marker and is read as UTC. Transcripts are clipped by Orca, so test runs may be undercounted. B4's permission event is a Bash call (a Python heredoc editing dfg.py) that auto mode's classifier escalated; the coordinator denied it with guidance to use the Edit tool. B3 ran git diff within its own lineage only. No transcript refers to another run's branch or worktree."
+}

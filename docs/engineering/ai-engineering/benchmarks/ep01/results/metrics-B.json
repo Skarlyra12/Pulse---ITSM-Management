@@ -1,0 +1,29 @@
+{
+ "module": {
+  "code_lines": 200,
+  "functions": 10,
+  "max_function_lines": 51,
+  "max_complexity": 11,
+  "docstrings": "4/10",
+  "annotated_params": "14/16",
+  "annotated_returns": "8/10",
+  "third_party_imports": [
+   "argparse",
+   "collections",
+   "csv",
+   "fractions",
+   "json",
+   "re",
+   "sys"
+  ]
+ },
+ "tests": {
+  "code_lines": 428,
+  "functions": 52,
+  "max_function_lines": 18,
+  "max_complexity": 6,
+  "docstrings": "0/52",
+  "test_methods": 44,
+  "assertions": 108
+ }
+}

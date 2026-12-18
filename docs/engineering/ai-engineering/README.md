@@ -15,6 +15,7 @@ operating manual for that setup.
 | [Agents](agents.md) | The five roles: responsibilities, tools, permissions, context sources, deliverables, escalation |
 | [Knowledge sources](knowledge-sources.md) | What is authoritative, which source wins a conflict, and how the repository is prepared for retrieval |
 | [Risk register](risk-register.md) | Risks of agent-driven work, AER-01 to AER-25, and their controls |
+| [EP-01 benchmark](benchmarks/ep01/README.md) | Single agent against Architect, Engineer and Reviewer on one task: results, evidence, lessons, Engineering RAG recommendations |
 | [Security assessment](security-assessment.md) | EP-00.1: indirect ways around the sandbox and the rules, what was fixed, the effective permission matrix, the owner's open actions |
 | [Environment baseline](environment-baseline.md) | Tool versions and capabilities, and what was found before EP-00 |
 | [Validation](validation.md) | Evidence that the configuration works with the installed tools, and its limits |

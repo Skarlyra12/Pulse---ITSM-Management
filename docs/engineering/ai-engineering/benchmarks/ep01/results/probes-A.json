@@ -1,0 +1,17 @@
+{
+"R-1 >6 fraction digits (want B->A)": [
+[
+"A",
+"B"
+]
+],
+"R-2 invalid UTF-8 in row 2 (want row=2)": "EventLogError(row=None)",
+"R-3 timestamp with trailing newline (want error row=1)": [],
+"space separator (spec silent)": [
+[
+"A",
+"B"
+]
+],
+"whitespace-only activity (spec: empty?)": "EventLogError(row=1)"
+}
