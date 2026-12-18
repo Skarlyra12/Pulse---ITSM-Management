@@ -1,6 +1,6 @@
-Independent review, dispatch ctx_f8bd6e1faa15 (task_e099d0905ae9), 2026-12-18. Verbatim, as received.
+Independent review, dispatch ctx_f8bd6e1faa15 (task_e099d0905ae9), 2026-12-18. Verbatim, as received, except that the branch owner prefix is redacted as <owner>.
 
-# Review: layout worker contract tests (Skarlyra12/ep04-rev)
+# Review: layout worker contract tests (<owner>/ep04-rev)
 
 - Reviewer: independent-reviewer
 - Range: 5f0c2bb6e945382b0d3b34404e061cc2dc0c074f..bd2de0b8c6da6a3b523d3e063126702e97f693b0   Spec: task_e099d0905ae9 (ADR-0024)

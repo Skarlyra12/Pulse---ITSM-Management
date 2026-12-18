@@ -1,0 +1,66 @@
+Validate the integration of the engineering package with Phase 04 in a temporary worktree
+
+## Role
+qa-engineer. Read `.claude/agents/qa-engineer.md` and `.claude/rules/ai-engineering.md` and follow
+them, in particular the sections "Committing", "Orca messages" and "npm in the sandbox".
+
+## Goal
+Show, in this temporary worktree only, that the engineering package merges with the Phase 04
+delivery, that the codebase map conflict resolves by the documented strategy with correct
+provenance, and that every quality gate passes on the result. Nothing here is pushed or
+merged anywhere else; the branch `phase-04/performance-analytics` is only read.
+
+## Base
+- Branch: ep05/integration-package
+- Commit: d86bcca (the engineering framework and the EP-04 test improvement)
+
+## Context sources
+1. `docs/engineering/ai-engineering/benchmarks/ep04/README.md`, section "The map conflict with
+   Phase 04" (the strategy).
+2. `docs/engineering/ai-engineering/benchmarks/ep05/kit/reapply_map_details.py` (its docstring).
+3. `docs/engineering/ai-engineering/knowledge-sources.md`, "Retrieval and the knowledge lifecycle".
+
+## May edit
+- Your branch only: one merge commit, and `docs/CODEBASE_MAP.md` through the script.
+
+## Must not edit
+Any other file, and any other branch. Never push. Never run `git merge` in another direction.
+
+## Steps (run each command on its own; report every command with its last lines)
+1. `npm ci --cache dist/npm-cache` (the workspace-scoped cache; a new worktree has no node_modules).
+2. `git merge --no-ff phase-04/performance-analytics -m "Merge Phase 04 into the engineering package (temporary integration check)"`.
+   Expected: one conflict, in `docs/CODEBASE_MAP.md` only. If any other file conflicts, stop and
+   report it (escalate) without resolving it.
+3. Resolve to Phase 04's map: `git checkout --theirs docs/CODEBASE_MAP.md`, then
+   `git add docs/CODEBASE_MAP.md`, then `git commit --no-edit`. Record this merge commit's
+   full id with `git rev-parse HEAD` (call it M).
+4. `date -u +%Y-%m-%dT%H:%M:%SZ` (call it T), then
+   `python3 -I docs/engineering/ai-engineering/benchmarks/ep05/kit/reapply_map_details.py --mapped-commit <M> --timestamp <T>`
+   with the literal values. Expected: seven "applied" lines. If it refuses, stop and report.
+5. `git add docs/CODEBASE_MAP.md`, then
+   `git commit -m "docs(map): re-apply six EP-03.2 details on the Phase 04 map (integration check)" -m "mapped_commit is the merge commit M."`.
+6. Provenance and accuracy:
+   - `python3 -I scripts/engineering_rag.py map-status`: expected status current, mapped_commit M,
+     0 code files changed since.
+   - `python3 -I docs/engineering/ai-engineering/benchmarks/ep032/kit/validate_map.py HEAD phase-04/performance-analytics <M>`:
+     report both path lines and the identifier line.
+7. `python3 -I scripts/check_agent_config.py`: expected "consistent" (governance text survives
+   the merge of Phase 04's CLAUDE.md changes).
+8. `make check` (PostgreSQL and Redis are running). Report each gate's result line: agent
+   configuration, Ruff, import-linter contracts, ESLint, mypy (both), tsc, web tests, API tests,
+   contracts, notices.
+9. `git log --oneline -4` and `git status --short`.
+
+## Acceptance evidence
+All of steps 1 to 9 pass as expected, with commands and result lines in your report.
+
+## Deliverable
+A report in the format of `docs/engineering/ai-engineering/templates/handoff-report.md` as the
+body of your `worker_done`, sent as one standalone command with plain double-quoted
+arguments (no command substitution, backticks or heredoc; write code and paths as plain words).
+
+## Escalate when
+- A conflict other than the map appears, the script refuses, a gate fails, or any command asks
+  for approval.
+
+Placement: this machine (local), set up on this machine.

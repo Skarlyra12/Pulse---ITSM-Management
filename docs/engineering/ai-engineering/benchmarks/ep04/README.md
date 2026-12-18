@@ -3,7 +3,7 @@
 One genuine engineering task through the complete framework, run on 2026-12-18 under the
 accepted [ADR-0037](../../../../adr/0037-adaptive-orchestration-and-engineering-retrieval.md),
 on the owner's existing subscriptions. Pilot commits `bd2de0b` and `11eb02d`, on local branch
-`Skarlyra12/ep04-eng`, from the verified base `5f0c2bb`. Not pushed, not merged.
+`<owner>/ep04-eng`, from the verified base `5f0c2bb`. Not pushed, not merged.
 
 ## Summary
 

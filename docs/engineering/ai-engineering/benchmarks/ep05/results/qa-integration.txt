@@ -1,0 +1,12 @@
+QA Engineer reports, dispatch ctx_e130b4ce15f0 (task_6c51e45748ef), temporary worktree ep05-integration-tmp, 2026-12-18. Verbatim.
+
+1. Escalation (first attempt at step 8)
+Steps 1 to 7 and 9 passed. Step 8 fails at the first gate: uv run reads the uv python directory in the home folder and gets Operation not permitted (os error 1), so make check stops at agents-check with Error 2 before any other gate runs. [...] I will not work around it.
+
+Coordinator reply: make check leaves the sandbox only when run exactly as the command make check, alone, from the worktree root: no pipe, redirect, cd or environment prefix; run it on its own.
+
+2. Status after the standalone run
+make check run alone passed end to end with no make error. Agent configuration: consistent. Ruff: All checks passed, 115 files already formatted. Import-linter: 11 kept, 0 broken. ESLint: clean. mypy: no issues in 103 source files, and no issues in 11 scripts files. tsc: web, contracts and e2e clean. Web tests: 9 files, 152 tests passed. API tests: 390 passed, total coverage 95 percent. Contracts: openapi.json regenerated and git status stayed clean, so no drift. Notices check printed no output and make exited without error. Worktree stays at d35ea3f with a clean status.
+
+3. worker_done
+Summary: I ran steps 1 to 9 in the temporary worktree. npm ci passed. The merge of phase-04/performance-analytics conflicted only in docs/CODEBASE_MAP.md. I resolved it with checkout --theirs, giving merge commit M 75dea3c460f35e6a840ebda105ecf6330b2afc8b. reapply_map_details.py printed seven applied lines at timestamp 2026-12-18T05:01:13Z, committed as d35ea3f. Provenance: map-status is current with mapped_commit M and 0 code files changed since. validate_map.py found 74 paths resolving and 7 not, the same in the previous and refreshed map (engine analysis, bottlenecks, config, lifecycle, statistics, temporal, and explorer.test.tsx are short names, not new breakage). It reported 10 of 10 introduced identifiers found, none absent. check_agent_config.py: consistent. make check run alone: Ruff clean, import-linter 11 kept 0 broken, ESLint clean, mypy 103 and 11 files clean, tsc clean, web tests 152 passed, API tests 390 passed at 95 percent coverage, contracts no drift, notices check no error. git log shows d35ea3f, 75dea3c, d86bcca, f2a71f3, and git status is clean. Nothing was pushed. Not run: nothing. Left: the 7 unresolved path references are for the owner to judge.
