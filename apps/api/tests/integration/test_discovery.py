@@ -35,9 +35,9 @@ from pulse.modules.discovery.models import (
 )
 from pulse.modules.discovery.pipeline import DiscoveryPipeline
 from pulse.modules.event_logs.service import ProvenanceTimeoutError, read_trace_events
-from pulse.pagination import cursor_scope, encode_cursor
 from pulse.modules.ingestion.models import IngestionJob
 from pulse.modules.ingestion.pipeline import IngestionPipeline
+from pulse.pagination import cursor_scope, encode_cursor
 
 pytestmark = pytest.mark.integration
 

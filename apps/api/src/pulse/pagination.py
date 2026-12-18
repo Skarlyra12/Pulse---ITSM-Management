@@ -71,9 +71,7 @@ def decode_cursor(token: str, length: int, *, scope: str) -> list[Any]:
         not isinstance(key, list)
         or len(key) != length
         or any(isinstance(part, str) and "\x00" in part for part in key)
-        or any(
-            isinstance(part, int) and not _INT64_MIN <= part <= _INT64_MAX for part in key
-        )
+        or any(isinstance(part, int) and not _INT64_MIN <= part <= _INT64_MAX for part in key)
     ):
         raise InvalidCursorError("The cursor is not one this API issued.")
     return key
