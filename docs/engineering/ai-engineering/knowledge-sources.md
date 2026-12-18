@@ -129,23 +129,28 @@ repository is already shaped so that one can be added later without reorganising
 ## Retrieval and the knowledge lifecycle (EP-02/03, EP-03.1)
 
 A local lexical retriever now exists, **experimental**: [retrieval](rag.md)
-([ADR-0037](../../adr/0037-adaptive-orchestration-and-engineering-retrieval.md), proposed).
+([ADR-0037](../../adr/0037-adaptive-orchestration-and-engineering-retrieval.md)).
 It does not change the precedence above, and it does not replace reading: **a spec names its
-governing ADRs, and the agents read them whole**. A pack adds passages the spec did not
-name, each with path, lines, blob and commit.
+governing ADRs and the documents it relies on, and the agents read them whole**;
+deterministic knowledge routing names the documents for a kind of question the spec does
+not cover ([routing](routing.md), "Knowledge routing"). A pack adds passages the spec did
+not name, each with path, lines, blob and commit.
 
 It supports the authoritative sources of this page, labelled by kind and authority:
 accepted ADRs (proposed ones marked "not binding" and ranked lower), architecture
 documentation, the Cartographer map (generated, rank 8: below the code and every decision),
 functional requirements (`docs/roadmap.md`), engineering and security standards, and the
-approved review checklists (`templates/`, `.claude/agents/`).
+approved review checklists (`templates/`, `.claude/agents/`). For code navigation it also
+lists the source structure: the paths of tracked code files at the same commit, never their
+contents.
 
 **Lifecycle of architectural knowledge:**
 
-1. **Cartographer generates** `docs/CODEBASE_MAP.md`: run by the owner, in its incremental
-   update mode, after a merge that changes structure, never as a routine full remap. It also
-   edits `CLAUDE.md`, a protected file: that edit asks for approval, and `make agents-check`
-   verifies the governance text survived.
+1. **Cartographer generates** `docs/CODEBASE_MAP.md`: run on the owner's approval, in its
+   incremental update mode, against the approved source commit (`main`), never as a
+   routine full remap. The map records that commit in `mapped_commit` and the time in
+   `last_mapped`. Cartographer would also edit `CLAUDE.md`, a protected file: the EP-03.2
+   refresh left it untouched, and `make agents-check` verifies the governance text.
 2. **The retriever indexes committed documentation only**, at `HEAD` or one of its
    ancestors; a commit on another branch is refused. A map that is not committed is not
    seen.
@@ -159,7 +164,9 @@ approved review checklists (`templates/`, `.claude/agents/`).
 worktree's branch; `docs/engineering/ai-engineering/benchmarks/`, `datasets/` and `dist/`
 are never indexed; a new held-out evaluation set is written outside the repository
 (`dist/`) by an author who has not seen the retriever, and committed only after its single
-scoring, when it becomes development data.
+scoring, when it becomes development data. Experiment artifacts (downloaded packages and
+models) also live in `dist/`, pinned and hash-verified by a lock file in the experiment's
+folder, and are never indexed or installed globally.
 
 One difference from the plan above remains: the index is built from the commit it is
 given, by default the active one, not a commit of `main`; a task branch's pack therefore

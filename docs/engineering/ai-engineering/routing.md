@@ -19,18 +19,44 @@ routing output says when ADR-0036 would call for it.
 
 ## Steps for the coordinator
 
-1. Name the governing ADRs in the spec (`Governed by: ADR-0014`), or state that none
-   applies. This is the default control, and the one that worked (EP-03); a plan-stage
-   pack (`engineering_rag.py pack --spec TASK.md --stage plan`) can help find them.
+1. Name the sources the task relies on: its governing ADRs (`Governed by: ADR-0014`), or
+   a statement that none applies, and the documents for other kinds of question (the
+   codebase map for where code lives, the roadmap or the glossary for functional
+   behaviour, a standard). This is the default control: on the EP-03.2 held-out set the
+   named sources held the governing passage for every ADR, navigation and functional
+   question. A plan-stage pack (`engineering_rag.py pack --spec TASK.md --stage plan`)
+   can help find them.
 2. Run `agent_routing.py TASK.md`. It reports the tier, the roles, each role's skills and
    the rules that come with them, the ADRs the spec names, and follow-ups (it warns when a
    spec says "architecture decisions" without naming any).
-3. Every role reads the named ADRs whole. A retrieval pack for the role's stage may be
+3. Every role reads the named sources whole. For a kind of question the spec names nothing
+   for, knowledge routing (below) gives the documents to read; the Reviewer always has the
+   review template and its role file. A retrieval pack for the role's stage may be
    appended (`--stage implement` for the Engineer, `--stage review` for the Reviewer); it
-   is experimental and never replaces the named ADRs ([retrieval](rag.md)).
+   is experimental and never replaces the named sources ([retrieval](rag.md)).
 4. Start the workers; one fix round after the review, more only for a blocker.
 5. After the merge, when the route asked for it: `engineering_rag.py map-status`; if the
    map is stale, the owner decides on a Cartographer update.
+
+## Knowledge routing
+
+Which source answers which kind of question (EP-03.2). The same deterministic rules drive
+the retriever's routing (`Analyzer.route` in `scripts/engineering_rag.py`) and the default
+reading when a spec names nothing (`CANONICAL`):
+
+| Kind of question | Sources | Read whole when the spec names nothing |
+| --- | --- | --- |
+| Code navigation: where code lives, what owns what | The Cartographer map, then the source files | `docs/CODEBASE_MAP.md` |
+| Architectural decisions | Accepted ADRs (proposed ones are not binding) | none: an ADR must be named, or found and then named |
+| Functional behaviour, terms, metrics | `docs/roadmap.md`, `docs/architecture/` | the roadmap, the glossary, the domain modules |
+| Engineering standards | `docs/engineering/`, `docs/security/` | release blockers, licence compliance, threat model |
+| Review findings | Review checklists: `templates/`, `.claude/agents/` | the review report template, the reviewer's role |
+
+A question may match several kinds, or none: then every source stays in play, and the
+retriever keeps one slot for the best passage outside the routed sources. An ADR named in
+the question is read directly. The rules are deliberately simple and miss many standards
+and review questions (four of four held-out misses), which is why named sources come
+first.
 
 ## Skills
 

@@ -1,0 +1,41 @@
+Brief given to the independent author of the EP-03.2 held-out set (a separate Claude
+subagent, Sonnet, 2026-12-18, at commit a7fe04c, after the map refresh and before any
+EP-03.2 retrieval change). Its report returned only counts and the file's SHA-256
+(827254be859ce7d58af1ebc9640b6babbbe68a193c40d9cc45bafa0ac9eb9791); the coordinator did
+not see the questions until the single scoring run at 1d14187.
+
+------------------------------------------------------------------------------------------
+
+You are writing a fresh, held-out relevance-judgement set for evaluating a documentation retriever in the Pulse repository (current working directory, a git worktree at commit a7fe04c; the working tree is clean, so files on disk equal HEAD). You are independent of the retriever's author: your questions must not be shaped by how the retriever works.
+
+## Isolation rules (strict)
+- Do NOT open, grep or list: anything under `scripts/`, `dist/` (except your output folder below), `docs/engineering/ai-engineering/` (except `docs/engineering/ai-engineering/templates/`), any file named `*qrels*`, `docs/adr/0037-*`.
+- Read only: `docs/adr/[0-9]*.md` (except 0037) and `docs/adr/README.md`, `docs/architecture/*.md`, `docs/CODEBASE_MAP.md`, `docs/engineering/*.md` (top level), `docs/security/threat-model.md`, `docs/roadmap.md`, `docs/engineering/ai-engineering/templates/*.md`, `.claude/agents/*.md`, and the repository's file tree (`git ls-files apps packages tests infrastructure`) for file names only. You may open a source file only to confirm what it contains.
+- Write exactly one file: `dist/ep032/heldout/qrels-heldout.json` (create the folder). Write nothing else; do not commit; no git write commands; start no other agents.
+- Synthetic project documentation only; no personal or corporate data.
+
+## What to produce
+36 questions, as an engineer starting a task would ask them, each judged against what decides it. Each question has a `category`:
+- `adr` (12): decided by an ADR. 9 by accepted ADRs (at least 7 different ADRs, at least 2 on ADR-0014 and 2 on ADR-0018), 1 by a proposed ADR, and 2 that name the ADR explicitly in the question text (e.g. "What does ADR-0022 set as ..."): the only questions allowed to contain an ADR number.
+- `navigation` (12): where code lives or how parts connect: "which file", "where do I change", "which module owns". Decided by a passage of `docs/CODEBASE_MAP.md` and/or by the source file itself (see judgements).
+- `functional` (8): what the product does or must do, terms and metrics: decided by `docs/roadmap.md` or `docs/architecture/*.md` (glossary, domain modules, C4, dataset strategy).
+- `standard` (2): decided by `docs/engineering/*.md` or `docs/security/threat-model.md`.
+- `review` (2): decided by a review checklist (`docs/engineering/ai-engineering/templates/*.md` or `.claude/agents/*.md`).
+
+Question style: one or two sentences, as an engineer or a task spec would put it. Paraphrase: do not copy distinctive phrases or headings from the deciding passage; never put file names, section titles or identifiers from the answer in the question; no ADR numbers except in the 2 explicit questions. Vary vocabulary as real users would. Some questions may legitimately be ambiguous between categories; still give the category of the source that decides it.
+
+Judgements per question (1 to 3 items), each {"path": ..., "marker": ..., "grade": 2 or 1}:
+- grade 2: what decides the question (at least one; two only if both genuinely decide it). grade 1 (optional): related text that does not decide it.
+- For a documentation passage: `path` is the document, `marker` an exact substring of ONE line of that passage occurring exactly once in the file. Prefer a table row's first cell with its pipes (`| Ties |`), a bold lead (`**Order.**`), else a distinctive phrase of 15+ characters from the passage's first line. A passage is one table row, one list item, or one paragraph (lines between blank lines) under its heading.
+- For a source file (navigation only): `path` is the file's repository path (e.g. `apps/web/src/lib/layout.ts`) and `marker` its file name (`layout.ts`); grade 2 when that file is the answer.
+- `references`: what a spec author would cite for this task: ADR ids ("ADR-0014") for `adr` questions, and document paths ("docs/CODEBASE_MAP.md", "docs/roadmap.md", "docs/architecture/glossary.md") when a spec would point to one; [] when nothing would reasonably be cited.
+
+Format (JSON, UTF-8):
+{"about": "<who wrote it, when, rules followed>",
+ "queries": [{"id": "K1", "category": "adr", "query": "...", "references": ["ADR-0014"], "relevant": [{"path": "...", "marker": "...", "grade": 2}]}, ...]}
+
+## Verify before finishing
+With `/usr/bin/python3 -I`: JSON parses; 36 queries with unique ids; category counts as above; every documentation marker occurs exactly once in its file; every source-file judgement's path exists (`git ls-files`) and its marker equals the file name; every query has a grade-2 item; only the 2 explicit `adr` questions contain "ADR-"; no query contains ".md" or any of its markers. Fix and re-check until clean.
+
+## Report back
+ONLY: the number of questions per category, the count of grade-2 judgements per source file or "source files" (aggregated), the number of distinct ADRs, the verification result, and the SHA-256 of the file. Do NOT include any question text or markers.

@@ -15,11 +15,12 @@ operating manual for that setup.
 | [Agents](agents.md) | The five roles: responsibilities, tools, permissions, context sources, deliverables, escalation |
 | [Knowledge sources](knowledge-sources.md) | What is authoritative, which source wins a conflict, and how the repository is prepared for retrieval |
 | [Risk register](risk-register.md) | Risks of agent-driven work, AER-01 to AER-25, and their controls |
-| [Routing](routing.md) | Which roles and skills a task gets (low, medium, high, critical; Unslop for UI work) and the coordinator's steps before starting workers |
-| [Retrieval](rag.md) | The local engineering retriever (experimental): what it indexes and excludes, the codebase map, how it ranks, its CLI, its measured quality, embedding candidates and limits |
+| [Routing](routing.md) | Which roles and skills a task gets (low, medium, high, critical; Unslop for UI work), which source answers which kind of question, and the coordinator's steps |
+| [Retrieval](rag.md) | The local engineering retriever (experimental): what it indexes and excludes, the codebase map, knowledge routing, its CLI, its measured quality, the semantic experiments and limits |
 | [EP-01 benchmark](benchmarks/ep01/README.md) | Single agent against Architect, Engineer and Reviewer on one task: results, evidence, lessons, Engineering RAG recommendations |
 | [EP-03 benchmark](benchmarks/ep03/README.md) | The routed workflow with and without retrieval packs, held-out compliance checks, retrieval relevance and cost |
 | [EP-03.1 report](benchmarks/ep031/README.md) | Retrieval v3, the Cartographer map as a source, Unslop routing, a fresh held-out evaluation (explicit ADR references, lexical, LSA hybrid) and the embedding candidates |
+| [EP-03.2 report](benchmarks/ep032/README.md) | The Cartographer map refresh, knowledge routing, a local embedding experiment (potion-base-8M), and explicit references against lexical and hybrid retrieval on a fresh held-out set, by question category |
 | [Security assessment](security-assessment.md) | EP-00.1: indirect ways around the sandbox and the rules, what was fixed, the effective permission matrix, the owner's open actions |
 | [Environment baseline](environment-baseline.md) | Tool versions and capabilities, and what was found before EP-00 |
 | [Validation](validation.md) | Evidence that the configuration works with the installed tools, and its limits |
@@ -32,7 +33,7 @@ roles, review, gates), [ADR-0034](../../adr/0034-least-privilege-agent-permissio
 [ADR-0036](../../adr/0036-agents-run-on-existing-subscriptions-only.md) (existing
 subscriptions only),
 [ADR-0037](../../adr/0037-adaptive-orchestration-and-engineering-retrieval.md) (adaptive
-routing and engineering retrieval, proposed).
+routing and engineering retrieval; accepted in part, retrieval experimental).
 
 Agents run on the owner's Claude Max 5x and ChatGPT Plus subscriptions. Checking
 authentication status is autonomous; changing authentication, accounts or billing needs the
