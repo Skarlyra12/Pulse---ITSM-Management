@@ -9,14 +9,20 @@ were not touched.
 Nothing was pushed, merged, or changed on GitHub, in Orca's gates, or in user or machine
 settings. Every remote and machine change below waits for the owner.
 
+**Update, later on 2026-12-18.** The owner approved three actions. Two are done: the `main`
+ruleset is active (section 3) and the cleanup is finished (section 6). The third, starting
+the full stack for the end-to-end tests, applies after the owner merges PR #10. The final
+architectural review of PR #10 is in [phase-04-review.md](phase-04-review.md). Still nothing
+was pushed or merged, and no Orca gate, credential, or user or machine setting was changed.
+
 | Objective | State |
 | --- | --- |
 | 1. Repository review | `main` and PR #10 unchanged; the package holds only engineering scope; one gating blocker: the owner's decision on PR #10 |
 | 2. Secret scanning | gitleaks 8.30.1, checksum-verified and kept in the git-ignored `dist/`: **0 findings** in the working tree and in every ref's history; the global credential issue is documented (AER-26) |
-| 3. Branch protection | Ruleset prepared ([main-ruleset.json](main-ruleset.json)); not applied |
+| 3. Branch protection | Ruleset **active** since 2026-12-18 (id 29894527, [main-ruleset.json](main-ruleset.json)); required status checks wait for CI to run again ([main-ruleset-required-checks.json](main-ruleset-required-checks.json)) |
 | 4. Phase 04 integration | PR #10 is ready for the owner's decision; the post-merge rebuild is specified ([spec](spec-final-integration.txt)) and waits for the merge |
 | 5. Environment readiness | Four owner-only configuration items, with exact steps; Codex deferred |
-| 6. Cleanup | 16 finished worktrees and about 122 MB of scratch, verified as reproducible or duplicated; removal waits for one approval |
+| 6. Cleanup | **Done 2026-12-18:** 15 worktrees removed, 1 kept (uncommitted change), all 16 branches unchanged; 121 MB of re-downloadable scratch removed; about 2.5 GB freed in total |
 | 7. Handover | This report, [framework v0.1](../../framework/README.md), [future phases](../future-phases.md), [pull request content](integration-pr.md) |
 
 ## 1. Repository review
@@ -79,7 +85,8 @@ changes. The four Dependabot branches on the remote are outside this work and un
 3. **The codebase map conflict (known).** It is the only conflict, and the EP-05 procedure
    resolves it.
 4. **No remote CI (EX-1).** This is not a blocker, but local gates are the only evidence.
-5. **`main` is unprotected (AER-01).** Enabling the ruleset first is recommended.
+5. **`main` was unprotected (AER-01).** Resolved on 2026-12-18: the ruleset is active
+   (section 3).
 
 ## 2. Secret scanning
 
@@ -133,10 +140,37 @@ Owner-only remediation, in order of value:
 
 ## 3. Branch protection
 
-**Today:** `main` is not protected (`protected: false`) and the repository has no rulesets.
-The rulesets endpoint answers with an empty list, not a plan error, so rulesets are
-available for this public repository. The repository allows merge, squash and rebase;
-auto-merge is off.
+**Before 2026-12-18:** `main` was not protected (`protected: false`) and the repository had
+no rulesets. The rulesets endpoint answered with an empty list, not a plan error, so
+rulesets are available for this public repository. The repository allows merge, squash and
+rebase; auto-merge is off.
+
+**Applied on 2026-12-18, with the owner's approval.** The coordinator ran the `POST` below
+once, after confirming that the repository still had no rulesets.
+
+| Check | Result |
+| --- | --- |
+| Ruleset | "Protect main", id 29894527, `enforcement: active`, target `~DEFAULT_BRANCH` |
+| Bypass | `bypass_actors: []`; `current_user_can_bypass: never` |
+| `GET rules/branches/main` | `deletion`, `non_fast_forward`, `pull_request` (`required_approving_review_count: 0`, `allowed_merge_methods: ["merge"]`), all from ruleset 29894527 |
+| `GET branches/main` | `protected: true` |
+
+GitHub added one parameter the file did not send:
+`require_extra_approval_for_unattributed_changes: true`. Per GitHub's documentation, it adds
+one approval to pull requests that Copilot opens without a human collaborator, and it "has
+no effect if the ruleset requires zero approvals". It was left at GitHub's default.
+
+**Future requirement: required status checks.** Once GitHub lifts the billing lock (EX-1)
+and CI has passed on `main`, the owner replaces the ruleset's rules with
+[`main-ruleset-required-checks.json`](main-ruleset-required-checks.json). It keeps the three
+rules and adds the five CI jobs as required checks, all reported by GitHub Actions
+(`integration_id` 15368): API, Contracts, Web, End-to-end and Secrets. Until then, the local
+gates in [future-phases.md](../future-phases.md#g2-delivery-evidence) are the only evidence.
+
+```sh
+gh api --method PUT repos/{owner}/{repo}/rulesets/29894527 --input docs/engineering/ai-engineering/readiness/main-ruleset-required-checks.json
+gh api repos/{owner}/{repo}/rules/branches/main      # verify: adds required_status_checks
+```
 
 **Prepared:** [`main-ruleset.json`](main-ruleset.json), checked against GitHub's REST
 documentation for repository rulesets. It targets the default branch and contains three
@@ -281,6 +315,29 @@ recommended for removal:
 Nothing in this cleanup is unrecoverable. The local delivery branches (`phase-00` to
 `phase-04`) are never touched.
 
+**Result (2026-12-18, with the owner's approval).**
+
+| Item | Outcome |
+| --- | --- |
+| Worktrees | 15 removed with `orca worktree rm --worktree name:<name>` (no `--force`, no `--delete-branch`); each reported `removed: true`, `branchDeleted: false` |
+| `ep001-commit-validation` | **Kept.** Orca refused it: one modified tracked file, `ep001-commit-probe.txt`. It is intact at `c869251` (Orca lists it; sandboxed `git worktree list` marks it `prunable` only because the sandbox cannot see the folder). The owner decides whether to discard the change |
+| Branches | All 16 worker branches (`<owner>/ep*`) have the same commit ids before and after |
+| Disk | Free space on the data volume went from 37,080,000 to 39,600,000 KB (about 2.4 GB) after the worktree removal, before the scratch deletion |
+
+A blob-level check of the scratch (each file's git object id compared with every object in
+every ref) showed that the small folders are not pure duplicates: besides committed copies,
+they hold uncommitted working papers (worker specs, settings variants from the negative
+tests, mutants, helper scripts). The earlier sentence "results are committed" was too broad,
+so only content verified as reproducible or committed was deleted:
+
+| Scratch | Outcome |
+| --- | --- |
+| `ep032`: `wheels`, `site`, `src`, `model`, `venv`, and the PyPI and Hugging Face metadata files | **Deleted** (about 121 MB). `fetch_artifacts.sh` re-downloads and hash-checks them from the committed `embeddings-lock.json` |
+| `ep05` | **Deleted** (its one file is committed) |
+| `ep032/venv/.../certifi/cacert.pem` | **Left in place.** pip's public CA bundle (about 0.3 MB, not a secret); the sandbox refuses every operation on `*.pem`. The owner can remove `dist/ep032/venv` |
+| `ep00-negtest`, `ep001`, `ep01`, `ep03`, `ep031`, `ep04`, and `ep032`'s `dev`, `heldout`, `results` | **Kept** (about 1.8 MB): unique working papers, not verified as disposable |
+| `ep06` | **Kept** until the final integration gates have run |
+
 ## 7. Handover
 
 - **Framework v0.1.** The kit is in [`docs/engineering/framework/`](../../framework/README.md):
@@ -293,10 +350,10 @@ Nothing in this cleanup is unrecoverable. The local delivery branches (`phase-00
   from brief to merge, the commands, and the delivery gates.
 - **Final pull request content.** [integration-pr.md](integration-pr.md).
 - **Remaining risks.**
-  - Open: AER-01 (the ruleset is prepared), AER-09, AER-22, AER-23 (the uv part) and
-    AER-26.
-  - Controlled with a residual: AER-24, which only managed settings close, and AER-08 (scan
-    before every push).
+  - Open: AER-09, AER-22, AER-23 (the uv part) and AER-26.
+  - Controlled with a residual: AER-01 (the ruleset is active; required status checks wait
+    for EX-1), AER-24, which only managed settings close, and AER-08 (scan before every
+    push).
   - Deferred: AER-07.
   - Accepted: AER-03, AER-10, AER-16, AER-21 and EX-1.
 

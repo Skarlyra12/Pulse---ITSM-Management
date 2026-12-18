@@ -63,10 +63,12 @@ initiative, not associated with any company, commercial organisation or AI provi
 
 ### Before merging
 
-- The ruleset protecting `main` is enabled, or deliberately deferred.
+- The ruleset protecting `main` has been active since 2026-12-18 (id 29894527): pull
+  requests only, merge commits only, no force pushes or deletion, no bypass actors. Required
+  status checks are added once CI runs again (EX-1).
 - ADR-0033 to ADR-0036 statuses are set as the review decides.
-- Open risks: AER-01, AER-09, AER-22, AER-23 (the uv part) and AER-26. AER-07 is deferred,
-  and AER-24 is controlled with a residual that only managed settings close. Details are in
-  the readiness report.
+- Open risks: AER-09, AER-22, AER-23 (the uv part) and AER-26. AER-01 is controlled, with
+  required checks waiting for EX-1; AER-07 is deferred; AER-24 is controlled with a residual
+  that only managed settings close. Details are in the readiness report.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
