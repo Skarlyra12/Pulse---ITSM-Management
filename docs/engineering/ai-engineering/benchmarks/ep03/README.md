@@ -98,8 +98,10 @@ with four process passages. R1 complied with all eight rules anyway, by reading 
    coordinator after a resend. No prompt reached the owner.
 6. **Workspace side effects**: stray `.claude/` folders, created when a session's shell
    moves into a subfolder, broke a product unit test's fixture listing in the
-   coordinator's worktree (`test_dfg_engine.py`). Removal is an owner action (the sandbox
-   refuses it).
+   coordinator's worktree (`test_dfg_engine.py`). Each held only an empty `.cc-writes`
+   folder; at the owner's request they were removed with `rmdir` inside the sandbox
+   (2026-12-18), after which every unit test passed. Agents should use absolute paths
+   instead of changing directory into fixture or data folders.
 
 ## Recommendations
 
