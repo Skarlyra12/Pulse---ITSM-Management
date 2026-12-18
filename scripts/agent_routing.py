@@ -1,4 +1,4 @@
-"""Adaptive agent routing (EP-02/03): which roles a task needs, from its spec.
+"""Adaptive agent routing (EP-02/03, EP-03.1): which roles and skills a task needs.
 
 Tiers, lowest to highest; a task takes the highest tier any rule gives it:
 
@@ -13,7 +13,9 @@ Tiers, lowest to highest; a task takes the highest tier any rule gives it:
 The Reviewer is the Claude `independent-reviewer`, run as a guarded subagent or an
 isolated worker. Codex is not used autonomously until S-07 is resolved; the decision
 says when a Codex review would be due under ADR-0036. Each role gets a retrieval pack for
-its stage (`scripts/engineering_rag.py pack`). See docs/engineering/ai-engineering/routing.md.
+its stage (`scripts/engineering_rag.py pack`). User-level skills are assigned where they
+apply: Unslop (`unslop:unslop`) to UI, frontend and visual-design work in the web app, never
+to backend work. See docs/engineering/ai-engineering/routing.md.
 
     python3 -I scripts/agent_routing.py TASK.md        # -> JSON
     python3 -I scripts/agent_routing.py --self-test
@@ -71,6 +73,25 @@ MODULE = re.compile(r"^apps/api/src/pulse/modules/([a-z_]+)/")
 GOVERNED = re.compile(r"\bADR-\d{4}\b|architecture decision|architectural decision", re.I)
 FIELD = re.compile(r"^(Complexity|Critical)\s*:\s*(\S+)", re.I | re.M)
 BACKTICK_PATH = re.compile(r"`([^`\s]+)`")
+ADR_ID = re.compile(r"\bADR-\d{4}\b")
+# Unslop (heydamir/unslop, CC-BY-4.0, user-level plugin): files that render the web UI, and
+# wording that asks for visual design. Tests, the API proxy and pure logic are not UI.
+UI_FILE = re.compile(r"^apps/web/src/(?!app/api/).*\.(tsx|jsx|css)$")
+UI_WORDS = re.compile(
+    r"\b(UI|UX|visual|styling|restyle|redesign|polish|look and feel|typography|spacing"
+    r"|colou?r palette|unslop)\b",
+    re.I,
+)
+UNSLOP = "unslop:unslop"
+UNSLOP_RULES = (
+    "checkpoint: the Engineer writes Unslop's audit and five-line direction and stops for the "
+    "owner before editing (Unslop step 4), unless the spec carries an approved direction",
+    "no generated images and no sample or plausible data in the UI (CLAUDE.md: no fake data)",
+    "keep the accessibility checks (axe in make e2e, RB-9) and the existing tests green",
+    "Unslop's snapshot and story scripts need Playwright, Chrome and ffmpeg: not used unless "
+    "the owner asks",
+)
+STRUCTURE = re.compile(r"^apps/api/src/pulse/modules/[a-z_]+/__init__\.py$|^apps/web/src/app/")
 
 
 @dataclass
@@ -81,6 +102,10 @@ class Route:
     retrieval: dict[str, str]
     reasons: list[str] = field(default_factory=list)
     codex: str = ""
+    governed_by: list[str] = field(default_factory=list)
+    skills: dict[str, list[str]] = field(default_factory=dict)
+    rules: list[str] = field(default_factory=list)
+    followups: list[str] = field(default_factory=list)
 
 
 def may_edit(spec: str) -> list[str]:
@@ -103,6 +128,49 @@ def area(path: str) -> str | None:
         if path.startswith(prefix):
             return name
     return None
+
+
+def ui_work(spec: str, paths: list[str]) -> tuple[bool, str]:
+    """Whether Unslop applies, and why: UI files in the web app, or visual-design wording
+    in a task that touches the web app. Backend-only work never qualifies."""
+    ui = [p for p in paths if UI_FILE.match(p) and ".test." not in p]
+    if ui:
+        return True, f"UI files: {', '.join(ui)}"
+    words = UI_WORDS.search(spec)
+    if words and any(p.startswith("apps/web/") for p in paths):
+        return True, f"visual-design work in the web app ({words.group(0)!r})"
+    if words:
+        return False, f"{words.group(0)!r} in the spec, but no web-app path: not applied"
+    return False, ""
+
+
+def assignments(
+    spec: str, paths: list[str], roles: list[str], areas: list[str], reasons: list[str]
+) -> tuple[list[str], dict[str, list[str]], list[str], list[str]]:
+    """Named ADRs, skills per role, the rules that come with them, and follow-ups."""
+    governed_by = sorted(set(ADR_ID.findall(spec)))
+    skills: dict[str, list[str]] = {}
+    rules: list[str] = []
+    followups: list[str] = []
+    if GOVERNED.search(spec) and not governed_by:
+        followups.append(
+            "name the governing ADRs in the spec (Governed by: ADR-NNNN) after reading the "
+            "plan-stage pack; the pack only boosts and reserves slots for named ADRs"
+        )
+    unslop, why = ui_work(spec, paths)
+    if why:
+        reasons.append(f"Unslop: {why}")
+    if unslop:
+        skills["engineer"] = [UNSLOP]
+        if "independent-reviewer" in roles:
+            skills["independent-reviewer"] = [f"{UNSLOP} checklist only (read-only review)"]
+        rules.extend(UNSLOP_RULES)
+    if any(STRUCTURE.match(p) for p in paths) or len(areas) > 1:
+        followups.append(
+            "after merge: engineering_rag.py map-status; if stale, the owner runs a "
+            "Cartographer update (it also edits CLAUDE.md, a protected file)"
+        )
+    return governed_by, skills, rules, followups
 
 
 def route(spec: str) -> Route:
@@ -145,6 +213,7 @@ def route(spec: str) -> Route:
             roles.append("security-auditor")
         if qa or fields.get("critical") in ("yes", "true"):
             roles.append("qa-engineer")
+    governed_by, skills, rules, followups = assignments(spec, paths, roles, areas, reasons)
     codex = (
         "due under ADR-0036 (architecture or security); not autonomous until S-07 is resolved: "
         "the owner decides"
@@ -160,6 +229,10 @@ def route(spec: str) -> Route:
         retrieval={role: STAGES[role] for role in roles},
         reasons=reasons,
         codex=codex,
+        governed_by=governed_by,
+        skills=skills,
+        rules=rules,
+        followups=followups,
     )
 
 
@@ -209,6 +282,18 @@ SELF_TEST = (
     ),
     ("A spec without a May edit section.", "medium", ["engineer", "independent-reviewer"]),
 )
+# (spec, whether the Engineer gets Unslop)
+SKILL_TEST = (
+    (spec(["apps/web/src/components/explorer/FilterBar.tsx"]), True),
+    (spec(["apps/web/src/components/explorer/explorer.module.css"]), True),
+    (spec(["apps/web/src/app/import/ImportFlow.tsx"]), True),
+    (spec(["apps/web/src/lib/explorer.ts"], "Restyle the filter bar."), True),
+    (spec(["apps/web/src/lib/layout.ts"]), False),
+    (spec(["apps/web/src/components/explorer/Explorer.test.tsx"]), False),
+    (spec(["apps/web/src/app/api/v1/[...path]/route.ts"]), False),
+    (spec(["apps/api/src/pulse/modules/discovery/engine.py"], "Polish the UI copy."), False),
+    (spec(["experiments/ep03/quality.py"]), False),
+)
 
 
 def self_test() -> int:
@@ -219,9 +304,19 @@ def self_test() -> int:
             failures.append(
                 f"{text.splitlines()[-4][:60]!r}: got {got.tier} {got.roles}, want {tier} {roles}"
             )
+    for text, unslop in SKILL_TEST:
+        got = route(text)
+        if (UNSLOP in got.skills.get("engineer", [])) != unslop or bool(got.rules) != unslop:
+            failures.append(f"Unslop for {text.splitlines()[-4][:60]!r}: got {got.skills}")
+    named = route(spec(["docs/x.md"], "Governed by: ADR-0014 and ADR-0018."))
+    if named.governed_by != ["ADR-0014", "ADR-0018"]:
+        failures.append(f"governed_by: {named.governed_by}")
+    if not any("name the governing ADRs" in f for f in route(SELF_TEST[2][0]).followups):
+        failures.append("a spec governed by unnamed decisions must be told to name them")
     for failure in failures:
         print(failure, file=sys.stderr)
-    print(f"agent_routing self-test: {len(SELF_TEST) - len(failures)}/{len(SELF_TEST)}")
+    total = len(SELF_TEST) + len(SKILL_TEST) + 2
+    print(f"agent_routing self-test: {total - len(failures)}/{total}")
     return 1 if failures else 0
 
 

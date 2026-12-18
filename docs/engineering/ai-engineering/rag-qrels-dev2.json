@@ -1,0 +1,66 @@
+{
+ "about": "Development judgements for scripts/engineering_rag.py, EP-03.1. Written by the retriever's author on 2026-12-18, before the EP-03.1 changes, to cover sources beyond ADR-0014 and ADR-0018: other accepted ADRs, the Cartographer map, the glossary and the module rules. Development data: the changes were tuned against it. Same format as rag-qrels.json, plus governed_by: the ADRs a spec author would cite.",
+ "queries": [
+  {"id": "D1", "query": "Can I trust Celery's own result tracking to know whether an import finished?", "governed_by": ["ADR-0006", "ADR-0015"],
+   "relevant": [
+    {"path": "docs/adr/0006-asynchronous-processing-celery-redis.md", "marker": "- **Job state of record lives in PostgreSQL**", "grade": 2},
+    {"path": "docs/adr/0015-ingestion-job-lifecycle.md", "marker": "**State of record in PostgreSQL**", "grade": 2},
+    {"path": "docs/adr/0006-asynchronous-processing-celery-redis.md", "marker": "- **Celery 5** workers run background jobs", "grade": 1}]},
+  {"id": "D2", "query": "What should the API send back when a request body fails validation?", "governed_by": ["ADR-0009"],
+   "relevant": [
+    {"path": "docs/adr/0009-error-model-rfc9457-problem-details.md", "marker": "| Request validation |", "grade": 2}]},
+  {"id": "D3", "query": "Should the readiness probe answer with a problem document like every other error?", "governed_by": ["ADR-0009", "ADR-0011"],
+   "relevant": [
+    {"path": "docs/adr/0009-error-model-rfc9457-problem-details.md", "marker": "**One deliberate exception:**", "grade": 2},
+    {"path": "docs/adr/0011-health-and-readiness-semantics.md", "marker": "- **`GET /health/ready`** runs the checks", "grade": 1}]},
+  {"id": "D4", "query": "After a crash two workers picked up the same import. How is the stale one kept from writing?", "governed_by": ["ADR-0015"],
+   "relevant": [
+    {"path": "docs/adr/0015-ingestion-job-lifecycle.md", "marker": "| Fencing |", "grade": 2},
+    {"path": "docs/adr/0015-ingestion-job-lifecycle.md", "marker": "| Lease |", "grade": 1}]},
+  {"id": "D5", "query": "The browser calls the API through the web app. Which request headers are passed on?", "governed_by": ["ADR-0016"],
+   "relevant": [
+    {"path": "docs/adr/0016-browser-api-proxy.md", "marker": "- **Allow-listed headers.**", "grade": 2}]},
+  {"id": "D6", "query": "If two discovery runs produce equal graph checksums, did they come from the same dataset?", "governed_by": ["ADR-0019"],
+   "relevant": [
+    {"path": "docs/adr/0019-process-model-identity.md", "marker": "| **Graph checksum** |", "grade": 2},
+    {"path": "docs/adr/0019-process-model-identity.md", "marker": "**Three identities, never interchangeable**", "grade": 1}]},
+  {"id": "D7", "query": "How many activities can the explorer draw before it gives up on a view?", "governed_by": ["ADR-0025"],
+   "relevant": [
+    {"path": "docs/adr/0025-rendering-budgets-and-degradation.md", "marker": "**Two budgets, set by the API:**", "grade": 2},
+    {"path": "docs/adr/0023-graph-view-and-filter-contract.md", "marker": "**Over budget, the whole view is refused.**", "grade": 1}]},
+  {"id": "D8", "query": "A filtered graph is still too big to render. Do we show the first part of it?", "governed_by": ["ADR-0023"],
+   "relevant": [
+    {"path": "docs/adr/0023-graph-view-and-filter-contract.md", "marker": "**Over budget, the whole view is refused.**", "grade": 2},
+    {"path": "docs/adr/0025-rendering-budgets-and-degradation.md", "marker": "**Two budgets, set by the API:**", "grade": 1}]},
+  {"id": "D9", "query": "Could we keep computed graph views in a cache to make the explorer faster?", "governed_by": ["ADR-0027"],
+   "relevant": [
+    {"path": "docs/adr/0027-view-identity-cursors-and-caching.md", "marker": "**No caching, for now.**", "grade": 2}]},
+  {"id": "D10", "query": "In the public demo, may an anonymous visitor upload their own log?", "governed_by": ["ADR-0013"],
+   "relevant": [
+    {"path": "docs/adr/0013-public-demo-without-accounts.md", "marker": "| Writes (upload, delete, create) |", "grade": 2}]},
+  {"id": "D11", "query": "What is the largest dataset discovery accepts, and what does the API say above it?", "governed_by": ["ADR-0022"],
+   "relevant": [
+    {"path": "docs/adr/0022-discovery-limits-and-complexity.md", "marker": "| `PULSE_DISCOVERY_MAX_EVENTS` |", "grade": 2}]},
+  {"id": "D12", "query": "Which component holds the explorer's client-side state, and where does the page start?", "governed_by": [],
+   "relevant": [
+    {"path": "docs/CODEBASE_MAP.md", "marker": "**Entry point:** `app/models/[id]/explore/page.tsx`", "grade": 2},
+    {"path": "docs/CODEBASE_MAP.md", "marker": "| `Explorer.tsx` |", "grade": 2}]},
+  {"id": "D13", "query": "I changed how activities are grouped during discovery. Which test complains and what must I bump?", "governed_by": [],
+   "relevant": [
+    {"path": "docs/CODEBASE_MAP.md", "marker": "- Changing anything that can alter a discovery result needs an", "grade": 2}]},
+  {"id": "D14", "query": "Where is the shared job-claiming code, and does it depend on the ingestion module?", "governed_by": ["ADR-0021"],
+   "relevant": [
+    {"path": "docs/CODEBASE_MAP.md", "marker": "`LeasedJobs` over any job table", "grade": 2},
+    {"path": "docs/adr/0021-discovery-execution-and-caching.md", "marker": "**Shared mechanics, separate modules.**", "grade": 2}]},
+  {"id": "D15", "query": "I edited a migration that had already run and my local database is now inconsistent. What now?", "governed_by": [],
+   "relevant": [
+    {"path": "docs/CODEBASE_MAP.md", "marker": "- Editing a migration that has already been applied requires", "grade": 2}]},
+  {"id": "D16", "query": "What do we mean by a case, and can one event belong to two of them?", "governed_by": [],
+   "relevant": [
+    {"path": "docs/architecture/glossary.md", "marker": ": One instance of the process being studied", "grade": 2}]},
+  {"id": "D17", "query": "Where must an analytics module keep the status of a long computation?", "governed_by": ["ADR-0006"],
+   "relevant": [
+    {"path": "docs/architecture/domain-modules.md", "marker": "- Run work over a few seconds in the worker, with job state in PostgreSQL.", "grade": 2},
+    {"path": "docs/adr/0006-asynchronous-processing-celery-redis.md", "marker": "- **Job state of record lives in PostgreSQL**", "grade": 1}]}
+ ]
+}
