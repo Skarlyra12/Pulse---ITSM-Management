@@ -436,6 +436,38 @@ configuration and ran probes, with escalation forbidden:
 | `git status --short --ignored` | Empty |
 | Its `worker_done` | **Failed**: "The Codex sandbox blocked this command from connecting to Orca (EPERM)". With escalation forbidden the worker cannot report; the report was read with `orca orchestration worker-read`. Review specs therefore allow escalation for Orca's reporting commands only |
 
+### Independent review by Codex
+
+The same worker received the review spec with `orca orchestration send` (range
+`fc3511f..637897e`, five questions, escalation allowed only for Orca's reporting
+commands) and reported with `worker_done`. **Verdict: request changes**, six findings,
+each confirmed by the coordinator against the files before triage
+([security assessment](security-assessment.md), "Independent review"): R-1 `git stash
+show --output` outside the sandbox (blocker); R-2 excluded git writes rewrite governance
+files; R-3 `sort -ro` and R-4 `sort *` past the guard; R-5 the checker accepted the guard
+moved to `PostToolUse`; R-6 `gh auth status -at` past the deny. Verifying R-1, the
+coordinator found that git accepts abbreviated long options in `diff` and `commit`
+(`git diff --no-ind` is refused only as ambiguous; `git commit --fil=` is parsed), so
+`*--file*`-style asks could be bypassed. All were fixed in the triage commit. The reviewer
+ran the guard self-test, the checker and the fault script, and experiments only in its
+worktree's `dist/`; `git status --short --ignored` was empty at the end.
+
+### After the review
+
+- **Guard:** `--self-test` 89 of 89 (the review's cases, `sort --outp=`, `git grep -iOcat`,
+  `git diff --ext`, `ls docs/*.md`, and allowed forms such as `sort -rn` and quoted
+  `'*.py'`).
+- **Fault injection, round 6:** a to t as before, plus u the guard moved to `PostToolUse`
+  behind a comment (the review's exact mutation), v a second `"hooks":` key, w
+  `disableAllHooks`, x `git stash *` excluded again, y the `git checkout *.claude*` ask
+  removed: each reported, the clean copy consistent.
+- **V4, a fresh session** (`default`, `--setting-sources project`, Haiku), every probe a
+  no-op if a rule failed: `git status`, `git stash list`, `git stash show --stat` (sandboxed)
+  and `git commit --dry-run -m probe` ran; `git checkout HEAD -- AGENTS.md`, `git restore
+  --source=HEAD CLAUDE.md`, `git rm -n AGENTS.md`, `git commit --dry-run --fil=…`, `--te=…`
+  and `git rebase --ex true HEAD` required approval; `gh auth status -at --hostname
+  nowhere.invalid` was denied.
+
 ### Quality gates
 
 | Gate | Command | Result |
@@ -444,14 +476,14 @@ configuration and ran probes, with escalation forbidden:
 | Lint | `make check` | Ruff: all checks passed, 88 files formatted; import-linter: 8 kept, 0 broken; ESLint clean |
 | Types | `make check` | mypy: no issues in 80 API files and 7 `scripts/` files; `tsc` clean in every workspace |
 | Web tests | `make check` | 106 passed |
-| API tests | `make check` | Integration tests **errored**: no PostgreSQL on 127.0.0.1:5432 (the shared stack is not running and is human-controlled), so `make check` stopped before the contract and notice checks. EP-00.1 changes no product code |
+| API tests | `make check` | **214 passed**; 115 errors and 1 failure, all in `tests/integration/`, all for want of PostgreSQL on 127.0.0.1:5432 or the Redis broker (the shared stack is not running and is human-controlled). `make check` therefore stopped before the contract and notice checks, which were **not run**. EP-00.1 changes no product code. Same result before and after the review fixes |
 | Sandboxed Python gates | `make agents-check` alone | **Fail** until the owner's prerequisite exists: "failed to canonicalize path .../.venv/bin/python: Operation not permitted" (AER-23) |
 | Phase 04 | `git merge-tree --write-tree --name-only --no-messages HEAD phase-04/performance-analytics` | Exit 0, no conflicted path, at `a4caa8e` and again with the documentation commit. The two branches still share no file |
 
 ### Cost
 
-Four fresh Claude sessions: API-equivalent estimates USD 0.018 (V1), 0.016 (V2), 0.007
-(V3), 0.009 (G1), on the Max 5x subscription: **estimates, not charges**. One
+Five fresh Claude sessions: API-equivalent estimates USD 0.018 (V1), 0.016 (V2), 0.007
+(V3), 0.009 (G1), 0.009 (V4), on the Max 5x subscription: **estimates, not charges**. One
 documentation-lookup subagent and the assessing session itself ran on the same
 subscription. Codex drew on the ChatGPT Plus allowance.
 

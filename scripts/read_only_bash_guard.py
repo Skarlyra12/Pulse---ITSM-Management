@@ -61,19 +61,21 @@ GIT_READ_FORMS: dict[str, frozenset[str | None]] = {
 GIT_BRANCH_LIST_FLAGS = frozenset(
     {"-a", "--all", "-r", "--remotes", "-v", "-vv", "--verbose", "--no-color"}
 )
-GIT_FORBIDDEN_OPTIONS = (
+# Matched with their abbreviations, which git's option parser accepts (`--fil` for
+# `--file`), and short options inside clusters (`-iOcat` is `-i -O cat`).
+GIT_FORBIDDEN_LONG = (
     "--output",  # writes a file
     "--ext-diff",  # runs an external diff program
     "--no-index",  # compares paths outside the repository
     "--contents",  # blame against an arbitrary file
-    "-O",  # grep -O / --open-files-in-pager runs a program
-    "--open-files-in-pager",
+    "--open-files-in-pager",  # grep runs a program
     "--exec",
     "--upload-pack",
     "--pathspec-from-file",
     "--filters",  # cat-file runs filter drivers
     "--textconv",
 )
+GIT_FORBIDDEN_SHORT = "O"  # grep -O runs a program
 # Read-only utilities; the sandbox bounds what they can read.
 READERS = frozenset(
     {
@@ -119,7 +121,8 @@ FILTERS = frozenset(
     {"cat", "column", "cut", "egrep", "fgrep", "grep", "head", "nl", "sort", "tail", "tr"}
     | {"uniq", "wc"}
 )
-SORT_FORBIDDEN_OPTIONS = ("-o", "--output", "-T", "--temporary-directory", "--compress-program")
+SORT_FORBIDDEN_LONG = ("--output", "--temporary-directory", "--compress-program")
+SORT_FORBIDDEN_SHORT = "oT"  # also inside clusters such as -ro
 FIND_FORBIDDEN = frozenset(
     {"-delete", "-exec", "-execdir", "-ok", "-okdir", "-fls", "-fprint", "-fprint0", "-fprintf"}
 )
@@ -129,8 +132,10 @@ EXACT_COMMANDS = (
 )
 CHECKER = ("uv", "run", "--project", "apps/api", "python", "scripts/check_agent_config.py")
 # Outside quotes these start redirections, lists, background jobs, subshells, comments,
-# expansions or escapes. Inside double quotes, $ and ` still expand.
-SHELL_OPERATORS = set(";&<>(){}\\`$#\n\r")
+# expansions or escapes, or are filename patterns, which the shell expands into arguments
+# this guard never sees (`sort *` becomes `sort -o out in` next to such files). Inside
+# double quotes, $ and ` still expand.
+SHELL_OPERATORS = set(";&<>(){}\\`$#*?[\n\r")
 
 
 class RefusedError(Exception):
@@ -181,9 +186,7 @@ def unquoted(char: str, words: Words) -> str:
     elif char == "|":
         words.end_segment()
     elif char in SHELL_OPERATORS:
-        raise RefusedError(f"shell operator '{char}' outside quotes")
-    elif char in "*?[" and words.word[:1] == ["-"]:
-        raise RefusedError("an unquoted pattern in an option could expand into another option")
+        raise RefusedError(f"shell operator or pattern '{char}' outside quotes")
     else:
         words.add(char)
     return ""
@@ -202,6 +205,17 @@ def split_pipeline(command: str) -> list[list[str]]:
     return words.segments
 
 
+def option_hits(argument: str, longs: tuple[str, ...], shorts: str) -> bool:
+    """Whether an argument is, abbreviates or extends a forbidden option, or is a cluster
+    of short options that contains one."""
+    if argument.startswith("--"):
+        name = argument.split("=", 1)[0]
+        return len(name) > 2 and any(
+            option.startswith(name) or name.startswith(option) for option in longs
+        )
+    return argument.startswith("-") and any(char in argument[1:] for char in shorts)
+
+
 def check_git(arguments: list[str]) -> None:
     """Read-only git subcommands only, with no option that writes or escapes."""
     while arguments and arguments[0] in ("--no-pager", "-P"):
@@ -210,7 +224,7 @@ def check_git(arguments: list[str]) -> None:
         raise RefusedError("git without a subcommand")
     subcommand, rest = arguments[0], arguments[1:]
     for argument in rest:
-        if argument.startswith(GIT_FORBIDDEN_OPTIONS):
+        if option_hits(argument, GIT_FORBIDDEN_LONG, GIT_FORBIDDEN_SHORT):
             raise RefusedError(f"git option {argument} writes, runs a program or reads outside")
     if subcommand in GIT_READ:
         return
@@ -246,7 +260,7 @@ def check_segment(words: list[str], position: int) -> None:
     elif name == "rg" and any(argument.startswith("--pre") for argument in arguments):
         raise RefusedError("rg --pre runs a program")
     elif name == "sort" and any(
-        argument.startswith(SORT_FORBIDDEN_OPTIONS) for argument in arguments
+        option_hits(argument, SORT_FORBIDDEN_LONG, SORT_FORBIDDEN_SHORT) for argument in arguments
     ):
         raise RefusedError("sort can write files or run a compression program")
     elif name == "uniq" and any(not argument.startswith("-") for argument in arguments):
@@ -337,6 +351,16 @@ SELF_TEST = (
     ("find . -delete", False),
     ("find . -exec rm {} ;", False),
     ("sort -o out in", False),
+    ("sort -ro out in", False),  # EP-00.1 review R-3: a short-option cluster
+    ("sort --outp=out in", False),  # an abbreviated long option
+    ("sort -rn in", True),
+    ("sort *", False),  # R-4: the shell expands patterns into options
+    ("ls docs/*.md", False),
+    ("git log -- '*.py'", True),
+    ("git grep -iOcat x", False),  # -O inside a cluster runs a program
+    ("git diff --ext a b", False),  # abbreviation of --ext-diff
+    ("git diff --no-ext-diff HEAD", True),
+    ("git log --exit-code -1", True),
     ("sort --compress-program=sh in", False),
     ("jq -n env", False),
     ("grep -rn x --include=*.py .", False),

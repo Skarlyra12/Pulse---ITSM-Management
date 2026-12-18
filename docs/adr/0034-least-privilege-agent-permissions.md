@@ -83,8 +83,8 @@ first revision left indirect ways around its own boundary:
 2. **Exclude only what cannot run sandboxed, one subcommand at a time** (EP-00.1), and
    govern it with narrow rules: the git writes (`add`, `commit`, `restore`, `rm`, `mv`,
    `switch`, `checkout`, `branch`, `merge`, `merge-tree`, `rebase`, `cherry-pick`,
-   `revert`, `stash`; a linked worktree's metadata is write-protected in the sandbox) and
-   exactly `git fetch origin`; the allowed `gh` reads and `gh api` (network and keychain);
+   `revert`, and the stash write forms, not `stash list` or `stash show`; a linked
+   worktree's metadata is write-protected in the sandbox) and exactly `git fetch origin`; the allowed `gh` reads and `gh api` (network and keychain);
    `orca orchestration`, Orca's read-only status commands, `worktree rm` and `account
    list` (Unix socket); `docker compose` and the stack targets (Unix socket; their
    lifecycle asks); `make test`, `make check` and `make e2e` (localhost services and a
@@ -115,7 +115,9 @@ first revision left indirect ways around its own boundary:
    authentication and account changes ([ADR-0036](0036-agents-run-on-existing-subscriptions-only.md));
    nested `claude -p` sessions; the options of the excluded git writes that run a program
    or read a named file (`rebase --exec`/`-x`, `commit -F`/`--file`/`--template`/`-t`,
-   `merge -F`/`--file`, `--pathspec-from-file`); edits to the agents' own instructions,
+   `merge -F`/`--file`, `--pathspec-from-file`), each written as the shortest prefix git
+   accepts, because git takes abbreviated options; `git checkout`, `restore`, `rm` and `mv`
+   naming a governance file; edits to the agents' own instructions,
    the CI workflows, Orca's setup file and this policy (`.claude/**`, `AGENTS.md`,
    `CLAUDE.md`, `.github/**`, `orca.yaml`, `scripts/check_agent_config.py`,
    `scripts/read_only_bash_guard.py`, and the user-level Claude and Codex settings).
@@ -182,3 +184,8 @@ first revision left indirect ways around its own boundary:
   that made them; validation therefore always uses fresh sessions.
 - EP-00.1: stuck short git options (`git commit -t<file>`) are not matched by the ask rules
   (AER-21).
+- EP-00.1 review: the policy lives in the repository it governs. git operations on the
+  whole tree (switching branches, merging, `checkout <rev> -- .`) can bring back an older
+  policy, which Claude Code loads into running sessions; `make agents-check` and review
+  detect it, only managed settings prevent it (AER-22). Ask rules match the whole command
+  text, so a commit message with option-like text can prompt.

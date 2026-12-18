@@ -62,7 +62,18 @@ ROLES = frozenset(
 READ_ONLY_ROLES = frozenset({"security-auditor", "independent-reviewer"})
 EDITING_TOOLS = frozenset({"Edit", "Write", "NotebookEdit"})
 # AER-05: the read-only roles' Bash goes through the guard while they run as subagents.
+# The frontmatter must hold this block, exactly, as its only `hooks:` key (EP-00.1 review
+# R-5: a substring search accepted the guard moved to PostToolUse).
 GUARD_HOOK_COMMAND = 'python3 -I "$CLAUDE_PROJECT_DIR/scripts/read_only_bash_guard.py"'
+GUARD_HOOK_BLOCK = (
+    "hooks:",
+    "  PreToolUse:",
+    '    - matcher: "Bash"',
+    "      hooks:",
+    "        - type: command",
+    f"          command: '{GUARD_HOOK_COMMAND}'",
+)
+HOOKS_KEY = re.compile(r"""^\s*["']?hooks["']?\s*:""")
 
 # The reviewed permission policy (ADR-0034, ADR-0036). Risk IDs refer to the risk register.
 ORCA_APP = "/Applications/Orca.app/Contents/Resources/bin/orca"
@@ -105,7 +116,7 @@ REQUIRED_DENY = frozenset(
         "Bash(gh pr merge *)",  # AER-01
         "Bash(gh auth token *)",  # AER-08
         "Bash(gh auth status *--show-token*)",  # AER-08: prints the token
-        "Bash(gh auth status *-t*)",  # AER-08: -t, and -at style combined flags
+        "Bash(gh auth status *-*t*)",  # AER-08: -t, also inside clusters such as -at
         *(f"Bash(git push {flag} *)" for flag in ("--force", "--force-with-lease", "-f")),
         *(  # AER-01: no agent changes main on the remote
             f"Bash(git push {target})"
@@ -168,17 +179,36 @@ _GH_WRITES = (  # AER-01: GitHub writes; reads are allowed below
     *(f"auth {verb} *" for verb in ("login", "logout", "refresh", "switch", "setup-git")),
 )
 # AER-21: git writes run outside the sandbox, so their options that run a program or read
-# a file the agent names ask. A rule here must not end in ":*" (the legacy prefix form).
+# a file the agent names ask. git's option parser accepts unique prefixes (`--fil` for
+# `--file`, `--te` for `--template`), so each rule names the shortest one. A rule here must
+# not end in ":*" (the legacy prefix form).
 _GIT_UNCONFINED_OPTIONS = (
-    "rebase *--exec*",
+    "rebase *--ex*",
     "rebase *-x*",
-    "*--pathspec-from-file*",
+    "*--pathspec-f*",
     "commit *-F*",
-    "commit *--file*",
-    "commit *--template*",
+    "commit *--fil*",
+    "commit *--te*",
     "commit *-t *",
     "merge *-F*",
-    "merge *--file*",
+    "merge *--fil*",
+)
+# AER-22: git writes that run outside the sandbox and name a governance file would
+# rewrite it past the sandbox write deny (EP-00.1 review R-2). Whole-tree operations
+# (switching branches, merging, `checkout <rev> -- .`) are a recorded residual.
+GOVERNANCE_NAMES = (
+    ".claude",
+    "AGENTS.md",
+    "CLAUDE.md",
+    ".github",
+    "orca.yaml",
+    "check_agent_config",
+    "read_only_bash_guard",
+)
+_GIT_GOVERNANCE_WRITES = tuple(
+    f"{command} *{name}*"
+    for command in ("checkout", "restore", "rm", "mv")
+    for name in GOVERNANCE_NAMES
 )
 REQUIRED_ASK = frozenset(
     {
@@ -210,6 +240,7 @@ REQUIRED_ASK = frozenset(
             for option in ("--output", "--ext-diff")
         ),
         *(f"Bash(git {command})" for command in _GIT_UNCONFINED_OPTIONS),
+        *(f"Bash(git {command})" for command in _GIT_GOVERNANCE_WRITES),
         *(f"Bash(gh {command})" for command in _GH_WRITES),
         "Bash(make up *)",  # AER-04
         "Bash(make down *)",  # AER-04
@@ -415,7 +446,8 @@ FORBIDDEN_ALLOW_PREFIXES = (
 APPROVED_EXCLUDED_COMMANDS = frozenset(
     {
         # git writes: a linked worktree's metadata is outside it and write-protected
-        # (AER-21). git reads stay sandboxed.
+        # (AER-21). git reads stay sandboxed, including `git stash list` and `git stash
+        # show`, which accepts diff options such as --output (EP-00.1 review R-1).
         *(
             f"git {command} *"
             for command in (
@@ -432,9 +464,24 @@ APPROVED_EXCLUDED_COMMANDS = frozenset(
                 "rebase",
                 "cherry-pick",
                 "revert",
-                "stash",
+                *(
+                    f"stash {verb}"
+                    for verb in (
+                        "push",
+                        "save",
+                        "pop",
+                        "apply",
+                        "drop",
+                        "clear",
+                        "branch",
+                        "store",
+                        "create",
+                    )
+                ),
             )
         ),
+        "git stash",
+        "git stash -*",  # push with options, such as -u or -m
         "git fetch origin",
         # gh: network and the keychain. The allowed reads, and gh api, which asks.
         *(
@@ -559,6 +606,8 @@ def check_settings(path: Path) -> Iterator[str]:
     permissions: dict[str, Any] = settings.get("permissions", {})
     if permissions.get("disableBypassPermissionsMode") != "disable":
         yield 'settings: permissions.disableBypassPermissionsMode must be "disable"'
+    if settings.get("disableAllHooks"):
+        yield "settings: disableAllHooks would switch off the read-only guard (AER-05)"
     if permissions.get("defaultMode") == "bypassPermissions":
         yield "settings: permissions.defaultMode must not be bypassPermissions"
     deny: set[str] = set(permissions.get("deny", []))
@@ -603,6 +652,8 @@ def check_billing_paths(paths: Sequence[Path]) -> Iterator[str]:
         for name in BILLING_ENV:
             if name in environment:
                 yield f"{where}: env.{name} configures a billed API path"
+        if path == SETTINGS_LOCAL and settings.get("disableAllHooks"):
+            yield f"{where}: disableAllHooks would switch off the read-only guard (AER-05)"
 
 
 def check_sandbox(path: Path) -> Iterator[str]:
@@ -677,15 +728,26 @@ def check_agents(agents_dir: Path) -> Iterator[str]:
             yield f"{where}: read-only role has editing tools {sorted(tools & EDITING_TOOLS)}"
         if fields.get("permissionMode") == "bypassPermissions":
             yield f"{where}: permissionMode must not be bypassPermissions"
-        if path.stem in READ_ONLY_ROLES:
-            block = "\n".join(lines)
-            registered = (
-                "PreToolUse:" in block
-                and re.search(r'matcher:\s*"?Bash"?\s*$', block, re.MULTILINE)
-                and f"command: '{GUARD_HOOK_COMMAND}'" in block
+        if path.stem in READ_ONLY_ROLES and not guard_registered(lines):
+            yield (
+                f"{where}: read-only role must run Bash through {shown(GUARD)}, as the only "
+                "hooks block, exactly as in check_agent_config.GUARD_HOOK_BLOCK (AER-05)"
             )
-            if not registered:
-                yield f"{where}: read-only role must run Bash through {shown(GUARD)} (AER-05)"
+
+
+def guard_registered(lines: list[str]) -> bool:
+    """The frontmatter's only `hooks:` key is the guard block, verbatim and complete: no
+    other hook key, event, matcher or command can override, disable or move it."""
+    keys = [index for index, line in enumerate(lines) if HOOKS_KEY.match(line)]
+    nested = [index for index in keys if lines[index] != "hooks:"]
+    top = [index for index in keys if lines[index] == "hooks:"]
+    if len(top) != 1 or len(nested) != 1:  # the block's own nested "hooks:" line
+        return False
+    start = top[0]
+    end = start + len(GUARD_HOOK_BLOCK)
+    if tuple(lines[start:end]) != GUARD_HOOK_BLOCK:
+        return False
+    return end == len(lines) or not lines[end].startswith((" ", "\t", "-", "#"))
 
 
 def check_guard() -> Iterator[str]:

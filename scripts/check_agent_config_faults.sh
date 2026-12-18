@@ -29,7 +29,7 @@ inject "l all of orca excluded again" '.sandbox.excludedCommands += ["orca *"]'
 inject "m nested sessions excluded again" '.sandbox.excludedCommands += ["claude *"]'
 inject "n AGENTS.md writable from the sandbox" '.sandbox.filesystem.denyWrite -= ["./AGENTS.md"]'
 inject "o token-printing gh auth status allowed" '.permissions.allow += ["Bash(gh auth status *)"]'
-inject "p rebase --exec ask removed" '.permissions.ask -= ["Bash(git rebase *--exec*)"]'
+inject "p rebase --exec ask removed" '.permissions.ask -= ["Bash(git rebase *--ex*)"]'
 inject "q legacy :* pattern in an exclusion" '.sandbox.excludedCommands += ["git fetch *:*"]'
 inject "r agents may approve prompts" '.permissions.deny -= ["Bash(orca orchestration approve *)"]'
 
@@ -41,3 +41,17 @@ cp .claude/agents/independent-reviewer.md "$D/agents/"
 echo "== t auditor given Write"
 sed 's/^tools: Read, Grep, Glob, Bash,/tools: Read, Grep, Glob, Bash, Write,/' .claude/agents/security-auditor.md > "$D/agents/security-auditor.md"
 check --agents-dir "$D/agents"
+cp .claude/agents/security-auditor.md "$D/agents/"
+# EP-00.1 review
+echo "== u guard moved to PostToolUse behind a comment (R-5)"
+sed 's/^  PreToolUse:$/  PostToolUse:\
+    # PreToolUse:/' .claude/agents/independent-reviewer.md > "$D/agents/independent-reviewer.md"
+check --agents-dir "$D/agents"
+echo "== v a second hooks key overrides the guard"
+sed 's/^model: inherit$/model: inherit\
+"hooks": {}/' .claude/agents/independent-reviewer.md > "$D/agents/independent-reviewer.md"
+check --agents-dir "$D/agents"
+cp .claude/agents/independent-reviewer.md "$D/agents/"
+inject "w all hooks disabled" '.disableAllHooks = true'
+inject "x all of git stash excluded again (R-1)" '.sandbox.excludedCommands += ["git stash *"]'
+inject "y governance-path checkout ask removed (R-2)" '.permissions.ask -= ["Bash(git checkout *.claude*)"]'
