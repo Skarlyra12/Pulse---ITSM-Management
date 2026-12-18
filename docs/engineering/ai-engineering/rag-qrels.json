@@ -1,0 +1,313 @@
+{
+ "about": "Relevance judgements for scripts/engineering_rag.py (EP-02/03). Written before tuning, from ADR-0014, ADR-0018 and the process documents. A relevant item names a file and a marker string that the governing passage contains. Grade 2: the passage that decides the question. Grade 1: related text that mentions the topic without deciding it (context, rejected alternatives, cross-references). Two judgements were added after the first run because the top result was found to govern its question (C3: ADR-0001; T17: ADR-0014 Datasets); they are marked with a correction note.",
+ "queries": [
+  {
+   "id": "T1",
+   "query": "Two events of the same case have exactly the same timestamp. Which one comes first?",
+   "relevant": [
+    {
+     "path": "docs/adr/0014-event-storage-ordering-immutability.md",
+     "marker": "| Ties |",
+     "grade": 2
+    },
+    {
+     "path": "docs/adr/0018-dfg-semantics-and-limitations.md",
+     "marker": "**Order.**",
+     "grade": 2
+    },
+    {
+     "path": "docs/adr/0014-event-storage-ordering-immutability.md",
+     "marker": "| Canonical order |",
+     "grade": 1
+    }
+   ]
+  },
+  {
+   "id": "T2",
+   "query": "What do we do with a timestamp that carries no UTC offset?",
+   "relevant": [
+    {
+     "path": "docs/adr/0014-event-storage-ordering-immutability.md",
+     "marker": "| Missing timezone |",
+     "grade": 2
+    },
+    {
+     "path": "docs/adr/0014-event-storage-ordering-immutability.md",
+     "marker": "| Timestamp |",
+     "grade": 1
+    },
+    {
+     "path": "docs/adr/0014-event-storage-ordering-immutability.md",
+     "marker": "Inferring missing time zones",
+     "grade": 1
+    }
+   ]
+  },
+  {
+   "id": "T3",
+   "query": "Should the importer drop rows that are exact copies of another row?",
+   "relevant": [
+    {
+     "path": "docs/adr/0014-event-storage-ordering-immutability.md",
+     "marker": "| Duplicates |",
+     "grade": 2
+    },
+    {
+     "path": "docs/adr/0014-event-storage-ordering-immutability.md",
+     "marker": "Deduplicating identical events",
+     "grade": 1
+    }
+   ]
+  },
+  {
+   "id": "T4",
+   "query": "A case performs the same activity twice. Is the second one a duplicate?",
+   "relevant": [
+    {
+     "path": "docs/adr/0014-event-storage-ordering-immutability.md",
+     "marker": "| Repeated activities |",
+     "grade": 2
+    },
+    {
+     "path": "docs/adr/0018-dfg-semantics-and-limitations.md",
+     "marker": "**Kept as observed:**",
+     "grade": 1
+    }
+   ]
+  },
+  {
+   "id": "T5",
+   "query": "How fine is the time resolution of a stored event, milliseconds or nanoseconds?",
+   "relevant": [
+    {
+     "path": "docs/adr/0014-event-storage-ordering-immutability.md",
+     "marker": "| Timestamp |",
+     "grade": 2
+    }
+   ]
+  },
+  {
+   "id": "T6",
+   "query": "In what sequence are events sorted before we build a process graph?",
+   "relevant": [
+    {
+     "path": "docs/adr/0018-dfg-semantics-and-limitations.md",
+     "marker": "**Order.**",
+     "grade": 2
+    },
+    {
+     "path": "docs/adr/0014-event-storage-ordering-immutability.md",
+     "marker": "| Canonical order |",
+     "grade": 2
+    }
+   ]
+  },
+  {
+   "id": "T7",
+   "query": "Which number identifies the source line of an event read from a CSV file with a header?",
+   "relevant": [
+    {
+     "path": "docs/adr/0014-event-storage-ordering-immutability.md",
+     "marker": "| Source provenance |",
+     "grade": 2
+    }
+   ]
+  },
+  {
+   "id": "T8",
+   "query": "A record contains a NUL byte. Do we strip it or refuse the record?",
+   "relevant": [
+    {
+     "path": "docs/adr/0014-event-storage-ordering-immutability.md",
+     "marker": "| Unstorable text |",
+     "grade": 2
+    }
+   ]
+  },
+  {
+   "id": "T9",
+   "query": "Can an edge of the graph link the last event of one case to the first event of the next case?",
+   "relevant": [
+    {
+     "path": "docs/adr/0018-dfg-semantics-and-limitations.md",
+     "marker": "No transition ever crosses",
+     "grade": 2
+    }
+   ]
+  },
+  {
+   "id": "T10",
+   "query": "Start and complete events of one activity: one node or two?",
+   "relevant": [
+    {
+     "path": "docs/adr/0018-dfg-semantics-and-limitations.md",
+     "marker": "| `activity_lifecycle` (default) |",
+     "grade": 2
+    },
+    {
+     "path": "docs/adr/0018-dfg-semantics-and-limitations.md",
+     "marker": "| `activity` | activity |",
+     "grade": 2
+    },
+    {
+     "path": "docs/adr/0018-dfg-semantics-and-limitations.md",
+     "marker": "`activity` as the default",
+     "grade": 1
+    }
+   ]
+  },
+  {
+   "id": "T11",
+   "query": "If the same transition happens three times in one case, how many cases does the edge report?",
+   "relevant": [
+    {
+     "path": "docs/adr/0018-dfg-semantics-and-limitations.md",
+     "marker": "A pair repeated",
+     "grade": 2
+    }
+   ]
+  },
+  {
+   "id": "T12",
+   "query": "Should we remove self-loops and cases that have only one event?",
+   "relevant": [
+    {
+     "path": "docs/adr/0018-dfg-semantics-and-limitations.md",
+     "marker": "**Kept as observed:**",
+     "grade": 2
+    }
+   ]
+  },
+  {
+   "id": "T13",
+   "query": "Which consistency checks must the counts of a discovered graph satisfy?",
+   "relevant": [
+    {
+     "path": "docs/adr/0018-dfg-semantics-and-limitations.md",
+     "marker": "edge occurrences sum to N",
+     "grade": 2
+    },
+    {
+     "path": "docs/adr/0018-dfg-semantics-and-limitations.md",
+     "marker": "**Invariants**",
+     "grade": 2
+    }
+   ]
+  },
+  {
+   "id": "T14",
+   "query": "Does an arrow from A to B mean that A caused B?",
+   "relevant": [
+    {
+     "path": "docs/adr/0018-dfg-semantics-and-limitations.md",
+     "marker": "**Not causality.**",
+     "grade": 2
+    }
+   ]
+  },
+  {
+   "id": "T15",
+   "query": "When sorting case identifiers, are uppercase and lowercase letters compared by locale?",
+   "relevant": [
+    {
+     "path": "docs/adr/0014-event-storage-ordering-immutability.md",
+     "marker": "| Canonical order |",
+     "grade": 2
+    },
+    {
+     "path": "docs/adr/0018-dfg-semantics-and-limitations.md",
+     "marker": "**Order.**",
+     "grade": 1
+    }
+   ]
+  },
+  {
+   "id": "T16",
+   "query": "An event has a calendar date but no time of day. What instant is it?",
+   "relevant": [
+    {
+     "path": "docs/adr/0014-event-storage-ordering-immutability.md",
+     "marker": "| Timestamp |",
+     "grade": 2
+    }
+   ]
+  },
+  {
+   "id": "T17",
+   "query": "Can an imported event be corrected in place after its dataset is published?",
+   "relevant": [
+    {
+     "path": "docs/adr/0014-event-storage-ordering-immutability.md",
+     "marker": "| Immutability |",
+     "grade": 2
+    },
+    {
+     "path": "docs/adr/0014-event-storage-ordering-immutability.md",
+     "marker": "Corrections mean importing a new version",
+     "grade": 1
+    },
+    {
+     "path": "docs/adr/0014-event-storage-ordering-immutability.md",
+     "marker": "and is then immutable",
+     "grade": 2,
+     "correction": "added after the first run: the top result was found to govern the question (judgement completeness, not a ranker change)"
+    }
+   ]
+  },
+  {
+   "id": "C1",
+   "query": "Which fields must every structured application log line contain?",
+   "relevant": [
+    {
+     "path": "docs/adr/0010-observability-structured-logging.md",
+     "marker": "Every line carries",
+     "grade": 2
+    }
+   ]
+  },
+  {
+   "id": "C2",
+   "query": "What must a reviewer check, and in which order, before approving a change?",
+   "relevant": [
+    {
+     "path": ".claude/agents/independent-reviewer.md",
+     "marker": "**Correctness:**",
+     "grade": 2
+    },
+    {
+     "path": "docs/engineering/ai-engineering/templates/review-report.md",
+     "marker": "erdict",
+     "grade": 1
+    }
+   ]
+  },
+  {
+   "id": "C3",
+   "query": "When does a change need an architecture decision record?",
+   "relevant": [
+    {
+     "path": "CLAUDE.md",
+     "marker": "Significant decisions get an ADR",
+     "grade": 2
+    },
+    {
+     "path": "docs/engineering/ai-engineering/workflow.md",
+     "marker": "**GX** exception",
+     "grade": 2
+    },
+    {
+     "path": "docs/adr/0001-record-architecture-decisions.md",
+     "marker": "covers dependencies, data models",
+     "grade": 2,
+     "correction": "added after the first run: the top result was found to govern the question (judgement completeness, not a ranker change)"
+    },
+    {
+     "path": "docs/adr/0001-record-architecture-decisions.md",
+     "marker": "A pull request that makes such a decision",
+     "grade": 2,
+     "correction": "added after the first run: the top result was found to govern the question (judgement completeness, not a ranker change)"
+    }
+   ]
+  }
+ ]
+}
