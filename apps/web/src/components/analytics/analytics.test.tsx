@@ -109,3 +109,37 @@ describe("RequestAnalytics", () => {
     expect(push).toHaveBeenCalledWith("/analytics/result-1");
   });
 });
+
+describe("ExecutionTable waiting cell", () => {
+  const event = { event_id: "e", timestamp: "2026-12-01T10:00:00Z" };
+  const row = (previous_completion: unknown) => ({
+    case_id: "C-1",
+    activity: "Ship goods",
+    status: "paired",
+    reason: null,
+    start: { ...event, event_id: "s" },
+    complete: { ...event, event_id: "c" },
+    duration_us: 60_000_000,
+    previous_completion,
+    waiting_us: 3_600_000_000,
+  });
+
+  async function table(items: unknown[]) {
+    vi.resetModules();
+    vi.doMock("@/lib/usePaged", () => ({
+      usePaged: () => ({ items, next: null, loading: false, error: null, loadMore: vi.fn() }),
+    }));
+    const { ExecutionTable } = await import("@/app/analytics/[id]/activities/[nodeId]/ExecutionTable");
+    render(<ExecutionTable path="/x" status={null} />);
+  }
+
+  it("names the earlier execution a waiting time was measured from", async () => {
+    await table([row({ event_id: "p", activity: "Pick goods", timestamp: "2026-12-01T09:00:00Z", resource: "ana" })]);
+    expect(screen.getByText(/from Pick goods completed 2026-12-01 09:00:00 UTC · ana/)).toBeTruthy();
+  });
+
+  it("shows no source when there is no earlier execution", async () => {
+    await table([{ ...row(null), waiting_us: null }]);
+    expect(screen.queryByText(/completed 2026/)).toBeNull();
+  });
+});

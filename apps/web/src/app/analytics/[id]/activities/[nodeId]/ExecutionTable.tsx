@@ -1,7 +1,7 @@
 "use client";
 
 import styles from "@/components/analytics/analytics.module.css";
-import { reasonLabel, statusLabel } from "@/components/analytics/text";
+import { reasonLabel, statusLabel, waitingSource } from "@/components/analytics/text";
 import { PagedFooter } from "@/components/PagedFooter";
 import type { Execution } from "@/lib/api";
 import { duration, instant } from "@/lib/format";
@@ -72,7 +72,18 @@ export function ExecutionTable({ path, status }: { path: string; status: string 
                     : "-"}
                 </td>
                 <td className={ui.numeric}>{row.duration_us === null ? "-" : duration(row.duration_us)}</td>
-                <td className={ui.numeric}>{row.waiting_us === null ? "-" : duration(row.waiting_us)}</td>
+                <td className={ui.numeric}>
+                  {row.waiting_us === null ? (
+                    "-"
+                  ) : (
+                    <>
+                      {duration(row.waiting_us)}
+                      {row.previous_completion ? (
+                        <span className={ui.meta}> {waitingSource(row.previous_completion, row.activity)}</span>
+                      ) : null}
+                    </>
+                  )}
+                </td>
               </tr>
             ))}
           </tbody>
