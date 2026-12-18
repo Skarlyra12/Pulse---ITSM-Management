@@ -55,10 +55,19 @@ EXCLUDED_PREFIXES = ("docs/engineering/ai-engineering/benchmarks/", "datasets/",
 SECRET_NAMES = (".env", ".env.*", "*.pem", "*.key", "*secret*", "*credential*", "*token*")
 # Which kinds each workflow stage retrieves.
 STAGES = {
-    "plan": ("adr", "architecture", "map", "requirements", "standard"),
-    "implement": ("adr", "architecture", "map", "standard"),
-    "review": ("adr", "architecture", "map", "standard", "checklist", "process"),
-    "any": ("adr", "architecture", "map", "standard", "checklist", "process", "requirements"),
+    "plan": ("adr", "architecture", "map", "structure", "requirements", "standard"),
+    "implement": ("adr", "architecture", "map", "structure", "standard"),
+    "review": ("adr", "architecture", "map", "structure", "standard", "checklist", "process"),
+    "any": (
+        "adr",
+        "architecture",
+        "map",
+        "structure",
+        "standard",
+        "checklist",
+        "process",
+        "requirements",
+    ),
 }
 # Authority prior, fixed before evaluation: what governs ranks above what only mentions.
 SECTION_WEIGHT = {
@@ -70,7 +79,59 @@ SECTION_WEIGHT = {
 }
 STATUS_WEIGHT = {"accepted": 1.15, "proposed": 0.9, "superseded": 0.3, "deprecated": 0.3}
 # A generated summary never outranks an accepted decision on equal evidence (EP-03.1).
-KIND_WEIGHT = {"map": 0.85}
+KIND_WEIGHT = {"map": 0.85, "structure": 0.85}
+# Source structure (EP-03.2): the paths of tracked code files, never their contents.
+STRUCTURE_PREFIXES = ("apps/", "packages/", "tests/", "infrastructure/", "scripts/")
+STRUCTURE_FILES = ("compose.yaml", "Makefile")
+# Knowledge routing (EP-03.2): what a question asks for, by deterministic rules written
+# before evaluation, and the sources that answer that kind of question. A question may
+# match several kinds, or none; matched sources are boosted, never the only ones searched.
+INTENTS = (
+    (
+        "navigation",
+        r"\bwhere\b|\bwhich (?:file|files|module|modules|component|components|folder|"
+        r"directory|class|function|script|test|tests|package|page|route|hook|worker|part)\b|"
+        r"\bwhat (?:file|module|component|folder)\b|\blives?\b|\blocated\b|\bentry point\b|"
+        r"\bimplement(?:ed|s|ation)?\b|\bcode (?:for|that)\b|\bcodebase\b|\bcalls?\b|"
+        r"\bimports?\b|\bowns?\b",
+        ("map", "structure"),
+    ),
+    (
+        "decision",
+        r"\bwhy\b|\bshould\b|\bmay\b|\bmust\b|\ballowed\b|\bpermitted\b|\brule\b|"
+        r"\bdecid\w*|\bdecision\b|\bpolicy\b|\bguarantee\w*|\bwhat happens\b|"
+        r"\bis it (?:ok|okay|fine|possible|safe)\b|\bdo we\b|\bcan (?:we|i|a|an|the)\b",
+        ("adr",),
+    ),
+    (
+        "functional",
+        r"\bmean(?:s|ing)?\b|\bdefin\w*|\bterm\b|\bmetric\w*|\bmeasur\w*|\bcalculat\w*|"
+        r"\bcounts? as\b|\bphase\b|\broadmap\b|\bscope\b|\bfeature\w*|\bplanned\b|"
+        r"\brequirement\w*|\buser\w*\b|\bproduct\b",
+        ("requirements", "architecture"),
+    ),
+    (
+        "standard",
+        r"\blicen[cs]\w*|\bdependenc\w*|\bsecurity\b|\bthreat\w*|\battack\w*|"
+        r"\brelease blocker\w*|\bexception\w*|\bconvention\w*|\bstandard\w*|\bnotices?\b|"
+        r"\bsbom\b|\bsecrets?\b",
+        ("standard", "process"),
+    ),
+    (
+        "review",
+        r"\breview\w*|\bchecklist\w*|\bfinding\w*|\bseverity\b|\bverdict\b",
+        ("checklist", "process"),
+    ),
+)
+LOCATION = re.compile(
+    r"\bwhich (?:file|files|module|modules|component|components|folder|directory|class|"
+    r"function|script|package|page|route|hook)\b|\bwhere (?:is|are|does|do|did|can|should) "
+    r"(?:i|we|the|a|an|it|this|that)\b|\bwhere do i\b|\blocated\b|\blives\b",
+    re.IGNORECASE,
+)
+ROUTES = tuple(
+    (name, re.compile(pattern, re.IGNORECASE), kinds) for name, pattern, kinds in INTENTS
+)
 K1, B = 1.2, 0.75
 STOPWORDS = frozenset(  # "no", "not" and "without" stay: they matter in rules ("no offset")
     re.findall(
@@ -157,9 +218,9 @@ TOPICS = {
 class Config:
     """One retrieval system: the shipped prototype, or an ablation of it for evaluation."""
 
-    name: str = "v3"
+    name: str = "v4"
     granularity: str = "passage"  # or "document", "window" (baselines)
-    sources: str = "v3"  # v2: without the Cartographer map
+    sources: str = "v4"  # v4: docs, map and source structure; v3: no structure; v2: no map
     prior: bool = True
     context: bool = True  # index a list item's lead and a table row's header
     stemmer: str = "v3"
@@ -170,9 +231,15 @@ class Config:
     references: float = 1.5  # boost for passages of ADRs the task names
     reserved: int = 2  # slots always given to the best passages of the named ADRs
     feedback: int = 0  # pseudo-relevance feedback: terms added from the first pass (0: off)
+    routing: float = 0.5  # boost for the sources a question's kind routes to (0: off)
+    source_fallback: int = 1  # slots kept for the best passages outside the routed sources
+    explicit: float = 4.0  # boost for an ADR the question itself names ("ADR-0022")
 
 
 SHIPPED = Config()
+EP031 = Config(
+    name="EP-03.1 retrieval v3", sources="v3", routing=0.0, source_fallback=0, explicit=1.0
+)
 EP0203 = Config(
     name="EP-02/03 prototype",
     sources="v2",
@@ -184,7 +251,21 @@ EP0203 = Config(
     topics=0.0,
     references=1.0,
     reserved=0,
+    routing=0.0,
+    source_fallback=0,
+    explicit=1.0,
 )
+
+
+@dataclass(frozen=True)
+class Request:
+    """What a search knows besides its words: named sources, routing and topics."""
+
+    named: tuple[str, ...] = ()  # path prefixes of the ADRs and documents the task names
+    explicit: tuple[str, ...] = ()  # ADRs the question itself names
+    routed: frozenset[str] = frozenset()  # source kinds the question's kind routes to
+    categories: tuple[str, ...] = ()
+    topics: frozenset[str] = frozenset()
 
 
 @dataclass(frozen=True)
@@ -269,6 +350,15 @@ class Analyzer:
                     weights.setdefault(synonym, EXPANSION_WEIGHT)
         return weights
 
+    @staticmethod
+    def route(text: str) -> tuple[str, ...]:
+        """The knowledge categories a question asks for (none, one or several). A strong
+        location cue ("which file", "where is", "located") makes it a navigation question
+        only: it asks where code is, not what was decided."""
+        if LOCATION.search(text):
+            return ("navigation",)
+        return tuple(name for name, pattern, _ in ROUTES if pattern.search(text))
+
     def classify(self, text: str) -> tuple[str, ...]:
         """Topics whose keywords occur in the text, most matches first (at most three)."""
         words = Counter(self.tokens(text))
@@ -335,16 +425,31 @@ def resolve_commit(commit: str) -> str:
     return full
 
 
-def read_commit(commit: str, sources: str = "v3") -> tuple[str, list[tuple[str, str, str]]]:
-    """(full commit id, [(path, blob, text)]) for every approved file at that commit."""
+def structure_path(path: str) -> bool:
+    """A tracked code file whose path (never its content) the source structure lists."""
+    if path.startswith(EXCLUDED_PREFIXES) or approved_kind(path):
+        return False
+    name = path.rsplit("/", 1)[-1]
+    if any(fnmatch.fnmatch(name.lower(), pattern) for pattern in SECRET_NAMES):
+        return False
+    return path.startswith(STRUCTURE_PREFIXES) or path in STRUCTURE_FILES
+
+
+def read_commit(
+    commit: str, sources: str = "v4"
+) -> tuple[str, list[tuple[str, str, str]], list[tuple[str, str]]]:
+    """(full commit id, [(path, blob, text)] for every approved document, [(path, blob)]
+    for the source structure) at that commit."""
     full = resolve_commit(commit)
     listing = git("ls-tree", "-r", "--full-tree", full).decode()
-    wanted = []
+    wanted, structure = [], []
     for line in listing.splitlines():
         meta, _, path = line.partition("\t")
         mode, kind, blob = meta.split()
         if kind == "blob" and mode != "120000" and approved_kind(path, sources):
             wanted.append((path, blob))
+        elif kind == "blob" and sources == "v4" and structure_path(path):
+            structure.append((path, blob))
     batch = git("cat-file", "--batch", data="".join(f"{b}\n" for _, b in wanted).encode())
     files, offset = [], 0
     for path, blob in wanted:
@@ -353,7 +458,7 @@ def read_commit(commit: str, sources: str = "v3") -> tuple[str, list[tuple[str, 
         body = batch[header_end + 1 : header_end + 1 + size]
         offset = header_end + 1 + size + 1
         files.append((path, blob, body.decode("utf-8", errors="replace")))
-    return full, files
+    return full, files, structure
 
 
 def section_kind(headings: Sequence[str]) -> str:
@@ -491,8 +596,17 @@ class Index:
             for p in passages
         ]
         self.lengths = [sum(t.values()) for t in self.terms]
-        self.average = sum(self.lengths) / max(len(self.lengths), 1)
-        self.idf = self._idf(self.terms)
+        # Documentation statistics come from documentation only: the source structure's
+        # short path entries must not change how documents rank (EP-03.2).
+        prose = [i for i, p in enumerate(passages) if p.kind != "structure"]
+        path_rows = [i for i, p in enumerate(passages) if p.kind == "structure"]
+        self.average = sum(self.lengths[i] for i in prose) / max(len(prose), 1)
+        self.path_average = sum(self.lengths[i] for i in path_rows) / max(len(path_rows), 1)
+        self.idf = self._idf(self.terms[i] for i in prose)
+        unseen = math.log(1 + (len(prose) + 0.5) / 0.5)
+        for i in path_rows:
+            for term in self.terms[i]:
+                self.idf.setdefault(term, unseen)
         self.documents = {d.path: d for d in documents}
         paths = sorted(self.documents)
         self.document_terms = {path: Counter(tokens(self.documents[path].text)) for path in paths}
@@ -551,30 +665,40 @@ class Index:
         best = max(scores.values(), default=0.0)
         return {path: score / best for path, score in scores.items()} if best > 0 else {}
 
+    def factor(self, passage: Passage, documents: dict[str, float], request: Request) -> float:
+        """Everything but the words: authority, the document's evidence, topic, routing and
+        the sources the task or the question names."""
+        config = self.config
+        weight = self.prior(passage) * (1 + config.documents * documents.get(passage.path, 0))
+        document = self.documents.get(passage.path)
+        if request.topics and document is not None and request.topics & set(document.topics):
+            weight *= 1 + config.topics
+        if request.routed and passage.kind in request.routed:
+            weight *= 1 + config.routing
+        if request.named and passage.path.startswith(request.named):
+            weight *= config.references
+        if request.explicit and passage.path.startswith(request.explicit):
+            weight *= config.explicit
+        return weight
+
     def rank(
-        self,
-        weights: dict[str, float],
-        kinds: Sequence[str] | None,
-        named: tuple[str, ...],
-        topics: set[str],
+        self, weights: dict[str, float], kinds: Sequence[str] | None, request: Request
     ) -> tuple[list[tuple[float, Passage]], dict[str, float]]:
         """Every matching passage, best first, and the documents' normalised scores."""
-        config = self.config
-        documents = self.document_scores(weights, kinds) if config.documents else {}
+        documents = self.document_scores(weights, kinds) if self.config.documents else {}
         scored = []
         for passage, terms, length in zip(self.passages, self.terms, self.lengths):  # noqa: B905
             if kinds and passage.kind not in kinds:
                 continue
-            score = self._bm25(weights, terms, length, self.average, self.idf)
-            if score <= 0:
-                continue
-            score *= self.prior(passage) * (1 + config.documents * documents.get(passage.path, 0))
-            document = self.documents.get(passage.path)
-            if topics and document is not None and topics & set(document.topics):
-                score *= 1 + config.topics
-            if named and passage.path.startswith(named):
-                score *= config.references
-            scored.append((score, passage))
+            if passage.kind == "structure":
+                # Source paths answer navigation only, when the question routes there.
+                if "structure" not in request.routed:
+                    continue
+                score = self._bm25(weights, terms, length, self.path_average, self.idf)
+            else:
+                score = self._bm25(weights, terms, length, self.average, self.idf)
+            if score > 0:
+                scored.append((score * self.factor(passage, documents, request), passage))
         scored.sort(key=lambda item: (-item[0], item[1].path, item[1].start))
         return scored, documents
 
@@ -598,6 +722,22 @@ class Index:
         scale = best[0][1]
         return {**weights, **{t: FEEDBACK_WEIGHT * s / scale for t, s in best}}
 
+    def request(self, query: str, references: Sequence[str] = ()) -> Request:
+        """Named sources, routing and topics for a question."""
+        config = self.config
+        named = [f"docs/adr/{number}-" for number in reference_numbers(references)]
+        paths = set(self.documents) | {p.path for p in self.passages if p.kind == "structure"}
+        named += [text for text in references if text in paths]
+        explicit: tuple[str, ...] = ()
+        if config.explicit != 1.0:
+            explicit = tuple(f"docs/adr/{n}-" for n in reference_numbers([query]))
+        categories = self.analyzer.route(query) if config.routing else ()
+        routed = frozenset(
+            kind for name, _, kinds in ROUTES if name in categories for kind in kinds
+        )
+        topics = frozenset(self.analyzer.classify(query)) if config.topics else frozenset()
+        return Request(tuple(named), explicit, routed, categories, topics)
+
     def search(
         self,
         query: str,
@@ -607,25 +747,43 @@ class Index:
     ) -> list[tuple[float, Passage]]:
         config = self.config
         weights = self.analyzer.query_weights(query, expand=config.thesaurus != "none")
-        topics = set(self.analyzer.classify(query)) if config.topics else set()
-        named = tuple(f"docs/adr/{number}-" for number in reference_numbers(references))
-        scored, documents = self.rank(weights, kinds, named, topics)
+        request = self.request(query, references)
+        scored, documents = self.rank(weights, kinds, request)
         if config.feedback and scored:
             weights = self.feedback(weights, scored[:FEEDBACK_PASSAGES])
-            scored, documents = self.rank(weights, kinds, named, topics)
+            scored, documents = self.rank(weights, kinds, request)
+        return self.assemble(scored, documents, request, k)
+
+    def assemble(
+        self,
+        scored: list[tuple[float, Passage]],
+        documents: dict[str, float],
+        request: Request,
+        k: int,
+    ) -> list[tuple[float, Passage]]:
+        """The top k, plus slots that are always kept: the best document's best passage,
+        the named sources' best passages, and the best passage outside the routed sources
+        (source fallback, for questions the rules route wrongly or only in part)."""
+        config = self.config
         top = scored[:k]
         required: list[tuple[float, Passage]] = []
         if config.fallback and documents and k > 1:
             best_document = max(documents, key=lambda path: (documents[path], path))
             if all(p.path != best_document for _, p in top):
                 required += [next(item for item in scored if item[1].path == best_document)]
-        if named and config.reserved:
-            # The ADRs a task names always get slots, without crowding out other sources.
-            reserved = [item for item in scored if item[1].path.startswith(named)]
+        if request.named and config.reserved:
+            # The sources a task names always get slots, without crowding out the others.
+            reserved = [item for item in scored if item[1].path.startswith(request.named)]
             required += [item for item in reserved[: config.reserved] if item not in top]
+        if request.routed and config.source_fallback:
+            outside = [item for item in scored if item[1].kind not in request.routed]
+            shown = sum(1 for _, p in top if p.kind not in request.routed)
+            wanted = max(config.source_fallback - shown, 0)
+            required += [item for item in outside[:wanted] if item not in top]
         if required:
-            kept = [item for item in top if item not in required][: max(k - len(required), 1)]
-            top = [*kept, *sorted(required, key=lambda item: -item[0])][:k]
+            unique = list(dict.fromkeys(required))
+            kept = [item for item in top if item not in unique][: max(k - len(unique), 1)]
+            top = [*kept, *sorted(unique, key=lambda item: -item[0])][:k]
         return top
 
 
@@ -636,7 +794,7 @@ def reference_numbers(references: Iterable[str]) -> list[str]:
 
 def build(commit: str = "HEAD", config: Config = SHIPPED) -> Index:
     """The index of one commit. Other granularities exist for the evaluation's baselines."""
-    full, files = read_commit(commit, config.sources)
+    full, files, structure = read_commit(commit, config.sources)
     analyzer = Analyzer(config.stemmer, config.thesaurus)
     passages: list[Passage] = []
     documents: list[Document] = []
@@ -660,6 +818,15 @@ def build(commit: str = "HEAD", config: Config = SHIPPED) -> Index:
                 passages.append(
                     Passage(path, start + 1, end, blob, kind, path, "other", status, window)
                 )
+    if config.granularity == "passage":
+        for path, blob in structure:
+            words = re.sub(r"([a-z0-9])([A-Z])", r"\1 \2", path)
+            text = f"{path}\n{re.sub(r'[^A-Za-z0-9]+', ' ', words)}"
+            passages.append(
+                Passage(
+                    path, 1, 1, blob, "structure", f"Source file: {path}", "other", "current", text
+                )
+            )
     return Index(passages, full, config, documents)
 
 
@@ -708,6 +875,7 @@ def render(
     header: str,
     max_chars: int,
     references: Sequence[str] = (),
+    query: str = "",
 ) -> str:
     """Markdown for an agent's context: each passage with its source and provenance."""
     out = [
@@ -732,6 +900,13 @@ def render(
                 f"ADR-{number} ({document.status})" if document else f"ADR-{number} (not found)"
             )
         out += [f"Named by the task: {', '.join(named)}.", ""]
+    categories = index.analyzer.route(query) if query and index.config.routing else ()
+    if categories:
+        out += [
+            f"Routed as: {', '.join(categories)} (those sources ranked first; one slot "
+            "kept for the best passage elsewhere).",
+            "",
+        ]
     if any(p.kind == "map" for _, p in results):
         status = map_status(index.commit)
         out += [
@@ -750,11 +925,18 @@ def render(
             )
         context = f"Under: {passage.context[:300]}\n\n" if passage.context else ""
         body = "\n".join(f"> {line}" for line in passage.text.splitlines())
-        entry = (
-            f"### {rank}. {passage.title}\n\n"
-            f"Source: `{passage.path}` lines {passage.start}-{passage.end} "
-            f"(blob `{passage.blob[:12]}`; {label}; score {score:.2f})\n\n{context}{body}\n"
-        )
+        if passage.kind == "structure":  # a path from the source tree, never its content
+            entry = (
+                f"### {rank}. {passage.title}\n\n"
+                f"Source file `{passage.path}` at this commit (blob `{passage.blob[:12]}`; "
+                f"structure; score {score:.2f}). Read the file itself.\n"
+            )
+        else:
+            entry = (
+                f"### {rank}. {passage.title}\n\n"
+                f"Source: `{passage.path}` lines {passage.start}-{passage.end} "
+                f"(blob `{passage.blob[:12]}`; {label}; score {score:.2f})\n\n{context}{body}\n"
+            )
         if used + len(entry) > max_chars and rank > 1:
             out.append(f"_{len(results) - rank + 1} more passage(s) omitted for the size budget._")
             break
@@ -785,26 +967,79 @@ def grade(passage: Passage, relevant: list[dict[str, Any]], whole_documents: boo
 
 
 # (system, whether it reads the ADRs the question's spec names); ablations of SHIPPED.
+# (system, whether it reads the sources the question's spec names); ablations of SHIPPED.
 EVALUATED = (
     (Config(name="document BM25", granularity="document", prior=False, documents=0.0,
-            fallback=False, thesaurus="none", topics=0.0), False),
-    (EP0203, False),
-    (replace(SHIPPED, name="v3 without the map", sources="v2"), False),
-    (replace(SHIPPED, name="v3 without passage context", context=False), False),
-    (replace(SHIPPED, name="v3 without document evidence", documents=0.0, fallback=False), False),
-    (replace(SHIPPED, name="v3 without thesaurus v3", thesaurus="v2"), False),
-    (replace(SHIPPED, name="v3 without topic boost", topics=0.0), False),
-    (replace(SHIPPED, name="v3 with feedback (experimental)", feedback=8), False),
-    (replace(SHIPPED, name="v3 (shipped), query only"), False),
-    (replace(SHIPPED, name="v3 (shipped) + named ADRs"), True),
+            fallback=False, thesaurus="none", topics=0.0, routing=0.0, source_fallback=0,
+            explicit=1.0), False),
+    (EP031, False),
+    (replace(EP031, name="EP-03.1 retrieval v3 + references"), True),
+    (replace(SHIPPED, name="B without routing", routing=0.0, source_fallback=0), False),
+    (replace(SHIPPED, name="B without source structure", sources="v3"), False),
+    (replace(SHIPPED, name="B without source fallback", source_fallback=0), False),
+    (replace(SHIPPED, name="B: knowledge routing, question only"), False),
+    (replace(SHIPPED, name="B: knowledge routing + references"), True),
 )  # fmt: skip
+# Arm A's deterministic routing: the documents read whole for a kind of question when the
+# spec names nothing. Fixed before evaluation. Decisions have none: an ADR cannot be
+# chosen without either a reference or retrieval.
+CANONICAL = {
+    "navigation": (MAP_PATH,),
+    "functional": (
+        "docs/roadmap.md",
+        "docs/architecture/glossary.md",
+        "docs/architecture/domain-modules.md",
+    ),
+    "standard": (
+        "docs/engineering/exceptions-and-release-blockers.md",
+        "docs/engineering/license-compliance.md",
+        "docs/security/threat-model.md",
+    ),
+    "review": (
+        "docs/engineering/ai-engineering/templates/review-report.md",
+        ".claude/agents/independent-reviewer.md",
+    ),
+}
+
+
+def category(query: dict[str, Any]) -> str:
+    """The question's category: as judged, or from the source that decides it."""
+    if query.get("category"):
+        return str(query["category"])
+    path = next(r["path"] for r in query["relevant"] if r["grade"] == 2)
+    if path.startswith("docs/adr/"):
+        return "adr"
+    if path == MAP_PATH or not path.endswith(".md"):
+        return "navigation"
+    if path.startswith(("docs/architecture/", "docs/roadmap")):
+        return "functional"
+    return "other"
+
+
+def references_of(query: dict[str, Any]) -> list[str]:
+    return list(query.get("references", query.get("governed_by", [])))
+
+
+def by_category(qrels: list[dict[str, Any]], rows: list[dict[str, Any]]) -> dict[str, Any]:
+    groups: dict[str, list[Any]] = {}
+    for query, row in zip(qrels, rows):  # noqa: B905
+        groups.setdefault(category(query), []).append(row["governing_rank"])
+    return {
+        name: {
+            "queries": len(ranks),
+            "governing@1": round(sum(r == 1 for r in ranks) / len(ranks), 3),
+            "recall@5": round(sum(r is not None for r in ranks) / len(ranks), 3),
+        }
+        for name, ranks in sorted(groups.items())
+    }
 
 
 def evaluate(
     qrels_path: Path, commit: str, systems: Sequence[tuple[Config, bool]] = EVALUATED
 ) -> dict[str, Any]:
-    """Governing@1, Governing@5 (recall), MRR and nDCG@5 for each system, and arm A: the
-    ADRs a spec names, read whole, without retrieval."""
+    """Governing@1, Governing@5 (recall), MRR and nDCG@5 for each system, overall and by
+    question category, and arm A: named sources read whole, else the routed kind's
+    canonical documents, without retrieval."""
     qrels = json.loads(qrels_path.read_text(encoding="utf-8"))["queries"]
     report: dict[str, Any] = {"qrels": str(qrels_path), "queries": len(qrels), "systems": {}}
     for config, named in systems:
@@ -815,7 +1050,7 @@ def evaluate(
             ("governing@1", "recall@5", "mrr", "ndcg@5", "chars@5"), 0.0
         )
         for query in qrels:
-            references = query.get("governed_by", []) if named else []
+            references = references_of(query) if named else []
             results = index.search(query["query"], 5, references=references)
             whole = config.granularity == "document"
             grades = [grade(p, query["relevant"], whole) for _, p in results]
@@ -833,6 +1068,8 @@ def evaluate(
             rows.append(
                 {
                     "id": query["id"],
+                    "category": category(query),
+                    "routed": list(index.analyzer.route(query["query"])),
                     "governing_rank": None if first is None else first + 1,
                     "top1": f"{top.path}:{top.start} {top.title[:70]}" if top else None,
                 }
@@ -845,30 +1082,45 @@ def evaluate(
             "mrr": round(totals["mrr"] / count, 3),
             "ndcg@5": round(totals["ndcg@5"] / count, 3),
             "mean_chars_top5": round(totals["chars@5"] / count),
+            "by_category": by_category(qrels, rows),
             "queries": rows,
         }
-    report["systems"]["A: named ADRs read whole, no retrieval"] = explicit_references(
+    report["systems"]["A: named sources read whole, else routed documents"] = explicit_references(
         qrels, build(commit, replace(SHIPPED, granularity="document"))
     )
     return report
 
 
 def explicit_references(qrels: list[dict[str, Any]], index: Index) -> dict[str, Any]:
-    """Arm A: the agent reads the ADRs its spec names, whole. No ranking: it either holds
-    the governing passage or not, at the cost of the full documents."""
+    """Arm A: the agent reads, whole, the ADRs and documents its spec names and any ADR the
+    question names; when nothing is named, the canonical documents of the kinds the
+    question routes to. No ranking: it either holds the governing passage or not, at the
+    cost of the full documents."""
     contained, chars, rows = 0, 0, []
+    groups: dict[str, list[bool]] = {}
     for query in qrels:
-        numbers = reference_numbers(query.get("governed_by", []))
+        references = [*references_of(query), query["query"]]
+        numbers = reference_numbers(references)
         paths = [p for p in index.documents if any(p.startswith(f"docs/adr/{n}-") for n in numbers)]
+        paths += [r for r in references_of(query) if r in index.documents and r not in paths]
+        if not paths:
+            for name in index.analyzer.route(query["query"]):
+                paths += [p for p in CANONICAL.get(name, ()) if p in index.documents]
+            paths = list(dict.fromkeys(paths))
         governing = {r["path"] for r in query["relevant"] if r["grade"] == 2}
         hit = bool(governing & set(paths))
         contained += hit
         chars += sum(len(index.documents[p].text) for p in paths)
-        rows.append({"id": query["id"], "named": numbers, "contains_governing": hit})
+        groups.setdefault(category(query), []).append(hit)
+        rows.append({"id": query["id"], "read": paths, "contains_governing": hit})
     count = len(qrels)
     return {
         "governing contained": round(contained / count, 3),
         "mean_chars": round(chars / count),
+        "by_category": {
+            name: {"queries": len(hits), "contained": round(sum(hits) / len(hits), 3)}
+            for name, hits in sorted(groups.items())
+        },
         "queries": rows,
     }
 
@@ -918,6 +1170,34 @@ Events are ordered by time, then source row.
 
 - Ordering by name. Rejected.
 """
+
+
+def routing_self_test(index: Index) -> list[str]:
+    """EP-03.2: knowledge routing, source structure, explicit references."""
+    failures: list[str] = []
+    for question, wanted in (
+        ("Which file holds the layout worker?", ("navigation",)),
+        ("Where is the lease renewed, and should it be?", ("navigation",)),
+        ("Should we cache graph views?", ("decision",)),
+        ("What does a case mean in a metric?", ("functional",)),
+        ("How are equal timestamps ordered?", ()),
+    ):
+        if Analyzer.route(question) != wanted:
+            failures.append(f"routing {question!r}: {Analyzer.route(question)}, want {wanted}")
+    for path, wanted_structure in (
+        ("apps/web/src/lib/layout.ts", True),
+        ("compose.yaml", True),
+        ("apps/api/.env", False),
+        ("datasets/synthetic/itsm-tiny/events.csv", False),
+        ("docs/adr/0014-event-storage-ordering-immutability.md", False),
+        ("dist/ep032/model/config.json", False),
+    ):
+        if structure_path(path) != wanted_structure:
+            failures.append(f"structure_path({path!r}) != {wanted_structure}")
+    explicit = index.request("What does ADR-0022 set as the page size?")
+    if explicit.explicit != ("docs/adr/0022-",) or explicit.named:
+        failures.append(f"an ADR named in the question must resolve directly: {explicit}")
+    return failures
 
 
 def self_test() -> int:
@@ -977,6 +1257,7 @@ def self_test() -> int:
         failures.append(f"stemmer: status -> {stem_v3('status')!r}")
     if reference_numbers(["Governed by: ADR-0014 and ADR-0018", "ADR-0014"]) != ["0014", "0018"]:
         failures.append("ADR references")
+    failures += routing_self_test(index)
     for failure in failures:
         print(failure, file=sys.stderr)
     print(f"engineering_rag self-test: {'ok' if not failures else f'{len(failures)} failure(s)'}")
@@ -1047,12 +1328,13 @@ def run(arguments: argparse.Namespace, parser: argparse.ArgumentParser) -> int:
     elif arguments.command == "query":
         refs = arguments.adr
         results = index.search(arguments.text, arguments.k, STAGES[arguments.stage], refs)
-        print(render(index, results, f"query: {arguments.text}", 100_000, refs))
+        print(render(index, results, f"query: {arguments.text}", 100_000, refs, arguments.text))
     elif arguments.command == "pack":
         spec = arguments.spec.read_text(encoding="utf-8")
         refs = [spec]
         results = index.search(spec_query(spec), arguments.k, STAGES[arguments.stage], refs)
-        print(render(index, results, f"stage: {arguments.stage}", arguments.max_chars, refs))
+        text = spec_query(spec)
+        print(render(index, results, f"stage: {arguments.stage}", arguments.max_chars, refs, text))
     else:
         parser.print_help()
     return 0
