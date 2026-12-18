@@ -298,9 +298,9 @@ def test_requests_are_validated_before_any_job_exists(
     raw = unknown.content.decode()
     for name in submitted:
         escaped = json.dumps(name)[1:-1]
-        for text in (raw, output.out, output.err, caplog.text):
-            assert name not in text
-            assert escaped not in text
+        for surface in (raw, output.out, output.err, caplog.text):
+            assert name not in surface
+            assert escaped not in surface
     for body in (
         {"start_activities": ["Approve order"]},  # a start needs an end
         {"end_activities": [""]},
