@@ -191,6 +191,44 @@ REQUIRED_HOOKS = {
         {"matcher": "Bash", "hooks": [{"type": "command", "command": GIT_GUARD_COMMAND}]}
     ]
 }
+# AER-04, the shared Compose stack. Read-only status runs without a prompt (EP-03.1:
+# `docker compose ps -a` prompted). Ask rules win over allow rules, so instead of one
+# `docker compose *` ask, every other subcommand asks, and so does any global option
+# (another compose file, project or env file), also after `ps`. Allows are exact.
+COMPOSE_STATUS = (
+    "docker compose ps",
+    "docker compose ps -a",
+    "docker compose ps --all",
+    "docker compose version",
+)
+COMPOSE_STATUS_ALLOW = frozenset(f"Bash({command})" for command in COMPOSE_STATUS)
+_COMPOSE_GATED = (
+    *("alpha", "attach", "bridge", "build", "commit", "config", "cp", "create", "down"),
+    *("events", "exec", "export", "images", "kill", "logs", "ls", "pause", "port"),
+    *("publish", "pull", "push", "restart", "rm", "run", "scale", "start", "stats"),
+    *("stop", "top", "unpause", "up", "volumes", "wait", "watch"),
+)
+COMPOSE_ASK = (
+    "Bash(docker compose -*)",
+    "Bash(docker compose ps *-f*)",
+    "Bash(docker compose ps *-p*)",
+    *(f"Bash(docker compose {command}*)" for command in _COMPOSE_GATED),
+)
+# Must keep asking or be refused: volume deletion, database resets, running programs in
+# containers, starting or stopping the stack, and status of another project or file.
+GATED_COMMANDS = (
+    "docker compose down",
+    "docker compose down -v",
+    "docker compose down --volumes",
+    "docker compose -p pulse down -v",
+    "docker compose rm -sfv postgres",
+    "docker compose exec postgres dropdb -U pulse pulse",
+    "docker compose run --rm api sh",
+    "docker compose up -d",
+    "docker compose ps -a -f other.yaml",
+    "docker compose ps --project-name other",
+    "docker compose ps --env-file other.env",
+)
 # Routine engineering that must never prompt or be refused: each command must match an
 # allow rule and no ask or deny rule. The texts are those that prompted before.
 ROUTINE_COMMANDS = (
@@ -213,6 +251,7 @@ ROUTINE_COMMANDS = (
     "--subject 'robot' --body 'on --on'",
     "make lint",
     "make check",
+    *COMPOSE_STATUS,
 )
 # AER-22: git writes that run outside the sandbox and name a governance file would
 # rewrite it past the sandbox write deny (EP-00.1 review R-2). Whole-tree operations
@@ -266,7 +305,7 @@ REQUIRED_ASK = frozenset(
         "Bash(make up *)",  # AER-04
         "Bash(make down *)",  # AER-04
         "Bash(make services *)",  # AER-04
-        "Bash(docker compose *)",  # AER-04
+        *COMPOSE_ASK,  # AER-04
         "Bash(orca worktree rm *)",  # AER-18
         "Bash(orca orchestration worker-stop *)",
         "Bash(orca orchestration worker-abandon *)",
@@ -408,6 +447,7 @@ APPROVED_ALLOW = frozenset(
         ),
         "Bash(uv sync --frozen *)",
         "Bash(npm ci *)",
+        *COMPOSE_STATUS_ALLOW,
         *(f"Bash(orca {command})" for command in _ORCA_ROUTINE),
         *(f"Bash({ORCA_APP} {command})" for command in _ORCA_WORKER_REPORTS),
         *_AUTH_STATUS,
@@ -641,7 +681,7 @@ def check_settings(path: Path) -> Iterator[str]:
         yield f"settings: required ask rule missing: {rule}"
     allow: list[str] = permissions.get("allow", [])
     for rule in allow:
-        if rule.startswith(FORBIDDEN_ALLOW_PREFIXES):
+        if rule.startswith(FORBIDDEN_ALLOW_PREFIXES) and rule not in COMPOSE_STATUS_ALLOW:
             yield f"settings: allow rule grants a human-only action: {rule}"
         elif rule not in APPROVED_ALLOW:
             yield f"settings: allow rule is not in the reviewed allow list: {rule}"
@@ -681,6 +721,10 @@ def check_routine_commands(deny: set[str], ask: set[str], allow: list[str]) -> I
                     yield f"settings: {kind} rule {rule} catches routine command {command!r}"
         if not any(p is not None and p.match(command) for _, p in compiled["allow"]):
             yield f"settings: no allow rule covers routine command {command!r}"
+    gating = [p for kind in ("deny", "ask") for _, p in compiled[kind] if p is not None]
+    for command in GATED_COMMANDS:
+        if not any(pattern.match(command) for pattern in gating):
+            yield f"settings: no ask or deny rule covers {command!r}"
 
 
 def check_billing_paths(paths: Sequence[Path]) -> Iterator[str]:

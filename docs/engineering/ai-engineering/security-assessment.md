@@ -152,7 +152,8 @@ sockets, no reads outside the working directories.
 | Orca mail or workers aimed at a bot (`--to bot:…`), another computer (`--on`, `--on-client`) or another Orca environment | Ask; mail bodies never prompt | Git option guard (`PreToolUse` hook) |
 | `orca orchestration approve` | Denied | Deny rules |
 | Any other `orca` command (`terminal`, `exec`, `browser`, `computer`, `automations`, `plugin`, `bot`, mail and calendar integrations, ...) | Runs sandboxed and fails (Unix socket) | Sandbox |
-| The shared stack (`make up`, `make services`, `make down`, `docker compose`) | Ask; erasing volumes denied | Ask and deny rules |
+| Shared stack status: exactly `docker compose ps`, `ps -a`, `ps --all`, `version` | Allowed, outside the sandbox (Unix socket); read-only | Exact allow rules; exclusion list (EP-03.1) |
+| The shared stack otherwise (`make up`, `make services`, `make down`, every other `docker compose` subcommand, any global option, `ps` with a file or project option) | Ask; erasing volumes denied | Ask and deny rules, one per subcommand; the checker requires them (`GATED_COMMANDS`). A subcommand Compose adds later is not named and goes to the auto-mode classifier |
 | Any other `docker` command (`run`, `exec`, `volume`, `system`, ...) | Runs sandboxed and fails | Sandbox |
 | `make` gates other than below; `uv sync --frozen`; `npm ci` | Allowed, sandboxed. Python gates need the owner's machine prerequisite (AER-23) | Allow rules; sandbox |
 | `make test`, `make check`, `make e2e` | Allowed, outside the sandbox (localhost services) | Allow rules; exclusion list (AER-03) |

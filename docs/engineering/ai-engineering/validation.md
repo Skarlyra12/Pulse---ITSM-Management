@@ -532,6 +532,39 @@ commits ran.", arrived with no permission request. The coordinator confirmed bot
 on the worker's own branch from the shared object store, with the option-like text in the
 first message; `engineering/phase-00-bootstrap` was untouched.
 
+### Compose status prompted the owner (EP-03.1)
+
+`docker compose ps -a` asked for approval (V1 and V2, step 26, recorded it as intended).
+The rule was **`Bash(docker compose *)`** in `permissions.ask`: ask rules win over allow
+rules, so no allow could exempt a read-only status check. It was replaced by an ask for
+each other Compose subcommand (`up`, `down`, `exec`, `run`, `rm`, `logs`, `config`, ... 34
+in all), an ask for any global option (`docker compose -*`: another file, project or env
+file) and for `ps` with a file or project option (`ps *-f*`, `ps *-p*`), and exact allows
+for `docker compose ps`, `ps -a`, `ps --all` and `version`. The deny rules on `down -v` and
+`down --volumes` are unchanged. The checker now requires the asks and proves both sides:
+the four status commands match an allow and no ask (`ROUTINE_COMMANDS`), and `down`, `down
+-v`, `down --volumes`, `-p pulse down -v`, `rm -sfv`, `exec … dropdb`, `run`, `up -d` and
+`ps` against another file, project or env file each match an ask or deny
+(`GATED_COMMANDS`). Fault injection, three new cases: re-adding the broad ask is reported as
+catching the four status commands; removing the `down` ask is reported as leaving `down`,
+`down -v` and `down --volumes` uncovered; allowing `docker compose exec *` is reported as a
+human-only action. All 32 cases and the clean copy behave as expected. In the session that
+made the change, `docker compose ps -a` and `docker compose ps` ran afterwards; a fresh
+session was not started for this check.
+
+Residual: a subcommand that a later Compose release adds is not named, so it goes to the
+auto-mode classifier rather than a prompt, and runs outside the sandbox if approved
+(`docker compose *` stays excluded because the daemon is a Unix socket).
+
+**Gates with the services up** (2026-12-18, the owner approved `make services`; no other
+worktree had an agent working and every `pulse` container had been stopped for two days;
+the existing PostgreSQL and Redis containers started healthy, volumes untouched):
+`make check` exit 0: agent configuration consistent; Ruff passed, 91 files formatted;
+import-linter 8 kept, 0 broken; ESLint clean; mypy no issues in 80 API and 10 `scripts/`
+files; `tsc` clean; web tests 106 passed; **API tests 330 passed** (95% coverage), unit and
+integration; `contracts-check` regenerated the contract with no difference;
+`notices-check` passed.
+
 ### Quality gates
 
 | Gate | Command | Result |
