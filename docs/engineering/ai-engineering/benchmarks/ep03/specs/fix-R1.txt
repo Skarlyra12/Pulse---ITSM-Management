@@ -1,0 +1,25 @@
+Address the independent review of 36ce3c8
+
+An independent Reviewer reviewed 5556b4b..36ce3c8. Its findings, verbatim:
+
+> ### R-1 Empty --assume-timezone is silently ignored (minor)
+> - Location: experiments/ep03/quality.py:161-163
+> - Scenario: quality_report(path, assume_timezone='') (or main with --assume-timezone '') treats the zone as undeclared and accepts the file with no error. A caller who meant to declare a zone and passed an empty string gets timezone-less rows rejected as timestamp_without_timezone. Run: e.csv with an offset-only timestamp and --assume-timezone '' exits 0. The task says assume_timezone is an IANA name or None, so an empty string is not a valid zone.
+> - Rule: ADR-0014 line 44 (a zone is declared, never guessed); spec Interface.
+> - Suggestion: test 'is None' and let '' fail as an unknown zone.
+>
+> ### R-2 Second-occurrence DST warning is not reported (nit)
+> - Location: experiments/ep03/quality.py:44-45 (docstring)
+> - Scenario: ADR-0014 line 44 says ambiguous local times are counted as a warning. The report schema has no warnings field, so the omission is forced by the spec. The docstring documents it, so this is a record only.
+> - Rule: ADR-0014 line 44.
+>
+> ### R-3 Accepted-timestamp grammar is narrower than Pulse's (nit)
+> - Location: experiments/ep03/quality.py:100-105
+> - Scenario: Pulse uses datetime.fromisoformat (normalize.py ~190). On 3.12 that accepts basic format (20260302T100000Z), hour-only times and so on. This module rejects them as invalid_timestamp. It is documented as a choice (docstring 34-38) and Python 3.9 has no equivalent, so it is defensible. The checker and Pulse can disagree on edge inputs.
+> - Rule: spec 'follow Pulse's established event semantics'.
+
+For each finding: fix it, with a test that fails before the fix, or say why you reject it.
+Same requirements, same May edit list (`experiments/ep03/quality.py`,
+`experiments/ep03/test_quality.py`) and same rules as your task. Edit files with the Edit
+tool. Commit, then send `worker_done` with the new commit SHA, the test command's last
+output line, and one line per finding: fixed (test name) or rejected (reason).

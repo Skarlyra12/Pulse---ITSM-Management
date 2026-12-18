@@ -15,7 +15,10 @@ operating manual for that setup.
 | [Agents](agents.md) | The five roles: responsibilities, tools, permissions, context sources, deliverables, escalation |
 | [Knowledge sources](knowledge-sources.md) | What is authoritative, which source wins a conflict, and how the repository is prepared for retrieval |
 | [Risk register](risk-register.md) | Risks of agent-driven work, AER-01 to AER-25, and their controls |
+| [Routing](routing.md) | Which roles a task gets (low, medium, high, critical) and the coordinator's steps before starting workers |
+| [Retrieval](rag.md) | The local engineering retriever: what it indexes and excludes, how it ranks, its CLI, its measured quality and limits |
 | [EP-01 benchmark](benchmarks/ep01/README.md) | Single agent against Architect, Engineer and Reviewer on one task: results, evidence, lessons, Engineering RAG recommendations |
+| [EP-03 benchmark](benchmarks/ep03/README.md) | The routed workflow with and without retrieval packs, held-out compliance checks, retrieval relevance and cost |
 | [Security assessment](security-assessment.md) | EP-00.1: indirect ways around the sandbox and the rules, what was fixed, the effective permission matrix, the owner's open actions |
 | [Environment baseline](environment-baseline.md) | Tool versions and capabilities, and what was found before EP-00 |
 | [Validation](validation.md) | Evidence that the configuration works with the installed tools, and its limits |
@@ -26,7 +29,9 @@ roles, review, gates), [ADR-0034](../../adr/0034-least-privilege-agent-permissio
 (permissions), [ADR-0035](../../adr/0035-repository-knowledge-sources-and-rag-readiness.md)
 (knowledge sources and retrieval readiness),
 [ADR-0036](../../adr/0036-agents-run-on-existing-subscriptions-only.md) (existing
-subscriptions only).
+subscriptions only),
+[ADR-0037](../../adr/0037-adaptive-orchestration-and-engineering-retrieval.md) (adaptive
+routing and engineering retrieval, proposed).
 
 Agents run on the owner's Claude Max 5x and ChatGPT Plus subscriptions. Checking
 authentication status is autonomous; changing authentication, accounts or billing needs the

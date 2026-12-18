@@ -124,3 +124,10 @@ repository is already shaped so that one can be added later without reorganising
   task branch reads its own files directly; it never retrieves its own stale copy.
 - **Scope.** Retrieval would serve engineering agents only. It never enters the product,
   whose engine stays free of generative models (ADR-0012).
+
+EP-02/03 built a local lexical prototype on this shape, with no embeddings and no service:
+[retrieval](rag.md) ([ADR-0037](../../adr/0037-adaptive-orchestration-and-engineering-retrieval.md),
+proposed). It indexes the approved documents at one commit and cites path, lines, heading
+and commit for every passage. One difference from the plan above: it reads the commit it is
+given, by default the active one (`HEAD`), as the EP-02/03 brief required, not a commit of
+`main`; a task branch's pack therefore reflects that branch's documentation.

@@ -1,0 +1,64 @@
+## Retrieved project knowledge (stage: implement)
+
+Retrieved by `scripts/engineering_rag.py` from approved documentation at commit `5556b4b91125664990c6ef85b1ed43771bcb3ab8`. Quoted text is the source at that commit; cite it by path and line. Accepted ADRs govern; where a passage and your task disagree, say so.
+
+### 1. ADR-0014: Event storage, identity, ordering and immutability > Decision > Source provenance
+
+Source: `docs/adr/0014-event-storage-ordering-immutability.md` lines 42-42 (blob `baf3dcf3ab78`; adr, accepted; score 156.14)
+
+> | Source provenance | `source_sequence` is the 1-based position of the record in the source: the data row of a CSV (header excluded), the element of a JSON array, the event of an XES file in document order. Together with the dataset's file name, SHA-256 and mapping, every event leads back to its source record |
+
+### 2. ADR-0018: Directly-follows graph semantics and limitations > Decision > Order
+
+Source: `docs/adr/0018-dfg-semantics-and-limitations.md` lines 14-17 (blob `b7ad7584af64`; adr, accepted; score 150.64)
+
+> **Order.** Each case's events in canonical order: `case_id` in byte order, then
+> `timestamp`, then `source_sequence` ([ADR-0014](0014-event-storage-ordering-immutability.md)).
+> Equal timestamps keep their source order. That is a convention, not a claim about which
+> event happened first; the quality report says where it applies.
+
+### 3. ADR-0014: Event storage, identity, ordering and immutability > Decision > Duplicates
+
+Source: `docs/adr/0014-event-storage-ordering-immutability.md` lines 48-48 (blob `baf3dcf3ab78`; adr, accepted; score 132.53)
+
+> | Duplicates | Events identical in every canonical field are reported as *duplicate candidates* and **kept**. Pulse never deletes them, because the source may have recorded two real occurrences |
+
+### 4. ADR-0014: Event storage, identity, ordering and immutability > Decision > Ties
+
+Source: `docs/adr/0014-event-storage-ordering-immutability.md` lines 46-46 (blob `baf3dcf3ab78`; adr, accepted; score 129.25)
+
+> | Ties | Events of one case with equal timestamps are ordered by source position. This is a **deterministic convention, not a claim about causal order**; the quality report counts such groups (`ambiguous_ordering`) |
+
+### 5. ADR-0014: Event storage, identity, ordering and immutability > Decision > Timestamp
+
+Source: `docs/adr/0014-event-storage-ordering-immutability.md` lines 43-43 (blob `baf3dcf3ab78`; adr, accepted; score 118.01)
+
+> | Timestamp | Timezone-aware, stored as UTC, microsecond precision (PostgreSQL `timestamptz`). Instants outside years 1–9999 in UTC are rejected per record. An ISO date without a time (`2026-03-02`) means midnight and, having no offset, still needs `assume_timezone` |
+
+### 6. ADR-0014: Event storage, identity, ordering and immutability > Decision > Versions
+
+Source: `docs/adr/0014-event-storage-ordering-immutability.md` lines 25-30 (blob `baf3dcf3ab78`; adr, accepted; score 114.78)
+
+> **Versions.** The dataset ID is the stable identity. The version is a readable label,
+> numbered per dataset name (the lineage), and **never reused**. `dataset_lineage` records
+> the last version ever assigned to each name. Publication takes the next number with one
+> atomic `INSERT … ON CONFLICT DO UPDATE … RETURNING`, so concurrent imports of one name
+> get distinct versions. Deleting version 2 of 1, 2 leaves the next import at version 3,
+> never 2 again. Earlier versions stay unchanged and reproducible.
+
+### 7. ADR-0019: Process model identity, versioning and canonical form > Decision
+
+Source: `docs/adr/0019-process-model-identity.md` lines 23-27 (blob `bdcad7d4a6e6`; adr, accepted; score 113.47)
+
+> Rules: a model is found only by its ID or its dataset, never by its checksum; the cache
+> is per dataset (the fingerprint is in the key); provenance always queries the model's
+> own dataset. Two datasets with identical events therefore share a checksum and nothing
+> else: separate jobs, models and evidence. A test imports one log twice and checks exactly
+> that, including that deleting one dataset leaves the other's model and evidence intact.
+
+### 8. ADR-0014: Event storage, identity, ordering and immutability > Decision > Canonical order
+
+Source: `docs/adr/0014-event-storage-ordering-immutability.md` lines 45-45 (blob `baf3dcf3ab78`; adr, accepted; score 112.20)
+
+> | Canonical order | `case_id`, then `timestamp`, then `source_sequence`. `case_id` and `activity` use the `"C"` collation, so ordering is byte (code point) order on every server, independent of the database locale. Index `(dataset_id, case_id, timestamp, source_sequence)` |
+

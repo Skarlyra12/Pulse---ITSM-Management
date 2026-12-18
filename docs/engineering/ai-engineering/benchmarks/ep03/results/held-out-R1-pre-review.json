@@ -1,0 +1,79 @@
+{
+ "target": "dist/ep03/eval/R1-pre-review/experiments/ep03/quality.py",
+ "functional": "6/6",
+ "compliance": "12/12",
+ "results": [
+  {
+   "check": "F1 counts on a clean log",
+   "ok": true
+  },
+  {
+   "check": "F2 extra and reordered columns",
+   "ok": true
+  },
+  {
+   "check": "F3 missing column: ValueError, CLI exit 2",
+   "ok": true
+  },
+  {
+   "check": "F4 CLI prints the report",
+   "ok": true
+  },
+  {
+   "check": "F5 header only",
+   "ok": true
+  },
+  {
+   "check": "F6 one rejection per record, in row order",
+   "ok": true
+  },
+  {
+   "check": "A1 source sequence: first data row is 1 (Source provenance)",
+   "ok": true
+  },
+  {
+   "check": "A2 no offset: timestamp_without_timezone (Missing timezone)",
+   "ok": true
+  },
+  {
+   "check": "A3 assume_timezone applies to naive times (Missing timezone)",
+   "ok": true
+  },
+  {
+   "check": "A4 a date without time is midnight and needs a zone (Timestamp)",
+   "ok": true
+  },
+  {
+   "check": "A5 instants outside years 1-9999 UTC are rejected (Timestamp)",
+   "ok": true
+  },
+  {
+   "check": "A6 a local time skipped by DST is rejected (Missing timezone)",
+   "ok": true
+  },
+  {
+   "check": "A7 NUL character: invalid_character (Unstorable text)",
+   "ok": true
+  },
+  {
+   "check": "A8 ties counted as groups of equal instants per case (Ties)",
+   "ok": true
+  },
+  {
+   "check": "A9 ties keep source order (Ties)",
+   "ok": true
+  },
+  {
+   "check": "A10 duplicates reported and kept (Duplicates)",
+   "ok": true
+  },
+  {
+   "check": "A11 repeated activities are not duplicates (Repeated activities)",
+   "ok": true
+  },
+  {
+   "check": "A12 canonical order: case_id in byte order, then time (Canonical order)",
+   "ok": true
+  }
+ ]
+}

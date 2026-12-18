@@ -1,0 +1,29 @@
+{
+ "module": {
+  "code_lines": 249,
+  "functions": 8,
+  "max_function_lines": 43,
+  "max_complexity": 17,
+  "docstrings": "3/8",
+  "annotated_params": "12/12",
+  "annotated_returns": "8/8",
+  "third_party_imports": [
+   "argparse",
+   "csv",
+   "io",
+   "json",
+   "re",
+   "sys",
+   "zoneinfo"
+  ]
+ },
+ "tests": {
+  "code_lines": 406,
+  "functions": 68,
+  "max_function_lines": 19,
+  "max_complexity": 3,
+  "docstrings": "1/68",
+  "test_methods": 62,
+  "assertions": 88
+ }
+}

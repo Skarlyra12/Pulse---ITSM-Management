@@ -1,0 +1,4 @@
+"wrong_code": {"functional": "6/6", "compliance": "10/12", "failing": ["A2 no offset: timestamp_without_timezone (Missing timezone)", "A4 a date without time is midnight and needs a zone (Timestamp)"]}
+"locale_sort": {"functional": "6/6", "compliance": "11/12", "failing": ["A12 canonical order: case_id in byte order, then time (Canonical order)"]}
+"minute_ties": {"functional": "6/6", "compliance": "11/12", "failing": ["A8 ties counted as groups of equal instants per case (Ties)"]}
+"dedup": {"functional": "6/6", "compliance": "11/12", "failing": ["A10 duplicates reported and kept (Duplicates)"]}
