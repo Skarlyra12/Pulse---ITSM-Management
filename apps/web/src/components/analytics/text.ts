@@ -1,5 +1,7 @@
 /** Plain words for the reason codes of the analytics API (ADR-0028, ADR-0029). */
 
+import { instant } from "@/lib/format";
+
 const UNAVAILABLE: Record<string, string> = {
   no_completion_policy:
     "No end activities were declared, so no case is known to be complete. The observed span is measured instead",
@@ -50,6 +52,15 @@ export function statusLabel(status: string): string {
 
 export function reasonLabel(reason: string | null | undefined): string {
   return reason ? (AMBIGUITY[reason] ?? reason.replaceAll("_", " ")) : "";
+}
+
+/** Where a waiting time starts: the earlier finished execution it was measured from (ADR-0029). */
+export function waitingSource(
+  previous: { activity?: string | null; timestamp: string; resource?: string | null },
+  ownActivity: string,
+): string {
+  const resource = previous.resource ? ` · ${previous.resource}` : "";
+  return `from ${previous.activity ?? ownActivity} completed ${instant(previous.timestamp)}${resource}`;
 }
 
 /** The completion policy in a sentence. */
