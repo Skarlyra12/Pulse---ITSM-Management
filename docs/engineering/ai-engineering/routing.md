@@ -1,8 +1,9 @@
 # Adaptive routing
 
-Which roles a task gets ([ADR-0037](../../adr/0037-adaptive-orchestration-and-engineering-retrieval.md)).
-Code: `scripts/agent_routing.py TASK.md`, which prints the tier, the roles, each role's
-retrieval stage and the reasons.
+Which roles and skills a task gets ([ADR-0037](../../adr/0037-adaptive-orchestration-and-engineering-retrieval.md);
+the routing policy was accepted at the EP-02/03 review). Code: `scripts/agent_routing.py
+TASK.md`, which prints the tier, the roles, each role's retrieval stage and skills, the
+ADRs the spec names, and the reasons.
 
 | Tier | Roles | When |
 | --- | --- | --- |
@@ -18,13 +19,43 @@ routing output says when ADR-0036 would call for it.
 
 ## Steps for the coordinator
 
-1. Run `engineering_rag.py pack --spec TASK.md --stage plan` and read it.
-2. Name the governing ADRs in the spec (`Governed by: ADR-0014`) or state that none
-   applies.
-3. Run `agent_routing.py TASK.md`.
-4. For each role, append its stage's pack to its spec (`pack --stage implement` for the
-   Engineer, `--stage review` for the Reviewer), then start the workers.
-5. One fix round after the review; more only when the review finds a blocker.
+1. Name the governing ADRs in the spec (`Governed by: ADR-0014`), or state that none
+   applies. This is the default control, and the one that worked (EP-03); a plan-stage
+   pack (`engineering_rag.py pack --spec TASK.md --stage plan`) can help find them.
+2. Run `agent_routing.py TASK.md`. It reports the tier, the roles, each role's skills and
+   the rules that come with them, the ADRs the spec names, and follow-ups (it warns when a
+   spec says "architecture decisions" without naming any).
+3. Every role reads the named ADRs whole. A retrieval pack for the role's stage may be
+   appended (`--stage implement` for the Engineer, `--stage review` for the Reviewer); it
+   is experimental and never replaces the named ADRs ([retrieval](rag.md)).
+4. Start the workers; one fix round after the review, more only for a blocker.
+5. After the merge, when the route asked for it: `engineering_rag.py map-status`; if the
+   map is stale, the owner decides on a Cartographer update.
+
+## Skills
+
+User-level skills are assigned per role only where they apply, never installed or updated
+by an agent.
+
+| Skill | Verified (2026-12-18) | Applies to | Never |
+| --- | --- | --- | --- |
+| **Unslop** (`unslop:unslop`) | Publisher Damir Sokolovsky (`heydamir/unslop` on GitHub), installed from its own marketplace at git `8091f22aaf30` (no version number), licence CC-BY-4.0. A skill only: instructions, references and three Node scripts; no hooks, MCP servers or settings, so it adds no permission | The Engineer, for tasks that change files rendering the web UI (`apps/web/src/**/*.tsx`, `.jsx`, `.css`; not tests and not the API proxy), or that ask for visual design and touch the web app. The Reviewer may use its checklist, read-only | Backend, data, contract or infrastructure work, even when the spec mentions "UI" |
+
+What Unslop does: an audit of AI-looking UI against its list of signs, a five-line design
+direction, then nine passes in order (spacing, colour, icons, copy, type, layout, details,
+visuals, motion) and a checklist. When it applies, the route adds four rules:
+
+- **Checkpoint:** the Engineer writes the audit and the direction and stops for the owner
+  before editing (Unslop's own step 4), unless the spec carries an approved direction.
+- No generated images and no sample or plausible data in the UI: Pulse shows real data only
+  (`CLAUDE.md`), and Unslop's own rule is not to invent data.
+- The accessibility checks (axe in `make e2e`, RB-9) and the existing tests stay green.
+- Its snapshot and story scripts need Playwright, Chrome and ffmpeg and start a local
+  server: not used unless the owner asks.
+
+Cartographer stays the architectural mapping tool, run by the owner (see
+[knowledge sources](knowledge-sources.md), "Retrieval and the knowledge lifecycle"); routing
+only reminds the coordinator to check the map after structural changes.
 
 ## Why not route on retrieval scores
 
@@ -38,3 +69,5 @@ made; a score threshold is not.
 `--self-test` checks 11 specs across the tiers. The EP-01 specs route to *low* because
 they name no decision, although ADR-0018 governs their task: the rule depends on step 2.
 The EP-03 specs route to *medium* (Engineer + Reviewer), the workflow both of its arms ran.
+EP-03.1 adds skill cases: UI components, styles and pages get Unslop; web logic, tests, the
+API proxy and backend work with "UI" in the text do not (self-test 22 of 22).

@@ -61,6 +61,7 @@ def shipped_ep0203(qrels_path: Path, commit: str) -> dict:
     target.write_bytes(source)
     spec = importlib.util.spec_from_file_location("engineering_rag_ep0203", target)
     module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module  # dataclasses look their module up while it loads
     spec.loader.exec_module(module)
     report = module.evaluate(qrels_path, commit)
     return report["systems"]["passage BM25 + prior + thesaurus (prototype)"]

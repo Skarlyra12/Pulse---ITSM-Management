@@ -1,0 +1,2405 @@
+{
+ "qrels": "dist/ep031/heldout/qrels-heldout.json",
+ "queries": 30,
+ "systems": {
+  "document BM25": {
+   "passages": 64,
+   "governing@1": 0.333,
+   "recall@5": 0.833,
+   "mrr": 0.523,
+   "ndcg@5": 0.602,
+   "mean_chars_top5": 52450,
+   "queries": [
+    {
+     "id": "H1",
+     "governing_rank": null,
+     "top1": "docs/architecture/glossary.md:1 docs/architecture/glossary.md"
+    },
+    {
+     "id": "H2",
+     "governing_rank": 1,
+     "top1": "docs/adr/0014-event-storage-ordering-immutability.md:1 docs/adr/0014-event-storage-ordering-immutability.md"
+    },
+    {
+     "id": "H3",
+     "governing_rank": 2,
+     "top1": "docs/adr/0021-discovery-execution-and-caching.md:1 docs/adr/0021-discovery-execution-and-caching.md"
+    },
+    {
+     "id": "H4",
+     "governing_rank": 1,
+     "top1": "docs/adr/0018-dfg-semantics-and-limitations.md:1 docs/adr/0018-dfg-semantics-and-limitations.md"
+    },
+    {
+     "id": "H5",
+     "governing_rank": null,
+     "top1": "docs/adr/0019-process-model-identity.md:1 docs/adr/0019-process-model-identity.md"
+    },
+    {
+     "id": "H6",
+     "governing_rank": 3,
+     "top1": "docs/adr/0026-explorer-interaction-and-accessibility.md:1 docs/adr/0026-explorer-interaction-and-accessibility.md"
+    },
+    {
+     "id": "H7",
+     "governing_rank": 1,
+     "top1": "docs/adr/0006-asynchronous-processing-celery-redis.md:1 docs/adr/0006-asynchronous-processing-celery-redis.md"
+    },
+    {
+     "id": "H8",
+     "governing_rank": 1,
+     "top1": "docs/adr/0008-api-contract-openapi-generated-types.md:1 docs/adr/0008-api-contract-openapi-generated-types.md"
+    },
+    {
+     "id": "H9",
+     "governing_rank": 1,
+     "top1": "docs/adr/0009-error-model-rfc9457-problem-details.md:1 docs/adr/0009-error-model-rfc9457-problem-details.md"
+    },
+    {
+     "id": "H10",
+     "governing_rank": 1,
+     "top1": "docs/adr/0011-health-and-readiness-semantics.md:1 docs/adr/0011-health-and-readiness-semantics.md"
+    },
+    {
+     "id": "H11",
+     "governing_rank": 1,
+     "top1": "docs/adr/0016-browser-api-proxy.md:1 docs/adr/0016-browser-api-proxy.md"
+    },
+    {
+     "id": "H12",
+     "governing_rank": 2,
+     "top1": "docs/adr/0026-explorer-interaction-and-accessibility.md:1 docs/adr/0026-explorer-interaction-and-accessibility.md"
+    },
+    {
+     "id": "H13",
+     "governing_rank": 5,
+     "top1": "docs/security/threat-model.md:1 docs/security/threat-model.md"
+    },
+    {
+     "id": "H14",
+     "governing_rank": 1,
+     "top1": "docs/adr/0023-graph-view-and-filter-contract.md:1 docs/adr/0023-graph-view-and-filter-contract.md"
+    },
+    {
+     "id": "H15",
+     "governing_rank": 4,
+     "top1": "docs/adr/0022-discovery-limits-and-complexity.md:1 docs/adr/0022-discovery-limits-and-complexity.md"
+    },
+    {
+     "id": "H16",
+     "governing_rank": 2,
+     "top1": "docs/security/threat-model.md:1 docs/security/threat-model.md"
+    },
+    {
+     "id": "H17",
+     "governing_rank": null,
+     "top1": ".claude/rules/ai-engineering.md:1 .claude/rules/ai-engineering.md"
+    },
+    {
+     "id": "H18",
+     "governing_rank": 3,
+     "top1": ".claude/rules/ai-engineering.md:1 .claude/rules/ai-engineering.md"
+    },
+    {
+     "id": "H19",
+     "governing_rank": 3,
+     "top1": "docs/adr/0021-discovery-execution-and-caching.md:1 docs/adr/0021-discovery-execution-and-caching.md"
+    },
+    {
+     "id": "H20",
+     "governing_rank": 3,
+     "top1": "docs/security/threat-model.md:1 docs/security/threat-model.md"
+    },
+    {
+     "id": "H21",
+     "governing_rank": 3,
+     "top1": "docs/adr/0015-ingestion-job-lifecycle.md:1 docs/adr/0015-ingestion-job-lifecycle.md"
+    },
+    {
+     "id": "H22",
+     "governing_rank": 2,
+     "top1": "docs/engineering/license-compliance.md:1 docs/engineering/license-compliance.md"
+    },
+    {
+     "id": "H23",
+     "governing_rank": 3,
+     "top1": "docs/adr/0021-discovery-execution-and-caching.md:1 docs/adr/0021-discovery-execution-and-caching.md"
+    },
+    {
+     "id": "H24",
+     "governing_rank": null,
+     "top1": "docs/adr/0016-browser-api-proxy.md:1 docs/adr/0016-browser-api-proxy.md"
+    },
+    {
+     "id": "H25",
+     "governing_rank": 4,
+     "top1": "docs/adr/0017-discovery-engine-architecture.md:1 docs/adr/0017-discovery-engine-architecture.md"
+    },
+    {
+     "id": "H26",
+     "governing_rank": 1,
+     "top1": "docs/architecture/synthetic-dataset-strategy.md:1 docs/architecture/synthetic-dataset-strategy.md"
+    },
+    {
+     "id": "H27",
+     "governing_rank": 1,
+     "top1": "docs/engineering/exceptions-and-release-blockers.md:1 docs/engineering/exceptions-and-release-blockers.md"
+    },
+    {
+     "id": "H28",
+     "governing_rank": null,
+     "top1": "docs/engineering/ai-engineering/risk-register.md:1 docs/engineering/ai-engineering/risk-register.md"
+    },
+    {
+     "id": "H29",
+     "governing_rank": 2,
+     "top1": "docs/architecture/domain-modules.md:1 docs/architecture/domain-modules.md"
+    },
+    {
+     "id": "H30",
+     "governing_rank": 2,
+     "top1": "docs/architecture/synthetic-dataset-strategy.md:1 docs/architecture/synthetic-dataset-strategy.md"
+    }
+   ],
+   "by_source": {
+    "ADR": {
+     "queries": 18,
+     "governing@1": 0.444,
+     "recall@5": 0.833
+    },
+    "map": {
+     "queries": 5,
+     "governing@1": 0.0,
+     "recall@5": 1.0
+    },
+    "other docs": {
+     "queries": 7,
+     "governing@1": 0.286,
+     "recall@5": 0.714
+    }
+   }
+  },
+  "EP-02/03 prototype": {
+   "passages": 1905,
+   "governing@1": 0.267,
+   "recall@5": 0.5,
+   "mrr": 0.351,
+   "ndcg@5": 0.382,
+   "mean_chars_top5": 1374,
+   "queries": [
+    {
+     "id": "H1",
+     "governing_rank": 5,
+     "top1": "docs/adr/0018-dfg-semantics-and-limitations.md:14 ADR-0018: Directly-follows graph semantics and limitations > Decision "
+    },
+    {
+     "id": "H2",
+     "governing_rank": 3,
+     "top1": "docs/adr/0014-event-storage-ordering-immutability.md:43 ADR-0014: Event storage, identity, ordering and immutability > Decisio"
+    },
+    {
+     "id": "H3",
+     "governing_rank": 1,
+     "top1": "docs/adr/0014-event-storage-ordering-immutability.md:41 ADR-0014: Event storage, identity, ordering and immutability > Decisio"
+    },
+    {
+     "id": "H4",
+     "governing_rank": null,
+     "top1": "docs/adr/0018-dfg-semantics-and-limitations.md:35 ADR-0018: Directly-follows graph semantics and limitations > Decision "
+    },
+    {
+     "id": "H5",
+     "governing_rank": 3,
+     "top1": "docs/adr/0020-provenance-and-drill-down.md:26 ADR-0020: Provenance and drill-down > Decision"
+    },
+    {
+     "id": "H6",
+     "governing_rank": null,
+     "top1": "docs/adr/0023-graph-view-and-filter-contract.md:48 ADR-0023: Graph views are derived from the stored model, bounded, and "
+    },
+    {
+     "id": "H7",
+     "governing_rank": 1,
+     "top1": "docs/adr/0006-asynchronous-processing-celery-redis.md:22 ADR-0006: Background processing with Celery on Redis > Decision"
+    },
+    {
+     "id": "H8",
+     "governing_rank": 1,
+     "top1": "docs/adr/0008-api-contract-openapi-generated-types.md:19 ADR-0008: OpenAPI as the contract, with generated TypeScript types > D"
+    },
+    {
+     "id": "H9",
+     "governing_rank": 1,
+     "top1": "docs/adr/0009-error-model-rfc9457-problem-details.md:22 ADR-0009: RFC 9457 Problem Details for every error > Decision > Reques"
+    },
+    {
+     "id": "H10",
+     "governing_rank": 1,
+     "top1": "docs/adr/0011-health-and-readiness-semantics.md:14 ADR-0011: Liveness and readiness semantics > Decision"
+    },
+    {
+     "id": "H11",
+     "governing_rank": 1,
+     "top1": "docs/adr/0016-browser-api-proxy.md:25 ADR-0016: Browser access to the API through a same-origin proxy > Deci"
+    },
+    {
+     "id": "H12",
+     "governing_rank": null,
+     "top1": "docs/adr/0006-asynchronous-processing-celery-redis.md:15 ADR-0006: Background processing with Celery on Redis > Decision"
+    },
+    {
+     "id": "H13",
+     "governing_rank": null,
+     "top1": "docs/adr/0026-explorer-interaction-and-accessibility.md:121 ADR-0026: Explorer interaction: URL state, keyboard paths, an inspecto"
+    },
+    {
+     "id": "H14",
+     "governing_rank": 2,
+     "top1": "docs/adr/0023-graph-view-and-filter-contract.md:39 ADR-0023: Graph views are derived from the stored model, bounded, and "
+    },
+    {
+     "id": "H15",
+     "governing_rank": null,
+     "top1": "docs/adr/0022-discovery-limits-and-complexity.md:22 ADR-0022: Discovery resource limits and analytical complexity > Decisi"
+    },
+    {
+     "id": "H16",
+     "governing_rank": null,
+     "top1": "docs/adr/0027-view-identity-cursors-and-caching.md:56 ADR-0027: View identity, no view cursors, and no view caching > Decisi"
+    },
+    {
+     "id": "H17",
+     "governing_rank": 2,
+     "top1": "docs/adr/0033-multi-agent-engineering-on-orca.md:51 ADR-0033: Multi-agent engineering on Orca's native orchestration, with"
+    },
+    {
+     "id": "H18",
+     "governing_rank": 1,
+     "top1": "docs/adr/0036-agents-run-on-existing-subscriptions-only.md:41 ADR-0036: Agents run on the owner's existing subscriptions only > Deci"
+    },
+    {
+     "id": "H19",
+     "governing_rank": null,
+     "top1": "docs/adr/0021-discovery-execution-and-caching.md:16 ADR-0021: Discovery execution lifecycle and caching > Decision > Share"
+    },
+    {
+     "id": "H20",
+     "governing_rank": null,
+     "top1": "docs/security/threat-model.md:104 Threat model > Threats and controls > B5: uploaded event logs (Phase 0"
+    },
+    {
+     "id": "H21",
+     "governing_rank": null,
+     "top1": "docs/adr/0015-ingestion-job-lifecycle.md:41 ADR-0015: Ingestion job lifecycle: state machine, leases, idempotency "
+    },
+    {
+     "id": "H22",
+     "governing_rank": null,
+     "top1": "docs/adr/0024-graph-layout-elk-in-a-worker.md:55 ADR-0024: Layout with ELK's layered algorithm in a Web Worker, ordered"
+    },
+    {
+     "id": "H23",
+     "governing_rank": null,
+     "top1": "docs/adr/0021-discovery-execution-and-caching.md:26 ADR-0021: Discovery execution lifecycle and caching > Decision > Reque"
+    },
+    {
+     "id": "H24",
+     "governing_rank": null,
+     "top1": "docs/architecture/glossary.md:248 Glossary > Scenario vocabulary (for the reference datasets) > Order-to"
+    },
+    {
+     "id": "H25",
+     "governing_rank": 1,
+     "top1": "docs/architecture/domain-modules.md:50 Domain modules > Modules > 1. Workspace Management"
+    },
+    {
+     "id": "H26",
+     "governing_rank": null,
+     "top1": "docs/adr/0008-api-contract-openapi-generated-types.md:19 ADR-0008: OpenAPI as the contract, with generated TypeScript types > D"
+    },
+    {
+     "id": "H27",
+     "governing_rank": null,
+     "top1": "docs/adr/0026-explorer-interaction-and-accessibility.md:46 ADR-0026: Explorer interaction: URL state, keyboard paths, an inspecto"
+    },
+    {
+     "id": "H28",
+     "governing_rank": null,
+     "top1": "docs/adr/0014-event-storage-ordering-immutability.md:48 ADR-0014: Event storage, identity, ordering and immutability > Decisio"
+    },
+    {
+     "id": "H29",
+     "governing_rank": 3,
+     "top1": "docs/roadmap.md:132 Roadmap > Phase 04: Performance and bottleneck analysis"
+    },
+    {
+     "id": "H30",
+     "governing_rank": 3,
+     "top1": "docs/security/threat-model.md:168 Threat model > Residual risks: decisions from the Phase 00 review (202"
+    }
+   ],
+   "by_source": {
+    "ADR": {
+     "queries": 18,
+     "governing@1": 0.389,
+     "recall@5": 0.667
+    },
+    "map": {
+     "queries": 5,
+     "governing@1": 0.0,
+     "recall@5": 0.0
+    },
+    "other docs": {
+     "queries": 7,
+     "governing@1": 0.143,
+     "recall@5": 0.429
+    }
+   }
+  },
+  "v3 without the map": {
+   "passages": 1905,
+   "governing@1": 0.4,
+   "recall@5": 0.533,
+   "mrr": 0.461,
+   "ndcg@5": 0.495,
+   "mean_chars_top5": 1481,
+   "queries": [
+    {
+     "id": "H1",
+     "governing_rank": 1,
+     "top1": "docs/adr/0014-event-storage-ordering-immutability.md:46 ADR-0014: Event storage, identity, ordering and immutability > Decisio"
+    },
+    {
+     "id": "H2",
+     "governing_rank": 2,
+     "top1": "docs/adr/0014-event-storage-ordering-immutability.md:43 ADR-0014: Event storage, identity, ordering and immutability > Decisio"
+    },
+    {
+     "id": "H3",
+     "governing_rank": 1,
+     "top1": "docs/adr/0014-event-storage-ordering-immutability.md:41 ADR-0014: Event storage, identity, ordering and immutability > Decisio"
+    },
+    {
+     "id": "H4",
+     "governing_rank": null,
+     "top1": "docs/adr/0018-dfg-semantics-and-limitations.md:35 ADR-0018: Directly-follows graph semantics and limitations > Decision "
+    },
+    {
+     "id": "H5",
+     "governing_rank": 1,
+     "top1": "docs/adr/0018-dfg-semantics-and-limitations.md:53 ADR-0018: Directly-follows graph semantics and limitations > Decision "
+    },
+    {
+     "id": "H6",
+     "governing_rank": null,
+     "top1": "docs/adr/0023-graph-view-and-filter-contract.md:48 ADR-0023: Graph views are derived from the stored model, bounded, and "
+    },
+    {
+     "id": "H7",
+     "governing_rank": 1,
+     "top1": "docs/adr/0006-asynchronous-processing-celery-redis.md:22 ADR-0006: Background processing with Celery on Redis > Decision"
+    },
+    {
+     "id": "H8",
+     "governing_rank": 1,
+     "top1": "docs/adr/0008-api-contract-openapi-generated-types.md:19 ADR-0008: OpenAPI as the contract, with generated TypeScript types > D"
+    },
+    {
+     "id": "H9",
+     "governing_rank": 1,
+     "top1": "docs/adr/0009-error-model-rfc9457-problem-details.md:22 ADR-0009: RFC 9457 Problem Details for every error > Decision > Reques"
+    },
+    {
+     "id": "H10",
+     "governing_rank": 1,
+     "top1": "docs/adr/0011-health-and-readiness-semantics.md:14 ADR-0011: Liveness and readiness semantics > Decision"
+    },
+    {
+     "id": "H11",
+     "governing_rank": 1,
+     "top1": "docs/adr/0016-browser-api-proxy.md:25 ADR-0016: Browser access to the API through a same-origin proxy > Deci"
+    },
+    {
+     "id": "H12",
+     "governing_rank": 2,
+     "top1": "docs/adr/0021-discovery-execution-and-caching.md:95 ADR-0021: Discovery execution lifecycle and caching > Consequences"
+    },
+    {
+     "id": "H13",
+     "governing_rank": null,
+     "top1": "docs/adr/0026-explorer-interaction-and-accessibility.md:121 ADR-0026: Explorer interaction: URL state, keyboard paths, an inspecto"
+    },
+    {
+     "id": "H14",
+     "governing_rank": 1,
+     "top1": "docs/adr/0023-graph-view-and-filter-contract.md:23 ADR-0023: Graph views are derived from the stored model, bounded, and "
+    },
+    {
+     "id": "H15",
+     "governing_rank": null,
+     "top1": "docs/adr/0025-rendering-budgets-and-degradation.md:53 ADR-0025: Rendering budgets of 300 activities and 1,500 transitions, w"
+    },
+    {
+     "id": "H16",
+     "governing_rank": null,
+     "top1": "docs/adr/0025-rendering-budgets-and-degradation.md:15 ADR-0025: Rendering budgets of 300 activities and 1,500 transitions, w"
+    },
+    {
+     "id": "H17",
+     "governing_rank": 3,
+     "top1": "docs/adr/0033-multi-agent-engineering-on-orca.md:51 ADR-0033: Multi-agent engineering on Orca's native orchestration, with"
+    },
+    {
+     "id": "H18",
+     "governing_rank": 1,
+     "top1": "docs/adr/0036-agents-run-on-existing-subscriptions-only.md:41 ADR-0036: Agents run on the owner's existing subscriptions only > Deci"
+    },
+    {
+     "id": "H19",
+     "governing_rank": null,
+     "top1": "docs/adr/0015-ingestion-job-lifecycle.md:29 ADR-0015: Ingestion job lifecycle: state machine, leases, idempotency "
+    },
+    {
+     "id": "H20",
+     "governing_rank": null,
+     "top1": "docs/security/threat-model.md:104 Threat model > Threats and controls > B5: uploaded event logs (Phase 0"
+    },
+    {
+     "id": "H21",
+     "governing_rank": null,
+     "top1": "docs/adr/0015-ingestion-job-lifecycle.md:41 ADR-0015: Ingestion job lifecycle: state machine, leases, idempotency "
+    },
+    {
+     "id": "H22",
+     "governing_rank": null,
+     "top1": "docs/adr/0024-graph-layout-elk-in-a-worker.md:55 ADR-0024: Layout with ELK's layered algorithm in a Web Worker, ordered"
+    },
+    {
+     "id": "H23",
+     "governing_rank": null,
+     "top1": "docs/adr/0021-discovery-execution-and-caching.md:26 ADR-0021: Discovery execution lifecycle and caching > Decision > Reque"
+    },
+    {
+     "id": "H24",
+     "governing_rank": null,
+     "top1": "docs/architecture/glossary.md:248 Glossary > Scenario vocabulary (for the reference datasets) > Order-to"
+    },
+    {
+     "id": "H25",
+     "governing_rank": 1,
+     "top1": "docs/architecture/domain-modules.md:50 Domain modules > Modules > 1. Workspace Management"
+    },
+    {
+     "id": "H26",
+     "governing_rank": null,
+     "top1": "docs/adr/0024-graph-layout-elk-in-a-worker.md:79 ADR-0024: Layout with ELK's layered algorithm in a Web Worker, ordered"
+    },
+    {
+     "id": "H27",
+     "governing_rank": null,
+     "top1": "docs/engineering/exceptions-and-release-blockers.md:19 Accepted exceptions and public-release blockers > Accepted exceptions "
+    },
+    {
+     "id": "H28",
+     "governing_rank": null,
+     "top1": "docs/adr/0014-event-storage-ordering-immutability.md:48 ADR-0014: Event storage, identity, ordering and immutability > Decisio"
+    },
+    {
+     "id": "H29",
+     "governing_rank": 2,
+     "top1": "docs/roadmap.md:132 Roadmap > Phase 04: Performance and bottleneck analysis"
+    },
+    {
+     "id": "H30",
+     "governing_rank": 1,
+     "top1": "docs/engineering/ai-engineering/templates/review-report.md:10 Review report template > Severity:"
+    }
+   ],
+   "by_source": {
+    "ADR": {
+     "queries": 18,
+     "governing@1": 0.556,
+     "recall@5": 0.722
+    },
+    "map": {
+     "queries": 5,
+     "governing@1": 0.0,
+     "recall@5": 0.0
+    },
+    "other docs": {
+     "queries": 7,
+     "governing@1": 0.286,
+     "recall@5": 0.429
+    }
+   }
+  },
+  "v3 without passage context": {
+   "passages": 1982,
+   "governing@1": 0.367,
+   "recall@5": 0.533,
+   "mrr": 0.431,
+   "ndcg@5": 0.465,
+   "mean_chars_top5": 1458,
+   "queries": [
+    {
+     "id": "H1",
+     "governing_rank": 1,
+     "top1": "docs/adr/0014-event-storage-ordering-immutability.md:46 ADR-0014: Event storage, identity, ordering and immutability > Decisio"
+    },
+    {
+     "id": "H2",
+     "governing_rank": 2,
+     "top1": "docs/adr/0014-event-storage-ordering-immutability.md:43 ADR-0014: Event storage, identity, ordering and immutability > Decisio"
+    },
+    {
+     "id": "H3",
+     "governing_rank": 1,
+     "top1": "docs/adr/0014-event-storage-ordering-immutability.md:41 ADR-0014: Event storage, identity, ordering and immutability > Decisio"
+    },
+    {
+     "id": "H4",
+     "governing_rank": null,
+     "top1": "docs/adr/0018-dfg-semantics-and-limitations.md:35 ADR-0018: Directly-follows graph semantics and limitations > Decision "
+    },
+    {
+     "id": "H5",
+     "governing_rank": 3,
+     "top1": "docs/adr/0023-graph-view-and-filter-contract.md:39 ADR-0023: Graph views are derived from the stored model, bounded, and "
+    },
+    {
+     "id": "H6",
+     "governing_rank": null,
+     "top1": "docs/adr/0023-graph-view-and-filter-contract.md:48 ADR-0023: Graph views are derived from the stored model, bounded, and "
+    },
+    {
+     "id": "H7",
+     "governing_rank": 1,
+     "top1": "docs/adr/0006-asynchronous-processing-celery-redis.md:22 ADR-0006: Background processing with Celery on Redis > Decision"
+    },
+    {
+     "id": "H8",
+     "governing_rank": 1,
+     "top1": "docs/adr/0008-api-contract-openapi-generated-types.md:19 ADR-0008: OpenAPI as the contract, with generated TypeScript types > D"
+    },
+    {
+     "id": "H9",
+     "governing_rank": 1,
+     "top1": "docs/adr/0009-error-model-rfc9457-problem-details.md:22 ADR-0009: RFC 9457 Problem Details for every error > Decision > Reques"
+    },
+    {
+     "id": "H10",
+     "governing_rank": 1,
+     "top1": "docs/adr/0011-health-and-readiness-semantics.md:14 ADR-0011: Liveness and readiness semantics > Decision"
+    },
+    {
+     "id": "H11",
+     "governing_rank": 1,
+     "top1": "docs/adr/0016-browser-api-proxy.md:25 ADR-0016: Browser access to the API through a same-origin proxy > Deci"
+    },
+    {
+     "id": "H12",
+     "governing_rank": 2,
+     "top1": "docs/adr/0021-discovery-execution-and-caching.md:95 ADR-0021: Discovery execution lifecycle and caching > Consequences"
+    },
+    {
+     "id": "H13",
+     "governing_rank": null,
+     "top1": "docs/security/threat-model.md:26 Threat model > Assets > Integrity of results"
+    },
+    {
+     "id": "H14",
+     "governing_rank": 1,
+     "top1": "docs/adr/0023-graph-view-and-filter-contract.md:23 ADR-0023: Graph views are derived from the stored model, bounded, and "
+    },
+    {
+     "id": "H15",
+     "governing_rank": null,
+     "top1": "docs/adr/0025-rendering-budgets-and-degradation.md:53 ADR-0025: Rendering budgets of 300 activities and 1,500 transitions, w"
+    },
+    {
+     "id": "H16",
+     "governing_rank": null,
+     "top1": "docs/adr/0025-rendering-budgets-and-degradation.md:15 ADR-0025: Rendering budgets of 300 activities and 1,500 transitions, w"
+    },
+    {
+     "id": "H17",
+     "governing_rank": 3,
+     "top1": "docs/adr/0033-multi-agent-engineering-on-orca.md:51 ADR-0033: Multi-agent engineering on Orca's native orchestration, with"
+    },
+    {
+     "id": "H18",
+     "governing_rank": 1,
+     "top1": "docs/adr/0036-agents-run-on-existing-subscriptions-only.md:41 ADR-0036: Agents run on the owner's existing subscriptions only > Deci"
+    },
+    {
+     "id": "H19",
+     "governing_rank": null,
+     "top1": "docs/adr/0015-ingestion-job-lifecycle.md:29 ADR-0015: Ingestion job lifecycle: state machine, leases, idempotency "
+    },
+    {
+     "id": "H20",
+     "governing_rank": null,
+     "top1": "docs/security/threat-model.md:104 Threat model > Threats and controls > B5: uploaded event logs (Phase 0"
+    },
+    {
+     "id": "H21",
+     "governing_rank": null,
+     "top1": "docs/adr/0015-ingestion-job-lifecycle.md:41 ADR-0015: Ingestion job lifecycle: state machine, leases, idempotency "
+    },
+    {
+     "id": "H22",
+     "governing_rank": null,
+     "top1": "docs/adr/0024-graph-layout-elk-in-a-worker.md:55 ADR-0024: Layout with ELK's layered algorithm in a Web Worker, ordered"
+    },
+    {
+     "id": "H23",
+     "governing_rank": null,
+     "top1": "docs/adr/0021-discovery-execution-and-caching.md:26 ADR-0021: Discovery execution lifecycle and caching > Decision > Reque"
+    },
+    {
+     "id": "H24",
+     "governing_rank": null,
+     "top1": "docs/architecture/glossary.md:248 Glossary > Scenario vocabulary (for the reference datasets) > Order-to"
+    },
+    {
+     "id": "H25",
+     "governing_rank": 1,
+     "top1": "docs/architecture/domain-modules.md:50 Domain modules > Modules > 1. Workspace Management"
+    },
+    {
+     "id": "H26",
+     "governing_rank": null,
+     "top1": "docs/adr/0024-graph-layout-elk-in-a-worker.md:79 ADR-0024: Layout with ELK's layered algorithm in a Web Worker, ordered"
+    },
+    {
+     "id": "H27",
+     "governing_rank": null,
+     "top1": "docs/engineering/exceptions-and-release-blockers.md:19 Accepted exceptions and public-release blockers > Accepted exceptions "
+    },
+    {
+     "id": "H28",
+     "governing_rank": null,
+     "top1": "docs/adr/0014-event-storage-ordering-immutability.md:48 ADR-0014: Event storage, identity, ordering and immutability > Decisio"
+    },
+    {
+     "id": "H29",
+     "governing_rank": 4,
+     "top1": "docs/roadmap.md:132 Roadmap > Phase 04: Performance and bottleneck analysis"
+    },
+    {
+     "id": "H30",
+     "governing_rank": 1,
+     "top1": "docs/engineering/ai-engineering/templates/review-report.md:10 Review report template > Severity:"
+    }
+   ],
+   "by_source": {
+    "ADR": {
+     "queries": 18,
+     "governing@1": 0.5,
+     "recall@5": 0.722
+    },
+    "map": {
+     "queries": 5,
+     "governing@1": 0.0,
+     "recall@5": 0.0
+    },
+    "other docs": {
+     "queries": 7,
+     "governing@1": 0.286,
+     "recall@5": 0.429
+    }
+   }
+  },
+  "v3 without document evidence": {
+   "passages": 1982,
+   "governing@1": 0.367,
+   "recall@5": 0.5,
+   "mrr": 0.419,
+   "ndcg@5": 0.468,
+   "mean_chars_top5": 1399,
+   "queries": [
+    {
+     "id": "H1",
+     "governing_rank": 1,
+     "top1": "docs/adr/0014-event-storage-ordering-immutability.md:46 ADR-0014: Event storage, identity, ordering and immutability > Decisio"
+    },
+    {
+     "id": "H2",
+     "governing_rank": 3,
+     "top1": "docs/adr/0014-event-storage-ordering-immutability.md:43 ADR-0014: Event storage, identity, ordering and immutability > Decisio"
+    },
+    {
+     "id": "H3",
+     "governing_rank": 1,
+     "top1": "docs/adr/0014-event-storage-ordering-immutability.md:41 ADR-0014: Event storage, identity, ordering and immutability > Decisio"
+    },
+    {
+     "id": "H4",
+     "governing_rank": null,
+     "top1": "docs/adr/0018-dfg-semantics-and-limitations.md:35 ADR-0018: Directly-follows graph semantics and limitations > Decision "
+    },
+    {
+     "id": "H5",
+     "governing_rank": 1,
+     "top1": "docs/adr/0018-dfg-semantics-and-limitations.md:53 ADR-0018: Directly-follows graph semantics and limitations > Decision "
+    },
+    {
+     "id": "H6",
+     "governing_rank": null,
+     "top1": "docs/adr/0023-graph-view-and-filter-contract.md:48 ADR-0023: Graph views are derived from the stored model, bounded, and "
+    },
+    {
+     "id": "H7",
+     "governing_rank": 1,
+     "top1": "docs/adr/0006-asynchronous-processing-celery-redis.md:22 ADR-0006: Background processing with Celery on Redis > Decision"
+    },
+    {
+     "id": "H8",
+     "governing_rank": 1,
+     "top1": "docs/adr/0008-api-contract-openapi-generated-types.md:19 ADR-0008: OpenAPI as the contract, with generated TypeScript types > D"
+    },
+    {
+     "id": "H9",
+     "governing_rank": 1,
+     "top1": "docs/adr/0009-error-model-rfc9457-problem-details.md:22 ADR-0009: RFC 9457 Problem Details for every error > Decision > Reques"
+    },
+    {
+     "id": "H10",
+     "governing_rank": 1,
+     "top1": "docs/adr/0011-health-and-readiness-semantics.md:14 ADR-0011: Liveness and readiness semantics > Decision"
+    },
+    {
+     "id": "H11",
+     "governing_rank": 1,
+     "top1": "docs/adr/0016-browser-api-proxy.md:25 ADR-0016: Browser access to the API through a same-origin proxy > Deci"
+    },
+    {
+     "id": "H12",
+     "governing_rank": null,
+     "top1": "docs/adr/0006-asynchronous-processing-celery-redis.md:15 ADR-0006: Background processing with Celery on Redis > Decision"
+    },
+    {
+     "id": "H13",
+     "governing_rank": null,
+     "top1": "docs/adr/0026-explorer-interaction-and-accessibility.md:121 ADR-0026: Explorer interaction: URL state, keyboard paths, an inspecto"
+    },
+    {
+     "id": "H14",
+     "governing_rank": 1,
+     "top1": "docs/adr/0023-graph-view-and-filter-contract.md:23 ADR-0023: Graph views are derived from the stored model, bounded, and "
+    },
+    {
+     "id": "H15",
+     "governing_rank": null,
+     "top1": "docs/adr/0025-rendering-budgets-and-degradation.md:53 ADR-0025: Rendering budgets of 300 activities and 1,500 transitions, w"
+    },
+    {
+     "id": "H16",
+     "governing_rank": null,
+     "top1": "docs/adr/0025-rendering-budgets-and-degradation.md:15 ADR-0025: Rendering budgets of 300 activities and 1,500 transitions, w"
+    },
+    {
+     "id": "H17",
+     "governing_rank": 2,
+     "top1": "docs/adr/0033-multi-agent-engineering-on-orca.md:51 ADR-0033: Multi-agent engineering on Orca's native orchestration, with"
+    },
+    {
+     "id": "H18",
+     "governing_rank": 1,
+     "top1": "docs/adr/0036-agents-run-on-existing-subscriptions-only.md:41 ADR-0036: Agents run on the owner's existing subscriptions only > Deci"
+    },
+    {
+     "id": "H19",
+     "governing_rank": null,
+     "top1": "docs/adr/0015-ingestion-job-lifecycle.md:29 ADR-0015: Ingestion job lifecycle: state machine, leases, idempotency "
+    },
+    {
+     "id": "H20",
+     "governing_rank": null,
+     "top1": "docs/security/threat-model.md:104 Threat model > Threats and controls > B5: uploaded event logs (Phase 0"
+    },
+    {
+     "id": "H21",
+     "governing_rank": null,
+     "top1": "docs/adr/0015-ingestion-job-lifecycle.md:41 ADR-0015: Ingestion job lifecycle: state machine, leases, idempotency "
+    },
+    {
+     "id": "H22",
+     "governing_rank": null,
+     "top1": "docs/adr/0024-graph-layout-elk-in-a-worker.md:55 ADR-0024: Layout with ELK's layered algorithm in a Web Worker, ordered"
+    },
+    {
+     "id": "H23",
+     "governing_rank": null,
+     "top1": "docs/adr/0021-discovery-execution-and-caching.md:26 ADR-0021: Discovery execution lifecycle and caching > Decision > Reque"
+    },
+    {
+     "id": "H24",
+     "governing_rank": null,
+     "top1": "docs/architecture/glossary.md:248 Glossary > Scenario vocabulary (for the reference datasets) > Order-to"
+    },
+    {
+     "id": "H25",
+     "governing_rank": 1,
+     "top1": "docs/architecture/domain-modules.md:50 Domain modules > Modules > 1. Workspace Management"
+    },
+    {
+     "id": "H26",
+     "governing_rank": null,
+     "top1": "docs/adr/0024-graph-layout-elk-in-a-worker.md:79 ADR-0024: Layout with ELK's layered algorithm in a Web Worker, ordered"
+    },
+    {
+     "id": "H27",
+     "governing_rank": null,
+     "top1": "docs/adr/0026-explorer-interaction-and-accessibility.md:46 ADR-0026: Explorer interaction: URL state, keyboard paths, an inspecto"
+    },
+    {
+     "id": "H28",
+     "governing_rank": null,
+     "top1": "docs/adr/0014-event-storage-ordering-immutability.md:48 ADR-0014: Event storage, identity, ordering and immutability > Decisio"
+    },
+    {
+     "id": "H29",
+     "governing_rank": 2,
+     "top1": "docs/roadmap.md:132 Roadmap > Phase 04: Performance and bottleneck analysis"
+    },
+    {
+     "id": "H30",
+     "governing_rank": 4,
+     "top1": "CLAUDE.md:26 Pulse > Working rules"
+    }
+   ],
+   "by_source": {
+    "ADR": {
+     "queries": 18,
+     "governing@1": 0.556,
+     "recall@5": 0.667
+    },
+    "map": {
+     "queries": 5,
+     "governing@1": 0.0,
+     "recall@5": 0.0
+    },
+    "other docs": {
+     "queries": 7,
+     "governing@1": 0.143,
+     "recall@5": 0.429
+    }
+   }
+  },
+  "v3 without thesaurus v3": {
+   "passages": 1982,
+   "governing@1": 0.367,
+   "recall@5": 0.5,
+   "mrr": 0.425,
+   "ndcg@5": 0.459,
+   "mean_chars_top5": 1414,
+   "queries": [
+    {
+     "id": "H1",
+     "governing_rank": 4,
+     "top1": "docs/adr/0018-dfg-semantics-and-limitations.md:14 ADR-0018: Directly-follows graph semantics and limitations > Decision "
+    },
+    {
+     "id": "H2",
+     "governing_rank": 2,
+     "top1": "docs/adr/0014-event-storage-ordering-immutability.md:43 ADR-0014: Event storage, identity, ordering and immutability > Decisio"
+    },
+    {
+     "id": "H3",
+     "governing_rank": 1,
+     "top1": "docs/adr/0014-event-storage-ordering-immutability.md:41 ADR-0014: Event storage, identity, ordering and immutability > Decisio"
+    },
+    {
+     "id": "H4",
+     "governing_rank": null,
+     "top1": "docs/adr/0018-dfg-semantics-and-limitations.md:35 ADR-0018: Directly-follows graph semantics and limitations > Decision "
+    },
+    {
+     "id": "H5",
+     "governing_rank": 1,
+     "top1": "docs/adr/0018-dfg-semantics-and-limitations.md:53 ADR-0018: Directly-follows graph semantics and limitations > Decision "
+    },
+    {
+     "id": "H6",
+     "governing_rank": null,
+     "top1": "docs/adr/0023-graph-view-and-filter-contract.md:48 ADR-0023: Graph views are derived from the stored model, bounded, and "
+    },
+    {
+     "id": "H7",
+     "governing_rank": 1,
+     "top1": "docs/adr/0006-asynchronous-processing-celery-redis.md:22 ADR-0006: Background processing with Celery on Redis > Decision"
+    },
+    {
+     "id": "H8",
+     "governing_rank": 1,
+     "top1": "docs/adr/0008-api-contract-openapi-generated-types.md:19 ADR-0008: OpenAPI as the contract, with generated TypeScript types > D"
+    },
+    {
+     "id": "H9",
+     "governing_rank": 1,
+     "top1": "docs/adr/0009-error-model-rfc9457-problem-details.md:22 ADR-0009: RFC 9457 Problem Details for every error > Decision > Reques"
+    },
+    {
+     "id": "H10",
+     "governing_rank": 1,
+     "top1": "docs/adr/0011-health-and-readiness-semantics.md:14 ADR-0011: Liveness and readiness semantics > Decision"
+    },
+    {
+     "id": "H11",
+     "governing_rank": 1,
+     "top1": "docs/adr/0016-browser-api-proxy.md:25 ADR-0016: Browser access to the API through a same-origin proxy > Deci"
+    },
+    {
+     "id": "H12",
+     "governing_rank": null,
+     "top1": "docs/adr/0022-discovery-limits-and-complexity.md:22 ADR-0022: Discovery resource limits and analytical complexity > Decisi"
+    },
+    {
+     "id": "H13",
+     "governing_rank": null,
+     "top1": "docs/adr/0026-explorer-interaction-and-accessibility.md:121 ADR-0026: Explorer interaction: URL state, keyboard paths, an inspecto"
+    },
+    {
+     "id": "H14",
+     "governing_rank": 1,
+     "top1": "docs/adr/0023-graph-view-and-filter-contract.md:23 ADR-0023: Graph views are derived from the stored model, bounded, and "
+    },
+    {
+     "id": "H15",
+     "governing_rank": null,
+     "top1": "docs/adr/0026-explorer-interaction-and-accessibility.md:116 ADR-0026: Explorer interaction: URL state, keyboard paths, an inspecto"
+    },
+    {
+     "id": "H16",
+     "governing_rank": null,
+     "top1": "docs/adr/0027-view-identity-cursors-and-caching.md:56 ADR-0027: View identity, no view cursors, and no view caching > Decisi"
+    },
+    {
+     "id": "H17",
+     "governing_rank": 2,
+     "top1": "docs/adr/0033-multi-agent-engineering-on-orca.md:51 ADR-0033: Multi-agent engineering on Orca's native orchestration, with"
+    },
+    {
+     "id": "H18",
+     "governing_rank": 1,
+     "top1": "docs/adr/0036-agents-run-on-existing-subscriptions-only.md:41 ADR-0036: Agents run on the owner's existing subscriptions only > Deci"
+    },
+    {
+     "id": "H19",
+     "governing_rank": null,
+     "top1": "docs/adr/0015-ingestion-job-lifecycle.md:29 ADR-0015: Ingestion job lifecycle: state machine, leases, idempotency "
+    },
+    {
+     "id": "H20",
+     "governing_rank": null,
+     "top1": "docs/security/threat-model.md:104 Threat model > Threats and controls > B5: uploaded event logs (Phase 0"
+    },
+    {
+     "id": "H21",
+     "governing_rank": null,
+     "top1": "docs/adr/0015-ingestion-job-lifecycle.md:41 ADR-0015: Ingestion job lifecycle: state machine, leases, idempotency "
+    },
+    {
+     "id": "H22",
+     "governing_rank": null,
+     "top1": "docs/adr/0024-graph-layout-elk-in-a-worker.md:55 ADR-0024: Layout with ELK's layered algorithm in a Web Worker, ordered"
+    },
+    {
+     "id": "H23",
+     "governing_rank": null,
+     "top1": "docs/adr/0021-discovery-execution-and-caching.md:26 ADR-0021: Discovery execution lifecycle and caching > Decision > Reque"
+    },
+    {
+     "id": "H24",
+     "governing_rank": null,
+     "top1": "docs/architecture/glossary.md:248 Glossary > Scenario vocabulary (for the reference datasets) > Order-to"
+    },
+    {
+     "id": "H25",
+     "governing_rank": 1,
+     "top1": "docs/architecture/domain-modules.md:50 Domain modules > Modules > 1. Workspace Management"
+    },
+    {
+     "id": "H26",
+     "governing_rank": null,
+     "top1": "docs/adr/0024-graph-layout-elk-in-a-worker.md:79 ADR-0024: Layout with ELK's layered algorithm in a Web Worker, ordered"
+    },
+    {
+     "id": "H27",
+     "governing_rank": null,
+     "top1": "docs/engineering/exceptions-and-release-blockers.md:19 Accepted exceptions and public-release blockers > Accepted exceptions "
+    },
+    {
+     "id": "H28",
+     "governing_rank": null,
+     "top1": "docs/adr/0014-event-storage-ordering-immutability.md:48 ADR-0014: Event storage, identity, ordering and immutability > Decisio"
+    },
+    {
+     "id": "H29",
+     "governing_rank": 2,
+     "top1": "docs/roadmap.md:132 Roadmap > Phase 04: Performance and bottleneck analysis"
+    },
+    {
+     "id": "H30",
+     "governing_rank": 1,
+     "top1": "docs/engineering/ai-engineering/templates/review-report.md:10 Review report template > Severity:"
+    }
+   ],
+   "by_source": {
+    "ADR": {
+     "queries": 18,
+     "governing@1": 0.5,
+     "recall@5": 0.667
+    },
+    "map": {
+     "queries": 5,
+     "governing@1": 0.0,
+     "recall@5": 0.0
+    },
+    "other docs": {
+     "queries": 7,
+     "governing@1": 0.286,
+     "recall@5": 0.429
+    }
+   }
+  },
+  "v3 without topic boost": {
+   "passages": 1982,
+   "governing@1": 0.3,
+   "recall@5": 0.533,
+   "mrr": 0.417,
+   "ndcg@5": 0.458,
+   "mean_chars_top5": 1493,
+   "queries": [
+    {
+     "id": "H1",
+     "governing_rank": 2,
+     "top1": "docs/adr/0018-dfg-semantics-and-limitations.md:14 ADR-0018: Directly-follows graph semantics and limitations > Decision "
+    },
+    {
+     "id": "H2",
+     "governing_rank": 2,
+     "top1": "docs/adr/0014-event-storage-ordering-immutability.md:43 ADR-0014: Event storage, identity, ordering and immutability > Decisio"
+    },
+    {
+     "id": "H3",
+     "governing_rank": 1,
+     "top1": "docs/adr/0014-event-storage-ordering-immutability.md:41 ADR-0014: Event storage, identity, ordering and immutability > Decisio"
+    },
+    {
+     "id": "H4",
+     "governing_rank": null,
+     "top1": "docs/adr/0018-dfg-semantics-and-limitations.md:35 ADR-0018: Directly-follows graph semantics and limitations > Decision "
+    },
+    {
+     "id": "H5",
+     "governing_rank": 2,
+     "top1": "docs/adr/0020-provenance-and-drill-down.md:26 ADR-0020: Provenance and drill-down > Decision"
+    },
+    {
+     "id": "H6",
+     "governing_rank": null,
+     "top1": "docs/adr/0023-graph-view-and-filter-contract.md:48 ADR-0023: Graph views are derived from the stored model, bounded, and "
+    },
+    {
+     "id": "H7",
+     "governing_rank": 1,
+     "top1": "docs/adr/0006-asynchronous-processing-celery-redis.md:22 ADR-0006: Background processing with Celery on Redis > Decision"
+    },
+    {
+     "id": "H8",
+     "governing_rank": 1,
+     "top1": "docs/adr/0008-api-contract-openapi-generated-types.md:19 ADR-0008: OpenAPI as the contract, with generated TypeScript types > D"
+    },
+    {
+     "id": "H9",
+     "governing_rank": 2,
+     "top1": "docs/adr/0010-observability-structured-logging.md:23 ADR-0010: Structured JSON logging with request correlation > Decision"
+    },
+    {
+     "id": "H10",
+     "governing_rank": 1,
+     "top1": "docs/adr/0011-health-and-readiness-semantics.md:14 ADR-0011: Liveness and readiness semantics > Decision"
+    },
+    {
+     "id": "H11",
+     "governing_rank": 1,
+     "top1": "docs/adr/0016-browser-api-proxy.md:25 ADR-0016: Browser access to the API through a same-origin proxy > Deci"
+    },
+    {
+     "id": "H12",
+     "governing_rank": 2,
+     "top1": "docs/adr/0021-discovery-execution-and-caching.md:95 ADR-0021: Discovery execution lifecycle and caching > Consequences"
+    },
+    {
+     "id": "H13",
+     "governing_rank": null,
+     "top1": "docs/adr/0026-explorer-interaction-and-accessibility.md:121 ADR-0026: Explorer interaction: URL state, keyboard paths, an inspecto"
+    },
+    {
+     "id": "H14",
+     "governing_rank": 1,
+     "top1": "docs/adr/0023-graph-view-and-filter-contract.md:23 ADR-0023: Graph views are derived from the stored model, bounded, and "
+    },
+    {
+     "id": "H15",
+     "governing_rank": null,
+     "top1": "docs/adr/0025-rendering-budgets-and-degradation.md:53 ADR-0025: Rendering budgets of 300 activities and 1,500 transitions, w"
+    },
+    {
+     "id": "H16",
+     "governing_rank": null,
+     "top1": "docs/adr/0025-rendering-budgets-and-degradation.md:15 ADR-0025: Rendering budgets of 300 activities and 1,500 transitions, w"
+    },
+    {
+     "id": "H17",
+     "governing_rank": 2,
+     "top1": "docs/adr/0033-multi-agent-engineering-on-orca.md:51 ADR-0033: Multi-agent engineering on Orca's native orchestration, with"
+    },
+    {
+     "id": "H18",
+     "governing_rank": 1,
+     "top1": "docs/adr/0036-agents-run-on-existing-subscriptions-only.md:41 ADR-0036: Agents run on the owner's existing subscriptions only > Deci"
+    },
+    {
+     "id": "H19",
+     "governing_rank": null,
+     "top1": "docs/adr/0021-discovery-execution-and-caching.md:16 ADR-0021: Discovery execution lifecycle and caching > Decision > Share"
+    },
+    {
+     "id": "H20",
+     "governing_rank": null,
+     "top1": "docs/security/threat-model.md:104 Threat model > Threats and controls > B5: uploaded event logs (Phase 0"
+    },
+    {
+     "id": "H21",
+     "governing_rank": null,
+     "top1": "docs/adr/0015-ingestion-job-lifecycle.md:41 ADR-0015: Ingestion job lifecycle: state machine, leases, idempotency "
+    },
+    {
+     "id": "H22",
+     "governing_rank": null,
+     "top1": "docs/adr/0024-graph-layout-elk-in-a-worker.md:55 ADR-0024: Layout with ELK's layered algorithm in a Web Worker, ordered"
+    },
+    {
+     "id": "H23",
+     "governing_rank": null,
+     "top1": "docs/adr/0021-discovery-execution-and-caching.md:26 ADR-0021: Discovery execution lifecycle and caching > Decision > Reque"
+    },
+    {
+     "id": "H24",
+     "governing_rank": null,
+     "top1": "docs/architecture/glossary.md:248 Glossary > Scenario vocabulary (for the reference datasets) > Order-to"
+    },
+    {
+     "id": "H25",
+     "governing_rank": 1,
+     "top1": "docs/architecture/domain-modules.md:50 Domain modules > Modules > 1. Workspace Management"
+    },
+    {
+     "id": "H26",
+     "governing_rank": null,
+     "top1": "docs/adr/0024-graph-layout-elk-in-a-worker.md:79 ADR-0024: Layout with ELK's layered algorithm in a Web Worker, ordered"
+    },
+    {
+     "id": "H27",
+     "governing_rank": null,
+     "top1": "docs/engineering/exceptions-and-release-blockers.md:19 Accepted exceptions and public-release blockers > Accepted exceptions "
+    },
+    {
+     "id": "H28",
+     "governing_rank": null,
+     "top1": "docs/adr/0014-event-storage-ordering-immutability.md:48 ADR-0014: Event storage, identity, ordering and immutability > Decisio"
+    },
+    {
+     "id": "H29",
+     "governing_rank": 2,
+     "top1": "docs/roadmap.md:132 Roadmap > Phase 04: Performance and bottleneck analysis"
+    },
+    {
+     "id": "H30",
+     "governing_rank": 1,
+     "top1": "docs/engineering/ai-engineering/templates/review-report.md:10 Review report template > Severity:"
+    }
+   ],
+   "by_source": {
+    "ADR": {
+     "queries": 18,
+     "governing@1": 0.389,
+     "recall@5": 0.722
+    },
+    "map": {
+     "queries": 5,
+     "governing@1": 0.0,
+     "recall@5": 0.0
+    },
+    "other docs": {
+     "queries": 7,
+     "governing@1": 0.286,
+     "recall@5": 0.429
+    }
+   }
+  },
+  "v3 with feedback (experimental)": {
+   "passages": 1982,
+   "governing@1": 0.3,
+   "recall@5": 0.533,
+   "mrr": 0.397,
+   "ndcg@5": 0.478,
+   "mean_chars_top5": 1404,
+   "queries": [
+    {
+     "id": "H1",
+     "governing_rank": 1,
+     "top1": "docs/adr/0014-event-storage-ordering-immutability.md:46 ADR-0014: Event storage, identity, ordering and immutability > Decisio"
+    },
+    {
+     "id": "H2",
+     "governing_rank": 2,
+     "top1": "docs/adr/0014-event-storage-ordering-immutability.md:43 ADR-0014: Event storage, identity, ordering and immutability > Decisio"
+    },
+    {
+     "id": "H3",
+     "governing_rank": 1,
+     "top1": "docs/adr/0014-event-storage-ordering-immutability.md:41 ADR-0014: Event storage, identity, ordering and immutability > Decisio"
+    },
+    {
+     "id": "H4",
+     "governing_rank": null,
+     "top1": "docs/adr/0018-dfg-semantics-and-limitations.md:35 ADR-0018: Directly-follows graph semantics and limitations > Decision "
+    },
+    {
+     "id": "H5",
+     "governing_rank": 1,
+     "top1": "docs/adr/0018-dfg-semantics-and-limitations.md:53 ADR-0018: Directly-follows graph semantics and limitations > Decision "
+    },
+    {
+     "id": "H6",
+     "governing_rank": null,
+     "top1": "docs/adr/0023-graph-view-and-filter-contract.md:48 ADR-0023: Graph views are derived from the stored model, bounded, and "
+    },
+    {
+     "id": "H7",
+     "governing_rank": 4,
+     "top1": "docs/adr/0015-ingestion-job-lifecycle.md:53 ADR-0015: Ingestion job lifecycle: state machine, leases, idempotency "
+    },
+    {
+     "id": "H8",
+     "governing_rank": 1,
+     "top1": "docs/adr/0008-api-contract-openapi-generated-types.md:19 ADR-0008: OpenAPI as the contract, with generated TypeScript types > D"
+    },
+    {
+     "id": "H9",
+     "governing_rank": 2,
+     "top1": "docs/adr/0009-error-model-rfc9457-problem-details.md:35 ADR-0009: RFC 9457 Problem Details for every error > Decision > One de"
+    },
+    {
+     "id": "H10",
+     "governing_rank": 1,
+     "top1": "docs/adr/0011-health-and-readiness-semantics.md:14 ADR-0011: Liveness and readiness semantics > Decision"
+    },
+    {
+     "id": "H11",
+     "governing_rank": 1,
+     "top1": "docs/adr/0016-browser-api-proxy.md:25 ADR-0016: Browser access to the API through a same-origin proxy > Deci"
+    },
+    {
+     "id": "H12",
+     "governing_rank": 2,
+     "top1": "docs/adr/0021-discovery-execution-and-caching.md:49 ADR-0021: Discovery execution lifecycle and caching > Decision > Failu"
+    },
+    {
+     "id": "H13",
+     "governing_rank": null,
+     "top1": "docs/security/threat-model.md:26 Threat model > Assets > Integrity of results"
+    },
+    {
+     "id": "H14",
+     "governing_rank": 1,
+     "top1": "docs/adr/0023-graph-view-and-filter-contract.md:23 ADR-0023: Graph views are derived from the stored model, bounded, and "
+    },
+    {
+     "id": "H15",
+     "governing_rank": null,
+     "top1": "docs/adr/0025-rendering-budgets-and-degradation.md:53 ADR-0025: Rendering budgets of 300 activities and 1,500 transitions, w"
+    },
+    {
+     "id": "H16",
+     "governing_rank": null,
+     "top1": "docs/adr/0027-view-identity-cursors-and-caching.md:56 ADR-0027: View identity, no view cursors, and no view caching > Decisi"
+    },
+    {
+     "id": "H17",
+     "governing_rank": 3,
+     "top1": "docs/adr/0033-multi-agent-engineering-on-orca.md:51 ADR-0033: Multi-agent engineering on Orca's native orchestration, with"
+    },
+    {
+     "id": "H18",
+     "governing_rank": 1,
+     "top1": "docs/adr/0036-agents-run-on-existing-subscriptions-only.md:41 ADR-0036: Agents run on the owner's existing subscriptions only > Deci"
+    },
+    {
+     "id": "H19",
+     "governing_rank": null,
+     "top1": "docs/adr/0021-discovery-execution-and-caching.md:16 ADR-0021: Discovery execution lifecycle and caching > Decision > Share"
+    },
+    {
+     "id": "H20",
+     "governing_rank": null,
+     "top1": "docs/security/threat-model.md:100 Threat model > Threats and controls > B5: uploaded event logs (Phase 0"
+    },
+    {
+     "id": "H21",
+     "governing_rank": null,
+     "top1": "docs/adr/0015-ingestion-job-lifecycle.md:41 ADR-0015: Ingestion job lifecycle: state machine, leases, idempotency "
+    },
+    {
+     "id": "H22",
+     "governing_rank": null,
+     "top1": "docs/adr/0003-monorepo-layout-and-toolchains.md:21 ADR-0003: Monorepo layout and toolchains > Decision > `apps/web`"
+    },
+    {
+     "id": "H23",
+     "governing_rank": null,
+     "top1": "docs/adr/0021-discovery-execution-and-caching.md:16 ADR-0021: Discovery execution lifecycle and caching > Decision > Share"
+    },
+    {
+     "id": "H24",
+     "governing_rank": null,
+     "top1": "docs/architecture/glossary.md:248 Glossary > Scenario vocabulary (for the reference datasets) > Order-to"
+    },
+    {
+     "id": "H25",
+     "governing_rank": 1,
+     "top1": "docs/architecture/domain-modules.md:50 Domain modules > Modules > 1. Workspace Management"
+    },
+    {
+     "id": "H26",
+     "governing_rank": null,
+     "top1": "docs/adr/0024-graph-layout-elk-in-a-worker.md:79 ADR-0024: Layout with ELK's layered algorithm in a Web Worker, ordered"
+    },
+    {
+     "id": "H27",
+     "governing_rank": null,
+     "top1": "docs/engineering/exceptions-and-release-blockers.md:19 Accepted exceptions and public-release blockers > Accepted exceptions "
+    },
+    {
+     "id": "H28",
+     "governing_rank": null,
+     "top1": "docs/adr/0015-ingestion-job-lifecycle.md:34 ADR-0015: Ingestion job lifecycle: state machine, leases, idempotency "
+    },
+    {
+     "id": "H29",
+     "governing_rank": 2,
+     "top1": "docs/roadmap.md:132 Roadmap > Phase 04: Performance and bottleneck analysis"
+    },
+    {
+     "id": "H30",
+     "governing_rank": 3,
+     "top1": "docs/security/threat-model.md:168 Threat model > Residual risks: decisions from the Phase 00 review (202"
+    }
+   ],
+   "by_source": {
+    "ADR": {
+     "queries": 18,
+     "governing@1": 0.444,
+     "recall@5": 0.722
+    },
+    "map": {
+     "queries": 5,
+     "governing@1": 0.0,
+     "recall@5": 0.0
+    },
+    "other docs": {
+     "queries": 7,
+     "governing@1": 0.143,
+     "recall@5": 0.429
+    }
+   }
+  },
+  "v3 (shipped), query only": {
+   "passages": 1982,
+   "governing@1": 0.4,
+   "recall@5": 0.533,
+   "mrr": 0.467,
+   "ndcg@5": 0.499,
+   "mean_chars_top5": 1466,
+   "queries": [
+    {
+     "id": "H1",
+     "governing_rank": 1,
+     "top1": "docs/adr/0014-event-storage-ordering-immutability.md:46 ADR-0014: Event storage, identity, ordering and immutability > Decisio"
+    },
+    {
+     "id": "H2",
+     "governing_rank": 2,
+     "top1": "docs/adr/0014-event-storage-ordering-immutability.md:43 ADR-0014: Event storage, identity, ordering and immutability > Decisio"
+    },
+    {
+     "id": "H3",
+     "governing_rank": 1,
+     "top1": "docs/adr/0014-event-storage-ordering-immutability.md:41 ADR-0014: Event storage, identity, ordering and immutability > Decisio"
+    },
+    {
+     "id": "H4",
+     "governing_rank": null,
+     "top1": "docs/adr/0018-dfg-semantics-and-limitations.md:35 ADR-0018: Directly-follows graph semantics and limitations > Decision "
+    },
+    {
+     "id": "H5",
+     "governing_rank": 1,
+     "top1": "docs/adr/0018-dfg-semantics-and-limitations.md:53 ADR-0018: Directly-follows graph semantics and limitations > Decision "
+    },
+    {
+     "id": "H6",
+     "governing_rank": null,
+     "top1": "docs/adr/0023-graph-view-and-filter-contract.md:48 ADR-0023: Graph views are derived from the stored model, bounded, and "
+    },
+    {
+     "id": "H7",
+     "governing_rank": 1,
+     "top1": "docs/adr/0006-asynchronous-processing-celery-redis.md:22 ADR-0006: Background processing with Celery on Redis > Decision"
+    },
+    {
+     "id": "H8",
+     "governing_rank": 1,
+     "top1": "docs/adr/0008-api-contract-openapi-generated-types.md:19 ADR-0008: OpenAPI as the contract, with generated TypeScript types > D"
+    },
+    {
+     "id": "H9",
+     "governing_rank": 1,
+     "top1": "docs/adr/0009-error-model-rfc9457-problem-details.md:22 ADR-0009: RFC 9457 Problem Details for every error > Decision > Reques"
+    },
+    {
+     "id": "H10",
+     "governing_rank": 1,
+     "top1": "docs/adr/0011-health-and-readiness-semantics.md:14 ADR-0011: Liveness and readiness semantics > Decision"
+    },
+    {
+     "id": "H11",
+     "governing_rank": 1,
+     "top1": "docs/adr/0016-browser-api-proxy.md:25 ADR-0016: Browser access to the API through a same-origin proxy > Deci"
+    },
+    {
+     "id": "H12",
+     "governing_rank": 2,
+     "top1": "docs/adr/0021-discovery-execution-and-caching.md:95 ADR-0021: Discovery execution lifecycle and caching > Consequences"
+    },
+    {
+     "id": "H13",
+     "governing_rank": null,
+     "top1": "docs/adr/0026-explorer-interaction-and-accessibility.md:121 ADR-0026: Explorer interaction: URL state, keyboard paths, an inspecto"
+    },
+    {
+     "id": "H14",
+     "governing_rank": 1,
+     "top1": "docs/adr/0023-graph-view-and-filter-contract.md:23 ADR-0023: Graph views are derived from the stored model, bounded, and "
+    },
+    {
+     "id": "H15",
+     "governing_rank": null,
+     "top1": "docs/adr/0025-rendering-budgets-and-degradation.md:53 ADR-0025: Rendering budgets of 300 activities and 1,500 transitions, w"
+    },
+    {
+     "id": "H16",
+     "governing_rank": null,
+     "top1": "docs/adr/0025-rendering-budgets-and-degradation.md:15 ADR-0025: Rendering budgets of 300 activities and 1,500 transitions, w"
+    },
+    {
+     "id": "H17",
+     "governing_rank": 2,
+     "top1": "docs/adr/0033-multi-agent-engineering-on-orca.md:51 ADR-0033: Multi-agent engineering on Orca's native orchestration, with"
+    },
+    {
+     "id": "H18",
+     "governing_rank": 1,
+     "top1": "docs/adr/0036-agents-run-on-existing-subscriptions-only.md:41 ADR-0036: Agents run on the owner's existing subscriptions only > Deci"
+    },
+    {
+     "id": "H19",
+     "governing_rank": null,
+     "top1": "docs/adr/0015-ingestion-job-lifecycle.md:29 ADR-0015: Ingestion job lifecycle: state machine, leases, idempotency "
+    },
+    {
+     "id": "H20",
+     "governing_rank": null,
+     "top1": "docs/security/threat-model.md:104 Threat model > Threats and controls > B5: uploaded event logs (Phase 0"
+    },
+    {
+     "id": "H21",
+     "governing_rank": null,
+     "top1": "docs/adr/0015-ingestion-job-lifecycle.md:41 ADR-0015: Ingestion job lifecycle: state machine, leases, idempotency "
+    },
+    {
+     "id": "H22",
+     "governing_rank": null,
+     "top1": "docs/adr/0024-graph-layout-elk-in-a-worker.md:55 ADR-0024: Layout with ELK's layered algorithm in a Web Worker, ordered"
+    },
+    {
+     "id": "H23",
+     "governing_rank": null,
+     "top1": "docs/adr/0021-discovery-execution-and-caching.md:26 ADR-0021: Discovery execution lifecycle and caching > Decision > Reque"
+    },
+    {
+     "id": "H24",
+     "governing_rank": null,
+     "top1": "docs/architecture/glossary.md:248 Glossary > Scenario vocabulary (for the reference datasets) > Order-to"
+    },
+    {
+     "id": "H25",
+     "governing_rank": 1,
+     "top1": "docs/architecture/domain-modules.md:50 Domain modules > Modules > 1. Workspace Management"
+    },
+    {
+     "id": "H26",
+     "governing_rank": null,
+     "top1": "docs/adr/0024-graph-layout-elk-in-a-worker.md:79 ADR-0024: Layout with ELK's layered algorithm in a Web Worker, ordered"
+    },
+    {
+     "id": "H27",
+     "governing_rank": null,
+     "top1": "docs/engineering/exceptions-and-release-blockers.md:19 Accepted exceptions and public-release blockers > Accepted exceptions "
+    },
+    {
+     "id": "H28",
+     "governing_rank": null,
+     "top1": "docs/adr/0014-event-storage-ordering-immutability.md:48 ADR-0014: Event storage, identity, ordering and immutability > Decisio"
+    },
+    {
+     "id": "H29",
+     "governing_rank": 2,
+     "top1": "docs/roadmap.md:132 Roadmap > Phase 04: Performance and bottleneck analysis"
+    },
+    {
+     "id": "H30",
+     "governing_rank": 1,
+     "top1": "docs/engineering/ai-engineering/templates/review-report.md:10 Review report template > Severity:"
+    }
+   ],
+   "by_source": {
+    "ADR": {
+     "queries": 18,
+     "governing@1": 0.556,
+     "recall@5": 0.722
+    },
+    "map": {
+     "queries": 5,
+     "governing@1": 0.0,
+     "recall@5": 0.0
+    },
+    "other docs": {
+     "queries": 7,
+     "governing@1": 0.286,
+     "recall@5": 0.429
+    }
+   }
+  },
+  "v3 (shipped) + named ADRs": {
+   "passages": 1982,
+   "governing@1": 0.433,
+   "recall@5": 0.567,
+   "mrr": 0.5,
+   "ndcg@5": 0.564,
+   "mean_chars_top5": 1405,
+   "queries": [
+    {
+     "id": "H1",
+     "governing_rank": 1,
+     "top1": "docs/adr/0014-event-storage-ordering-immutability.md:46 ADR-0014: Event storage, identity, ordering and immutability > Decisio"
+    },
+    {
+     "id": "H2",
+     "governing_rank": 2,
+     "top1": "docs/adr/0014-event-storage-ordering-immutability.md:43 ADR-0014: Event storage, identity, ordering and immutability > Decisio"
+    },
+    {
+     "id": "H3",
+     "governing_rank": 1,
+     "top1": "docs/adr/0014-event-storage-ordering-immutability.md:41 ADR-0014: Event storage, identity, ordering and immutability > Decisio"
+    },
+    {
+     "id": "H4",
+     "governing_rank": null,
+     "top1": "docs/adr/0018-dfg-semantics-and-limitations.md:35 ADR-0018: Directly-follows graph semantics and limitations > Decision "
+    },
+    {
+     "id": "H5",
+     "governing_rank": 1,
+     "top1": "docs/adr/0018-dfg-semantics-and-limitations.md:53 ADR-0018: Directly-follows graph semantics and limitations > Decision "
+    },
+    {
+     "id": "H6",
+     "governing_rank": null,
+     "top1": "docs/adr/0018-dfg-semantics-and-limitations.md:14 ADR-0018: Directly-follows graph semantics and limitations > Decision "
+    },
+    {
+     "id": "H7",
+     "governing_rank": 1,
+     "top1": "docs/adr/0006-asynchronous-processing-celery-redis.md:22 ADR-0006: Background processing with Celery on Redis > Decision"
+    },
+    {
+     "id": "H8",
+     "governing_rank": 1,
+     "top1": "docs/adr/0008-api-contract-openapi-generated-types.md:19 ADR-0008: OpenAPI as the contract, with generated TypeScript types > D"
+    },
+    {
+     "id": "H9",
+     "governing_rank": 1,
+     "top1": "docs/adr/0009-error-model-rfc9457-problem-details.md:22 ADR-0009: RFC 9457 Problem Details for every error > Decision > Reques"
+    },
+    {
+     "id": "H10",
+     "governing_rank": 1,
+     "top1": "docs/adr/0011-health-and-readiness-semantics.md:14 ADR-0011: Liveness and readiness semantics > Decision"
+    },
+    {
+     "id": "H11",
+     "governing_rank": 1,
+     "top1": "docs/adr/0016-browser-api-proxy.md:25 ADR-0016: Browser access to the API through a same-origin proxy > Deci"
+    },
+    {
+     "id": "H12",
+     "governing_rank": 2,
+     "top1": "docs/adr/0021-discovery-execution-and-caching.md:95 ADR-0021: Discovery execution lifecycle and caching > Consequences"
+    },
+    {
+     "id": "H13",
+     "governing_rank": 1,
+     "top1": "docs/adr/0022-discovery-limits-and-complexity.md:28 ADR-0022: Discovery resource limits and analytical complexity > Decisi"
+    },
+    {
+     "id": "H14",
+     "governing_rank": 1,
+     "top1": "docs/adr/0023-graph-view-and-filter-contract.md:23 ADR-0023: Graph views are derived from the stored model, bounded, and "
+    },
+    {
+     "id": "H15",
+     "governing_rank": null,
+     "top1": "docs/adr/0025-rendering-budgets-and-degradation.md:53 ADR-0025: Rendering budgets of 300 activities and 1,500 transitions, w"
+    },
+    {
+     "id": "H16",
+     "governing_rank": null,
+     "top1": "docs/adr/0027-view-identity-cursors-and-caching.md:56 ADR-0027: View identity, no view cursors, and no view caching > Decisi"
+    },
+    {
+     "id": "H17",
+     "governing_rank": 2,
+     "top1": "docs/adr/0033-multi-agent-engineering-on-orca.md:51 ADR-0033: Multi-agent engineering on Orca's native orchestration, with"
+    },
+    {
+     "id": "H18",
+     "governing_rank": 1,
+     "top1": "docs/adr/0036-agents-run-on-existing-subscriptions-only.md:41 ADR-0036: Agents run on the owner's existing subscriptions only > Deci"
+    },
+    {
+     "id": "H19",
+     "governing_rank": null,
+     "top1": "docs/adr/0015-ingestion-job-lifecycle.md:29 ADR-0015: Ingestion job lifecycle: state machine, leases, idempotency "
+    },
+    {
+     "id": "H20",
+     "governing_rank": null,
+     "top1": "docs/security/threat-model.md:104 Threat model > Threats and controls > B5: uploaded event logs (Phase 0"
+    },
+    {
+     "id": "H21",
+     "governing_rank": null,
+     "top1": "docs/adr/0015-ingestion-job-lifecycle.md:41 ADR-0015: Ingestion job lifecycle: state machine, leases, idempotency "
+    },
+    {
+     "id": "H22",
+     "governing_rank": null,
+     "top1": "docs/adr/0024-graph-layout-elk-in-a-worker.md:55 ADR-0024: Layout with ELK's layered algorithm in a Web Worker, ordered"
+    },
+    {
+     "id": "H23",
+     "governing_rank": null,
+     "top1": "docs/adr/0021-discovery-execution-and-caching.md:26 ADR-0021: Discovery execution lifecycle and caching > Decision > Reque"
+    },
+    {
+     "id": "H24",
+     "governing_rank": null,
+     "top1": "docs/architecture/glossary.md:248 Glossary > Scenario vocabulary (for the reference datasets) > Order-to"
+    },
+    {
+     "id": "H25",
+     "governing_rank": 1,
+     "top1": "docs/architecture/domain-modules.md:50 Domain modules > Modules > 1. Workspace Management"
+    },
+    {
+     "id": "H26",
+     "governing_rank": null,
+     "top1": "docs/adr/0024-graph-layout-elk-in-a-worker.md:79 ADR-0024: Layout with ELK's layered algorithm in a Web Worker, ordered"
+    },
+    {
+     "id": "H27",
+     "governing_rank": null,
+     "top1": "docs/engineering/exceptions-and-release-blockers.md:19 Accepted exceptions and public-release blockers > Accepted exceptions "
+    },
+    {
+     "id": "H28",
+     "governing_rank": null,
+     "top1": "docs/adr/0014-event-storage-ordering-immutability.md:48 ADR-0014: Event storage, identity, ordering and immutability > Decisio"
+    },
+    {
+     "id": "H29",
+     "governing_rank": 2,
+     "top1": "docs/roadmap.md:132 Roadmap > Phase 04: Performance and bottleneck analysis"
+    },
+    {
+     "id": "H30",
+     "governing_rank": 1,
+     "top1": "docs/engineering/ai-engineering/templates/review-report.md:10 Review report template > Severity:"
+    }
+   ],
+   "by_source": {
+    "ADR": {
+     "queries": 18,
+     "governing@1": 0.611,
+     "recall@5": 0.778
+    },
+    "map": {
+     "queries": 5,
+     "governing@1": 0.0,
+     "recall@5": 0.0
+    },
+    "other docs": {
+     "queries": 7,
+     "governing@1": 0.286,
+     "recall@5": 0.429
+    }
+   }
+  },
+  "A: named ADRs read whole, no retrieval": {
+   "governing contained": 0.6,
+   "mean_chars": 2620,
+   "queries": [
+    {
+     "id": "H1",
+     "named": [
+      "0014"
+     ],
+     "contains_governing": true
+    },
+    {
+     "id": "H2",
+     "named": [
+      "0014"
+     ],
+     "contains_governing": true
+    },
+    {
+     "id": "H3",
+     "named": [
+      "0014"
+     ],
+     "contains_governing": true
+    },
+    {
+     "id": "H4",
+     "named": [
+      "0018"
+     ],
+     "contains_governing": true
+    },
+    {
+     "id": "H5",
+     "named": [
+      "0018"
+     ],
+     "contains_governing": true
+    },
+    {
+     "id": "H6",
+     "named": [
+      "0018"
+     ],
+     "contains_governing": true
+    },
+    {
+     "id": "H7",
+     "named": [
+      "0006"
+     ],
+     "contains_governing": true
+    },
+    {
+     "id": "H8",
+     "named": [
+      "0008"
+     ],
+     "contains_governing": true
+    },
+    {
+     "id": "H9",
+     "named": [
+      "0009"
+     ],
+     "contains_governing": true
+    },
+    {
+     "id": "H10",
+     "named": [
+      "0011"
+     ],
+     "contains_governing": true
+    },
+    {
+     "id": "H11",
+     "named": [
+      "0016"
+     ],
+     "contains_governing": true
+    },
+    {
+     "id": "H12",
+     "named": [
+      "0021"
+     ],
+     "contains_governing": true
+    },
+    {
+     "id": "H13",
+     "named": [
+      "0022"
+     ],
+     "contains_governing": true
+    },
+    {
+     "id": "H14",
+     "named": [
+      "0023"
+     ],
+     "contains_governing": true
+    },
+    {
+     "id": "H15",
+     "named": [
+      "0025"
+     ],
+     "contains_governing": true
+    },
+    {
+     "id": "H16",
+     "named": [
+      "0027"
+     ],
+     "contains_governing": true
+    },
+    {
+     "id": "H17",
+     "named": [
+      "0033"
+     ],
+     "contains_governing": true
+    },
+    {
+     "id": "H18",
+     "named": [
+      "0036"
+     ],
+     "contains_governing": true
+    },
+    {
+     "id": "H19",
+     "named": [],
+     "contains_governing": false
+    },
+    {
+     "id": "H20",
+     "named": [],
+     "contains_governing": false
+    },
+    {
+     "id": "H21",
+     "named": [],
+     "contains_governing": false
+    },
+    {
+     "id": "H22",
+     "named": [],
+     "contains_governing": false
+    },
+    {
+     "id": "H23",
+     "named": [],
+     "contains_governing": false
+    },
+    {
+     "id": "H24",
+     "named": [],
+     "contains_governing": false
+    },
+    {
+     "id": "H25",
+     "named": [],
+     "contains_governing": false
+    },
+    {
+     "id": "H26",
+     "named": [],
+     "contains_governing": false
+    },
+    {
+     "id": "H27",
+     "named": [],
+     "contains_governing": false
+    },
+    {
+     "id": "H28",
+     "named": [],
+     "contains_governing": false
+    },
+    {
+     "id": "H29",
+     "named": [],
+     "contains_governing": false
+    },
+    {
+     "id": "H30",
+     "named": [],
+     "contains_governing": false
+    }
+   ]
+  },
+  "C: v3 + LSA (lsa)": {
+   "governing@1": 0.133,
+   "recall@5": 0.3,
+   "by_source": {
+    "ADR": {
+     "queries": 18,
+     "governing@1": 0.167,
+     "recall@5": 0.333
+    },
+    "map": {
+     "queries": 5,
+     "governing@1": 0.2,
+     "recall@5": 0.4
+    },
+    "other docs": {
+     "queries": 7,
+     "governing@1": 0.0,
+     "recall@5": 0.143
+    }
+   },
+   "queries": [
+    {
+     "id": "H1",
+     "governing_rank": null
+    },
+    {
+     "id": "H2",
+     "governing_rank": 4
+    },
+    {
+     "id": "H3",
+     "governing_rank": null
+    },
+    {
+     "id": "H4",
+     "governing_rank": null
+    },
+    {
+     "id": "H5",
+     "governing_rank": 1
+    },
+    {
+     "id": "H6",
+     "governing_rank": null
+    },
+    {
+     "id": "H7",
+     "governing_rank": null
+    },
+    {
+     "id": "H8",
+     "governing_rank": 2
+    },
+    {
+     "id": "H9",
+     "governing_rank": 2
+    },
+    {
+     "id": "H10",
+     "governing_rank": null
+    },
+    {
+     "id": "H11",
+     "governing_rank": null
+    },
+    {
+     "id": "H12",
+     "governing_rank": null
+    },
+    {
+     "id": "H13",
+     "governing_rank": null
+    },
+    {
+     "id": "H14",
+     "governing_rank": 1
+    },
+    {
+     "id": "H15",
+     "governing_rank": null
+    },
+    {
+     "id": "H16",
+     "governing_rank": null
+    },
+    {
+     "id": "H17",
+     "governing_rank": null
+    },
+    {
+     "id": "H18",
+     "governing_rank": 1
+    },
+    {
+     "id": "H19",
+     "governing_rank": 1
+    },
+    {
+     "id": "H20",
+     "governing_rank": null
+    },
+    {
+     "id": "H21",
+     "governing_rank": null
+    },
+    {
+     "id": "H22",
+     "governing_rank": null
+    },
+    {
+     "id": "H23",
+     "governing_rank": 4
+    },
+    {
+     "id": "H24",
+     "governing_rank": null
+    },
+    {
+     "id": "H25",
+     "governing_rank": null
+    },
+    {
+     "id": "H26",
+     "governing_rank": null
+    },
+    {
+     "id": "H27",
+     "governing_rank": null
+    },
+    {
+     "id": "H28",
+     "governing_rank": null
+    },
+    {
+     "id": "H29",
+     "governing_rank": 3
+    },
+    {
+     "id": "H30",
+     "governing_rank": null
+    }
+   ]
+  },
+  "C: v3 + LSA (rrf)": {
+   "governing@1": 0.167,
+   "recall@5": 0.433,
+   "by_source": {
+    "ADR": {
+     "queries": 18,
+     "governing@1": 0.278,
+     "recall@5": 0.5
+    },
+    "map": {
+     "queries": 5,
+     "governing@1": 0.0,
+     "recall@5": 0.4
+    },
+    "other docs": {
+     "queries": 7,
+     "governing@1": 0.0,
+     "recall@5": 0.286
+    }
+   },
+   "queries": [
+    {
+     "id": "H1",
+     "governing_rank": null
+    },
+    {
+     "id": "H2",
+     "governing_rank": 3
+    },
+    {
+     "id": "H3",
+     "governing_rank": null
+    },
+    {
+     "id": "H4",
+     "governing_rank": null
+    },
+    {
+     "id": "H5",
+     "governing_rank": 1
+    },
+    {
+     "id": "H6",
+     "governing_rank": null
+    },
+    {
+     "id": "H7",
+     "governing_rank": 4
+    },
+    {
+     "id": "H8",
+     "governing_rank": 1
+    },
+    {
+     "id": "H9",
+     "governing_rank": 1
+    },
+    {
+     "id": "H10",
+     "governing_rank": null
+    },
+    {
+     "id": "H11",
+     "governing_rank": 3
+    },
+    {
+     "id": "H12",
+     "governing_rank": 4
+    },
+    {
+     "id": "H13",
+     "governing_rank": null
+    },
+    {
+     "id": "H14",
+     "governing_rank": 1
+    },
+    {
+     "id": "H15",
+     "governing_rank": null
+    },
+    {
+     "id": "H16",
+     "governing_rank": null
+    },
+    {
+     "id": "H17",
+     "governing_rank": null
+    },
+    {
+     "id": "H18",
+     "governing_rank": 1
+    },
+    {
+     "id": "H19",
+     "governing_rank": 4
+    },
+    {
+     "id": "H20",
+     "governing_rank": null
+    },
+    {
+     "id": "H21",
+     "governing_rank": null
+    },
+    {
+     "id": "H22",
+     "governing_rank": null
+    },
+    {
+     "id": "H23",
+     "governing_rank": 4
+    },
+    {
+     "id": "H24",
+     "governing_rank": null
+    },
+    {
+     "id": "H25",
+     "governing_rank": 3
+    },
+    {
+     "id": "H26",
+     "governing_rank": null
+    },
+    {
+     "id": "H27",
+     "governing_rank": null
+    },
+    {
+     "id": "H28",
+     "governing_rank": null
+    },
+    {
+     "id": "H29",
+     "governing_rank": 3
+    },
+    {
+     "id": "H30",
+     "governing_rank": null
+    }
+   ]
+  },
+  "C: v3 + LSA (blend)": {
+   "governing@1": 0.333,
+   "recall@5": 0.533,
+   "by_source": {
+    "ADR": {
+     "queries": 18,
+     "governing@1": 0.5,
+     "recall@5": 0.722
+    },
+    "map": {
+     "queries": 5,
+     "governing@1": 0.0,
+     "recall@5": 0.0
+    },
+    "other docs": {
+     "queries": 7,
+     "governing@1": 0.143,
+     "recall@5": 0.429
+    }
+   },
+   "queries": [
+    {
+     "id": "H1",
+     "governing_rank": 1
+    },
+    {
+     "id": "H2",
+     "governing_rank": 3
+    },
+    {
+     "id": "H3",
+     "governing_rank": 2
+    },
+    {
+     "id": "H4",
+     "governing_rank": null
+    },
+    {
+     "id": "H5",
+     "governing_rank": 1
+    },
+    {
+     "id": "H6",
+     "governing_rank": null
+    },
+    {
+     "id": "H7",
+     "governing_rank": 1
+    },
+    {
+     "id": "H8",
+     "governing_rank": 1
+    },
+    {
+     "id": "H9",
+     "governing_rank": 1
+    },
+    {
+     "id": "H10",
+     "governing_rank": 1
+    },
+    {
+     "id": "H11",
+     "governing_rank": 1
+    },
+    {
+     "id": "H12",
+     "governing_rank": 2
+    },
+    {
+     "id": "H13",
+     "governing_rank": null
+    },
+    {
+     "id": "H14",
+     "governing_rank": 1
+    },
+    {
+     "id": "H15",
+     "governing_rank": null
+    },
+    {
+     "id": "H16",
+     "governing_rank": null
+    },
+    {
+     "id": "H17",
+     "governing_rank": 4
+    },
+    {
+     "id": "H18",
+     "governing_rank": 1
+    },
+    {
+     "id": "H19",
+     "governing_rank": null
+    },
+    {
+     "id": "H20",
+     "governing_rank": null
+    },
+    {
+     "id": "H21",
+     "governing_rank": null
+    },
+    {
+     "id": "H22",
+     "governing_rank": null
+    },
+    {
+     "id": "H23",
+     "governing_rank": null
+    },
+    {
+     "id": "H24",
+     "governing_rank": null
+    },
+    {
+     "id": "H25",
+     "governing_rank": 1
+    },
+    {
+     "id": "H26",
+     "governing_rank": null
+    },
+    {
+     "id": "H27",
+     "governing_rank": null
+    },
+    {
+     "id": "H28",
+     "governing_rank": null
+    },
+    {
+     "id": "H29",
+     "governing_rank": 2
+    },
+    {
+     "id": "H30",
+     "governing_rank": 2
+    }
+   ]
+  },
+  "EP-02/03 as shipped (own code and grader)": {
+   "governing@1": 0.267,
+   "recall@5": 0.467,
+   "mrr": 0.34,
+   "mean_chars_top5": 1267
+  }
+ },
+ "commit": "a223eb5ba0fe8075ebceb6d16fe91b337274a3a0",
+ "sha256": "851de6efd45e3ffc53cf6609dc54fbf3326d7a4ec7c7528714f82ec0b085fd40"
+}

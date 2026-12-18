@@ -53,10 +53,12 @@ flowchart LR
 | **G4** merge | Human only | G3 approval | The merge commit |
 
 Not every task needs every role. Before starting workers, the coordinator names the
-governing ADRs in each spec, routes it with `scripts/agent_routing.py` (*low*: Engineer;
-*medium*: plus an independent Reviewer; *high*: plus the Architect; *critical*: plus
-Security and/or QA) and appends each role's retrieval pack from
-`scripts/engineering_rag.py`: see [routing](routing.md) and [retrieval](rag.md)
+governing ADRs in each spec, which every role then reads whole, and routes it with
+`scripts/agent_routing.py` (*low*: Engineer; *medium*: plus an independent Reviewer;
+*high*: plus the Architect; *critical*: plus Security and/or QA; skills such as Unslop only
+for UI work, with an owner checkpoint on its design direction). A retrieval pack from
+`scripts/engineering_rag.py` may be appended; it is experimental and never replaces the
+named ADRs. See [routing](routing.md) and [retrieval](rag.md)
 ([ADR-0037](../../adr/0037-adaptive-orchestration-and-engineering-retrieval.md), proposed).
 
 Gates do not depend on the agents behaving well, and routine work does not wait for the

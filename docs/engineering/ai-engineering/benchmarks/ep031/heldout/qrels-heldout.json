@@ -1,0 +1,411 @@
+{
+ "about": "Held-out relevance judgements for the Pulse documentation retriever, written 2026-12-18 by an independent Claude subagent at commit b0692e4 that had not seen the retriever, its scripts, its benchmarks or earlier judgement files. Questions are paraphrased task-style queries without ADR numbers, file names or headings; each is judged against the single passage (table row, list item or paragraph) that decides it, with optional grade-1 context. Sources read: accepted and proposed ADRs (not 0037), architecture docs, CODEBASE_MAP, engineering and security docs, roadmap, templates and agent definitions. Synthetic project documentation only.",
+ "queries": [
+  {
+   "id": "H1",
+   "query": "Two events in the same case carry exactly the same timestamp. How do we decide which one comes first?",
+   "governed_by": [
+    "ADR-0014"
+   ],
+   "relevant": [
+    {
+     "path": "docs/adr/0014-event-storage-ordering-immutability.md",
+     "marker": "| Ties |",
+     "grade": 2
+    }
+   ]
+  },
+  {
+   "id": "H2",
+   "query": "An imported record has a date and time but no UTC offset, and the uploader declared nothing. What should happen to it?",
+   "governed_by": [
+    "ADR-0014"
+   ],
+   "relevant": [
+    {
+     "path": "docs/adr/0014-event-storage-ordering-immutability.md",
+     "marker": "| Missing timezone |",
+     "grade": 2
+    }
+   ]
+  },
+  {
+   "id": "H3",
+   "query": "If an import is interrupted and run again, how do we make sure the same source record never ends up as a second event with a different key?",
+   "governed_by": [
+    "ADR-0014"
+   ],
+   "relevant": [
+    {
+     "path": "docs/adr/0014-event-storage-ordering-immutability.md",
+     "marker": "| Event identity |",
+     "grade": 2
+    }
+   ]
+  },
+  {
+   "id": "H4",
+   "query": "How does the flow graph treat a case that has just one event in it?",
+   "governed_by": [
+    "ADR-0018"
+   ],
+   "relevant": [
+    {
+     "path": "docs/adr/0018-dfg-semantics-and-limitations.md",
+     "marker": "**Kept as observed:**",
+     "grade": 2
+    }
+   ]
+  },
+  {
+   "id": "H5",
+   "query": "What consistency checks on the totals of node and edge counts must pass before a graph is stored?",
+   "governed_by": [
+    "ADR-0018"
+   ],
+   "relevant": [
+    {
+     "path": "docs/adr/0018-dfg-semantics-and-limitations.md",
+     "marker": "**Invariants** (for N events in C non-empty cases)",
+     "grade": 2
+    }
+   ]
+  },
+  {
+   "id": "H6",
+   "query": "Can an arrow from one activity to another in the graph be read as saying the first made the second happen?",
+   "governed_by": [
+    "ADR-0018"
+   ],
+   "relevant": [
+    {
+     "path": "docs/adr/0018-dfg-semantics-and-limitations.md",
+     "marker": "**Not causality.**",
+     "grade": 2
+    }
+   ]
+  },
+  {
+   "id": "H7",
+   "query": "Where does the authoritative state of a background job live, and can the message broker be wiped without losing job history?",
+   "governed_by": [
+    "ADR-0006"
+   ],
+   "relevant": [
+    {
+     "path": "docs/adr/0006-asynchronous-processing-celery-redis.md",
+     "marker": "**Job state of record lives in PostgreSQL**",
+     "grade": 2
+    }
+   ]
+  },
+  {
+   "id": "H8",
+   "query": "A backend response schema changed. What prevents that change from being merged while the frontend types are stale?",
+   "governed_by": [
+    "ADR-0008"
+   ],
+   "relevant": [
+    {
+     "path": "docs/adr/0008-api-contract-openapi-generated-types.md",
+     "marker": "**CI regenerates both files and fails on any difference**",
+     "grade": 2
+    }
+   ]
+  },
+  {
+   "id": "H9",
+   "query": "When a request body fails validation, does the error reply include the value the caller sent?",
+   "governed_by": [
+    "ADR-0009"
+   ],
+   "relevant": [
+    {
+     "path": "docs/adr/0009-error-model-rfc9457-problem-details.md",
+     "marker": "| Request validation |",
+     "grade": 2
+    }
+   ]
+  },
+  {
+   "id": "H10",
+   "query": "Why does a database outage not make the orchestrator kill and restart perfectly healthy API containers?",
+   "governed_by": [
+    "ADR-0011"
+   ],
+   "relevant": [
+    {
+     "path": "docs/adr/0011-health-and-readiness-semantics.md",
+     "marker": "It touches **no dependency**",
+     "grade": 2
+    }
+   ]
+  },
+  {
+   "id": "H11",
+   "query": "Can cookies or authorization headers from the browser pass through the web app's forwarding layer to the backend?",
+   "governed_by": [
+    "ADR-0016"
+   ],
+   "relevant": [
+    {
+     "path": "docs/adr/0016-browser-api-proxy.md",
+     "marker": "**Allow-listed headers.**",
+     "grade": 2
+    }
+   ]
+  },
+  {
+   "id": "H12",
+   "query": "Two people ask for the same process discovery at the same moment. How many jobs run?",
+   "governed_by": [
+    "ADR-0021"
+   ],
+   "relevant": [
+    {
+     "path": "docs/adr/0021-discovery-execution-and-caching.md",
+     "marker": "computes the cache key",
+     "grade": 2
+    }
+   ]
+  },
+  {
+   "id": "H13",
+   "query": "How do we stop a huge result list from overwhelming a single response without silently dropping rows?",
+   "governed_by": [
+    "ADR-0022"
+   ],
+   "relevant": [
+    {
+     "path": "docs/adr/0022-discovery-limits-and-complexity.md",
+     "marker": "**Responses are bounded by pagination, not by truncation.**",
+     "grade": 2
+    }
+   ]
+  },
+  {
+   "id": "H14",
+   "query": "Can the minimum-count filter on a graph be given as a percentage of the total?",
+   "governed_by": [
+    "ADR-0023"
+   ],
+   "relevant": [
+    {
+     "path": "docs/adr/0023-graph-view-and-filter-contract.md",
+     "marker": "**Filter semantics.**",
+     "grade": 2
+    }
+   ]
+  },
+  {
+   "id": "H15",
+   "query": "How many nodes and links will the browser be asked to draw at most, and what justifies those ceilings?",
+   "governed_by": [
+    "ADR-0025"
+   ],
+   "relevant": [
+    {
+     "path": "docs/adr/0025-rendering-budgets-and-degradation.md",
+     "marker": "**Two budgets, set by the API:**",
+     "grade": 2
+    },
+    {
+     "path": "docs/adr/0023-graph-view-and-filter-contract.md",
+     "marker": "**Over budget, the whole view is refused.**",
+     "grade": 1
+    }
+   ]
+  },
+  {
+   "id": "H16",
+   "query": "If an operator changes the display limits in configuration, does the identifier of a graph view change?",
+   "governed_by": [
+    "ADR-0027"
+   ],
+   "relevant": [
+    {
+     "path": "docs/adr/0027-view-identity-cursors-and-caching.md",
+     "marker": "**budget is not part of the identity.**",
+     "grade": 2
+    }
+   ]
+  },
+  {
+   "id": "H17",
+   "query": "Is an agent allowed to declare a delivery finished or merge it, or does that stay with a person?",
+   "governed_by": [
+    "ADR-0033"
+   ],
+   "relevant": [
+    {
+     "path": "docs/adr/0033-multi-agent-engineering-on-orca.md",
+     "marker": "**Gates G0 to G4 belong to the human**",
+     "grade": 2
+    }
+   ]
+  },
+  {
+   "id": "H18",
+   "query": "Could an agent put a paid API key into the project's settings file so a heavy task runs faster?",
+   "governed_by": [
+    "ADR-0036"
+   ],
+   "relevant": [
+    {
+     "path": "docs/adr/0036-agents-run-on-existing-subscriptions-only.md",
+     "marker": "**No billed path in project settings.**",
+     "grade": 2
+    },
+    {
+     "path": "docs/adr/0036-agents-run-on-existing-subscriptions-only.md",
+     "marker": "**Subscriptions only.**",
+     "grade": 1
+    }
+   ]
+  },
+  {
+   "id": "H19",
+   "query": "Which file holds the shared logic that lets workers claim jobs and survive crashes, and does it know about any business module?",
+   "governed_by": [],
+   "relevant": [
+    {
+     "path": "docs/CODEBASE_MAP.md",
+     "marker": "`LeasedJobs` over any job table",
+     "grade": 2
+    }
+   ]
+  },
+  {
+   "id": "H20",
+   "query": "I need to support a new kind of input file for uploads. Where do I start and what else has to change?",
+   "governed_by": [],
+   "relevant": [
+    {
+     "path": "docs/CODEBASE_MAP.md",
+     "marker": "**Add an ingestion format:**",
+     "grade": 2
+    }
+   ]
+  },
+  {
+   "id": "H21",
+   "query": "Which component puts stuck queued jobs back in the queue and clears abandoned uploaded files?",
+   "governed_by": [],
+   "relevant": [
+    {
+     "path": "docs/CODEBASE_MAP.md",
+     "marker": "| `reconcile.py` |",
+     "grade": 2
+    }
+   ]
+  },
+  {
+   "id": "H22",
+   "query": "Why can only a worker script and one lazy import load the big graph-layout library in the web app?",
+   "governed_by": [],
+   "relevant": [
+    {
+     "path": "docs/CODEBASE_MAP.md",
+     "marker": "`layout-engine.ts` (ELK, 1.49 MB) must only be imported",
+     "grade": 2
+    }
+   ]
+  },
+  {
+   "id": "H23",
+   "query": "Which database tables belong to the process discovery module, and what keeps duplicate requests from creating parallel jobs?",
+   "governed_by": [],
+   "relevant": [
+    {
+     "path": "docs/CODEBASE_MAP.md",
+     "marker": "| `models.py` |",
+     "grade": 2
+    }
+   ]
+  },
+  {
+   "id": "H24",
+   "query": "What decides whether one backend module may call another, and may the dependencies form a loop?",
+   "governed_by": [],
+   "relevant": [
+    {
+     "path": "docs/architecture/domain-modules.md",
+     "marker": "An arrow means \"depends on, through its public interface\".",
+     "grade": 2
+    }
+   ]
+  },
+  {
+   "id": "H25",
+   "query": "Do we need some way to group datasets yet, and what would adding one involve?",
+   "governed_by": [],
+   "relevant": [
+    {
+     "path": "docs/architecture/domain-modules.md",
+     "marker": "**Status: deferred.**",
+     "grade": 2
+    }
+   ]
+  },
+  {
+   "id": "H26",
+   "query": "How do we make sure regenerating the sample logs gives exactly the same files every time?",
+   "governed_by": [],
+   "relevant": [
+    {
+     "path": "docs/architecture/synthetic-dataset-strategy.md",
+     "marker": "**Determinism.**",
+     "grade": 2
+    }
+   ]
+  },
+  {
+   "id": "H27",
+   "query": "GitHub's build runs are not starting at the moment. What must we do before merging, and how should the CI state be reported?",
+   "governed_by": [],
+   "relevant": [
+    {
+     "path": "docs/engineering/exceptions-and-release-blockers.md",
+     "marker": "**Rules while it lasts:**",
+     "grade": 2
+    }
+   ]
+  },
+  {
+   "id": "H28",
+   "query": "How is a locally running copy of the tool kept away from other machines on the same network?",
+   "governed_by": [],
+   "relevant": [
+    {
+     "path": "docs/security/threat-model.md",
+     "marker": "Someone on the network uses a local instance",
+     "grade": 2
+    }
+   ]
+  },
+  {
+   "id": "H29",
+   "query": "Which stage is meant to deliver timing and bottleneck analysis, and in which module will it live?",
+   "governed_by": [],
+   "relevant": [
+    {
+     "path": "docs/roadmap.md",
+     "marker": "| 04 |",
+     "grade": 2
+    }
+   ]
+  },
+  {
+   "id": "H30",
+   "query": "When writing up a code review, what makes a finding something that must be fixed before the work is delivered rather than optional polish?",
+   "governed_by": [],
+   "relevant": [
+    {
+     "path": "docs/engineering/ai-engineering/templates/review-report.md",
+     "marker": "**blocker:** must be fixed before delivery",
+     "grade": 2
+    }
+   ]
+  }
+ ]
+}

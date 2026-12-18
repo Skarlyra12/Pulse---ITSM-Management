@@ -1,8 +1,9 @@
 # Knowledge sources
 
 What an agent must treat as authoritative about Pulse, which source wins when two
-disagree, and how this knowledge is prepared for retrieval later without building any
-retrieval now ([ADR-0035](../../adr/0035-repository-knowledge-sources-and-rag-readiness.md)).
+disagree, and how this knowledge is prepared for retrieval
+([ADR-0035](../../adr/0035-repository-knowledge-sources-and-rag-readiness.md)) and used by it
+(below, "Retrieval and the knowledge lifecycle").
 
 ## Precedence
 
@@ -125,9 +126,41 @@ repository is already shaped so that one can be added later without reorganising
 - **Scope.** Retrieval would serve engineering agents only. It never enters the product,
   whose engine stays free of generative models (ADR-0012).
 
-EP-02/03 built a local lexical prototype on this shape, with no embeddings and no service:
-[retrieval](rag.md) ([ADR-0037](../../adr/0037-adaptive-orchestration-and-engineering-retrieval.md),
-proposed). It indexes the approved documents at one commit and cites path, lines, heading
-and commit for every passage. One difference from the plan above: it reads the commit it is
-given, by default the active one (`HEAD`), as the EP-02/03 brief required, not a commit of
-`main`; a task branch's pack therefore reflects that branch's documentation.
+## Retrieval and the knowledge lifecycle (EP-02/03, EP-03.1)
+
+A local lexical retriever now exists, **experimental**: [retrieval](rag.md)
+([ADR-0037](../../adr/0037-adaptive-orchestration-and-engineering-retrieval.md), proposed).
+It does not change the precedence above, and it does not replace reading: **a spec names its
+governing ADRs, and the agents read them whole**. A pack adds passages the spec did not
+name, each with path, lines, blob and commit.
+
+It supports the authoritative sources of this page, labelled by kind and authority:
+accepted ADRs (proposed ones marked "not binding" and ranked lower), architecture
+documentation, the Cartographer map (generated, rank 8: below the code and every decision),
+functional requirements (`docs/roadmap.md`), engineering and security standards, and the
+approved review checklists (`templates/`, `.claude/agents/`).
+
+**Lifecycle of architectural knowledge:**
+
+1. **Cartographer generates** `docs/CODEBASE_MAP.md`: run by the owner, in its incremental
+   update mode, after a merge that changes structure, never as a routine full remap. It also
+   edits `CLAUDE.md`, a protected file: that edit asks for approval, and `make agents-check`
+   verifies the governance text survived.
+2. **The retriever indexes committed documentation only**, at `HEAD` or one of its
+   ancestors; a commit on another branch is refused. A map that is not committed is not
+   seen.
+3. **Agents retrieve** with provenance. Every pack that quotes the map states when it was
+   mapped, the commit that last changed it, and how many code files changed since
+   (`engineering_rag.py map-status`): a stale map is visible, not hidden.
+4. **Reviewers verify** what a change relies on against the accepted ADRs and the code,
+   which win over any generated summary.
+
+**Contamination controls:** packs read one commit of the active branch, never another
+worktree's branch; `docs/engineering/ai-engineering/benchmarks/`, `datasets/` and `dist/`
+are never indexed; a new held-out evaluation set is written outside the repository
+(`dist/`) by an author who has not seen the retriever, and committed only after its single
+scoring, when it becomes development data.
+
+One difference from the plan above remains: the index is built from the commit it is
+given, by default the active one, not a commit of `main`; a task branch's pack therefore
+reflects that branch's documentation.

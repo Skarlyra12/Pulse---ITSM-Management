@@ -15,10 +15,11 @@ operating manual for that setup.
 | [Agents](agents.md) | The five roles: responsibilities, tools, permissions, context sources, deliverables, escalation |
 | [Knowledge sources](knowledge-sources.md) | What is authoritative, which source wins a conflict, and how the repository is prepared for retrieval |
 | [Risk register](risk-register.md) | Risks of agent-driven work, AER-01 to AER-25, and their controls |
-| [Routing](routing.md) | Which roles a task gets (low, medium, high, critical) and the coordinator's steps before starting workers |
-| [Retrieval](rag.md) | The local engineering retriever: what it indexes and excludes, how it ranks, its CLI, its measured quality and limits |
+| [Routing](routing.md) | Which roles and skills a task gets (low, medium, high, critical; Unslop for UI work) and the coordinator's steps before starting workers |
+| [Retrieval](rag.md) | The local engineering retriever (experimental): what it indexes and excludes, the codebase map, how it ranks, its CLI, its measured quality, embedding candidates and limits |
 | [EP-01 benchmark](benchmarks/ep01/README.md) | Single agent against Architect, Engineer and Reviewer on one task: results, evidence, lessons, Engineering RAG recommendations |
 | [EP-03 benchmark](benchmarks/ep03/README.md) | The routed workflow with and without retrieval packs, held-out compliance checks, retrieval relevance and cost |
+| [EP-03.1 report](benchmarks/ep031/README.md) | Retrieval v3, the Cartographer map as a source, Unslop routing, a fresh held-out evaluation (explicit ADR references, lexical, LSA hybrid) and the embedding candidates |
 | [Security assessment](security-assessment.md) | EP-00.1: indirect ways around the sandbox and the rules, what was fixed, the effective permission matrix, the owner's open actions |
 | [Environment baseline](environment-baseline.md) | Tool versions and capabilities, and what was found before EP-00 |
 | [Validation](validation.md) | Evidence that the configuration works with the installed tools, and its limits |
