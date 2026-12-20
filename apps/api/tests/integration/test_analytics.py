@@ -2,17 +2,19 @@
 concurrency, fencing, deletion and limits (ADR-0028 to ADR-0032)."""
 
 import asyncio
+import copy
 import json
 import threading
 import uuid
 from collections import Counter
 from collections.abc import Callable, Iterator
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import Engine, func, select, text, update
+from sqlalchemy import Engine, func, insert, select, text, update
 from sqlalchemy.exc import DBAPIError, OperationalError
 from sqlalchemy.orm import Session
 from test_discovery import (  # noqa: F401  # fixtures and helpers shared with discovery
@@ -54,6 +56,7 @@ from pulse.modules.analytics.models import (
 )
 from pulse.modules.analytics.pipeline import AnalyticsPipeline
 from pulse.modules.discovery.api import get_discovery_queue
+from pulse.modules.event_logs.models import Event
 from pulse.modules.event_logs.service import read_analysis_events
 from pulse.pagination import cursor_scope, encode_cursor
 
@@ -242,13 +245,35 @@ def test_stored_results_reproduce_the_hand_calculated_fixtures(
     api: ContractClient,
     import_dataset: Callable[..., uuid.UUID],  # noqa: F811
 ) -> None:
-    for name in ("completeness", "lifecycle-gaps", "outliers-and-precision"):
+    # tie-at-end: ADR-0038's last-instant tie, through the real pipeline (TB-02)
+    for name in ("completeness", "lifecycle-gaps", "outliers-and-precision", "tie-at-end"):
         expected = json.loads((ANALYTICS_FIXTURES / name / "expected.json").read_text())
         model = model_of(api, _import_fixture(import_dataset, name), expected["projection"])
         for run in expected["runs"]:
             job = analytics_of(api, model, **run["config"])
             path = f"/api/v1/analytics/{job['result_id']}"
             result = get(api, "/api/v1/analytics/{result_id}", path)
+            if name == "tie-at-end":
+                # each case's status and reason, as the hand calculation states them
+                served = {
+                    c["case_id"]: c
+                    for c in _pages(api, "/api/v1/analytics/{result_id}/cases", f"{path}/cases")
+                }
+                assert set(served) == set(run["cases"]), (name, run["config"])
+                for case_id, stated in run["cases"].items():
+                    assert served[case_id]["status"] == stated["status"], (run["config"], case_id)
+                    assert served[case_id]["status_reason"] == stated["status_reason"], (
+                        run["config"],
+                        case_id,
+                    )
+                    if "span" in stated:
+                        assert served[case_id]["span_us"] == stated["span"], (
+                            run["config"],
+                            case_id,
+                        )
+                    assert served[case_id]["contributes_to_throughput"] == (
+                        stated["status"] == "complete" and served[case_id]["events"] >= 2
+                    )
             for key in ("case_throughput", "observed_span"):
                 if key in run:
                     stored = dict(
@@ -1121,3 +1146,331 @@ def test_the_policies_engine_and_config_agree(lifecycle_model: str) -> None:
     )
     assert config.normalized()["completion"]["end_activities"] == ["a", "b"]
     assert AnalyticsConfig.from_normalized(config.normalized()) == config
+
+
+# --- Phase 04.1: the upgrade to 1.1.0, waiting-time provenance, and 32-bit cursor bounds --------
+
+
+def _as_phase_04_stored_it(
+    engine: Engine, job: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+) -> uuid.UUID:
+    """Re-key a stored result and its job as algorithm 1.0.0 stored them, return its ID.
+
+    Same observations and aggregates; the identity is Phase 04's: algorithm version 1.0.0,
+    a configuration without the 1.1.0 temporal rule, and the cache key and result ID those
+    name. The 1.1.0 rows are removed, as if the upgrade had not yet been requested.
+    """
+    from pulse.modules.analytics.engine import config as engine_config  # noqa: PLC0415
+    from pulse.modules.analytics.identity import cache_key, result_id_for  # noqa: PLC0415
+
+    with Session(engine) as session:
+        old = session.get(AnalyticsResult, uuid.UUID(job["result_id"]))
+        assert old is not None
+        config = AnalyticsConfig.from_normalized(old.config)
+        with monkeypatch.context() as phase_04:
+            phase_04.delitem(engine_config.TEMPORAL_POLICY, "last_instant_tie")
+            key = cache_key(
+                old.dataset_fingerprint, old.model_id, old.model_checksum, config, "1.0.0"
+            )
+            stored_config = copy.deepcopy(config.normalized())  # the policy dict is shared
+        assert "last_instant_tie" not in stored_config["temporal"]
+        new_id = result_id_for(key)
+        assert new_id != old.id
+        old_id = old.id
+    tables = [
+        t
+        for t in AnalyticsResult.metadata.sorted_tables
+        if t.name.startswith("analytics_") and "result_id" in t.c and t.name != "analytics_result"
+    ]
+    with engine.begin() as connection:
+        row = dict(
+            connection.execute(
+                select(AnalyticsResult.__table__).where(AnalyticsResult.id == old_id)
+            )
+            .mappings()
+            .one()
+        )
+        row.update(
+            id=new_id,
+            cache_key=key,
+            algorithm_version="1.0.0",
+            config=stored_config,
+            created_at=row["created_at"] - timedelta(days=30),
+        )
+        connection.execute(insert(AnalyticsResult).values(row))
+        for table in tables:
+            names = [c.name for c in table.c]
+            columns = ", ".join(names)
+            values = ", ".join(":new_id" if n == "result_id" else n for n in names)
+            connection.execute(
+                text(
+                    f"INSERT INTO {table.name} ({columns}) "  # noqa: S608
+                    f"SELECT {values} FROM {table.name} WHERE result_id = :old_id"
+                ),
+                {"new_id": new_id, "old_id": old_id},
+            )
+        job_row = dict(
+            connection.execute(
+                select(AnalyticsJob.__table__).where(AnalyticsJob.id == uuid.UUID(job["id"]))
+            )
+            .mappings()
+            .one()
+        )
+        job_row.update(
+            id=uuid.uuid4(),
+            cache_key=key,
+            algorithm_version="1.0.0",
+            config=stored_config,
+            result_id=new_id,
+        )
+        connection.execute(text("DELETE FROM analytics_job WHERE id = :id"), {"id": job["id"]})
+        connection.execute(text("DELETE FROM analytics_result WHERE id = :id"), {"id": old_id})
+        connection.execute(insert(AnalyticsJob).values(job_row))
+    return new_id
+
+
+def test_a_stored_1_0_0_result_is_still_served_and_a_new_request_computes_1_1_0(
+    api: ContractClient,
+    import_dataset: Callable[..., uuid.UUID],  # noqa: F811
+    sync_engine: Engine,
+    analytics_queue: InlineAnalyticsQueue,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """ADR-0038 / GX-1: results of 1.0.0 stay as computed; the same policy then names a
+    new 1.1.0 result, which is listed beside it (ADR-0030: the version is in the identity)."""
+    model = model_of(api, _import_fixture(import_dataset, "tie-at-end"), "activity_lifecycle")
+    body = {"end_activities": ["Close"], "resources": "ignore"}
+    created = analytics_of(api, model, **body)
+    base = "/api/v1/analytics/{result_id}"
+    served_by_1_1_0 = get(api, base, f"/api/v1/analytics/{created['result_id']}")
+    assert served_by_1_1_0["algorithm_version"] == "1.1.0"
+    cases_1_1_0 = _pages(api, f"{base}/cases", f"/api/v1/analytics/{created['result_id']}/cases")
+
+    old_id = _as_phase_04_stored_it(sync_engine, created, monkeypatch)
+    old_path = f"/api/v1/analytics/{old_id}"
+    before = get(api, base, old_path)
+    assert before["algorithm_version"] == "1.0.0"
+    assert "last_instant_tie" not in before["config"]["temporal"]
+    cases_before = _pages(api, f"{base}/cases", f"{old_path}/cases")
+    executions_before = _pages(
+        api,
+        f"{base}/activities",
+        f"{old_path}/activities",
+    )
+
+    # After the upgrade the 1.0.0 result is listed and served exactly as it was stored.
+    listed = get(api, "/api/v1/models/{model_id}/analytics", f"/api/v1/models/{model}/analytics")
+    assert [r["id"] for r in listed] == [str(old_id)]
+    assert listed[0]["algorithm_version"] == "1.0.0"
+    assert get(api, base, old_path) == before
+
+    # The same policy requested now is a new computation, named by 1.1.0 and kept apart.
+    sent = len(analytics_queue.sent)
+    again = api.call(
+        "POST",
+        "/api/v1/models/{model_id}/analytics",
+        f"/api/v1/models/{model}/analytics",
+        json=body,
+    )
+    assert again.status_code == 202, again.text  # created, not served from the 1.0.0 result
+    assert len(analytics_queue.sent) == sent + 1
+    new = again.json()
+    assert new["status"] == "completed"
+    assert new["algorithm_version"] == "1.1.0"
+    assert new["result_id"] not in (None, str(old_id))
+    assert new["result_id"] == created["result_id"]  # the identity is deterministic
+    fresh = get(api, base, f"/api/v1/analytics/{new['result_id']}")
+    assert fresh["algorithm_version"] == "1.1.0"
+    assert fresh["config"]["temporal"]["last_instant_tie"]
+
+    listed = get(api, "/api/v1/models/{model_id}/analytics", f"/api/v1/models/{model}/analytics")
+    assert {(r["id"], r["algorithm_version"]) for r in listed} == {
+        (str(old_id), "1.0.0"),
+        (new["result_id"], "1.1.0"),
+    }
+    # The stored result did not change when the new one was computed.
+    assert get(api, base, old_path) == before
+    assert _pages(api, f"{base}/cases", f"{old_path}/cases") == cases_before
+    assert _pages(api, f"{base}/activities", f"{old_path}/activities") == executions_before
+    assert (
+        _pages(api, f"{base}/cases", f"/api/v1/analytics/{new['result_id']}/cases") == cases_1_1_0
+    )
+
+
+def test_a_waiting_time_cites_the_event_the_engine_measured_it_from(
+    api: ContractClient,
+    lifecycle_model: str,
+    sync_engine: Engine,
+) -> None:
+    """`previous_completion` is the engine's own `previous_event_id`, and that event is a real
+    finished event of the case from which the stated waiting time follows (ADR-0012, TB-08)."""
+    job = analytics_of(api, lifecycle_model, end_activities=["Ship"])
+    result_id = uuid.UUID(job["result_id"])
+    path = f"/api/v1/analytics/{result_id}"
+    base = "/api/v1/analytics/{result_id}"
+    served: dict[tuple[str, str | None, str | None], dict[str, Any]] = {}
+    for activity in _pages(api, f"{base}/activities", f"{path}/activities"):
+        for node in activity["nodes"]:
+            for row in _pages(
+                api,
+                f"{base}/activities/{{node_id}}/executions",
+                f"{path}/activities/{node['id']}/executions",
+            ):
+                start, complete = row["start"], row["complete"]
+                served[
+                    (
+                        row["case_id"],
+                        start["event_id"] if start else None,
+                        complete["event_id"] if complete else None,
+                    )
+                ] = row
+    assert served
+
+    def moment(value: str) -> datetime:
+        return datetime.fromisoformat(value)
+
+    def text_id(value: uuid.UUID | None) -> str | None:
+        return str(value) if value else None
+
+    with Session(sync_engine) as session:
+        result_row = session.get(AnalyticsResult, result_id)
+        assert result_row is not None
+        stored = {
+            (r.case_id, text_id(r.start_event_id), text_id(r.complete_event_id)): r
+            for r in session.scalars(
+                select(ExecutionRow).where(ExecutionRow.result_id == result_id)
+            )
+        }
+        assert set(stored) == set(served)
+        events = {
+            str(e.event_id): e
+            for e in session.scalars(select(Event).where(Event.dataset_id == result_row.dataset_id))
+        }
+    cited = 0
+    for key, row in served.items():
+        previous = row["previous_completion"]
+        engine_row = stored[key]
+        if previous is None:
+            assert engine_row.previous_event_id is None
+            assert row["waiting_us"] is None, key
+            continue
+        cited += 1
+        # the API cites the event the engine used ...
+        assert previous["event_id"] == str(engine_row.previous_event_id), key
+        event = events[previous["event_id"]]
+        # ... a finished event of the same case, at the time it states ...
+        assert event.case_id == row["case_id"]
+        assert event.lifecycle is None or event.lifecycle.value == "complete"
+        assert moment(previous["timestamp"]) == event.timestamp
+        # ... from which the waiting time is the difference to the execution's start
+        start = moment(row["start"]["timestamp"])
+        assert row["waiting_us"] == (start - event.timestamp) // timedelta(microseconds=1), key
+        assert row["waiting_us"] >= 0
+        # ... and it is the latest finished event of the case up to that start (other than the
+        # execution's own complete): no later finished event of the case lies before it.
+        earlier = [
+            e
+            for e in events.values()
+            if e.case_id == event.case_id
+            and (e.lifecycle is None or e.lifecycle.value == "complete")
+            and str(e.event_id) != row["complete"]["event_id"]
+            and e.timestamp <= start
+        ]
+        assert event.timestamp == max(e.timestamp for e in earlier), key
+    assert cited >= 5
+    # a hand-checked case of lifecycle-pairs: P1's Pack starts at 09:45, 15 minutes after
+    # P1's Pick completed at 09:30.
+    pack = next(r for k, r in served.items() if k[0] == "P1" and r["activity"] == "Pack")
+    pick_complete = events[pack["previous_completion"]["event_id"]]
+    assert (pick_complete.activity, pick_complete.timestamp.isoformat()) == (
+        "Pick",
+        "2026-03-02T09:30:00+00:00",
+    )
+    assert pack["waiting_us"] == 15 * 60 * 1_000_000
+
+
+def test_the_largest_32_bit_position_is_a_valid_cursor_on_every_integer_keyed_list(
+    api: ContractClient,
+    import_dataset: Callable[..., uuid.UUID],  # noqa: F811
+) -> None:
+    """2**31 - 1 is the largest value of an Integer column: valid, an empty page, never a 400
+    (the bound of TB-07 is not off by one) on analytics and on discovery."""
+    dataset = import_dataset(SYNTHETIC / "itsm-small" / "events.csv", "itsm", LIFECYCLE_MAPPING)
+    model = model_of(api, dataset, "activity")
+    job = analytics_of(api, model, end_activities=["Close"])
+    result_id = job["result_id"]
+    path = f"/api/v1/analytics/{result_id}"
+    activities = get(api, "/api/v1/analytics/{result_id}/activities", f"{path}/activities")
+    node_id = uuid.UUID(activities["items"][0]["nodes"][0]["id"])
+    base = "/api/v1/analytics/{result_id}"
+    largest = 2**31 - 1
+    models = "/api/v1/models/{model_id}"
+    lists = [
+        (
+            f"{base}/transitions",
+            f"{path}/transitions",
+            cursor_scope("analytics-transitions/1", result_id),
+        ),
+        (
+            f"{base}/activities",
+            f"{path}/activities",
+            cursor_scope("analytics-activities/1", result_id),
+        ),
+        (
+            f"{base}/activities/{{node_id}}/executions",
+            f"{path}/activities/{node_id}/executions",
+            cursor_scope("analytics-executions/1", result_id, node_id, None),
+        ),
+        (
+            f"{models}/activities",
+            f"/api/v1/models/{model}/activities",
+            cursor_scope("model-activities/1", model, None),
+        ),
+        (
+            f"{models}/transitions",
+            f"/api/v1/models/{model}/transitions",
+            cursor_scope("model-transitions/1", model),
+        ),
+    ]
+    for template, url, scope in lists:
+        page = get(api, template, url, cursor=encode_cursor([largest], scope=scope))
+        assert page["items"] == [], url
+        assert page["next_cursor"] is None, url
+    # the longest-first cases list keys on a span: 2**31 - 1 is a valid span there too
+    longest = get(
+        api,
+        f"{base}/cases",
+        f"{path}/cases",
+        order="longest",
+        cursor=encode_cursor(
+            [largest, "a"],
+            scope=cursor_scope("analytics-cases/1", result_id, None, False, "longest"),
+        ),
+    )
+    assert all(item["span_us"] <= largest for item in longest["items"])
+
+
+@pytest.mark.parametrize("span", [-1, -(2**31), -(2**63)])
+def test_a_negative_longest_first_cursor_is_refused(
+    api: ContractClient,
+    import_dataset: Callable[..., uuid.UUID],  # noqa: F811
+    span: int,
+) -> None:
+    dataset = import_dataset(SYNTHETIC / "itsm-small" / "events.csv", "itsm", LIFECYCLE_MAPPING)
+    job = analytics_of(api, model_of(api, dataset, "activity"), end_activities=["Close"])
+    result_id = job["result_id"]
+    refused = api.call(
+        "GET",
+        "/api/v1/analytics/{result_id}/cases",
+        f"/api/v1/analytics/{result_id}/cases",
+        params={
+            "order": "longest",
+            "cursor": encode_cursor(
+                [span, "a"],
+                scope=cursor_scope("analytics-cases/1", result_id, None, False, "longest"),
+            ),
+        },
+    )
+    assert refused.status_code == 400, refused.text
+    assert refused.json()["type"] == "urn:pulse:problem:invalid-cursor"
+    assert str(span) not in refused.text
