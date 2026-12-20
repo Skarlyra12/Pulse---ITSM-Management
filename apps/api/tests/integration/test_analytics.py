@@ -678,7 +678,7 @@ def test_a_drill_down_that_outlasts_the_provenance_timeout_is_a_problem(
                 # another transaction holds the table, so the read waits for it
                 answers: list[Any] = []
                 call = threading.Thread(
-                    target=lambda t=template, u=url, p=params: answers.append(  # type: ignore[misc]
+                    target=lambda a=answers, t=template, u=url, p=params: a.append(
                         ContractClient(client).call("GET", t, u, params=p)
                     )
                 )

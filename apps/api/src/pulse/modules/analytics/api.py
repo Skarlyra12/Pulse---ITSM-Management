@@ -340,6 +340,7 @@ async def overlay(
 async def case_contributions(
     result_id: uuid.UUID,
     session: Session,
+    settings: AppSettings,
     status_filter: Annotated[
         Literal["complete", "open", "missing_start", "undetermined"] | None,
         Query(alias="status", description="Only cases with this completeness status."),
@@ -373,6 +374,7 @@ async def case_contributions(
         order=order,
         after=after,
         limit=limit,
+        timeout_ms=settings.provenance_timeout_ms,
     )
     return CaseContributionPage(
         items=[CaseContributionView.of(row) for row in rows],
@@ -388,6 +390,7 @@ async def executions(
     result_id: uuid.UUID,
     node_id: uuid.UUID,
     session: Session,
+    settings: AppSettings,
     status_filter: Annotated[
         Literal["paired", "missing_start", "missing_complete", "ambiguous"] | None,
         Query(alias="status"),
@@ -403,6 +406,7 @@ async def executions(
         status=status_filter,
         after_position=_int_key(cursor, scope),
         limit=limit,
+        timeout_ms=settings.provenance_timeout_ms,
     )
     return ExecutionPage(
         node=_node(node),
@@ -419,12 +423,18 @@ async def rework_cases(
     result_id: uuid.UUID,
     node_id: uuid.UUID,
     session: Session,
+    settings: AppSettings,
     cursor: Cursor = None,
     limit: Limit = 100,
 ) -> ReworkCasePage:
     scope = cursor_scope("analytics-rework/1", result_id, node_id)
     node, rows, after = await service.rework_cases(
-        session, result_id, node_id, after=_text_key(cursor, scope), limit=limit
+        session,
+        result_id,
+        node_id,
+        after=_text_key(cursor, scope),
+        limit=limit,
+        timeout_ms=settings.provenance_timeout_ms,
     )
     return ReworkCasePage(
         node=_node(node),
