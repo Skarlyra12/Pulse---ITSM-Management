@@ -95,3 +95,53 @@ The Orca gate on T2 (`gate_de4c35d46cd9`) records the decision; the owner resolv
 | ADR-0038's implementation and the reference's independence reviewed | T9 |
 
 **Models:** Opus at high effort for T2 and T9; the existing routing for every other task.
+
+### GX-1 recorded in Orca by the coordinator: a one-time exception (2026-12-20)
+
+**The exception.** Project rule 2 says agents never resolve an Orca decision gate. The
+owner authorized, in writing, a one-time administrative exception to it.
+
+- **Scope:** recording the owner's existing written approval of ADR-0038 in Orca, and
+  nothing else.
+  - Run: `run_dbab6ba98de7`.
+  - Gate: `gate_de4c35d46cd9`.
+  - Decision: APPROVED.
+- **Not covered:** any architectural decision by an agent, and every future gate
+  resolution. Every other governance rule is unchanged.
+
+**What ran.** One command, from the coordinator session the Run is bound to, with no
+permission change and no workaround:
+
+```sh
+orca orchestration gate-resolve --id gate_de4c35d46cd9 --resolution "Approved by the owner in writing on 2026-12-20: ADR-0038 as proposed (GX-1)" --json
+```
+
+The result was `"ok": true` with status `resolved`. `gate-list` then showed the
+resolution text and `resolved_at` 2026-12-20 05:43:15, and T2 changed from `blocked` to
+`ready`.
+
+**The Orca limitation that made the exception necessary.**
+
+- **No way in from outside the Run.** `gate-resolve` has no `--run` option. It resolves
+  in the caller's own bound Run, and `--from` defaults to the current chat or the terminal
+  handle (`gate-list`: "gates are scoped to the caller"). This Run is bound to the
+  coordinator's chat, so the owner's commands failed:
+  - in a terminal outside Orca with "command not found", because Orca puts its CLI on the
+    path only in its own terminals;
+  - in an Orca terminal with `run_required`.
+- **The only other CLI routes take over the Run or impersonate the coordinator.** The
+  owner excluded both:
+  - `run-use`, which "binds the selected Run to you and unbinds you from every other Run
+    you coordinate", which is a coordinator takeover;
+  - `--from` with the coordinator's handle, which is impersonation.
+- **The guide doesn't cover it.** The installed orchestration guide
+  (`orca skills get orchestration --full`) describes gates only from the coordinator's
+  side.
+
+**Framework gap, for a later decision (not addressed in this phase).** The workflow
+assumes the owner resolves gates. With a Run bound to a coordinator chat, the owner has no
+documented way to do so from the CLI. Options for a future owner decision:
+
+- a documented app-side gate control, if Orca provides one;
+- an owner-approved, per-gate exception, as here;
+- recording owner gates outside Orca, as G1 was.
