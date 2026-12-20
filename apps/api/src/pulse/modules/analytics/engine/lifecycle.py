@@ -278,6 +278,14 @@ def _resolve(
     return _ambiguous(case_id, activity, cluster, AmbiguityReason.OVERLAPPING)
 
 
+def started_and_completed_at_once(executions: pl.DataFrame) -> pl.DataFrame:
+    """Positions of the starts this pairing makes one execution with a complete at the same
+    instant (``position``): such a start cannot be its case's last event (ADR-0038)."""
+    return executions.filter(
+        (pl.col("status") == ExecutionStatus.PAIRED) & (pl.col("start_ts") == pl.col("complete_ts"))
+    ).select(pl.col("start_position").alias("position"))
+
+
 def waiting_times(ordered: pl.DataFrame, executions: pl.DataFrame) -> pl.DataFrame:
     """For each paired execution: the latest earlier finished execution in its case.
 
