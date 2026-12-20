@@ -1,0 +1,109 @@
+# Phase 04.1: T7 gate table
+
+Read by T8 (security audit) and T9 (review). Phase base `f31b7d3`; integrated branch head
+before T7 `9a25a79d52c08c60e726fa8a50a01a2ece33d8c2`. T7's test commits: `0c71e00`,
+`e2f9eb6`. Every gate below ran on `e2f9eb6` unless another SHA is named. The evidence
+folder is the only change after it, and touches no code.
+
+## Gates
+
+| Gate | Command | Result | Evidence line |
+| --- | --- | --- | --- |
+| Agent configuration | `python3 -I scripts/check_agent_config.py` | passed | `Agent configuration: consistent.` |
+| make check | `make check` (alone, not piped) | passed (exit 0) | Ruff `All checks passed!`; import contracts `11 kept, 0 broken`; mypy `no issues found in 103 source files` and `11 source files`; web `Tests 158 passed (158)`; API `414 passed in 168.77s`; contracts check and notices check exit 0 |
+| make test | `make test` (alone) | passed | `414 passed in 167.13s`; web `158 passed (158)` |
+| Web build | `npm run build` | passed | build output lists the routes (static and dynamic); no error |
+| End to end | `make e2e` | not run by T7 | G1 decision: the coordinator runs it on the commit under test and sends the result. axe result: to be filled in from that run |
+| Migration head | `uv run alembic heads` in `apps/api` | not run (uv leaves the sandbox only for `make` targets); derived by reading | one head, `aea8ee9ab06e` (`process_analytics`, 20261215): the only revision no other revision names as `down_revision`; chain `933697ab63fd` to `23ed9b22cdab` to `fa6d03a21330` to `aea8ee9ab06e`; no migration file changed since the base (next row) |
+| Frozen paths | `git diff --stat f31b7d3..HEAD -- packages/contracts apps/api/src/pulse/migrations apps/api/uv.lock package-lock.json THIRD_PARTY_NOTICES.md` | passed | empty output |
+| Mutation checks | see below | all caught | 11 mutants, tracked tree clean afterwards (`git status --short` showed only the untracked evidence folder) |
+
+`make check` and `make test` were run twice at the end because the first full runs overlapped
+with the coordinator's, and both sessions use Redis database 15 as the test queue (the
+reliability tests then wait for each other's messages). The numbers above are from runs with
+no overlap. A web run on a loaded machine also timed out three layout tests
+(`layout-budget` and `layout.worker`, 5 s budgets, none of them code of this phase); they
+passed on the next run. Class: flaky under load (environment).
+
+## Mutation results
+
+Method of `benchmarks/ep04/mutants.py`: one change in the tracked file, run, restore. The
+script `mutation_check.py` in this folder holds all eleven. The web mutants ran through the
+script (`--web-only`, each exited non-zero). The API mutants were run by hand, one edit per
+run followed by `make test` alone (the only form of uv that runs here), and the run was
+stopped once the failing tests in `test_analytics.py` or `test_discovery.py` had been
+reported; the position in the progress line names the test.
+
+| Mutant | Guarded by | Result |
+| --- | --- | --- |
+| TB-02: `at_last = ts == ts.last()` (paired same-instant starts are candidates again) | `test_stored_results_reproduce_the_hand_calculated_fixtures` (the new tie-at-end rows), four tests in `test_analytics_engine.py` | caught |
+| TB-03: detail lists `sorted(unknown)` | `test_requests_are_validated_before_any_job_exists` | caught |
+| TB-05: `SET LOCAL statement_timeout` replaced by `SELECT 1` | `test_a_drill_down_that_outlasts_the_provenance_timeout_is_a_problem` | caught |
+| TB-07: analytics `_int_key` bound dropped | `test_a_forged_integer_cursor_is_refused_not_a_server_error[2**31]` | caught |
+| TB-07: discovery `_rank` bound dropped | `test_a_forged_rank_cursor_is_refused_not_a_server_error` | caught |
+| TB-07: 64-bit check in `decode_cursor` dropped | `test_a_forged_integer_cursor...[2**63]` and `[2**64]` | caught |
+| TB-07: negative longest-first cursor accepted | `test_a_negative_longest_first_cursor_is_refused` (three values) | caught |
+| TB-08: `{row.previous_completion ? (` replaced by `{false ? (` | `analytics.test.tsx` | caught |
+| TB-10: failed list rendered as empty | `page.test.tsx` | caught |
+| TB-10: submit not disabled while the end list is unreadable | `page.test.tsx` | caught |
+| TB-10: engine version dropped from the results table | `page.test.tsx` | caught |
+
+## Tests added by T7 (all in `apps/api/tests/integration/test_analytics.py`)
+
+- `test_stored_results_reproduce_the_hand_calculated_fixtures`: `tie-at-end` joins the list;
+  for it every case's `status`, `status_reason`, span and `contributes_to_throughput` are
+  read through the cases list and compared with the hand-calculated `expected.json`, under
+  both resource policies and with start activities.
+- `test_a_stored_1_0_0_result_is_still_served_and_a_new_request_computes_1_1_0`: a result is
+  re-keyed as Phase 04 stored it (algorithm version 1.0.0, no `last_instant_tie` in its
+  configuration, the cache key and result ID those name, rows copied), the 1.1.0 rows are
+  removed; the 1.0.0 result is listed and served byte for byte as stored, a new request with
+  the same policy answers 202, computes, and yields a 1.1.0 result listed beside it, and
+  the 1.0.0 result is unchanged afterwards.
+- `test_a_waiting_time_cites_the_event_the_engine_measured_it_from` (lifecycle-pairs):
+  `previous_completion.event_id` equals the stored `previous_event_id` for every execution;
+  that event is a finished event of the same case at the stated time; `waiting_us` equals
+  start minus that time; it is the latest finished event up to the start other than the
+  execution's own complete; P1's Pack cites P1's Pick complete at 09:30 and waits 15 minutes.
+- `test_the_largest_32_bit_position_is_a_valid_cursor_on_every_integer_keyed_list`:
+  2147483647 answers an empty page on analytics transitions, activities and executions, on
+  the longest-first cases list, and on discovery's model activities and transitions.
+- `test_a_negative_longest_first_cursor_is_refused`: -1, -2**31 and -2**63 answer 400
+  `invalid-cursor` and are not echoed.
+
+Not touched, by the coordinator's instruction: any assertion on the class "one instant holds
+completes of one activity by different resources under `disambiguate`" (the owner's open
+question; T2's pinning test stays as it is).
+
+## Acceptance items by spec
+
+Traceability: every new figure or label resolves to source events through the API.
+
+- **T2 (TB-02).** Case statuses E1 to E10 follow the hand calculation through the real
+  pipeline, under both policies (new test above). Version 1.1.0 is served on new results and
+  1.0.0 results stay as computed (new test). Cache keys differ by version (T2's unit test,
+  seen passing in `make test`). Existing fixtures pass unchanged: the diff against the base
+  touches no existing fixture and the three older fixtures still pass in the same test.
+  Reference independence and the property test: T2's unit tests pass (414 passed); T9
+  reviews the independence.
+- **T3 (TB-03).** Detail states a count; no submitted name (non-ASCII, quotes, 4096
+  characters) occurs in the response body; the test fails under the mutant. Contracts check
+  is clean. `unknown_activities` does not occur in `apps/web/src` or `tests/e2e`.
+- **T5 (TB-05, TB-07).** Drill-downs answer 503 `provenance-timeout` under a held table lock
+  (fails under the mutant); forged cursors 2**31, 2**63, 2**64 answer 400 on every analytics
+  list and on discovery; 2147483647 is accepted; negative longest-first refused.
+- **T4 (TB-08, TB-10, engine version).** The waiting cell names the earlier execution (its
+  activity, completion time and resource), traced to the event through the API test above;
+  a failed end list reports its own failure, disables submission and gives the reason; a
+  failed results list raises no activities notice; the results table shows
+  `{algorithm} {algorithm_version}`. All four web mutants are caught. The end-to-end
+  assertions on the o2c-small data are with the coordinator's `make e2e`.
+
+## Findings
+
+| # | Class | Finding |
+| --- | --- | --- |
+| 1 | environment | `uv` leaves the sandbox only when the command is exactly `make test` or `make check`; any chain, pipe or env prefix keeps it inside, where it cannot read its Python. `mutation_check.py` runs `uv` directly, so run it outside the sandbox, or use it for `--web-only`. |
+| 2 | environment | Two sessions running the API tests at once stall each other through the shared Redis database 15. Run them one at a time. |
+| 3 | flaky test | `layout-budget.test.ts` and `layout.worker.test.ts` time out (5 s) on a loaded machine; they pass on a quiet one. Not touched by this phase. |
+| 4 | none | No product defect found. Every mutant was caught; nothing needed a product change. |
