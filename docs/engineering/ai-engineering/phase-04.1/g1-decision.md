@@ -64,3 +64,34 @@
 | T8 and T9 as Orca workers | Claude subagents with the role's read-only tools and guard hook | The owner required verified read-only reviewers. An Orca worker is a full session, and the coordinator's sandbox cannot run `git status` in its worktree; a subagent keeps the guard (workflow, "Claude reviews run as subagents") |
 | `make up` and `make e2e` inside T7 and T11 | Run by the coordinator on the commit under test; T7's worker writes the tests and runs `make check` | The stack commands are owner-approved for the coordinator's session; inside a worker they would stop for approval |
 | T11 as a QA worker | Run by the coordinator | It edits nothing; the verified gitleaks 8.30.1 copy is in the coordinator's worktree; the stack runs there (future phases: "the QA engineer, or the coordinator, runs the gates") |
+
+## GX-1: ADR-0038 approved (owner, 2026-12-20)
+
+The owner approved ADR-0038 as proposed, in writing. The approval covers:
+
+- the pairing-based completeness rule;
+- `ALGORITHM_VERSION` 1.1.0;
+- preservation of existing 1.0.0 results;
+- conservative handling of ambiguous lifecycle pairings;
+- the existing resource matching policies;
+- no database migration or API contract change.
+
+The Orca gate on T2 (`gate_de4c35d46cd9`) records the decision; the owner resolves it.
+
+**Mandatory verification** (binding for the tasks named):
+
+| Requirement | Where |
+| --- | --- |
+| E1 to E7 covered under both resource policies | T2 (fixture), T9 |
+| Regression failures demonstrated before the implementation | T2, re-run by the coordinator |
+| Deterministic behaviour under shuffled event order within an instant | T2 (property test), T9 |
+| Ambiguous and unmatched starts remain candidates | T2 (fixture and property test), T9 |
+| The reference implementation is independent of the engine | T2, T9 |
+| Versioned cache keys, and stored 1.0.0 results still served | T2 (cache key), T7 (stored 1.0.0 result) |
+| Changes to case eligibility fully explained; unrelated analytics unchanged | T2 (per-dataset count of changed statuses; unchanged fixtures and ground truth), T7, T9 |
+| The largest valid 32-bit cursor position is accepted; a negative longest-first cursor is refused | T7 |
+| The scheduled regression and end-to-end gates | T7, T11 |
+| T5's optional `timeout_ms` reviewed; every applicable API path enforces the timeout | T9 |
+| ADR-0038's implementation and the reference's independence reviewed | T9 |
+
+**Models:** Opus at high effort for T2 and T9; the existing routing for every other task.
