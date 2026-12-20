@@ -54,3 +54,17 @@ def test_the_scope_is_not_readable_from_the_token() -> None:
     payload = base64.urlsafe_b64decode(token + "=" * (-len(token) % 4)).decode()
 
     assert "secret-case" not in payload
+
+
+@pytest.mark.parametrize("value", [2**63, 2**64, -(2**63) - 1])
+def test_an_integer_outside_64_bits_is_refused(value: int) -> None:
+    token = encode_cursor([value], scope=ACTIVITIES)
+    with pytest.raises(InvalidCursorError) as refused:
+        decode_cursor(token, 1, scope=ACTIVITIES)
+    assert str(value) not in str(refused.value)
+
+
+@pytest.mark.parametrize("value", [0, 2**31, 2**63 - 1, -(2**63)])
+def test_an_integer_inside_64_bits_is_accepted(value: int) -> None:
+    token = encode_cursor([value], scope=ACTIVITIES)
+    assert decode_cursor(token, 1, scope=ACTIVITIES) == [value]

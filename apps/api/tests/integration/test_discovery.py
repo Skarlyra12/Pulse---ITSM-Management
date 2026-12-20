@@ -37,6 +37,7 @@ from pulse.modules.discovery.pipeline import DiscoveryPipeline
 from pulse.modules.event_logs.service import ProvenanceTimeoutError, read_trace_events
 from pulse.modules.ingestion.models import IngestionJob
 from pulse.modules.ingestion.pipeline import IngestionPipeline
+from pulse.pagination import cursor_scope, encode_cursor
 
 pytestmark = pytest.mark.integration
 
@@ -464,6 +465,27 @@ def test_unknown_models_elements_and_jobs_are_problems(
     assert [response.status_code for response in responses] == [404] * 5
     assert bad_cursor.status_code == 400
     assert unknown_field.status_code == 422
+
+
+@pytest.mark.parametrize("value", [2**31, 2**63, 2**64])
+def test_a_forged_rank_cursor_is_refused_not_a_server_error(
+    api: ContractClient, import_dataset: Callable[..., uuid.UUID], value: int
+) -> None:
+    dataset = import_dataset(FIXTURES / "four-incidents" / "events.csv", "a")
+    model_id = _discover(api, dataset).json()["model_id"]
+    for name, scope in (
+        ("activities", cursor_scope("model-activities/1", model_id, None)),
+        ("transitions", cursor_scope("model-transitions/1", model_id)),
+    ):
+        response = api.call(
+            "GET",
+            f"/api/v1/models/{{model_id}}/{name}",
+            f"/api/v1/models/{model_id}/{name}",
+            params={"cursor": encode_cursor([value], scope=scope)},
+        )
+        assert response.status_code == 400, (name, value, response.status_code)
+        assert response.json()["type"] == "urn:pulse:problem:invalid-cursor"
+        assert str(value) not in response.text
 
 
 def test_cursors_are_refused_by_every_list_but_their_own(

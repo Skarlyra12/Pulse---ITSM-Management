@@ -46,7 +46,13 @@ from pulse.modules.analytics.schemas import (
     TransitionMetricView,
 )
 from pulse.modules.event_logs.service import EventCursor
-from pulse.pagination import InvalidCursorError, cursor_scope, decode_cursor, encode_cursor
+from pulse.pagination import (
+    INT32_MAX,
+    InvalidCursorError,
+    cursor_scope,
+    decode_cursor,
+    encode_cursor,
+)
 
 router = APIRouter(prefix="/api/v1", tags=["analytics"])
 
@@ -112,7 +118,7 @@ def _int_key(cursor: str | None, scope: str) -> int | None:
     if cursor is None:
         return None
     (value,) = decode_cursor(cursor, 1, scope=scope)
-    if not isinstance(value, int) or isinstance(value, bool) or value < 0:
+    if not isinstance(value, int) or isinstance(value, bool) or not 0 <= value <= INT32_MAX:
         raise InvalidCursorError("The cursor is not one this API issued.")
     return value
 
@@ -334,6 +340,7 @@ async def overlay(
 async def case_contributions(
     result_id: uuid.UUID,
     session: Session,
+    settings: AppSettings,
     status_filter: Annotated[
         Literal["complete", "open", "missing_start", "undetermined"] | None,
         Query(alias="status", description="Only cases with this completeness status."),
@@ -352,6 +359,7 @@ async def case_contributions(
         valid = (
             isinstance(after[0], int)
             and not isinstance(after[0], bool)
+            and after[0] >= 0
             and isinstance(after[1], str)
             if order == "longest"
             else isinstance(after[0], str)
@@ -366,6 +374,7 @@ async def case_contributions(
         order=order,
         after=after,
         limit=limit,
+        timeout_ms=settings.provenance_timeout_ms,
     )
     return CaseContributionPage(
         items=[CaseContributionView.of(row) for row in rows],
@@ -381,6 +390,7 @@ async def executions(
     result_id: uuid.UUID,
     node_id: uuid.UUID,
     session: Session,
+    settings: AppSettings,
     status_filter: Annotated[
         Literal["paired", "missing_start", "missing_complete", "ambiguous"] | None,
         Query(alias="status"),
@@ -396,6 +406,7 @@ async def executions(
         status=status_filter,
         after_position=_int_key(cursor, scope),
         limit=limit,
+        timeout_ms=settings.provenance_timeout_ms,
     )
     return ExecutionPage(
         node=_node(node),
@@ -412,12 +423,18 @@ async def rework_cases(
     result_id: uuid.UUID,
     node_id: uuid.UUID,
     session: Session,
+    settings: AppSettings,
     cursor: Cursor = None,
     limit: Limit = 100,
 ) -> ReworkCasePage:
     scope = cursor_scope("analytics-rework/1", result_id, node_id)
     node, rows, after = await service.rework_cases(
-        session, result_id, node_id, after=_text_key(cursor, scope), limit=limit
+        session,
+        result_id,
+        node_id,
+        after=_text_key(cursor, scope),
+        limit=limit,
+        timeout_ms=settings.provenance_timeout_ms,
     )
     return ReworkCasePage(
         node=_node(node),
