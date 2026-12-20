@@ -251,15 +251,36 @@ from hypothesis import strategies as st  # noqa: E402
 from pulse.modules.analytics.engine import reference  # noqa: E402
 
 BASE = datetime(2026, 3, 2, 8, tzinfo=UTC)
+ACTIVITIES = ["A", "B", "C", "Ç"]
+CASES = ["c1", "c2", "c10", "C3", "é"]
+RESOURCE = st.sampled_from([None, "R1", "R2"])
 EVENT = st.tuples(
-    st.sampled_from(["A", "B", "C", "Ç"]),
+    st.sampled_from(ACTIVITIES),
     st.sampled_from([None, None, "start", "complete", "complete", "suspend"]),
     st.integers(min_value=0, max_value=6),  # few instants: many ties
-    st.sampled_from([None, "R1", "R2"]),
+    RESOURCE,
 )
-LOG = st.lists(
-    st.tuples(st.sampled_from(["c1", "c2", "c10", "C3", "é"]), EVENT), min_size=1, max_size=40
+LOG = st.lists(st.tuples(st.sampled_from(CASES), EVENT), min_size=1, max_size=40)
+# A start and a complete of one activity at their case's last instant (ADR-0038): by one
+# resource or two, written in either order. Added after the log, so they are often there.
+TAILS = st.lists(
+    st.tuples(
+        st.sampled_from(CASES), st.sampled_from(ACTIVITIES), RESOURCE, RESOURCE, st.booleans()
+    ),
+    max_size=4,
 )
+
+
+def with_tails(rows: list[Any], tails: list[Any]) -> list[Any]:
+    out = list(rows)
+    for case, activity, started_by, completed_by, complete_first in tails:
+        last = max((event[2] for c, event in out if c == case), default=6)
+        pair = [
+            (case, (activity, "start", last, started_by)),
+            (case, (activity, "complete", last, completed_by)),
+        ]
+        out.extend(reversed(pair) if complete_first else pair)
+    return out
 
 
 def frame_of(rows: list[tuple[str, tuple[str, str | None, int, str | None]]]) -> pl.DataFrame:
@@ -285,25 +306,8 @@ def frame_of(rows: list[tuple[str, tuple[str, str | None, int, str | None]]]) ->
     )
 
 
-@settings(max_examples=300, deadline=None)
-@given(
-    rows=LOG,
-    projection=st.sampled_from(["activity", "activity_lifecycle"]),
-    end=st.sets(st.sampled_from(["A", "B", "C", "Ç"]), max_size=2),
-    start=st.sets(st.sampled_from(["A", "B"]), max_size=1),
-    resources=st.sampled_from(list(ResourcePolicy)),
-)
-def test_the_engine_agrees_with_the_reference_implementation(
-    rows: list[Any], projection: str, end: set[str], start: set[str], resources: ResourcePolicy
-) -> None:
-    events = frame_of(rows)
-    model = model_of(events, projection)
-    start = start if end else set()
-    config = AnalyticsConfig(CompletionPolicy(tuple(end), tuple(start)), LifecyclePolicy(resources))
-    result = analyse(events, model, config)
-    assert violations(result, model) == []
-
-    ref_events = [
+def reference_events(events: pl.DataFrame) -> list[reference.Event]:
+    return [
         reference.Event(
             r["case_id"],
             r["activity"],
@@ -317,6 +321,33 @@ def test_the_engine_agrees_with_the_reference_implementation(
         )
     ]
 
+
+@settings(max_examples=300, deadline=None)
+@given(
+    rows=LOG,
+    tails=TAILS,
+    projection=st.sampled_from(["activity", "activity_lifecycle"]),
+    end=st.sets(st.sampled_from(ACTIVITIES), max_size=2),
+    start=st.sets(st.sampled_from(["A", "B"]), max_size=1),
+    resources=st.sampled_from(list(ResourcePolicy)),
+)
+def test_the_engine_agrees_with_the_reference_implementation(
+    rows: list[Any],
+    tails: list[Any],
+    projection: str,
+    end: set[str],
+    start: set[str],
+    resources: ResourcePolicy,
+) -> None:
+    events = frame_of(with_tails(rows, tails))
+    model = model_of(events, projection)
+    start = start if end else set()
+    config = AnalyticsConfig(CompletionPolicy(tuple(end), tuple(start)), LifecyclePolicy(resources))
+    result = analyse(events, model, config)
+    assert violations(result, model) == []
+
+    ref_events = reference_events(events)
+
     # Transitions: every model edge has the reference's distribution of elapsed times.
     label = {str(n.id): (n.activity, n.lifecycle) for n in model.nodes}
     expected = reference.transition_values(ref_events, projection == "activity_lifecycle")
@@ -327,7 +358,9 @@ def test_the_engine_agrees_with_the_reference_implementation(
     assert computed == {key: reference.distribution(values) for key, values in expected.items()}
 
     # Cases: status, span, and the two case metrics.
-    statuses = reference.case_statuses(ref_events, set(end), set(start))
+    statuses = reference.case_statuses(
+        ref_events, set(end), set(start), use_resources=resources is ResourcePolicy.DISAMBIGUATE
+    )
     rows_by_case = {r["case_id"]: r for r in result.cases.iter_rows(named=True)}
     assert {
         c: (r["status"], r["status_reason"], r["events"], r["span"])
@@ -350,6 +383,126 @@ def test_the_engine_agrees_with_the_reference_implementation(
         (r["case_id"], r["activity"], r["status"], r["duration"])
         for r in result.executions.iter_rows(named=True)
     ) == Counter(pairs)
+
+
+Statuses = dict[str, tuple[str, str | None]]
+
+
+def statuses_of(events: pl.DataFrame, config: AnalyticsConfig) -> Statuses:
+    """Each case's status and reason, after checking ADR-0038 against the result itself:
+    a complete case has no start at its last instant that its own pairing leaves open,
+    ambiguous or completed at another instant."""
+    result = analyse(events, model_of(events, "activity"), config)
+    cases = {row["case_id"]: row for row in result.cases.iter_rows(named=True)}
+    settled = set(
+        result.executions.filter(
+            (pl.col("status") == "paired") & (pl.col("start_ts") == pl.col("complete_ts"))
+        )
+        .get_column("start_event_id")
+        .to_list()
+    )
+    last_starts = (
+        events.with_columns(pl.col("timestamp").dt.epoch("us").alias("ts"))
+        .filter(pl.col("lifecycle") == "start")
+        .join(result.cases.select("case_id", "last_ts"), on="case_id")
+        .filter(pl.col("ts") == pl.col("last_ts"))
+    )
+    for row in last_starts.iter_rows(named=True):
+        if cases[row["case_id"]]["status"] == "complete":
+            assert row["event_id"] in settled, row
+    return {case: (row["status"], row["status_reason"]) for case, row in cases.items()}
+
+
+@settings(max_examples=300, deadline=None)
+@given(
+    rows=LOG,
+    tails=TAILS,
+    end=st.sets(st.sampled_from(ACTIVITIES), min_size=1, max_size=2),
+    start=st.sets(st.sampled_from(["A", "B"]), max_size=1),
+    shuffle=st.randoms(use_true_random=False),
+)
+def test_case_status_at_the_last_instant_follows_the_pairing_in_any_source_order(
+    rows: list[Any], tails: list[Any], end: set[str], start: set[str], shuffle: Any
+) -> None:
+    """ADR-0038 under both resource policies, with the events written in another order.
+
+    Canonical order sorts by case and time, so reordering the rows only reorders events
+    that share an instant of their case: their source order is all that changes. Engine
+    and reference agree on both orders under both policies. Under ``ignore`` the statuses
+    are also the same for both orders. Under ``disambiguate`` ADR-0029's pairing keeps
+    source order among same-instant completes, so it can depend on that order (see
+    ``test_under_disambiguate_the_status_follows_the_pairing_of_each_source_order``).
+    """
+    logged = with_tails(rows, tails)
+    events, reordered = frame_of(logged), frame_of(shuffle.sample(logged, len(logged)))
+    for resources in ResourcePolicy:
+        config = AnalyticsConfig(
+            CompletionPolicy(tuple(end), tuple(start)), LifecyclePolicy(resources)
+        )
+        use_resources = resources is ResourcePolicy.DISAMBIGUATE
+        found: dict[str, Statuses] = {}
+        for label, frame in (("written", events), ("reordered", reordered)):
+            statuses = statuses_of(frame, config)
+            expected = reference.case_statuses(
+                reference_events(frame), end, start, use_resources=use_resources
+            )
+            assert statuses == {c: (s, r) for c, (s, r, _n, _span) in expected.items()}, label
+            found[label] = statuses
+        if resources is ResourcePolicy.IGNORE:
+            assert found["reordered"] == found["written"]
+
+
+def test_under_disambiguate_the_status_follows_the_pairing_of_each_source_order() -> None:
+    """A known limit, pinned so that it stays visible (escalated in T2 of Phase 04.1).
+
+    At one instant: a start of the end activity by R1 and two completes, by R2 and by R1.
+    ADR-0029 closes with the complete written first. Written R2 first, the start and that
+    complete differ in resource (ambiguous), so the start stays a candidate: undetermined.
+    Written R1 first, the start pairs at that instant and is not a candidate: complete.
+    Under ``ignore`` both orders pair the start: complete.
+    """
+    opened = ("x", ("Open", "complete", 0, "R1"))
+    started = ("x", ("A", "start", 1, "R1"))
+    by_r1, by_r2 = ("x", ("A", "complete", 1, "R1")), ("x", ("A", "complete", 1, "R2"))
+    r2_first = frame_of([opened, started, by_r2, by_r1])
+    r1_first = frame_of([opened, started, by_r1, by_r2])
+    disambiguate = AnalyticsConfig(CompletionPolicy(("A",)))
+    ignore = AnalyticsConfig(CompletionPolicy(("A",)), LifecyclePolicy(ResourcePolicy.IGNORE))
+    assert statuses_of(r2_first, disambiguate) == {"x": ("undetermined", "tied_last_events")}
+    assert statuses_of(r1_first, disambiguate) == {"x": ("complete", None)}
+    for frame in (r2_first, r1_first):
+        assert statuses_of(frame, ignore) == {"x": ("complete", None)}
+    for frame in (r2_first, r1_first):
+        for config, use_resources in ((disambiguate, True), (ignore, False)):
+            expected = reference.case_statuses(
+                reference_events(frame), {"A"}, set(), use_resources=use_resources
+            )
+            assert statuses_of(frame, config) == {c: v[:2] for c, v in expected.items()}
+
+
+def test_the_rule_names_a_new_result_and_old_configurations_still_read() -> None:
+    """ADR-0038 under ADR-0030: version 1.1.0, the rule in the identity, a new cache key."""
+    from pulse.modules.analytics.engine.config import (  # noqa: PLC0415
+        ALGORITHM_VERSION,
+        RESULT_SCHEMA_VERSION,
+        TEMPORAL_POLICY,
+    )
+    from pulse.modules.analytics.identity import cache_key  # noqa: PLC0415
+
+    assert ALGORITHM_VERSION == "1.1.0"
+    assert RESULT_SCHEMA_VERSION == 1
+    config = AnalyticsConfig(CompletionPolicy(("Close",), ("Open",)))
+    assert (
+        config.normalized()["temporal"]["last_instant_tie"] == TEMPORAL_POLICY["last_instant_tie"]
+    )
+    model_id = uuid.uuid5(NAMESPACE, "model")
+    old = cache_key("fingerprint", model_id, "checksum", config, algorithm_version="1.0.0")
+    new = cache_key("fingerprint", model_id, "checksum", config)
+    assert old != new
+    # A configuration stored by 1.0.0 (no last_instant_tie) reads as the same settings.
+    stored = config.normalized()
+    stored["temporal"] = {k: v for k, v in stored["temporal"].items() if k != "last_instant_tie"}
+    assert AnalyticsConfig.from_normalized(stored) == config
 
 
 @settings(max_examples=300, deadline=None)

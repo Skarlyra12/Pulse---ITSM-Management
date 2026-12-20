@@ -1,0 +1,431 @@
+{
+  "projection": "activity_lifecycle",
+  "runs": [
+    {
+      "config": {
+        "end_activities": [
+          "Close"
+        ],
+        "start_activities": [],
+        "resources": "disambiguate"
+      },
+      "summary": {
+        "events": 39,
+        "cases": 10,
+        "single_event_cases": 0,
+        "lifecycle": {
+          "recorded_activities": 2,
+          "start_events": 14,
+          "complete_events": 21,
+          "paired": 7,
+          "missing_start": 10,
+          "missing_complete": 2,
+          "ambiguous": 9
+        },
+        "completeness": {
+          "complete": 4,
+          "open": 1,
+          "missing_start": 0,
+          "undetermined": 5
+        }
+      },
+      "case_throughput": {
+        "available": true,
+        "reason": null,
+        "considered": 10,
+        "eligible": 4,
+        "excluded": {
+          "missing_start": 0,
+          "open": 1,
+          "single_event": 0,
+          "undetermined": 5
+        },
+        "distribution": {
+          "count": 4,
+          "zero": 0,
+          "min": 3600000000,
+          "max": 32400000000,
+          "median": 16200000000,
+          "mean": 17100000000,
+          "p90": 30240000000,
+          "p95": 31320000000,
+          "total": 68400000000,
+          "histogram": [
+            0,
+            0,
+            0,
+            0,
+            3,
+            1,
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "cases": {
+        "E1": {
+          "status": "complete",
+          "status_reason": null,
+          "span": 3600000000
+        },
+        "E2": {
+          "status": "complete",
+          "status_reason": null,
+          "span": 7200000000
+        },
+        "E3": {
+          "status": "undetermined",
+          "status_reason": "tied_last_events"
+        },
+        "E4": {
+          "status": "undetermined",
+          "status_reason": "tied_last_events"
+        },
+        "E5": {
+          "status": "undetermined",
+          "status_reason": "tied_last_events"
+        },
+        "E6": {
+          "status": "open",
+          "status_reason": null
+        },
+        "E7": {
+          "status": "complete",
+          "status_reason": null,
+          "span": 25200000000
+        },
+        "E8": {
+          "status": "undetermined",
+          "status_reason": "tied_last_events"
+        },
+        "E9": {
+          "status": "complete",
+          "status_reason": null,
+          "span": 32400000000
+        },
+        "E10": {
+          "status": "undetermined",
+          "status_reason": "tied_last_events"
+        }
+      },
+      "executions": {
+        "paired": 7,
+        "missing_start": 10,
+        "missing_complete": 2,
+        "ambiguous": 9,
+        "reasons": {
+          "resources_differ": 2,
+          "suspended_or_resumed": 4,
+          "overlapping_executions": 3
+        }
+      }
+    },
+    {
+      "config": {
+        "end_activities": [
+          "Close"
+        ],
+        "start_activities": [],
+        "resources": "ignore"
+      },
+      "summary": {
+        "events": 39,
+        "cases": 10,
+        "single_event_cases": 0,
+        "lifecycle": {
+          "recorded_activities": 2,
+          "start_events": 14,
+          "complete_events": 21,
+          "paired": 8,
+          "missing_start": 10,
+          "missing_complete": 2,
+          "ambiguous": 7
+        },
+        "completeness": {
+          "complete": 5,
+          "open": 1,
+          "missing_start": 0,
+          "undetermined": 4
+        }
+      },
+      "case_throughput": {
+        "available": true,
+        "reason": null,
+        "considered": 10,
+        "eligible": 5,
+        "excluded": {
+          "missing_start": 0,
+          "open": 1,
+          "single_event": 0,
+          "undetermined": 4
+        },
+        "distribution": {
+          "count": 5,
+          "zero": 0,
+          "min": 3600000000,
+          "max": 32400000000,
+          "median": 18000000000,
+          "mean": 17280000000,
+          "p90": 29520000000,
+          "p95": 30960000000,
+          "total": 86400000000,
+          "histogram": [
+            0,
+            0,
+            0,
+            0,
+            4,
+            1,
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "cases": {
+        "E1": {
+          "status": "complete",
+          "status_reason": null
+        },
+        "E2": {
+          "status": "complete",
+          "status_reason": null
+        },
+        "E3": {
+          "status": "undetermined",
+          "status_reason": "tied_last_events"
+        },
+        "E4": {
+          "status": "undetermined",
+          "status_reason": "tied_last_events"
+        },
+        "E5": {
+          "status": "complete",
+          "status_reason": null,
+          "span": 18000000000
+        },
+        "E6": {
+          "status": "open",
+          "status_reason": null
+        },
+        "E7": {
+          "status": "complete",
+          "status_reason": null
+        },
+        "E8": {
+          "status": "undetermined",
+          "status_reason": "tied_last_events"
+        },
+        "E9": {
+          "status": "complete",
+          "status_reason": null
+        },
+        "E10": {
+          "status": "undetermined",
+          "status_reason": "tied_last_events"
+        }
+      },
+      "executions": {
+        "paired": 8,
+        "missing_start": 10,
+        "missing_complete": 2,
+        "ambiguous": 7,
+        "reasons": {
+          "suspended_or_resumed": 4,
+          "overlapping_executions": 3
+        }
+      }
+    },
+    {
+      "config": {
+        "end_activities": [
+          "Close"
+        ],
+        "start_activities": [
+          "Open"
+        ],
+        "resources": "disambiguate"
+      },
+      "summary": {
+        "completeness": {
+          "complete": 4,
+          "open": 1,
+          "missing_start": 0,
+          "undetermined": 5
+        }
+      },
+      "case_throughput": {
+        "available": true,
+        "reason": null,
+        "considered": 10,
+        "eligible": 4,
+        "excluded": {
+          "missing_start": 0,
+          "open": 1,
+          "single_event": 0,
+          "undetermined": 5
+        },
+        "distribution": {
+          "count": 4,
+          "zero": 0,
+          "min": 3600000000,
+          "max": 32400000000,
+          "median": 16200000000,
+          "mean": 17100000000,
+          "p90": 30240000000,
+          "p95": 31320000000,
+          "total": 68400000000,
+          "histogram": [
+            0,
+            0,
+            0,
+            0,
+            3,
+            1,
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "cases": {
+        "E1": {
+          "status": "complete",
+          "status_reason": null
+        },
+        "E2": {
+          "status": "complete",
+          "status_reason": null
+        },
+        "E3": {
+          "status": "undetermined",
+          "status_reason": "tied_last_events"
+        },
+        "E4": {
+          "status": "undetermined",
+          "status_reason": "tied_last_events"
+        },
+        "E5": {
+          "status": "undetermined",
+          "status_reason": "tied_last_events"
+        },
+        "E6": {
+          "status": "open",
+          "status_reason": null
+        },
+        "E7": {
+          "status": "complete",
+          "status_reason": null
+        },
+        "E8": {
+          "status": "undetermined",
+          "status_reason": "tied_last_events"
+        },
+        "E9": {
+          "status": "complete",
+          "status_reason": null
+        },
+        "E10": {
+          "status": "undetermined",
+          "status_reason": "tied_last_events"
+        }
+      }
+    },
+    {
+      "config": {
+        "end_activities": [
+          "Close"
+        ],
+        "start_activities": [
+          "Open"
+        ],
+        "resources": "ignore"
+      },
+      "summary": {
+        "completeness": {
+          "complete": 5,
+          "open": 1,
+          "missing_start": 0,
+          "undetermined": 4
+        }
+      },
+      "case_throughput": {
+        "available": true,
+        "reason": null,
+        "considered": 10,
+        "eligible": 5,
+        "excluded": {
+          "missing_start": 0,
+          "open": 1,
+          "single_event": 0,
+          "undetermined": 4
+        },
+        "distribution": {
+          "count": 5,
+          "zero": 0,
+          "min": 3600000000,
+          "max": 32400000000,
+          "median": 18000000000,
+          "mean": 17280000000,
+          "p90": 29520000000,
+          "p95": 30960000000,
+          "total": 86400000000,
+          "histogram": [
+            0,
+            0,
+            0,
+            0,
+            4,
+            1,
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "cases": {
+        "E1": {
+          "status": "complete",
+          "status_reason": null
+        },
+        "E2": {
+          "status": "complete",
+          "status_reason": null
+        },
+        "E3": {
+          "status": "undetermined",
+          "status_reason": "tied_last_events"
+        },
+        "E4": {
+          "status": "undetermined",
+          "status_reason": "tied_last_events"
+        },
+        "E5": {
+          "status": "complete",
+          "status_reason": null
+        },
+        "E6": {
+          "status": "open",
+          "status_reason": null
+        },
+        "E7": {
+          "status": "complete",
+          "status_reason": null
+        },
+        "E8": {
+          "status": "undetermined",
+          "status_reason": "tied_last_events"
+        },
+        "E9": {
+          "status": "complete",
+          "status_reason": null
+        },
+        "E10": {
+          "status": "undetermined",
+          "status_reason": "tied_last_events"
+        }
+      }
+    }
+  ]
+}
