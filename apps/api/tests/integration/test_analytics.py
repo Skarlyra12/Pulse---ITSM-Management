@@ -1180,7 +1180,9 @@ def _as_phase_04_stored_it(
     tables = [
         t
         for t in AnalyticsResult.metadata.sorted_tables
-        if t.name.startswith("analytics_") and "result_id" in t.c and t.name != "analytics_result"
+        if t.name.startswith("analytics_")
+        and "result_id" in t.c
+        and t.name not in ("analytics_result", "analytics_job")
     ]
     with engine.begin() as connection:
         row = dict(
