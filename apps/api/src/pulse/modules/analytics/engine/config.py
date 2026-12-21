@@ -44,7 +44,9 @@ TEMPORAL_POLICY: dict[str, Any] = {
     "unit": "microsecond",
     "order": ["case_id", "timestamp", "source_sequence"],
     "execution": "an event without lifecycle, or with lifecycle complete",
-    "last_instant_tie": "a start paired with a complete at the same instant cannot be last",
+    "last_instant_tie": (
+        "a start that every order of its instant pairs with a complete there cannot be last"
+    ),
 }
 STATISTICS_POLICY: dict[str, Any] = {
     "quantiles": "hyndman-fan-7",
