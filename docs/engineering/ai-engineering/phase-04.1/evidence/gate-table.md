@@ -133,3 +133,59 @@ Commits `74b741c` (tests) and `f7e4526` (fix), merged as `a817e96`.
 
 The table fits at 1440 px with the o2c-small data. By the reviewer's estimate about 20 px are
 spare, so longer case IDs or resource names can still make it scroll (proposed TB-20).
+
+## T2b: ADR-0038, option C (R-2)
+
+Base `220991f`. Commits: `852b0bb` (fixture, reference, tests), `3a2f992` (engine), then the
+direct check of the removed starts and the mutants, then this section. The API tests ran only
+through `make test` and `make check`, one run at a time.
+
+**Regression evidence.** `make test` on the tree of `852b0bb`, before the engine changed: 7
+failed, 429 passed. Six fail because a case is `complete` where the rule says `undetermined`,
+the seventh because `last_instant_tie` still had the old text:
+
+| Failing test | What it computed |
+| --- | --- |
+| `test_stored_results_reproduce_the_hand_calculated_fixtures` | E12 `complete`, expected `undetermined` (through the real pipeline) |
+| `test_the_engine_reproduces_the_hand_calculated_fixture[tie-order]` | 6 complete cases, expected 2 |
+| `test_case_status_at_the_last_instant_is_the_same_in_any_source_order` | start by R1, completes by R2 and by none: `complete`, the reference says `undetermined` |
+| `test_a_start_that_only_some_orders_pair_leaves_the_case_undetermined_in_each_order` | R1's complete written first: `complete` |
+| `test_every_order_of_the_last_instant_gives_the_one_status_the_orders_agree_on[disambiguate-128]` | two statuses for one set of events |
+| `test_no_committed_dataset_but_tie_order_has_a_status_that_one_order_decided[analytics-fixtures/tie-order]` | E12, E13, E16 and E17 decided by one order |
+| `test_the_rule_names_a_new_result_and_old_configurations_still_read` | the old policy text |
+
+**The exhaustive test.** 0 to 2 executions open from earlier, 0 to 2 starts and 0 to 3
+completes at the last instant, each by R1, R2 or no resource: 1,990 combinations in 34,710
+distinct orders (events of one kind and resource are interchangeable), under each policy. All
+orders of a combination give one status, the reference's. The orders disagreed under the old
+rule in 128 combinations under `disambiguate` (now `undetermined`) and in none under `ignore`;
+in all the others the status is the one the orders agreed on.
+
+**Status changes on committed data.** `test_no_committed_dataset_but_tie_order_...` compares
+the engine with the rule of the written order on all 19 committed `events.csv`, for every
+case, with each activity in turn as the end activity, under both policies. Changed: 4, all in
+`tie-order` under `disambiguate` (E12, E13, E16, E17, from `complete` to `undetermined`); 0 in
+the other 18. On `852b0bb` the same test found no difference anywhere, so the rule it
+compares with is what the engine did before. `pair_executions` and `waiting_times` have no
+diff, and the test checks that every executions row is theirs.
+
+**Mutants.** One edit in `lifecycle.py` per run of `make test`, restored after each; all four are
+in `mutation_check.py`, whose own `uv` commands do not run inside the sandbox (finding 1).
+
+| Mutant | Result | Caught by |
+| --- | --- | --- |
+| (a) the written order alone decides again | caught, 6 failed | the six status tests above |
+| (b) among several starts, a complete without a resource is ignored | **survived** the tests of `852b0bb` (436 passed); caught after the test was strengthened, 1 failed | the exhaustive test's check of the removed starts |
+| (b) a complete without a resource is not counted at the instant | caught, 5 failed | E13, the reordering property, the exhaustive test, the committed datasets |
+| (c) over-conservative: every start beside two completes or more stays a candidate | caught, 7 failed | E14 and E15, E9 of `tie-at-end`, the reordering property, the exhaustive test |
+
+The survivor is worth knowing: with several starts and fewer completes left than starts, one
+start stays open and the case is `undetermined` whatever the rule says of the other, so that
+condition of ADR-0038's equivalent form never decides a status. It is implemented and tested
+as written, because the removed starts are what the record defines.
+
+| Gate | Command | Commit | Result |
+| --- | --- | --- | --- |
+| Full gate, engine change | `make check` | `3a2f992` | passed (exit 0): 436 API, 159 web, import contracts 11 kept, mypy clean, contracts and notices clean |
+| Full gate, stronger test and mutants | `make check` | `082c141` plus this section | passed (exit 0): the same counts |
+| Web build, end to end | `npm run build`, `make e2e` | | not run: no web change, and the stack needs the owner's approval |
