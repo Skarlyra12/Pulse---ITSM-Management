@@ -2885,6 +2885,830 @@
           }
         }
       }
+    },
+    "/api/v1/datasets/{dataset_id}/variants": {
+      "post": {
+        "tags": [
+          "variants"
+        ],
+        "summary": "Group a dataset's cases into variants",
+        "description": "Returns the job for this dataset: a new one (202), one already pending or running (202), or the completed one whose grouping already exists (200). Identical requests never compute a grouping twice. There is one configuration, so there is no body. Poll the job at `Location`.",
+        "operationId": "request_grouping_api_v1_datasets__dataset_id__variants_post",
+        "parameters": [
+          {
+            "name": "dataset_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Dataset Id"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VariantJob"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Already computed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VariantJob"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such resource.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Too many events (`dataset-too-large`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "variants"
+        ],
+        "summary": "A dataset's variant groupings, newest first",
+        "operationId": "list_groupings_api_v1_datasets__dataset_id__variants_get",
+        "parameters": [
+          {
+            "name": "dataset_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Dataset Id"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 8192
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VariantGroupingPage"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such resource.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/variant-jobs/{job_id}": {
+      "get": {
+        "tags": [
+          "variants"
+        ],
+        "summary": "Variant job status",
+        "operationId": "get_variant_job_api_v1_variant_jobs__job_id__get",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Job Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VariantJob"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such resource.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/variant-groupings/{grouping_id}": {
+      "get": {
+        "tags": [
+          "variants"
+        ],
+        "summary": "A variant grouping: identity, configuration, totals and checksum",
+        "operationId": "get_grouping_api_v1_variant_groupings__grouping_id__get",
+        "parameters": [
+          {
+            "name": "grouping_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Grouping Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VariantGrouping"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such resource.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/variant-groupings/{grouping_id}/activities": {
+      "get": {
+        "tags": [
+          "variants"
+        ],
+        "summary": "Every activity of the log, with its steps and other events",
+        "operationId": "list_activities_api_v1_variant_groupings__grouping_id__activities_get",
+        "parameters": [
+          {
+            "name": "grouping_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Grouping Id"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 8192
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1,
+              "default": 100,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VariantActivityPage"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such resource.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/variant-groupings/{grouping_id}/variants": {
+      "get": {
+        "tags": [
+          "variants"
+        ],
+        "summary": "The ranking: variants by cases, most first",
+        "operationId": "ranking_api_v1_variant_groupings__grouping_id__variants_get",
+        "parameters": [
+          {
+            "name": "grouping_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Grouping Id"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 8192
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VariantRankingPage"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such resource.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/variant-groupings/{grouping_id}/variants/{number}": {
+      "get": {
+        "tags": [
+          "variants"
+        ],
+        "summary": "One variant, its counts and the activities that repeat in it",
+        "operationId": "get_variant_api_v1_variant_groupings__grouping_id__variants__number__get",
+        "parameters": [
+          {
+            "name": "grouping_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Grouping Id"
+            }
+          },
+          {
+            "name": "number",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "maximum": 2147483647,
+              "minimum": 1,
+              "description": "The number of a variant.",
+              "title": "Number"
+            },
+            "description": "The number of a variant."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Variant"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such resource.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/variant-groupings/{grouping_id}/variants/{number}/steps": {
+      "get": {
+        "tags": [
+          "variants"
+        ],
+        "summary": "A variant's steps, in order",
+        "operationId": "variant_steps_api_v1_variant_groupings__grouping_id__variants__number__steps_get",
+        "parameters": [
+          {
+            "name": "grouping_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Grouping Id"
+            }
+          },
+          {
+            "name": "number",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "maximum": 2147483647,
+              "minimum": 1,
+              "description": "The number of a variant.",
+              "title": "Number"
+            },
+            "description": "The number of a variant."
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 8192
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1,
+              "default": 100,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VariantStepPage"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such resource.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/variant-groupings/{grouping_id}/cases": {
+      "get": {
+        "tags": [
+          "variants"
+        ],
+        "summary": "The cases behind a number of a grouping, by case ID",
+        "description": "The parameters combine with *and*. `variant` lists a variant's cases, `order_dependent` the cases whose steps of two activities share an instant, `without_steps` the cases that have no step, and `with_other_events` those with events that are not steps. Each count of the grouping equals the list behind it. The events of a case come from `GET /datasets/{id}/events?case_id=`.",
+        "operationId": "list_cases_api_v1_variant_groupings__grouping_id__cases_get",
+        "parameters": [
+          {
+            "name": "grouping_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Grouping Id"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 8192
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1,
+              "default": 100,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "variant",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 2147483647,
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Variant"
+            }
+          },
+          {
+            "name": "order_dependent",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Order Dependent"
+            }
+          },
+          {
+            "name": "without_steps",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Without Steps"
+            }
+          },
+          {
+            "name": "with_other_events",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "With Other Events"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VariantCasePage"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such resource.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -3796,6 +4620,65 @@
           "count"
         ],
         "title": "CaseCountView"
+      },
+      "CaseFilterView": {
+        "properties": {
+          "period": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PeriodView"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null when the period is open at both ends."
+          },
+          "starts_with": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Starts With",
+            "description": "Null when there is no such condition."
+          },
+          "ends_with": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ends With",
+            "description": "Null when there is no such condition."
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version",
+            "description": "The version of the filter's meaning."
+          }
+        },
+        "type": "object",
+        "required": [
+          "period",
+          "starts_with",
+          "ends_with",
+          "version"
+        ],
+        "title": "CaseFilterView",
+        "description": "The normalised filter (ADR-0041): what a ranking or a list was answered for."
       },
       "CheckStatus": {
         "type": "string",
@@ -5180,6 +6063,30 @@
         ],
         "title": "JobStatus"
       },
+      "LibraryVersions": {
+        "properties": {
+          "pulse": {
+            "type": "string",
+            "title": "Pulse"
+          },
+          "python": {
+            "type": "string",
+            "title": "Python"
+          },
+          "polars": {
+            "type": "string",
+            "title": "Polars"
+          }
+        },
+        "type": "object",
+        "required": [
+          "pulse",
+          "python",
+          "polars"
+        ],
+        "title": "LibraryVersions",
+        "description": "What computed the result. Stored beside it; in neither its key nor its checksum."
+      },
       "Lifecycle": {
         "type": "string",
         "enum": [
@@ -5417,6 +6324,25 @@
         ],
         "title": "NodeRefView"
       },
+      "OtherEvents": {
+        "properties": {
+          "lifecycle": {
+            "type": "string",
+            "title": "Lifecycle"
+          },
+          "events": {
+            "type": "integer",
+            "title": "Events",
+            "description": "Events with this lifecycle value, which are not steps."
+          }
+        },
+        "type": "object",
+        "required": [
+          "lifecycle",
+          "events"
+        ],
+        "title": "OtherEvents"
+      },
       "OverlayActivity": {
         "properties": {
           "node": {
@@ -5570,6 +6496,42 @@
           "resource"
         ],
         "title": "PairEventView"
+      },
+      "PeriodView": {
+        "properties": {
+          "from": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "From",
+            "description": "Inclusive, ISO 8601 UTC."
+          },
+          "to": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "To",
+            "description": "Exclusive, ISO 8601 UTC."
+          }
+        },
+        "type": "object",
+        "required": [
+          "from",
+          "to"
+        ],
+        "title": "PeriodView"
       },
       "PreviewResult": {
         "properties": {
@@ -6145,6 +7107,47 @@
         ],
         "title": "RankedTransitionView"
       },
+      "RankedVariant": {
+        "properties": {
+          "variant": {
+            "$ref": "#/components/schemas/VariantRef"
+          },
+          "position": {
+            "type": "integer",
+            "title": "Position"
+          },
+          "rank": {
+            "type": "integer",
+            "title": "Rank",
+            "description": "One plus the number of variants with more cases."
+          },
+          "tied": {
+            "type": "boolean",
+            "title": "Tied",
+            "description": "Another variant has as many cases."
+          },
+          "cases": {
+            "type": "integer",
+            "title": "Cases",
+            "description": "Cases of the selection."
+          },
+          "order_dependent_cases": {
+            "type": "integer",
+            "title": "Order Dependent Cases",
+            "description": "Of those, the order-dependent ones."
+          }
+        },
+        "type": "object",
+        "required": [
+          "variant",
+          "position",
+          "rank",
+          "tied",
+          "cases",
+          "order_dependent_cases"
+        ],
+        "title": "RankedVariant"
+      },
       "ReadinessReport": {
         "properties": {
           "status": {
@@ -6256,6 +7259,25 @@
           "field"
         ],
         "title": "RejectionView"
+      },
+      "RepeatedActivity": {
+        "properties": {
+          "activity": {
+            "type": "string",
+            "title": "Activity"
+          },
+          "times": {
+            "type": "integer",
+            "title": "Times",
+            "description": "How often it is a step of the sequence; at least 2."
+          }
+        },
+        "type": "object",
+        "required": [
+          "activity",
+          "times"
+        ],
+        "title": "RepeatedActivity"
       },
       "ReportSource": {
         "properties": {
@@ -6401,6 +7423,41 @@
         ],
         "title": "ReworkCounts"
       },
+      "SideTotals": {
+        "properties": {
+          "selected": {
+            "type": "integer",
+            "title": "Selected"
+          },
+          "borderline": {
+            "type": "integer",
+            "title": "Borderline"
+          },
+          "without_steps": {
+            "type": "integer",
+            "title": "Without Steps"
+          },
+          "out": {
+            "type": "integer",
+            "title": "Out"
+          },
+          "order_dependent": {
+            "type": "integer",
+            "title": "Order Dependent",
+            "description": "Of the selected cases."
+          }
+        },
+        "type": "object",
+        "required": [
+          "selected",
+          "borderline",
+          "without_steps",
+          "out",
+          "order_dependent"
+        ],
+        "title": "SideTotals",
+        "description": "Every case is in exactly one of the first four counts (ADR-0041)."
+      },
       "SourceFormat": {
         "type": "string",
         "enum": [
@@ -6538,6 +7595,837 @@
           "cases"
         ],
         "title": "TransitionView"
+      },
+      "Variant": {
+        "properties": {
+          "number": {
+            "type": "integer",
+            "title": "Number",
+            "description": "The place among all sequences in sorted order, from 1."
+          },
+          "position": {
+            "type": "integer",
+            "title": "Position",
+            "description": "The place in the ranking: most cases first (ADR-0039)."
+          },
+          "cases": {
+            "type": "integer",
+            "title": "Cases",
+            "description": "Cases of the whole grouping."
+          },
+          "step_count": {
+            "type": "integer",
+            "title": "Step Count",
+            "description": "Steps of the sequence. `first_steps` shows up to 30."
+          },
+          "first_steps": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "First Steps",
+            "description": "Up to 30 activity names; the steps are paged."
+          },
+          "rank": {
+            "type": "integer",
+            "title": "Rank"
+          },
+          "tied": {
+            "type": "boolean",
+            "title": "Tied"
+          },
+          "order_dependent_cases": {
+            "type": "integer",
+            "title": "Order Dependent Cases"
+          },
+          "repeated": {
+            "items": {
+              "$ref": "#/components/schemas/RepeatedActivity"
+            },
+            "type": "array",
+            "title": "Repeated",
+            "description": "Activities that occur more than once in the sequence, by activity number."
+          },
+          "cases_with_steps": {
+            "type": "integer",
+            "title": "Cases With Steps",
+            "description": "The denominator of a share of this variant."
+          }
+        },
+        "type": "object",
+        "required": [
+          "number",
+          "position",
+          "cases",
+          "step_count",
+          "first_steps",
+          "rank",
+          "tied",
+          "order_dependent_cases",
+          "repeated",
+          "cases_with_steps"
+        ],
+        "title": "Variant"
+      },
+      "VariantActivity": {
+        "properties": {
+          "number": {
+            "type": "integer",
+            "title": "Number",
+            "description": "The place among all activity names, in UTF-8 byte order."
+          },
+          "activity": {
+            "type": "string",
+            "title": "Activity"
+          },
+          "steps": {
+            "type": "integer",
+            "title": "Steps",
+            "description": "0: the activity never completes."
+          },
+          "other_events": {
+            "type": "integer",
+            "title": "Other Events"
+          }
+        },
+        "type": "object",
+        "required": [
+          "number",
+          "activity",
+          "steps",
+          "other_events"
+        ],
+        "title": "VariantActivity"
+      },
+      "VariantActivityPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/VariantActivity"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "VariantActivityPage"
+      },
+      "VariantCase": {
+        "properties": {
+          "case_id": {
+            "type": "string",
+            "title": "Case Id"
+          },
+          "variant_number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Variant Number",
+            "description": "Null for a case without a step."
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Started At",
+            "description": "The earliest event of the case, of any lifecycle."
+          },
+          "ended_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Ended At",
+            "description": "The latest event. Shown only, to find the case."
+          },
+          "other_events": {
+            "type": "integer",
+            "title": "Other Events",
+            "description": "Events of the case that are not steps."
+          },
+          "order_dependent": {
+            "type": "boolean",
+            "title": "Order Dependent",
+            "description": "Steps of two activities share an instant, so another order would give another sequence."
+          }
+        },
+        "type": "object",
+        "required": [
+          "case_id",
+          "variant_number",
+          "started_at",
+          "ended_at",
+          "other_events",
+          "order_dependent"
+        ],
+        "title": "VariantCase"
+      },
+      "VariantCasePage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/VariantCase"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "VariantCasePage"
+      },
+      "VariantGrouping": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "dataset_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Dataset Id"
+          },
+          "algorithm": {
+            "type": "string",
+            "title": "Algorithm"
+          },
+          "algorithm_version": {
+            "type": "string",
+            "title": "Algorithm Version"
+          },
+          "current": {
+            "type": "boolean",
+            "title": "Current",
+            "description": "Whether it comes from the version this code computes."
+          },
+          "variants": {
+            "type": "integer",
+            "title": "Variants"
+          },
+          "cases": {
+            "type": "integer",
+            "title": "Cases"
+          },
+          "cases_with_steps": {
+            "type": "integer",
+            "title": "Cases With Steps",
+            "description": "The denominator of every share of a variant."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "schema_version": {
+            "type": "integer",
+            "title": "Schema Version"
+          },
+          "config": {
+            "$ref": "#/components/schemas/VariantGroupingConfig"
+          },
+          "events": {
+            "type": "integer",
+            "title": "Events"
+          },
+          "steps": {
+            "type": "integer",
+            "title": "Steps"
+          },
+          "other_events": {
+            "items": {
+              "$ref": "#/components/schemas/OtherEvents"
+            },
+            "type": "array",
+            "title": "Other Events",
+            "description": "Events that are not steps, by lifecycle value in byte order."
+          },
+          "cases_with_other_events": {
+            "type": "integer",
+            "title": "Cases With Other Events"
+          },
+          "order_dependent_cases": {
+            "type": "integer",
+            "title": "Order Dependent Cases"
+          },
+          "activities": {
+            "type": "integer",
+            "title": "Activities"
+          },
+          "activities_never_completed": {
+            "type": "integer",
+            "title": "Activities Never Completed",
+            "description": "Activities without a single step."
+          },
+          "dataset_fingerprint": {
+            "type": "string",
+            "title": "Dataset Fingerprint"
+          },
+          "checksum": {
+            "type": "string",
+            "title": "Checksum"
+          },
+          "library_versions": {
+            "$ref": "#/components/schemas/LibraryVersions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "dataset_id",
+          "algorithm",
+          "algorithm_version",
+          "current",
+          "variants",
+          "cases",
+          "cases_with_steps",
+          "created_at",
+          "schema_version",
+          "config",
+          "events",
+          "steps",
+          "other_events",
+          "cases_with_other_events",
+          "order_dependent_cases",
+          "activities",
+          "activities_never_completed",
+          "dataset_fingerprint",
+          "checksum",
+          "library_versions"
+        ],
+        "title": "VariantGrouping"
+      },
+      "VariantGroupingConfig": {
+        "properties": {
+          "step_rule": {
+            "type": "string",
+            "title": "Step Rule",
+            "description": "Which events are steps (ADR-0039): `completed`."
+          },
+          "same_instant": {
+            "type": "string",
+            "title": "Same Instant",
+            "description": "How steps at one instant are ordered: `source_order`, the order of the source."
+          }
+        },
+        "type": "object",
+        "required": [
+          "step_rule",
+          "same_instant"
+        ],
+        "title": "VariantGroupingConfig"
+      },
+      "VariantGroupingPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/VariantGroupingSummary"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "VariantGroupingPage"
+      },
+      "VariantGroupingSummary": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "dataset_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Dataset Id"
+          },
+          "algorithm": {
+            "type": "string",
+            "title": "Algorithm"
+          },
+          "algorithm_version": {
+            "type": "string",
+            "title": "Algorithm Version"
+          },
+          "current": {
+            "type": "boolean",
+            "title": "Current",
+            "description": "Whether it comes from the version this code computes."
+          },
+          "variants": {
+            "type": "integer",
+            "title": "Variants"
+          },
+          "cases": {
+            "type": "integer",
+            "title": "Cases"
+          },
+          "cases_with_steps": {
+            "type": "integer",
+            "title": "Cases With Steps",
+            "description": "The denominator of every share of a variant."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "dataset_id",
+          "algorithm",
+          "algorithm_version",
+          "current",
+          "variants",
+          "cases",
+          "cases_with_steps",
+          "created_at"
+        ],
+        "title": "VariantGroupingSummary"
+      },
+      "VariantJob": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/VariantKind"
+          },
+          "status": {
+            "$ref": "#/components/schemas/VariantStatus"
+          },
+          "dataset_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Dataset Id"
+          },
+          "grouping_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grouping Id",
+            "description": "The grouping that a comparison or a clustering reads. Null for a grouping."
+          },
+          "outcome_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outcome Id",
+            "description": "The stored result, once the job completed: its ID follows from the job's key."
+          },
+          "input": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VariantJobInput"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "algorithm": {
+            "type": "string",
+            "title": "Algorithm"
+          },
+          "algorithm_version": {
+            "type": "string",
+            "title": "Algorithm Version"
+          },
+          "attempts": {
+            "type": "integer",
+            "title": "Attempts"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VariantJobError"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "timings": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VariantJobTimings"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "status",
+          "dataset_id",
+          "grouping_id",
+          "outcome_id",
+          "input",
+          "algorithm",
+          "algorithm_version",
+          "attempts",
+          "error",
+          "timings",
+          "created_at",
+          "started_at",
+          "finished_at"
+        ],
+        "title": "VariantJob"
+      },
+      "VariantJobError": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "examples": [
+              "invariant_violation"
+            ]
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail",
+            "description": "Counts and limits only, never a name or a case ID."
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "detail"
+        ],
+        "title": "VariantJobError"
+      },
+      "VariantJobInput": {
+        "properties": {},
+        "type": "object",
+        "title": "VariantJobInput",
+        "description": "What a comparison or a clustering was asked for. A grouping has no input: it is null."
+      },
+      "VariantJobTimings": {
+        "properties": {
+          "retrieval_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retrieval Ms"
+          },
+          "computation_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Computation Ms"
+          },
+          "verification_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verification Ms",
+            "description": "The invariants checked before anything is stored."
+          },
+          "serialization_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Serialization Ms"
+          },
+          "persistence_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Persistence Ms"
+          },
+          "end_to_end_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End To End Ms"
+          }
+        },
+        "type": "object",
+        "title": "VariantJobTimings",
+        "description": "Milliseconds per stage of the attempt that completed. Execution metadata: never part of\na result's identity or checksum."
+      },
+      "VariantKind": {
+        "type": "string",
+        "enum": [
+          "grouping",
+          "comparison",
+          "clustering"
+        ],
+        "title": "VariantKind",
+        "description": "All three from the start, so that later migrations do not alter ``variant_job``."
+      },
+      "VariantRankingPage": {
+        "properties": {
+          "filter": {
+            "$ref": "#/components/schemas/CaseFilterView"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/SideTotals"
+          },
+          "variants": {
+            "type": "integer",
+            "title": "Variants",
+            "description": "Variants with a selected case."
+          },
+          "variants_for_80_percent": {
+            "type": "integer",
+            "title": "Variants For 80 Percent",
+            "description": "The fewest variants, from the top of the ranking, that hold at least 80% of the selected cases. 0 when no case is selected."
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RankedVariant"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "filter",
+          "totals",
+          "variants",
+          "variants_for_80_percent",
+          "items",
+          "next_cursor"
+        ],
+        "title": "VariantRankingPage"
+      },
+      "VariantRef": {
+        "properties": {
+          "number": {
+            "type": "integer",
+            "title": "Number",
+            "description": "The place among all sequences in sorted order, from 1."
+          },
+          "position": {
+            "type": "integer",
+            "title": "Position",
+            "description": "The place in the ranking: most cases first (ADR-0039)."
+          },
+          "cases": {
+            "type": "integer",
+            "title": "Cases",
+            "description": "Cases of the whole grouping."
+          },
+          "step_count": {
+            "type": "integer",
+            "title": "Step Count",
+            "description": "Steps of the sequence. `first_steps` shows up to 30."
+          },
+          "first_steps": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "First Steps",
+            "description": "Up to 30 activity names; the steps are paged."
+          }
+        },
+        "type": "object",
+        "required": [
+          "number",
+          "position",
+          "cases",
+          "step_count",
+          "first_steps"
+        ],
+        "title": "VariantRef",
+        "description": "A variant of one grouping, named by its number, which never changes with a filter."
+      },
+      "VariantStatus": {
+        "type": "string",
+        "enum": [
+          "pending",
+          "running",
+          "completed",
+          "failed"
+        ],
+        "title": "VariantStatus"
+      },
+      "VariantStep": {
+        "properties": {
+          "number": {
+            "type": "integer",
+            "title": "Number",
+            "description": "The place in the sequence, from 1."
+          },
+          "activity": {
+            "type": "string",
+            "title": "Activity"
+          }
+        },
+        "type": "object",
+        "required": [
+          "number",
+          "activity"
+        ],
+        "title": "VariantStep"
+      },
+      "VariantStepPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/VariantStep"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "VariantStepPage"
       },
       "ViewActivity": {
         "properties": {

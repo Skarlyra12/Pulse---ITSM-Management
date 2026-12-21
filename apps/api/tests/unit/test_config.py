@@ -28,6 +28,43 @@ def test_readiness_timeout_must_be_positive_and_bounded(
         make_settings(readiness_timeout_seconds=timeout)
 
 
+def test_variant_settings_have_the_documented_defaults(make_settings: SettingsFactory) -> None:
+    settings = make_settings()
+
+    assert settings.variants_max_events == 1_000_000
+    assert settings.variants_lease_seconds == 600
+    assert settings.variants_max_attempts == 3
+
+
+@pytest.mark.parametrize(
+    ("name", "value"),
+    [
+        ("variants_max_events", 0),
+        ("variants_lease_seconds", 4),
+        ("variants_max_attempts", 0),
+        ("variants_max_attempts", 11),
+    ],
+)
+def test_variant_settings_are_bounded(
+    make_settings: SettingsFactory, name: str, value: int
+) -> None:
+    with pytest.raises(ValidationError, match=name):
+        make_settings(**{name: value})
+
+
+def test_variant_settings_are_read_from_prefixed_environment_variables(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("PULSE_VARIANTS_MAX_EVENTS", "12345")
+    monkeypatch.setenv("PULSE_VARIANTS_LEASE_SECONDS", "30")
+    monkeypatch.setenv("PULSE_VARIANTS_MAX_ATTEMPTS", "2")
+
+    settings = load_settings()
+
+    assert (settings.variants_max_events, settings.variants_lease_seconds) == (12345, 30)
+    assert settings.variants_max_attempts == 2
+
+
 def test_production_requires_json_logs(make_settings: SettingsFactory) -> None:
     with pytest.raises(ValidationError, match="LOG_FORMAT must be 'json'"):
         make_settings(

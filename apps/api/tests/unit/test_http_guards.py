@@ -90,12 +90,14 @@ def test_the_model_registry_finds_every_module_table() -> None:
         "pulse.modules.discovery.models",
         "pulse.modules.event_logs.models",
         "pulse.modules.ingestion.models",
+        "pulse.modules.variants.models",
     }
     assert {
         "dataset", "event", "ingestion_job", "ingestion_rejection", "discovery_job",
         "process_model", "process_model_activity", "process_model_transition",
         "analytics_job", "analytics_result", "analytics_transition", "analytics_activity",
         "analytics_case", "analytics_execution", "analytics_rework",
+        "variant_job", "variant_grouping", "variant_activity", "variant", "variant_case",
     } <= set(Base.metadata.tables)  # fmt: skip
 
 
