@@ -209,6 +209,11 @@ def violations(clustering: Clustering, variants: pl.DataFrame) -> list[str]:
     Each check reads the definition again, in another way than the engine where possible. A
     line in the answer means a bug: the job fails and stores nothing. The lines hold counts
     only, never a name.
+
+    Two mistakes pass, because finding them would take every distance again: a member that did
+    not join the nearest representative, or not the first of the nearest, and a variant that
+    became a representative although an earlier one was within the threshold. The tests of the
+    engine and the check against the reference have to rule those out.
     """
     checks = [*_scope_checks(clustering, variants), *_member_checks(clustering, variants)]
     return [problem for holds, problem in checks if not holds]
