@@ -22,6 +22,7 @@ from test_discovery import (  # noqa: F401  # fixtures and helpers shared with d
     SYNTHETIC,
     InlineDiscoveryQueue,
     RecordingQueue,
+    assert_not_echoed,
     import_dataset,
     queue,
 )
@@ -646,7 +647,7 @@ def test_a_forged_integer_cursor_is_refused_not_a_server_error(
         )
         assert response.status_code == 400, (template, value, response.status_code)
         assert response.json()["type"] == "urn:pulse:problem:invalid-cursor"
-        assert str(value) not in response.text
+        assert_not_echoed(response, value, url)
     # the longest-first cases cursor holds a span, a BigInteger: only 64-bit overflow is refused
     longest = api.call(
         "GET",
@@ -1520,4 +1521,4 @@ def test_a_negative_longest_first_cursor_is_refused(
     )
     assert refused.status_code == 400, refused.text
     assert refused.json()["type"] == "urn:pulse:problem:invalid-cursor"
-    assert str(span) not in refused.text
+    assert_not_echoed(refused, span, f"/api/v1/analytics/{result_id}/cases")

@@ -483,6 +483,47 @@ def test_a_start_that_only_some_orders_pair_leaves_the_case_undetermined_in_each
             assert statuses_of(frame, config) == {c: v[:2] for c, v in expected.items()}
 
 
+def test_two_end_activities_at_one_last_instant_are_settled_each_by_its_own_events() -> None:
+    """ADR-0038 with two end activities, Close and Archive, at the same last instant.
+
+    The completes of one activity must not count for the other's start. Case one: Close is
+    started by R1 and completed twice by R1, Archive started and completed by R2: every order
+    pairs both starts, so the case is complete under both policies. Case two: Archive is
+    completed by R2 and by R1, so its start by R2 pairs in only some orders: undetermined
+    under ``disambiguate``, complete under ``ignore``.
+    """
+    opened = ("Open", "complete", 0, "R1")
+    close = [
+        ("Close", "start", 1, "R1"),
+        ("Close", "complete", 1, "R1"),
+        ("Close", "complete", 1, "R1"),
+    ]
+    archive = [("Archive", "start", 1, "R2"), ("Archive", "complete", 1, "R2")]
+    unsettled = [*archive, ("Archive", "complete", 1, "R1")]
+    ends = {"Close", "Archive"}
+    disambiguate = AnalyticsConfig(CompletionPolicy(("Close", "Archive")))
+    ignore = AnalyticsConfig(
+        CompletionPolicy(("Close", "Archive")), LifecyclePolicy(ResourcePolicy.IGNORE)
+    )
+    for last, disambiguated in (
+        (close + archive, ("complete", None)),
+        (close + unsettled, ("undetermined", "tied_last_events")),
+    ):
+        orders = list(permutations(last))
+        assert len(orders) > 1
+        for instant in orders[:: len(orders) // 120]:  # 120 of the written orders, spread out
+            frame = frame_of([("x", opened), *(("x", event) for event in instant)])
+            for config, use_resources, expected_status in (
+                (disambiguate, True, disambiguated),
+                (ignore, False, ("complete", None)),
+            ):
+                expected = reference.case_statuses(
+                    reference_events(frame), ends, set(), use_resources=use_resources
+                )
+                assert statuses_of(frame, config) == {"x": expected_status}, instant
+                assert {c: v[:2] for c, v in expected.items()} == {"x": expected_status}, instant
+
+
 def statuses_by_the_written_order(
     events: pl.DataFrame, result: AnalyticsResult, end: str
 ) -> Statuses:

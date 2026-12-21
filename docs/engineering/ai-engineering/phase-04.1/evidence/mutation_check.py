@@ -52,6 +52,22 @@ MUTANTS: dict[str, tuple[str, str, str, list[str]]] = {
         '.join(completes.filter(pl.col("completes") == 1), on=instant)\n',
         [*API, *ENGINE_TESTS, *ANALYTICS_TESTS, "-k", "order or fixture"],
     ),
+    "S-3 the settled starts are grouped by case and instant, forgetting the activity": (
+        SRC + "modules/analytics/engine/lifecycle.py",
+        '    instant = ["case_id", "activity", "ts"]\n'
+        "    starts = (\n"
+        '        executions.filter(pl.col("start_ts").is_not_null())\n'
+        '        .group_by("case_id", "activity", pl.col("start_ts").alias("ts"))\n'
+        '        .agg(pl.len().alias("starts"))\n'
+        "    )\n",
+        '    instant = ["case_id", "ts"]\n'
+        "    starts = (\n"
+        '        executions.filter(pl.col("start_ts").is_not_null())\n'
+        '        .group_by("case_id", pl.col("start_ts").alias("ts"))\n'
+        '        .agg(pl.len().alias("starts"))\n'
+        "    )\n",
+        [*API, *ENGINE_TESTS, "-k", "two_end_activities"],
+    ),
     "TB-03 the unknown-activity detail names the submitted activities again": (
         SRC + "modules/analytics/service.py",
         'detail = f"{count} declared activities are not activities of this model."',

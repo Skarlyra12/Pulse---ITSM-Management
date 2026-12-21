@@ -54,3 +54,5 @@ Only on the 1.0.0 commit; the exporter asserts `ALGORITHM_VERSION == "1.0.0"` fi
 
 Regenerating gives other IDs and timestamps; the test reads them from `rows.json`, so a new
 export replaces both files together.
+
+When a later migration adds a column to one of these tables, list it in the test as a legitimate difference; never edit `rows.json` or `responses.json`.
