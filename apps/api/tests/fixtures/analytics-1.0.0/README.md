@@ -22,7 +22,11 @@ GX-1; owner's G2 condition, 2026-12-21).
 |---|---|
 | `rows.json` | `1e5d9971407b3f8a447dc9f928c80c01993c6ed31910cff63028849d826bd0dc` |
 | `responses.json` | `71b3c01ae83cf2c910a0c5808466359f818719555e8b2196e0ffc54da476f37f` |
-| `export_1_0_0.py` | `4d84a526b0d66825a08c2bee7b2cb0ab394ba0315bbbf4e2e596640b4ec8bc41` |
+| `export_1_0_0.py` | `a08f377b31d751fbb46ca181efac96569bd4f161944a970aab7bc6f50445d557` |
+
+The exporter that ran on 1.0.0 had SHA-256
+`4d84a526b0d66825a08c2bee7b2cb0ab394ba0315bbbf4e2e596640b4ec8bc41`. The committed file differs
+from it in one comment only: `# noqa: F811` on line 44, added so that `make lint` passes.
 
 ## Content
 

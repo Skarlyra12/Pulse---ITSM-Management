@@ -1169,6 +1169,46 @@ def _stored_rows(connection: Any, table: str) -> list[str]:
     )
 
 
+def _insert_recorded_rows(engine: Engine, tables: list[dict[str, Any]]) -> dict[str, list[str]]:
+    """Insert the recorded rows as they are, parents first, and return them as PostgreSQL
+    renders them. No trigger is disabled. One trigger refuses events of a published dataset
+    (ADR-0014), so the dataset row goes in staging, as the import writes it, and is published,
+    to the recorded row, once its events are in."""
+    staging = {"state": "staging", "version": None, "published_at": None}
+    allowed = set(AnalyticsResult.metadata.tables)
+    with engine.begin() as connection:
+        for table in tables:
+            assert table["table"] in allowed
+            for row in table["rows"]:
+                connection.execute(
+                    text(
+                        f'INSERT INTO "{table["table"]}" '  # noqa: S608  # checked just above
+                        f'SELECT * FROM jsonb_populate_record(NULL::"{table["table"]}", '
+                        "CAST(:row AS jsonb))"
+                    ),
+                    {"row": json.dumps({**row, **staging} if table["table"] == "dataset" else row)},
+                )
+        for table in tables:
+            if table["table"] == "dataset":
+                for row in table["rows"]:
+                    connection.execute(
+                        text(
+                            "UPDATE dataset SET state = r.state, version = r.version, "
+                            "published_at = r.published_at "
+                            "FROM jsonb_populate_record(NULL::dataset, CAST(:row AS jsonb)) r "
+                            "WHERE dataset.id = r.id"
+                        ),
+                        {"row": json.dumps(row)},
+                    )
+        inserted = {
+            table["table"]: sorted(_normalized(connection, row) for row in table["rows"])
+            for table in tables
+        }
+        for name, expected in inserted.items():  # the insert reproduced every row exactly
+            assert sorted(_stored_rows(connection, name)) == expected, name
+    return inserted
+
+
 def test_a_result_computed_by_the_1_0_0_code_is_served_as_stored_and_never_recomputed(
     api: ContractClient,
     sync_engine: Engine,
@@ -1188,42 +1228,9 @@ def test_a_result_computed_by_the_1_0_0_code_is_served_as_stored_and_never_recom
     assert rows["algorithm_version"] == "1.0.0"
     old = {item["result_id"]: item for item in rows["results"]}
     assert len(old) == 2
-    schema_tables = set(AnalyticsResult.metadata.tables)
 
-    # 1. Insert the rows as they are, parents first. No trigger is disabled. One trigger
-    # refuses events of a published dataset (ADR-0014), so the dataset row goes in staging, as
-    # the import writes it, and is published, to the recorded row, once its events are in.
-    staging = {"state": "staging", "version": None, "published_at": None}
-    with sync_engine.begin() as connection:
-        for table in rows["tables"]:
-            assert table["table"] in schema_tables
-            for row in table["rows"]:
-                connection.execute(
-                    text(
-                        f'INSERT INTO "{table["table"]}" '  # noqa: S608  # checked just above
-                        f'SELECT * FROM jsonb_populate_record(NULL::"{table["table"]}", '
-                        "CAST(:row AS jsonb))"
-                    ),
-                    {"row": json.dumps({**row, **staging} if table["table"] == "dataset" else row)},
-                )
-        for table in rows["tables"]:
-            if table["table"] == "dataset":
-                for row in table["rows"]:
-                    connection.execute(
-                        text(
-                            "UPDATE dataset SET state = r.state, version = r.version, "
-                            "published_at = r.published_at "
-                            "FROM jsonb_populate_record(NULL::dataset, CAST(:row AS jsonb)) r "
-                            "WHERE dataset.id = r.id"
-                        ),
-                        {"row": json.dumps(row)},
-                    )
-        inserted = {
-            table["table"]: sorted(_normalized(connection, row) for row in table["rows"])
-            for table in rows["tables"]
-        }
-        for name, expected in inserted.items():  # the insert reproduced every row exactly
-            assert sorted(_stored_rows(connection, name)) == expected, name
+    # 1. The rows as they were recorded, in this session's own database.
+    inserted = _insert_recorded_rows(sync_engine, rows["tables"])
 
     def counts() -> tuple[int, int, int, int]:
         with sync_engine.connect() as connection:

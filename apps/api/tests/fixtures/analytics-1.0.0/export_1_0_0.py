@@ -41,7 +41,7 @@ POLICIES = ("disambiguate", "ignore")
 class Recorder:
     """Calls the API and keeps the request and the exact body of every answer."""
 
-    def __init__(self, api: ContractClient) -> None:
+    def __init__(self, api: ContractClient) -> None:  # noqa: F811
         self.api = api
         self.requests: list[dict[str, Any]] = []
 
