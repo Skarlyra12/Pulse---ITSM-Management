@@ -11,7 +11,8 @@
   running when the log was extracted spans only what was observed.
 * **Completeness** is decided by a declared policy (``CompletionPolicy``); the last event
   is never taken as proof that the business process finished. At the last instant, a start
-  that lifecycle pairing closes at that same instant cannot be last (ADR-0038).
+  that every order of the instant's events pairs with a complete there cannot be last
+  (ADR-0038): the order in which the source wrote them never decides a status.
 * **Executions** are events without lifecycle or with lifecycle ``complete`` (the XES
   default). Rework is an activity executed more than once in a case.
 """
@@ -75,9 +76,10 @@ def case_observations(
     check, the case is ``undetermined`` rather than guessed.
 
     ``settled_starts`` holds the ``position`` of each start that the result's lifecycle
-    pairing makes one execution with a complete at the same instant. Such a start cannot be
-    the case's last event, so it is not a candidate at the last instant (ADR-0038); it
-    still counts everywhere else. Every other event at the last instant is a candidate.
+    pairing joins to a complete at the same instant in every order of that instant's
+    events. Such a start cannot be the case's last event, so it is not a candidate at the
+    last instant (ADR-0038); it still counts everywhere else. Every other event at the last
+    instant is a candidate, a start that only some orders pair included.
     """
     if settled_starts is not None and not settled_starts.is_empty():
         ordered = ordered.join(

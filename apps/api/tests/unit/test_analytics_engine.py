@@ -244,11 +244,18 @@ def test_durations_are_never_negative_even_with_records_out_of_time_order() -> N
 # --- the engine against the independent reference implementation (Hypothesis) -----------
 
 from collections import Counter  # noqa: E402
+from itertools import combinations_with_replacement, permutations  # noqa: E402
 
 from hypothesis import given, settings  # noqa: E402
 from hypothesis import strategies as st  # noqa: E402
 
 from pulse.modules.analytics.engine import reference  # noqa: E402
+from pulse.modules.analytics.engine.lifecycle import (  # noqa: E402
+    pair_executions,
+    settled_starts,
+    waiting_times,
+)
+from pulse.modules.analytics.engine.temporal import order_events  # noqa: E402
 
 BASE = datetime(2026, 3, 2, 8, tzinfo=UTC)
 ACTIVITIES = ["A", "B", "C", "Ç"]
@@ -391,7 +398,8 @@ Statuses = dict[str, tuple[str, str | None]]
 def statuses_of(events: pl.DataFrame, config: AnalyticsConfig) -> Statuses:
     """Each case's status and reason, after checking ADR-0038 against the result itself:
     a complete case has no start at its last instant that its own pairing leaves open,
-    ambiguous or completed at another instant."""
+    ambiguous or completed at another instant. The written order is one of the orders the
+    rule asks about, so this holds of it; that the others agree is for the tests to show."""
     result = analyse(events, model_of(events, "activity"), config)
     cases = {row["case_id"]: row for row in result.cases.iter_rows(named=True)}
     settled = set(
@@ -421,17 +429,15 @@ def statuses_of(events: pl.DataFrame, config: AnalyticsConfig) -> Statuses:
     start=st.sets(st.sampled_from(["A", "B"]), max_size=1),
     shuffle=st.randoms(use_true_random=False),
 )
-def test_case_status_at_the_last_instant_follows_the_pairing_in_any_source_order(
+def test_case_status_at_the_last_instant_is_the_same_in_any_source_order(
     rows: list[Any], tails: list[Any], end: set[str], start: set[str], shuffle: Any
 ) -> None:
     """ADR-0038 under both resource policies, with the events written in another order.
 
     Canonical order sorts by case and time, so reordering the rows only reorders events
     that share an instant of their case: their source order is all that changes. Engine
-    and reference agree on both orders under both policies. Under ``ignore`` the statuses
-    are also the same for both orders. Under ``disambiguate`` ADR-0029's pairing keeps
-    source order among same-instant completes, so it can depend on that order (see
-    ``test_under_disambiguate_the_status_follows_the_pairing_of_each_source_order``).
+    and reference agree on both orders, and the statuses are the same for both, under both
+    policies.
     """
     logged = with_tails(rows, tails)
     events, reordered = frame_of(logged), frame_of(shuffle.sample(logged, len(logged)))
@@ -448,17 +454,16 @@ def test_case_status_at_the_last_instant_follows_the_pairing_in_any_source_order
             )
             assert statuses == {c: (s, r) for c, (s, r, _n, _span) in expected.items()}, label
             found[label] = statuses
-        if resources is ResourcePolicy.IGNORE:
-            assert found["reordered"] == found["written"]
+        assert found["reordered"] == found["written"], resources
 
 
-def test_under_disambiguate_the_status_follows_the_pairing_of_each_source_order() -> None:
-    """A known limit, pinned so that it stays visible (escalated in T2 of Phase 04.1).
+def test_a_start_that_only_some_orders_pair_leaves_the_case_undetermined_in_each_order() -> None:
+    """ADR-0038, examples E11 and E12: the log did not record which complete came first.
 
     At one instant: a start of the end activity by R1 and two completes, by R2 and by R1.
     ADR-0029 closes with the complete written first. Written R2 first, the start and that
-    complete differ in resource (ambiguous), so the start stays a candidate: undetermined.
-    Written R1 first, the start pairs at that instant and is not a candidate: complete.
+    complete differ in resource (ambiguous); written R1 first, the start pairs there. The
+    orders disagree, so the start stays a candidate however they were written: undetermined.
     Under ``ignore`` both orders pair the start: complete.
     """
     opened = ("x", ("Open", "complete", 0, "R1"))
@@ -468,16 +473,173 @@ def test_under_disambiguate_the_status_follows_the_pairing_of_each_source_order(
     r1_first = frame_of([opened, started, by_r1, by_r2])
     disambiguate = AnalyticsConfig(CompletionPolicy(("A",)))
     ignore = AnalyticsConfig(CompletionPolicy(("A",)), LifecyclePolicy(ResourcePolicy.IGNORE))
-    assert statuses_of(r2_first, disambiguate) == {"x": ("undetermined", "tied_last_events")}
-    assert statuses_of(r1_first, disambiguate) == {"x": ("complete", None)}
     for frame in (r2_first, r1_first):
+        assert statuses_of(frame, disambiguate) == {"x": ("undetermined", "tied_last_events")}
         assert statuses_of(frame, ignore) == {"x": ("complete", None)}
-    for frame in (r2_first, r1_first):
         for config, use_resources in ((disambiguate, True), (ignore, False)):
             expected = reference.case_statuses(
                 reference_events(frame), {"A"}, set(), use_resources=use_resources
             )
             assert statuses_of(frame, config) == {c: v[:2] for c, v in expected.items()}
+
+
+def statuses_by_the_written_order(
+    events: pl.DataFrame, result: AnalyticsResult, end: str
+) -> Statuses:
+    """The end check if the pairing of the one written order decided it: the oracle for what
+    a single order says, read from the result's executions rows. A start leaves the
+    candidates when its row pairs it with a complete at the same instant."""
+    paired_at_once = {
+        row["start_event_id"]
+        for row in result.executions.iter_rows(named=True)
+        if row["status"] == "paired" and row["start_ts"] == row["complete_ts"]
+    }
+    traces: dict[str, list[dict[str, Any]]] = {}
+    for row in events.iter_rows(named=True):
+        traces.setdefault(row["case_id"], []).append(row)
+    out: Statuses = {}
+    for case, trace in traces.items():
+        last = max(row["timestamp"] for row in trace)
+        ending = [
+            row["activity"] == end and row["lifecycle"] in {None, "complete"}
+            for row in trace
+            if row["timestamp"] == last and row["event_id"] not in paired_at_once
+        ]
+        if not any(ending):
+            out[case] = ("open", None)
+        elif all(ending):
+            out[case] = ("complete", None)
+        else:
+            out[case] = ("undetermined", "tied_last_events")
+    return out
+
+
+def assert_executions_are_the_pairing(
+    events: pl.DataFrame, result: AnalyticsResult, resources: ResourcePolicy
+) -> None:
+    """The completeness rule reads the pairing and never changes a row of it (ADR-0029)."""
+    ordered = order_events(events)
+    paired = waiting_times(ordered, pair_executions(ordered, resources))
+    assert result.executions.equals(paired.select(result.executions.columns))
+
+
+def last_instants() -> list[list[list[tuple[str, tuple[str, str | None, int, str | None]]]]]:
+    """Per combination of what one end activity can have at its case's last instant, the
+    case written in every order of that instant's events. Events of one kind and resource
+    are interchangeable, so an order that only swaps those is the same order."""
+
+    def up_to(most: int, lifecycle: str, instant: int) -> list[tuple[Any, ...]]:
+        return [
+            tuple(("A", lifecycle, instant, resource) for resource in chosen)
+            for size in range(most + 1)
+            for chosen in combinations_with_replacement(("R1", "R2", None), size)
+        ]
+
+    combinations = [
+        (earlier, starts + completes)
+        for earlier in up_to(2, "start", 0)
+        for starts in up_to(2, "start", 1)
+        for completes in up_to(3, "complete", 1)
+        if starts + completes
+    ]
+    return [
+        [
+            [(f"{number}/{index}", event) for event in (*earlier, *order)]
+            for index, order in enumerate(dict.fromkeys(permutations(instant)))
+        ]
+        for number, (earlier, instant) in enumerate(combinations)
+    ]
+
+
+@pytest.mark.parametrize(
+    ("resources", "depending_on_the_order"),
+    [(ResourcePolicy.DISAMBIGUATE, 128), (ResourcePolicy.IGNORE, 0)],
+)
+def test_every_order_of_the_last_instant_gives_the_one_status_the_orders_agree_on(
+    resources: ResourcePolicy, depending_on_the_order: int
+) -> None:
+    """ADR-0038, exhaustively: 0 to 2 executions open from earlier, 0 to 2 starts and 0 to
+    3 completes at the last instant, each by R1, R2 or no resource. 1,990 combinations in
+    34,710 orders, each order a case of one log.
+
+    Where every order's own pairing gives one status, the case has that status (what the
+    log settles is kept); where they differ, it is undetermined. The starts the engine
+    removes are those every order pairs there, also where a second start, left open,
+    keeps the case undetermined and the status alone would not tell.
+    """
+    written = last_instants()
+    assert (len(written), sum(len(orders) for orders in written)) == (1_990, 34_710)
+    events = frame_of([row for orders in written for case in orders for row in case])
+    model = model_of(events, "activity")
+    result = analyse(
+        events, model, AnalyticsConfig(CompletionPolicy(("A",)), LifecyclePolicy(resources))
+    )
+    assert violations(result, model) == []
+    assert_executions_are_the_pairing(events, result, resources)
+
+    statuses = {
+        row["case_id"]: (row["status"], row["status_reason"])
+        for row in result.cases.iter_rows(named=True)
+    }
+    by_reference = reference.case_statuses(
+        reference_events(events), {"A"}, set(), use_resources=resources is not ResourcePolicy.IGNORE
+    )
+    by_one_order = statuses_by_the_written_order(events, result, "A")
+    # Starts by their resource, which names them here: two starts of one resource overlap
+    # and never pair.
+    rows = pair_executions(order_events(events), resources)
+    removed_positions = set(settled_starts(rows, resources).get_column("position"))
+    paired_there: dict[str, set[str | None]] = {}
+    removed: dict[str, set[str | None]] = {}
+    for row in rows.filter(pl.col("start_ts") == pl.col("complete_ts")).iter_rows(named=True):
+        paired_there.setdefault(row["case_id"], set()).add(row["start_resource"])
+        if row["start_position"] in removed_positions:
+            removed.setdefault(row["case_id"], set()).add(row["start_resource"])
+    disagreeing = 0
+    for orders in written:
+        cases = [case[0][0] for case in orders]
+        found = {statuses[case] for case in cases}
+        assert len(found) == 1, orders[0]  # one status, whatever the order
+        assert found == {by_reference[case][:2] for case in cases}, orders[0]
+        singly = {by_one_order[case] for case in cases}
+        disagreeing += len(singly) > 1
+        agreed = singly if len(singly) == 1 else {("undetermined", "tied_last_events")}
+        assert found == agreed, orders[0]
+        in_every_order = set.intersection(*(paired_there.get(case, set()) for case in cases))
+        assert all(removed.get(case, set()) == in_every_order for case in cases), orders[0]
+    assert disagreeing == depending_on_the_order
+
+
+@pytest.mark.parametrize(
+    "name",
+    sorted(
+        path.parent.relative_to(FIXTURES.parent).as_posix()
+        for path in FIXTURES.parent.rglob("events.csv")
+    ),
+)
+def test_no_committed_dataset_but_tie_order_has_a_status_that_one_order_decided(name: str) -> None:
+    """The statuses ADR-0038's rule of every order changes, against the rule that followed
+    the written order: with each activity in turn as the end activity, under both policies."""
+    events = load(FIXTURES.parent / name / "events.csv")
+    model = model_of(events, "activity")
+    changed = set()
+    for resources in ResourcePolicy:
+        for end in sorted(events.get_column("activity").unique()):
+            config = AnalyticsConfig(CompletionPolicy((end,)), LifecyclePolicy(resources))
+            result = analyse(events, model, config)
+            assert_executions_are_the_pairing(events, result, resources)
+            by_one_order = statuses_by_the_written_order(events, result, end)
+            changed |= {
+                (resources.value, end, row["case_id"], by_one_order[row["case_id"]][0])
+                for row in result.cases.iter_rows(named=True)
+                if (row["status"], row["status_reason"]) != by_one_order[row["case_id"]]
+            }
+    expected = (
+        {("disambiguate", "Close", case, "complete") for case in ("E12", "E13", "E16", "E17")}
+        if name == "analytics-fixtures/tie-order"
+        else set()
+    )
+    assert changed == expected
 
 
 def test_the_rule_names_a_new_result_and_old_configurations_still_read() -> None:
@@ -492,9 +654,9 @@ def test_the_rule_names_a_new_result_and_old_configurations_still_read() -> None
     assert ALGORITHM_VERSION == "1.1.0"
     assert RESULT_SCHEMA_VERSION == 1
     config = AnalyticsConfig(CompletionPolicy(("Close",), ("Open",)))
-    assert (
-        config.normalized()["temporal"]["last_instant_tie"] == TEMPORAL_POLICY["last_instant_tie"]
-    )
+    rule = "a start that every order of its instant pairs with a complete there cannot be last"
+    assert TEMPORAL_POLICY["last_instant_tie"] == rule
+    assert config.normalized()["temporal"]["last_instant_tie"] == rule
     model_id = uuid.uuid5(NAMESPACE, "model")
     old = cache_key("fingerprint", model_id, "checksum", config, algorithm_version="1.0.0")
     new = cache_key("fingerprint", model_id, "checksum", config)

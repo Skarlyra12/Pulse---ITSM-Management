@@ -28,6 +28,30 @@ MUTANTS: dict[str, tuple[str, str, str, list[str]]] = {
         "at_last = ts == ts.last()",
         [*API, *ENGINE_TESTS, *ANALYTICS_TESTS, "-k", "tie or fixture or reference or property"],
     ),
+    "R-2 the written order alone decides again which start leaves the candidates": (
+        SRC + "modules/analytics/engine/lifecycle.py",
+        "if policy is ResourcePolicy.IGNORE:",
+        "if policy in ResourcePolicy:",
+        [*API, *ENGINE_TESTS, *ANALYTICS_TESTS, "-k", "order or fixture"],
+    ),
+    "R-2 among several starts, a complete without a resource is ignored": (
+        SRC + "modules/analytics/engine/lifecycle.py",
+        '((none_named | only_own) & ((pl.col("starts") == 1) | (pl.col("unnamed") == 0)))',
+        "(none_named | only_own)",
+        [*API, *ENGINE_TESTS, "-k", "order"],
+    ),
+    "R-2 a complete without a resource is not counted at the instant": (
+        SRC + "modules/analytics/engine/lifecycle.py",
+        'pl.len().alias("completes")',
+        'by.count().alias("completes")',
+        [*API, *ENGINE_TESTS, "-k", "order"],
+    ),
+    "R-2 over-conservative: every start beside two completes or more stays a candidate": (
+        SRC + "modules/analytics/engine/lifecycle.py",
+        ".join(completes, on=instant)\n",
+        '.join(completes.filter(pl.col("completes") == 1), on=instant)\n',
+        [*API, *ENGINE_TESTS, *ANALYTICS_TESTS, "-k", "order or fixture"],
+    ),
     "TB-03 the unknown-activity detail names the submitted activities again": (
         SRC + "modules/analytics/service.py",
         'detail = f"{count} declared activities are not activities of this model."',
