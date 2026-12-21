@@ -306,7 +306,7 @@ def check_item(
 
 
 def test_claims_on_random_logs_with_fixed_seeds() -> None:
-    rng = random.Random(5)
+    rng = random.Random(5)  # noqa: S311
     first = {"period": {"to": "1970-01-01T00:00:00.000050+00:00"}}
     second = {"period": {"from": "1970-01-01T00:00:00.000050+00:00"}}
     for _ in range(ROUNDS):
@@ -405,9 +405,7 @@ def check_totals(g: Grouping, result: dict[str, Any], outcome: list[dict[str, st
         result["totals_a"]["selected"],
         result["totals_b"]["selected"],
     ]
-    selected_a, selected_b = (
-        {c for c, o in side.items() if o == "selected"} for side in outcome
-    )
+    selected_a, selected_b = ({c for c, o in side.items() if o == "selected"} for side in outcome)
     assert result["both"] == len(selected_a & selected_b)
     assert result["neither"] == g["cases"] - len(selected_a | selected_b)
     total_a, total_b = result["totals_a"]["selected"], result["totals_b"]["selected"]
@@ -508,7 +506,7 @@ def test_the_reference_refuses_inputs_with_too_many_orders() -> None:
 
 
 def test_the_reference_does_not_change_its_input_or_depend_on_the_list_order() -> None:
-    rng = random.Random(11)
+    rng = random.Random(11)  # noqa: S311
     log = random_log(rng, 8)
     copy = [dict(e) for e in log]
     expected = group(log)
@@ -573,7 +571,7 @@ def test_a_difference_longer_than_the_budget_is_refused() -> None:
 
 
 def test_distance_is_a_metric_and_a_swap_costs_two() -> None:
-    rng = random.Random(3)
+    rng = random.Random(3)  # noqa: S311
     sequences = [tuple(rng.choices("ABC", k=rng.randrange(0, 6))) for _ in range(25)]
     for x, y in product(sequences, repeat=2):
         assert distance(x, y) == distance(y, x)

@@ -64,23 +64,23 @@ _RFC3339 = re.compile(
 _CHANGES = ("common", "only_in_a", "only_in_b", "undetermined", "not_checked")
 
 
-class RefusedInput(ValueError):
+class RefusedInputError(ValueError):
     """The reference refuses this input. Messages hold numbers, never values of a log."""
 
 
-class TooManyOrders(RefusedInput):
+class TooManyOrders(RefusedInputError):
     """One case allows more orders than :data:`MAX_ORDERS`."""
 
 
-class TooManyPlacements(RefusedInput):
+class TooManyPlacements(RefusedInputError):
     """One variant has more movable cases than :data:`MAX_MOVABLE`."""
 
 
-class InvalidCaseFilter(RefusedInput):
+class InvalidCaseFilter(RefusedInputError):
     """A filter that ADR-0041 refuses."""
 
 
-class UnknownActivities(RefusedInput):
+class UnknownActivities(RefusedInputError):
     """A filter names activities without a step. The count is the only detail."""
 
     def __init__(self, count: int) -> None:
@@ -88,7 +88,7 @@ class UnknownActivities(RefusedInput):
         self.count = count
 
 
-class DifferenceTooLong(RefusedInput):
+class DifferenceTooLong(RefusedInputError):
     """A variant has more steps than the clustering budget."""
 
 
@@ -430,7 +430,7 @@ def case_outcomes(grouping: Grouping, given: dict[str, Any]) -> dict[str, str]:
 
 
 def reads_as_change(a: dict[str, Any], b: dict[str, Any]) -> bool:
-    """"New" and "disappeared" are allowed only when both filters have a period, A's ends no later
+    """ "New" and "disappeared" are allowed only when both filters have a period, A's ends no later
     than B's begins, and their step conditions are equal (or absent in both)."""
     if a["starts_with"] != b["starts_with"] or a["ends_with"] != b["ends_with"]:
         return False

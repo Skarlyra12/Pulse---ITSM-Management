@@ -202,6 +202,14 @@ Paths are under `/api/v1`. All are new, and no existing path, schema or field ch
 | `VariantClusterMember` | `variant` (`VariantRef`), `representative` (number), `distance` |
 | `VariantDifference` | `from`, `to` (`VariantRef`), `distance`, `changes` (`op`, `from_step`, `from_activity`, `to_step`, `to_activity`) |
 
+Three details that the records leave to this contract (asked by T3):
+
+- **`largest_share`:** the largest of all shares on either side of any row, compared as whole-number products. Among equal shares
+  it is the first row in display order, and in that row side A.
+- **`from_step` and `to_step`** count from 1. A step that is missing on one side is null there.
+- **`scope` of an unavailable clustering:** nothing takes part, so `taking_part` is zero. A single variant that was left is counted under
+  `alone` only.
+
 Every other list is `items` and `next_cursor`. `current` says whether the result comes from the version that this
 code computes. Filter parameters of a `GET`: `from`, `to` once each; `starts_with` and `ends_with` repeated, once per name.
 
