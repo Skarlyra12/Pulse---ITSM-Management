@@ -333,11 +333,11 @@ def test_claims_on_random_logs_with_fixed_seeds() -> None:
         assert kept[0]["totals_a"]["selected"] == kept[1]["totals_a"]["selected"]
         assert kept[0]["totals_b"]["selected"] == kept[1]["totals_b"]["selected"]
         assert not kept[0]["limit_reached"]
-        for x, result in zip((g, other), kept, strict=True):
-            outcome = [case_outcomes(x, f) for f in (a, b)]
+        for grouping, result in zip((g, other), kept, strict=True):
+            outcome = [case_outcomes(grouping, f) for f in (a, b)]
             for item in result["items"]:
-                check_item(x, item, outcome, forms_of(x))
-            check_totals(x, result, outcome)
+                check_item(grouping, item, outcome, forms_of(grouping))
+            check_totals(grouping, result, outcome)
         check_order_bound(g, other, kept)
         check_mirror(g, a, b, kept[0])
         check_limit(g, a, b, kept[0], rng.randrange(12))
@@ -473,7 +473,7 @@ def replay(steps: list[int], changes: list[dict[str, Any]]) -> list[int]:
 def test_a_chain_of_nearly_alike_variants_has_members_two_operations_apart() -> None:
     """The guarantee is to the representative only: variants 2 and 3 each differ by one operation
     from variant 1 and share its cluster, but are two operations apart from each other."""
-    rows = [
+    rows: list[dict[str, Any]] = [
         {"number": 1, "position": 1, "cases": 9, "steps": [1, 1, 1]},
         {"number": 2, "position": 2, "cases": 5, "steps": [1, 1, 2]},
         {"number": 3, "position": 3, "cases": 4, "steps": [1, 2, 1]},
