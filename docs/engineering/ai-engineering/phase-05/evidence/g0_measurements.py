@@ -258,9 +258,9 @@ def main() -> None:
         )
         assert compatible(a, b) == bool(linearisations(a) & linearisations(b)), (a, b)
     print("5. The second 1,000 cases exported with another same-instant order: variants missing")
-    print("   from the first 1,000. (a) label: same instants; (b) label: one order fits both")
+    print("   from the first 1,000. (a) rule: same instants; (b) rule: one order fits both")
     for scenario in ("itsm", "onboarding"):
-        for name in ("second", "day"):
+        for name in ("second", "hour", "day"):
             false_new(scenario, name, coarser(generated(scenario, 2000), clocks[name]))
     first, second = (by_instant(tiny[c]) for c in ("INC-1", "INC-4"))
     print(f"   itsm-tiny, INC-1 written the other way: (a) {first == second}, (b) {compatible(first, second)}")
@@ -299,6 +299,28 @@ def main() -> None:
         for _ in range(repeat):
             distance(a, b, mask)
         print(f"   one distance, {length:4} steps: {(time.perf_counter() - started) / repeat * 1e6:.1f} us")
+    print("8. Cost of asking whether one order fits two cases")
+    for length, together in ((10, 1), (10, 10), (200, 1), (200, 20), (1000, 1000)):
+        steps = [rng.randrange(20) for _ in range(length)]
+        instants = tuple(
+            tuple(sorted(steps[i : i + together])) for i in range(0, length, together)
+        )
+        one_by_one, repeat = tuple((step,) for step in steps), max(1, 20000 // length)
+        started = time.perf_counter()
+        for _ in range(repeat):
+            assert compatible(instants, one_by_one)
+        cost = (time.perf_counter() - started) / repeat * 1e6
+        print(f"   {length:4} steps, {together:4} at one instant: {cost:7.1f} us, {cost / length:.2f} us a step")
+    log = coarser(generated("onboarding", 2000), clocks["day"])
+    checks = work = 0
+    groups = defaultdict(set)
+    for events in log.values():
+        instants = by_instant(events)
+        groups[tuple(sorted(step for i in instants for step in i))].add(instants)
+    for steps, forms in groups.items():
+        checks += len(forms) * (len(forms) - 1) // 2
+        work += len(steps) * len(forms) * (len(forms) - 1) // 2
+    print(f"   onboarding with dates only, every pair with the same steps: {checks:,} checks, {work:,} steps")
 
 
 def false_new(scenario: str, clock: str, log: Log) -> None:
@@ -325,9 +347,9 @@ def false_new(scenario: str, clock: str, log: Log) -> None:
     for label, rule in (("a", recorded.__contains__), ("b", one_order_fits)):
         left = [s for s in cases if not all(rule(by_instant(exported[c])) for c in cases[s])]
         shown = {in_source_order(after[c]) for s in left for c in cases[s]}
-        line += (
-            f"; ({label}) leaves {len(left):3}, truly new not shown {len(truly_new - shown):2}"
-        )
+        false = sum(all(in_source_order(after[c]) in known for c in cases[s]) for s in left)
+        hidden = len(truly_new - shown)
+        line += f"; ({label}) new {len(left):3}, of them false {false:3}, truly new hidden {hidden:2}"
     print(line)
 
 

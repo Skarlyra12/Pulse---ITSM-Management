@@ -30,7 +30,8 @@ An independent review of the first version found it ready with corrections; this
 | Relative frequency | A variant's cases divided by all cases with at least one step, on the side or filter shown |
 | Order-dependent case | A case in which steps of *different* activities share an instant, so another order of the same events would give another sequence |
 | Order-compatible cases | Two cases for which some order of their same-instant steps gives both the same sequence |
-| Case filter | A normalised, versioned definition of which cases count. It never cuts a case: a case is in, out, or undetermined as a whole |
+| Case filter | A normalised, versioned definition of which cases count. It never cuts a case: a case is in, out, or *borderline* as a whole |
+| Borderline case | A case the filter cannot place, because its first or last steps share an instant and only some of them match |
 
 ### Requirements
 
@@ -40,13 +41,13 @@ An independent review of the first version found it ready with corrections; this
 | FR-2 | Show for each variant its steps, cases, relative frequency, repeated activities and order-dependent cases. The API sends the two whole numbers behind every share |
 | FR-3 | Count cases without a step, the events that are not steps by lifecycle value, and the activities that never complete, so that nothing disappears silently |
 | FR-4 | Filter the ranking by period and by first or last step |
-| FR-5 | Compare two case filters, A and B, on one result: common variants, variants only in A, only in B, and undetermined. Give both counts, both shares, and the differences in cases and in percentage points, the largest difference in share first. For two periods, "only in B" reads as new and "only in A" as disappeared |
-| FR-6 | Never call a variant new or disappeared when unrecorded same-instant order could explain it: it is *undetermined*, and listed as such |
-| FR-7 | Show on every row of a comparison how many cases on each side are order-dependent, because a difference up to that size can come from order alone |
+| FR-5 | Compare two case filters, A and B, on one result: common variants, variants only in A, only in B, and undetermined. Give both counts, both shares, and the differences in cases and in percentage points, the largest difference in share first; ties, and comparisons with an empty side, follow the ranking. For two periods, "only in B" reads as new and "only in A" as disappeared |
+| FR-6 | Never call a variant new or disappeared when unrecorded same-instant order could explain it: it is *undetermined*, listed as such, with one variant of the other side that it could be |
+| FR-7 | Show the order-dependent cases of each side, on every row and in total. **No row can be wrong by more than its side's total**; the row's own number is not a bound, because the missing cases can sit in another variant |
 | FR-8 | Store each comparison with its definition and its outcome, so that it opens again with the same numbers |
 | FR-9 | Group near-identical variants around a representative, for a maximum of 1, 2 or 3 differing steps, and show the difference step by step |
 | FR-10 | Open every count onto its cases, and every case onto its events |
-| FR-11 | Refuse what exceeds a limit, with the limit and what would fit. Never cut a list silently (ADR-0022, ADR-0023). Clustering is the one exception: it states its scope and what it leaves out |
+| FR-11 | Refuse what exceeds a limit, with the limit and what would fit. Never cut a list silently (ADR-0022, ADR-0023). Two exceptions state their scope instead: clustering, and the check behind "undetermined" |
 
 **Not in this phase:** filters on event attributes (Event Log Management does not expose them),
 comparing two datasets, durations per variant, statistical significance, causes, conformance,
@@ -103,8 +104,8 @@ enforce both. It does **not** need a process model: a variant is a property of t
 | Computation | Runs | Result |
 | --- | --- | --- |
 | **Grouping** | Once per dataset and algorithm version | Variants, and one row per case |
-| **Comparison** | On request, over a stored grouping | One row per variant that occurs on either side |
-| **Clustering** | On request, over a stored grouping | Members and representatives for 1, 2 and 3 steps |
+| **Comparison** | On request, over a stored grouping of a supported version | One row per variant that occurs on either side |
+| **Clustering** | On request, over a stored grouping of a supported version | Members and representatives for 1, 2 and 3 steps |
 
 All three run in the worker through one job table and one pipeline. Because each has its own
 identity, a change to one never renames the others, and comparison and clustering can each be
@@ -132,8 +133,12 @@ within the limit of its representative.
 - The sequence uses the platform's canonical order, so it agrees with the process map.
 - Every variant, and each side of a comparison, shows how many of its cases are order-dependent.
 - **A variant that is missing on one side is new or disappeared only if order cannot explain it.** If
-  each of its cases is order-compatible with some case on the other side, it is *undetermined*.
-  This is the idea of ADR-0038, applied to two cases. The check is linear in the steps.
+  each of its cases is order-compatible with some case on the other side, borderline cases
+  included, it is *undetermined*. This is the idea of ADR-0038, applied to two cases. The check is
+  linear in the steps, about 2 µs for each.
+- The checks run in a fixed order and stop after 5,000,000 compared steps (about 10 s). Variants not
+  reached are listed as *not checked*, never as new. The limit belongs to the comparison's
+  identity.
 - The rule is named in the configuration (`same_instant: source_order`), so a second rule can be
   added later as a new result.
 
@@ -142,12 +147,15 @@ Measured by exporting the second half of a synthetic log with another same-insta
 | Log and clock | Truly new | A plain comparison reports | With the rule: new | Truly new, but undetermined |
 | --- | --- | --- | --- | --- |
 | ITSM, seconds | 0 | 9 | 0 | 0 |
-| Onboarding, seconds | 14 | 14 | 14 | 0 |
+| ITSM, hours | 2 | 106 | 0 | 2 |
 | ITSM, dates only | 3 | 352 | 0 | 3 |
+| Onboarding, seconds (no ties) | 14 | 14 | 14 | 0 |
+| Onboarding, hours | 14 | 16 | 12 | 2 |
 | Onboarding, dates only | 28 | 461 | 0 | 28 |
 
-**With real clock times the rule removes the false ones and keeps the true ones. With dates only it
-can confirm nothing**, and the page says so: such a log does not record what would be needed. The
+**In every row the rule leaves no false new variant.** How many true ones it can confirm depends on the
+clock: 12 of 14 in the onboarding log by the hour, none with dates only. That is correct, because
+such a log does not record what would be needed, and the page says so. The
 undetermined variants stay listed with their counts.
 
 **What the rule does not do.** The ranking still follows the export order (587 variants instead of
@@ -157,8 +165,8 @@ times and transitions.
 
 ### Lifecycle, rework, and incomplete or ambiguous events
 
-- **Activities, not lifecycle pairs.** A step is a completed activity. That matches the glossary
-  and the definition of an execution, and a start event does not double every activity.
+- **Activities, not lifecycle pairs.** A step is a completed activity, as ADR-0028 defines an
+  execution, so a start event does not double every activity.
 - **No pairing is needed**, so overlapping or ambiguous executions (ADR-0029) cannot change a
   variant, and the module does not depend on Process Analytics. A step takes its place when it
   *completes*.
@@ -177,8 +185,8 @@ A filter is `{period, starts_with, ends_with}`, each part optional.
   event), `ended` (last event) or `within` (both). `within` leaves out every case that crosses a
   boundary, which favours short cases; the page says so.
 - `starts_with` and `ends_with` list activities. **If steps of several activities share the first or
-  last instant and only some are listed, the case is undetermined**: left out, counted and listed.
-  So no filter depends on the export order.
+  last instant and only some are listed, the case is borderline**: left out, counted and listed. So
+  no filter depends on the export order.
 - `ends_with` helps to leave out unfinished cases, but it is **not** the completeness of ADR-0028:
   it looks at steps only, so a case with work started after its last step can pass. The page says so.
 - Every part is answered from the stored cases, so no filter reads events. The definition is
@@ -187,7 +195,9 @@ A filter is `{period, starts_with, ends_with}`, each part optional.
 A comparison is named by its grouping, both filters and its own algorithm version. The worker computes
 it once and stores the definition, the outcome and a checksum. **Opening it again reads what was
 stored.** A later version of the comparison gets a new identity, and the old one stays readable, as
-ADR-0030 requires. Cases on both sides, and on neither side, are counted and listed. Differences in
+ADR-0030 requires. The code keeps every filter version that a stored comparison uses, so the case
+lists behind its numbers stay the same too. Cases on both sides, on neither side, and borderline
+cases are counted and listed. Differences in
 share are ordered by whole-number cross products, never by rounded percentages. An empty side has
 no shares.
 
@@ -223,7 +233,7 @@ N events, C cases, V variants, S steps over all distinct variants (S ≤ N), K c
 | Rank | O(V log V) comparisons | O(V) | V ≤ C |
 | Stored grouping | | C case rows, V variant rows, S whole numbers | Grows with the log |
 | Filtered ranking | O(C) in SQL | | Statement timeout, 5 s |
-| Comparison | O(C), then one linear check per candidate pair with the same steps | Up to V rows | At most 1,000,000 checks; variants not reached are undetermined, and counted |
+| Comparison | O(C), then one linear check per candidate pair with the same steps | Up to V rows | At most 5,000,000 compared steps; the rest is "not checked" |
 | Clustering | O(K²) distances | Up to 3K rows | K ≤ 1,000: at most 499,500 distances |
 | One difference | O(length²) | | Both variants at most 200 steps, else refused |
 
@@ -240,7 +250,7 @@ in the API process.
   first 12 steps, and expands.
 - **Variant:** all steps, its cases, and its difference from its representative.
 - **Comparison:** two filter forms, a summary in words, then one table that can be narrowed to
-  common, new, disappeared or undetermined.
+  common, new, disappeared, undetermined or not checked.
 - **Clusters:** the representative, its members, and each difference in words ("added", "missing",
   "replaced"), never by colour alone.
 
@@ -277,7 +287,7 @@ variants), because those logs have no unmatched steps. New fixtures must tell th
 | Option | For | Against |
 | --- | --- | --- |
 | **Worker, with grouping, comparisons and clusterings stored (recommended)** | Fast reads whatever the event count; old results stay readable after an algorithm change; invariants are checked before anything is shown; no heavy work in the API; follows ADR-0012, ADR-0030 and ADR-0032 | Nine tables in three additive migrations; one row per case; a comparison takes a short job instead of being instant; a fourth copy of the job pipeline |
-| Store the grouping, compute the rest on request | Five tables; instant comparisons | The "undetermined" check and the clustering would run in the API process. After a change of the comparison code, an old comparison could be detected as different, but not shown |
+| Store the grouping and the comparison definitions, compute the rest on request | Six tables; instant comparisons | The "undetermined" check and the clustering would run in the API process. After a change of the comparison code, an old comparison could be detected as different, but not shown |
 | SQL over events on each request, one table for definitions | **Fast enough today:** 0.75 s to rank 1,000,000 events with 100,000 distinct variants, 0.05 s for 140,000. No job for a ranking | Every page and drill-down pays it again. Measured once, on a fast machine, on a log stored in case order. The limits of the row above, and no invariants before display |
 | SQL over events, no table | No migration | Cannot meet the roadmap's exit criterion |
 
@@ -306,7 +316,8 @@ to the owner than permanent ones.
 
 ## 5. Required ADRs
 
-Written as the first task after G1, and approved before any implementation (GX-1).
+Written for G1, as the framework's workflow expects, and approved there. Nothing is implemented
+before that.
 
 | Proposed | Decides |
 | --- | --- |
@@ -316,8 +327,8 @@ Written as the first task after G1, and approved before any implementation (GX-1
 | ADR-0042 Variant similarity and clusters | Distance, list of changes, representative rule, threshold, scope rule and budgets |
 
 No accepted ADR changes. Two differences have to be said in the new records: ADR-0039 leaves events
-out of a sequence, which ADR-0018 rejected for the map, and ADR-0042 lets clustering state a scope
-instead of refusing, unlike ADR-0022 and ADR-0023.
+out of a sequence, which ADR-0018 rejected for the map. ADR-0041 and ADR-0042 let the check and the
+clustering state a scope instead of refusing, unlike ADR-0022 and ADR-0023.
 
 ## 6. Proposed data and API contracts
 
@@ -331,7 +342,7 @@ instead of refusing, unlike ADR-0022 and ADR-0023.
 | | `variant` | Variant ID, position, rank, tied, cases, order-dependent cases, step count, steps as whole numbers |
 | | `variant_case` | Variant, first and last event time, step count, flags for order-dependent and for other events, and the division into instants when order-dependent; indexed by variant |
 | 2, comparison | `variant_comparison` | Result, both normalised filters, version, totals, checksum |
-| | `variant_comparison_item` | Variant, class, cases and order-dependent cases per side |
+| | `variant_comparison_item` | Variant, class, cases and order-dependent cases per side, and for an undetermined variant one that it could be |
 | 3, clustering | `variant_clustering` | Result, version, budgets, scope, checksum |
 | | `variant_cluster_member` | Limit, variant, representative, distance |
 
@@ -342,7 +353,7 @@ rows for a million ITSM events. The event table and its indexes do not change.
 
 - **Cache key of the grouping:** dataset fingerprint, algorithm `variants`, `ALGORITHM_VERSION`,
   `RESULT_SCHEMA_VERSION` and the normalised configuration. Comparisons and clusterings add the result ID,
-  their own version, and their filters or budgets.
+  their own version, and every filter, limit and budget that can change them.
 - **Variant ID:** a UUIDv5 of the step rule, the same-instant rule and the activity names, so a sequence has
   the same ID in every result and dataset.
 - **Checksum:** content only. The same log as CSV, JSON or XES gives the same checksum.
@@ -362,9 +373,9 @@ rows for a million ITSM events. The event table and its indexes do not change.
 | `GET /variant-results/{id}/cases` | Cases by variant, filter outcome, order-dependent, without a step, or with other events; paged. Events come from the existing `GET /datasets/{id}/events?case_id=` |
 | `GET /variant-results/{id}/variants/{variant}/difference?from={variant}` | The changes, step by step; refused above 200 steps |
 | `POST /variant-results/{id}/comparisons` | 202 and a job, or 200 if it exists |
-| `GET /variant-comparisons/{id}` | Definition, totals per class, cases on both sides and on neither, checksum |
-| `GET /variant-comparisons/{id}/variants?change=` | `common`, `only_in_a`, `only_in_b` or `undetermined`; paged |
-| `GET /variant-comparisons/{id}/cases?side=&variant=` | The cases behind any count: side A, B, both or neither; paged |
+| `GET /variant-comparisons/{id}` | Definition, totals per class and side, checksum |
+| `GET /variant-comparisons/{id}/variants?change=` | `common`, `only_in_a`, `only_in_b`, `undetermined` or `not_checked`; paged |
+| `GET /variant-comparisons/{id}/cases?side=&variant=` | The cases behind any count: side A, B, both, neither, or borderline for A or B; paged |
 | `POST /variant-results/{id}/clusterings` | 202 and a job, or 200 if it exists |
 | `GET /variant-clusterings/{id}/clusters?max_edits=1` | Representatives with members, and the scope; paged |
 
@@ -375,7 +386,7 @@ under `PULSE_PROVENANCE_TIMEOUT_MS`. In demo mode every `POST` is refused (decis
 ### Settings
 
 `PULSE_VARIANTS_MAX_EVENTS` (1,000,000), `PULSE_VARIANTS_LEASE_SECONDS`,
-`PULSE_VARIANTS_MAX_ATTEMPTS`, `PULSE_VARIANTS_COMPARISON_MAX_CHECKS` (1,000,000),
+`PULSE_VARIANTS_MAX_ATTEMPTS`, `PULSE_VARIANTS_COMPARISON_MAX_STEPS` (5,000,000),
 `PULSE_VARIANTS_CLUSTER_MAX_VARIANTS` (1,000) and `PULSE_VARIANTS_CLUSTER_MAX_STEPS` (200).
 
 ## 7. Acceptance criteria and test strategy
@@ -387,12 +398,12 @@ under `PULSE_PROVENANCE_TIMEOUT_MS`. In demo mode every `POST` is refused (decis
 | AC-1 | `itsm-tiny` gives the hand-written variants: under the recommendations three (INC-1 with INC-4, INC-2, INC-3), and INC-1 is order-dependent | The roadmap's criterion, as a literal test |
 | AC-2 | Every hand-calculated fixture agrees with the engine and with the reference | Expected values committed before the engine |
 | AC-3 | Two computations give one checksum, also from CSV, JSON and XES | Integration test |
-| AC-4 | A stored comparison opens with the same numbers after a newer grouping *and* a newer comparison version exist | Integration test |
-| AC-5 | Every displayed count equals the rows of its list: ranking, sides, both, neither, undetermined, without steps, other events | Reconciliation test over all pages |
-| AC-6 | Rewriting the same-instant order of one side never turns a variant into new or disappeared. Example: INC-1 with its two 09:00 events swapped, against INC-4 | Fixture, and a property test against the slow definition |
-| AC-7 | A variant that no order can explain is reported as new or disappeared, never as undetermined, unless the limit on checks was reached, which the comparison states | The same property test, in the other direction |
+| AC-4 | A stored comparison opens with the same numbers and the same case lists after a newer grouping *and* a newer comparison version exist | Integration test |
+| AC-5 | Every displayed number of cases or variants equals the rows of its list: ranking, sides, both, neither, borderline, undetermined, without steps, with other events. (Events by lifecycle value are shown beside the number of cases that have them) | Reconciliation test over all pages |
+| AC-6 | Rewriting the same-instant order of a log never changes *which cases* have no order-compatible case on the other side. Example: INC-1 with its two 09:00 events swapped, against INC-4 | Fixture, and a property test against the slow definition |
+| AC-7 | A one-sided variant is new or disappeared exactly when it holds such a case, and *not checked* exactly when the limit was reached before it | The same property test, in both directions |
 | AC-8 | No cluster member is farther from its representative than the limit, and the scope counts add up | Property test and invariant |
-| AC-9 | Every limit refuses, with the limit and what fits; clustering states its scope | Tests at and above each limit |
+| AC-9 | Every limit refuses, with the limit and what fits; clustering and the check state their scope | Tests at and above each limit |
 
 ### Non-functional
 
@@ -408,8 +419,9 @@ owner, not tuned away.
 | Unfiltered ranking, stored comparison, clusters, cases: first page | ≤ 100 ms | ≤ 100 ms |
 | Filtered ranking: first page | ≤ 500 ms | ≤ 1 s |
 
-Clustering at both budgets (1,000 variants of 200 steps, none alike) may take 60 s in the worker; the
-measured distances put it near 41 s. The high-cardinality log has 1,003,536 events, so its benchmark raises the
+A comparison of a log with dates only, 1,000,000 events, may take 20 s: the check can then use its
+whole limit. Clustering at both budgets (1,000 variants of 200 steps, none alike) may take 60 s; the
+measured distances put it near 42 s. The high-cardinality log has 1,003,536 events, so its benchmark raises the
 limit, as Phase 04's did.
 
 ### Accessibility and end to end
@@ -418,7 +430,7 @@ limit, as Phase 04's did.
   automated evidence and not a claim of conformance (RB-9).
 - Everything works with the keyboard alone; sequences wrap, so no table scrolls sideways at 320.
 - One path from import to variants, a variant's cases, a comparison opened again from its link,
-  and clusters. States: empty, refused, undetermined, failed load, unreadable link, deleted dataset.
+  and clusters. States: empty, running, refused, undetermined, failed load, unreadable link, deleted dataset.
 - **The suite runs when each interface change is merged**, not at the end (a Phase 04.1 lesson).
 
 ### Test strategy
@@ -451,7 +463,7 @@ limit, as Phase 04's did.
 | Logs with dates only | Nearly every difference is undetermined | Correct, and said on the page |
 | Unfinished cases at the end of the log | Cut-off sequences look like new variants in the latest period | `ends_with`, and a note on every period comparison |
 | Memory at the event limit is an estimate | A killed worker | Measure before fixing the limit; begin at 1,000,000 |
-| The compatibility check on a hostile log | Slow comparisons | The limit on checks; what is not reached is undetermined |
+| The check on a hostile log | Slow comparisons | The limit on compared steps; the rest is "not checked" |
 | Storage: a row per case, and up to a row per variant for each comparison | Growth, and nothing removes old results (TB-06) | Decision D11 |
 | Fourth copy of the job pipeline (TB-13) | A lease fix must be made four times | Decision D8 |
 | New read endpoints without rate limits (RB-8) | Load in a public demo | Bounded queries, heavy work only in the worker; RB-8 stays a release blocker |
@@ -469,44 +481,45 @@ It becomes the plan and task specs at G1. Routes come from `agent_routing.py`, p
 
 | # | Task | Role | Needs |
 | --- | --- | --- | --- |
-| T1 | ADR-0039 to ADR-0042 and the glossary; **owner gate GX-1** | architect | G1 |
-| T2 | Hand-calculated fixtures: events and expected values, committed first | qa-engineer | T1 |
+| T1 | Plan, task specs, ADR-0039 to ADR-0042 and the glossary; **owner gate G1** | architect | G0 |
+| T2 | Hand-calculated fixtures: events and expected values, committed first | qa-engineer | G1 |
 | T3 | The independent reference | qa-engineer | T2 |
 | T4 | Grouping engine: sequences, ranking, order-dependence, invariants | engineer | T2 |
 | T5 | Shared fixes: keyboard access to scrolling tables (TB-20), nested cursors (TB-18, that half) | engineer | G1 |
 | T6 | Migration 1, job, grouping results, ranking, case list, API | engineer | T4, T5 |
-| T7 | Case filters and comparisons: engine, migration 2, API | engineer | T6 |
-| T8 | Distance and clusters: engine, migration 3, API | engineer | T7 |
-| T9 | Benchmark of all three; **limits reported to the owner** | qa-engineer | T6 for the grouping, T7, T8 |
-| T10 | Interface: request, ranking with filters, variant, cases; end-to-end suite | engineer, Unslop | T7 |
-| T11 | Interface: comparison; end-to-end suite | engineer, Unslop | T10 |
-| T12 | Interface: clusters; end-to-end suite | engineer, Unslop | T8, T11 |
-| T13 | Threat model, module map, operations notes | architect | T8 |
-| T14 | QA: reconciliation, mutants, accessibility | qa-engineer | T9, T12 |
-| T15 | Security audit, and independent review of the whole branch | security-auditor, independent-reviewer | T13, T14 |
-| T16 | Fix round, acceptance report, map refresh, final gates (G2) | architect, coordinator | T15 |
+| T7 | Benchmark of the grouping; **its limit reported to the owner** | qa-engineer | T6 |
+| T8 | Case filters and comparisons: engine, migration 2, API | engineer | T7 |
+| T9 | Distance and clusters: engine, migration 3, API | engineer | T8 |
+| T10 | Benchmark of comparisons and clusters; **limits reported to the owner** | qa-engineer | T9 |
+| T11 | Interface: request, ranking with filters, variant, cases; end-to-end suite | engineer, Unslop | T8 |
+| T12 | Interface: comparison; end-to-end suite | engineer, Unslop | T11 |
+| T13 | Interface: clusters; end-to-end suite | engineer, Unslop | T9, T12 |
+| T14 | Threat model, module map, operations notes | architect | T10 |
+| T15 | QA: reconciliation, mutants, accessibility | qa-engineer | T10, T13 |
+| T16 | Security audit, and independent review of the whole branch | security-auditor, independent-reviewer | T14, T15 |
+| T17 | Fix round, acceptance report, map refresh, final gates (G2) | architect, coordinator | T16 |
 
 - T3 and T4 run in parallel **without seeing each other's code**, so that the reference stays independent.
 - The three migrations are serial, and only one API test session runs at a time.
-- The grouping is measured as soon as T6 is merged, before anything is built on its limit.
-- **Clustering (T8, T12) can be postponed** without changing the grouping or a comparison.
+- Nothing is built on the grouping's limit before T7 has measured it.
+- **Clustering (T9, T13) can be postponed** without changing the grouping or a comparison.
 - New fixtures are scanned for secrets before they are merged.
 
 ## 10. Decisions requiring owner approval
 
 | # | Decision | Recommendation |
 | --- | --- | --- |
-| **D1** | Same-instant events | Source order, shown, with "undetermined" in comparisons. An unordered rule can follow if date-only logs matter |
+| **D1** | Same-instant events | Source order, shown, with "undetermined" in comparisons. With dates only, it confirmed none of the truly new variants in the measured logs (0 of 3 and 0 of 28), because such a log cannot show them. An unordered rule can follow if such logs matter |
 | **D2** | What a step is | Completed activities only. Events left out are counted and their cases can be opened. The glossary's "variant" is made precise |
-| **D3** | Tables | Yes: nine tables in three additive migrations, with comparisons and clusterings stored. Smaller option: five tables, with comparisons computed on request |
+| **D3** | Tables | Yes: nine tables in three additive migrations, with comparisons and clusterings stored. Smaller option: six tables, with comparisons computed on request |
 | **D4** | Case filters in this phase | Period, first step, last step; not a replacement for ADR-0028's completeness. **Left out:** event attributes, comparing two datasets or two versions of a log, and saving a filter outside a comparison |
 | **D5** | Default period basis | `started`: later events never move a case to another period |
 | **D6** | Distance, clustering, threshold | Levenshtein; representatives; 1 step by default, up to 3. A swap counts as two |
-| **D7** | Limits to begin with | 1,000,000 events, 1,000,000 compatibility checks, clustering for 1,000 variants of up to 200 steps, all confirmed by T9. Above 1,000 variants, clustering leaves out the rare ones and says so |
+| **D7** | Limits to begin with | 1,000,000 events; 5,000,000 compared steps per comparison; clustering for 1,000 variants of up to 200 steps. All confirmed by T7 and T10. Above 1,000 variants, clustering leaves out the rare ones and says so |
 | **D8** | TB-13, the copied job pipeline | Accept a fourth copy now, one for all three computations, and plan the extraction as its own hardening item before Phase 06. The alternative is to extract it first, which touches three working modules |
 | **D9** | TB-20 and the nested-cursor half of TB-18 | Take both into this phase: its tables and lists depend on them |
-| **D10** | Gates | Four ADRs approved before implementation (GX-1), and an owner check after T9 |
+| **D10** | Gates | The plan and the four ADRs approved together at G1, before any implementation. An owner check after each benchmark (T7, T10) |
 | **D11** | Demo and storage | Demo visitors read prepared results, comparisons and clusterings, and cannot make new ones. Results accumulate until their dataset is deleted; retention stays with TB-06 |
 
-**If G0 is approved,** the next step is G1: the plan and the task specs, for another approval. The
-ADRs follow as the first task, with their own approval. Implementation starts only after that.
+**If G0 is approved,** the next step is G1: the plan, the task specs and the four proposed ADRs, for
+another approval. Implementation starts only after that.
