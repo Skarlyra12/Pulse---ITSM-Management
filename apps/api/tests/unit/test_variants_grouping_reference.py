@@ -37,10 +37,11 @@ FOLDERS = sorted(
     [path for path in (SYNTHETIC / "variant-fixtures").iterdir() if (path / "events.csv").is_file()]
     + [SYNTHETIC / name for name in ("itsm-tiny", "itsm-small", "o2c-small", "onboarding-small")]
 )
-ROUNDS = 1500
-WIDE_ROUNDS = 100
-#: Logs that the random tests give to both sides: two per round (as written, and rewritten).
-LOGS_COMPARED = 2 * (ROUNDS + WIDE_ROUNDS)
+# The first run, on the engine as merged, used 1,500 and 100 rounds and found no difference. The
+# committed numbers keep the whole file near 20 seconds in every gate run.
+ROUNDS = 300
+WIDE_ROUNDS = 30
+GENERATOR_ROUNDS = 1500  # the reference alone is fast
 
 NAMES = ["A", "B", "C", "a", "Ä", "é", "日本", "Z z", "😀", "Résolu"]
 CASE_IDS = ["1", "10", "2", "9", "a", "B", "é", "Ω", "日", "c-1", "c-10", "c-2", "~"]
@@ -295,7 +296,7 @@ def test_the_random_logs_have_what_they_are_meant_to_have() -> None:
     """The generator is not vacuous: every feature of the constraints occurs, in many logs."""
     rng = random.Random(20261221)  # noqa: S311
     seen: Counter[str] = Counter()
-    for _ in range(ROUNDS):
+    for _ in range(GENERATOR_ROUNDS):
         log = random_log(rng)
         g = group(log)
         other = group(rewritten(log, rng))
