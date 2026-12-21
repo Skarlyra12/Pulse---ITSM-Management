@@ -1,0 +1,16 @@
+{
+  "items": [
+    {
+      "id": "00000000-0000-4000-8000-000000000000",
+      "dataset_id": "00000000-0000-4000-8000-000000000000",
+      "algorithm": "variant-grouping",
+      "algorithm_version": "1.0.0",
+      "current": true,
+      "variants": 4,
+      "cases": 9,
+      "cases_with_steps": 7,
+      "created_at": "2026-01-01T00:00:00Z"
+    }
+  ],
+  "next_cursor": null
+}

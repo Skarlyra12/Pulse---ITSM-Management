@@ -36,6 +36,7 @@ from pulse.database import create_engine as create_async_engine
 from pulse.database import create_sessionmaker, create_sync_engine
 from pulse.leasing import Outcome
 from pulse.main import create_app
+from pulse.modules.event_logs.service import read_trace_events
 from pulse.modules.variants import pipeline as variants_pipeline
 from pulse.modules.variants import service, tasks
 from pulse.modules.variants.api import get_variants_queue
@@ -698,10 +699,15 @@ def fixed(value: Any, key: str | None = None) -> Any:
             return dict.fromkeys(value, 1)
         if key == "library_versions":
             return {"pulse": "0.0.0", "python": "3.12.0", "polars": "0.0.0"}
-        return {k: fixed(v, k) for k, v in value.items()}
+        # The start and end of a case are worked-out facts of the log, not of the run.
+        real = ("started_at", "ended_at") if "case_id" in value else ()
+        return {k: v if k in real else fixed(v, k) for k, v in value.items()}
     if isinstance(value, list):
         return [fixed(item, key) for item in value]
-    return value if value is None else REPLACED.get(key, value)
+    return value if value is None else REPLACED.get(str(key), value)
+
+
+DIFFERING: list[str] = []
 
 
 def assert_recorded(name: str, answer: Any) -> None:
@@ -714,7 +720,7 @@ def assert_recorded(name: str, answer: Any) -> None:
         (WRITTEN_HERE / f"{name}.json").write_text(
             json.dumps(found, indent=2, ensure_ascii=False) + "\n"
         )
-        pytest.fail(f"{name}: not the committed answer; the new one is in {WRITTEN_HERE}")
+        DIFFERING.append(name)  # every answer is written before the test fails
 
 
 def test_the_recorded_answers_are_what_the_api_gives(
@@ -724,6 +730,7 @@ def test_the_recorded_answers_are_what_the_api_gives(
     import_dataset: Callable[..., uuid.UUID],  # noqa: F811
     sync_engine: Engine,
 ) -> None:
+    DIFFERING.clear()
     dataset = import_fixture(import_dataset, "steps-and-lifecycle")
     pending = waiting_api.call(
         "POST", DATASET_VARIANTS, DATASET_VARIANTS.format(dataset_id=dataset)
@@ -758,6 +765,7 @@ def test_the_recorded_answers_are_what_the_api_gives(
         "cases",
         get(api, CASES, grouping_id=grouping_id, params={"limit": 4, "with_other_events": True}),
     )
+    assert not DIFFERING, f"not the committed answers: {DIFFERING}; the new ones: {WRITTEN_HERE}"
 
 
 # --- jobs: concurrency, duplicates, fencing, retries ---------------------------------------
@@ -922,7 +930,7 @@ def test_a_transient_error_releases_the_job_for_the_retry(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     job_id = _pending(ingestion_settings, tiny)
-    real = variants_pipeline.read_trace_events
+    real = read_trace_events
 
     def flaky(*args: Any) -> Any:
         monkeypatch.setattr(variants_pipeline, "read_trace_events", real)
@@ -1165,7 +1173,7 @@ def test_events_that_are_not_the_datasets_are_never_stored(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     job_id = _pending(ingestion_settings, tiny)
-    real = variants_pipeline.read_trace_events
+    real = read_trace_events
     monkeypatch.setattr(variants_pipeline, "read_trace_events", lambda *a: real(*a).slice(1))
 
     assert VariantPipeline(sync_engine, ingestion_settings).run(job_id) is Outcome.FAILED
@@ -1361,7 +1369,7 @@ def test_a_case_cannot_name_a_variant_that_does_not_exist_and_may_name_none(
     grouped(api, tiny)
     insert = text(
         "INSERT INTO variant_case (grouping_id, case_id, variant_number, started_us, ended_us, "
-        "other_events) SELECT grouping_id, CAST(:case AS text), CAST(:number AS integer), 0, 0, 0 "
+        "other_events) SELECT id, CAST(:case AS text), CAST(:number AS integer), 0, 0, 0 "
         "FROM variant_grouping"
     )
     with (
@@ -1428,7 +1436,7 @@ def test_cursors_belong_to_their_own_list(
 
     # Each list refuses another list's cursor, the same list's cursor for another grouping, and
     # its own cursor with other parameters.
-    wrong = [
+    wrong: list[tuple[str, dict[str, Any], dict[str, Any]]] = [
         (RANKING, {"grouping_id": first}, {"cursor": cases}),
         (CASES, {"grouping_id": first}, {"cursor": ranking}),
         (ACTIVITIES, {"grouping_id": first}, {"cursor": ranking}),
@@ -1465,7 +1473,7 @@ def test_a_forged_cursor_is_a_bad_request_and_never_a_server_error(
         ACTIVITIES: cursor_scope("variant-activities/1", grouping_id),
         CASES: cursor_scope("variant-cases/1", grouping_id, None, None, None, None),
     }
-    forged = [
+    forged: list[tuple[str, list[Any]]] = [
         (RANKING, ["x"]),
         (RANKING, [True]),
         (RANKING, [-1]),
@@ -1563,7 +1571,7 @@ def test_requests_for_what_does_not_exist_or_is_not_valid_are_problems(
     assert response.json()["type"] == "urn:pulse:problem:dataset-not-found"
     unknown_variant = refused(api, CASES, 404, grouping_id=grouping_id, params={"variant": 99})
     assert unknown_variant["type"] == "urn:pulse:problem:variant-not-found"
-    for template, values, params in (
+    invalid: list[tuple[str, dict[str, Any], dict[str, Any]]] = [
         (RANKING, {"grouping_id": grouping_id}, {"limit": 101}),
         (RANKING, {"grouping_id": grouping_id}, {"limit": 0}),
         (DATASET_VARIANTS, {"dataset_id": tiny}, {"limit": 101}),
@@ -1572,7 +1580,8 @@ def test_requests_for_what_does_not_exist_or_is_not_valid_are_problems(
         (STEPS, {"grouping_id": grouping_id, "number": 1}, {"limit": 501}),
         (CASES, {"grouping_id": grouping_id}, {"variant": 0}),
         (CASES, {"grouping_id": grouping_id}, {"order_dependent": "maybe"}),
-    ):
+    ]
+    for template, values, params in invalid:
         assert refused(api, template, 422, params=params, **values)["status"] == 422
     zero = api.call("GET", ONE_VARIANT, ONE_VARIANT.format(grouping_id=grouping_id, number=0))
     assert zero.status_code == 422

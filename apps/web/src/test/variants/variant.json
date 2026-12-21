@@ -1,0 +1,15 @@
+{
+  "number": 3,
+  "position": 3,
+  "cases": 2,
+  "step_count": 2,
+  "first_steps": [
+    "Check",
+    "Ship"
+  ],
+  "rank": 1,
+  "tied": true,
+  "order_dependent_cases": 0,
+  "repeated": [],
+  "cases_with_steps": 7
+}
