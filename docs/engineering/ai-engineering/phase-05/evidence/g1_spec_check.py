@@ -428,7 +428,9 @@ def check_claims(rounds: int) -> None:
         log = random_log(rng, rng.randrange(2, 9))
         g, other = Grouping(log), Grouping(rewritten(log, rng))
         some = {"ends_with": rng.sample("ABC", rng.randrange(1, 3))}
-        a, b = ({**side, **(some if rng.random() < 0.5 else {})} for side in (first, second))
+        # Two periods that share no case, or a second side that overlaps the first or equals it.
+        sides = (first, rng.choice((second, second, {}, first)))
+        a, b = ({**side, **(some if rng.random() < 0.5 else {})} for side in sides)
         names = list(g.cases)
         for x, y in pairwise(names):
             one, two = g.cases[x], g.cases[y]

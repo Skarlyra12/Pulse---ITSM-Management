@@ -22,7 +22,7 @@ spec only adds to them.
    uv's Python is out of reach (AER-23). Do not work around that. What works is **`make check`** (or `make test`), as a command of
    its own: it runs the linters first, so mistakes in style show within seconds, then every test, then the generated files. Two
    things also run inside the sandbox: `make test-web`, and Ruff itself, for example
-   `apps/api/.venv/bin/ruff format apps/api scripts`.
+   `apps/api/.venv/bin/ruff format apps/api scripts`. In a new worktree that folder may not exist before the first `make check`.
    - It needs PostgreSQL and Redis, and **only one run at a time on this machine.** Ask the coordinator for the turn, and say when
      you are done.
    - `make e2e` needs the whole stack and is run by the coordinator or by QA.
@@ -53,6 +53,7 @@ Tasks that share a file never run at the same time. The order is the order of ow
 | `apps/api/src/pulse/modules/variants/` outside `engine/`; `test_variants.py` in `apps/api/tests/integration/` | T6, T10, T11 |
 | `apps/api/src/pulse/config.py`, `.env.example`, `compose.yaml` | T6, T10, T11 |
 | `packages/contracts/` and the migrations folder | T6, T10, T11 |
+| `apps/web/src/test/variants/` (recorded answers) | T6, T10, T11 |
 | `benchmark_variants.py` in `scripts/`; `docs/benchmarks/phase-05-variants.*` | T7, T12 |
 | `apps/web/src/components/variants/`; `page.tsx` in `apps/web/src/app/variants/[id]/`; `apps/web/src/lib/api.ts`; `variants.spec.ts` in `tests/e2e/specs/` | T13, T14, T15 (then T17, tests only) |
 | `apps/web/src/app/datasets/[id]/` | T5, T13 |

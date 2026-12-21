@@ -28,8 +28,8 @@ Governed by: ADR-0009, ADR-0020. Read each whole.
 - `apps/web/src/components/*`, only `ScrollTable.test.tsx`
 - `apps/web/src/app/datasets/[id]/page.tsx`: use the wrapper
 - `apps/web/src/app/datasets/[id]/EventsTable.tsx`: use the wrapper
-- `tests/e2e/specs/ingestion.spec.ts`: one check at a narrow width
-- `docs/engineering/technical-backlog.md`: the rows TB-18 and TB-20, to say what is done and what stays open
+- `tests/e2e/specs/ingestion.spec.ts`: one check at a narrow width, and the XES import test deletes the dataset it imports (that part of TB-16)
+- `docs/engineering/technical-backlog.md`: the rows TB-16, TB-18 and TB-20, to say what is done and what stays open
 
 ## Must not edit
 The other tables and lists that these two rows name. `EventCursor` and the ingestion cursor (they stay in TB-18). The contracts.

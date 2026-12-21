@@ -178,7 +178,7 @@ through the HTTP API, five times each; table and index sizes from the catalog. S
 nothing else running. The raw JSON is committed with the report.
 
 **Who runs it.** The scripts need uv's Python and PostgreSQL, which no agent's sandbox reaches. So an engineer writes the
-script, **you run one command per benchmark in your own terminal** (decision G1-9), and the engineer writes the report from the raw
+script, **you run the prepared commands in your own terminal** (decision G1-9), and the engineer writes the report from the raw
 output.
 
 | Log | Why |
@@ -365,7 +365,7 @@ Everything decided at G0 is applied and not asked again.
 | **G1-4** | The budgets of section 8, and "material" as more than 10% over a time, or any overrun of memory or storage | Approve |
 | **G1-5** | The design direction in the interface specification, so that the interface tasks do not stop for it | Approve |
 | **G1-6** | Models: Opus with high effort for the three engines and the final review; Sonnet otherwise | Approve: the pattern of Phase 04.1, on your existing subscription |
-| **G1-7** | The shared stack: may the coordinator run `make up` for the end-to-end runs of T13, T14, T15, T17 and T20, `make services` if PostgreSQL or Redis is down, and stop the application containers afterwards? Your settings still ask you each time. The tests import small logs and delete them again. **`make up` also applies the three migrations to your local `pulse` database.** Your data stays, but a build from before this phase then needs the downgrade first (section 3) | Approve for this phase. No volume is removed |
+| **G1-7** | The shared stack: may the coordinator run `make up` for the end-to-end runs of T13, T14, T15, T17 and T20, `make services` if PostgreSQL or Redis is down, and stop the application containers afterwards? Your settings still ask you each time. The tests import small logs and delete them again, except one that leaves an `e2e-xes-…` dataset behind on every run (part of TB-16). T5 edits that file and corrects it. **`make up` also applies the three migrations to your local `pulse` database.** Your data stays, but a build from before this phase then needs the downgrade first (section 3) | Approve for this phase. No volume is removed |
 | **G1-8** | Some variants are on both sides only if an unrecorded order was written down correctly. D1, as recorded, asks to classify uncertain comparisons as undetermined. Should these variants stay **common, marked "unsure" and counted**, or become **undetermined**? Counts and shares are the same either way. Measured, unsure among the common ones: with seconds, none; by the hour, 17 of 17 (ITSM) and 6 of 66 (onboarding); with dates only, all of them | Common and marked. With dates only, the stricter reading would give nearly every variant the same class ([ADR-0041](../../../adr/0041-case-filters-and-stored-variant-comparisons.md)) |
 | **G1-9** | The two benchmarks (T7, T12): you run prepared commands in your terminal: each time a short trial on one small log, then the full run, and a repeat if a series was disturbed. The full run generates and imports several logs of a million events, so it occupies the machine for a while and needs it idle; it prints its progress. The alternative is to let the sandbox read uv's Python and reach the local database, which changes your settings | Run them yourself. No setting changes |
 | **G1-10** | The incremental Cartographer update at the end of the phase (T20), which needs your approval by our rules. `CLAUDE.md` is not touched | Approve |

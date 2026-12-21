@@ -46,7 +46,7 @@ computation. Import-linter contracts enforce all of it.
   order, one JSON array a row, with every column except the result's own ID, in the order in which the table is
   defined. That is the method of the analytics results. So **case starts and ends are covered**: periods depend on
   them. A comparison and a clustering contain their grouping's checksum in place of its ID.
-- Left out: every ID, the cache key and the dataset's fingerprint, the time of creation, and library versions. So one log
+- Left out: the IDs of the result, its dataset and its grouping, the cache key and the dataset's fingerprint, the time of creation, and library versions. So one log
   imported as CSV, JSON and XES gives one checksum.
 - The versions of Pulse, Python and Polars are stored beside each result and are in neither key nor checksum.
   This meets ADR-0012's third rule for this module.

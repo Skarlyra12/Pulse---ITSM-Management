@@ -296,6 +296,7 @@ identity: changing one gives new results and leaves the old ones as they are.
    coordinator.
 5. **Tests of displayed fields read real API responses,** so that a field the API never fills is caught (TB-21). The integration
    tests of T6, T10 and T11 request the fixtures and compare each named answer with a committed file in
-   `apps/web/src/test/variants/`, with IDs and times of creation replaced by fixed values. On a difference the test fails and writes
+   `apps/web/src/test/variants/`, with everything that changes from run to run replaced by fixed values:
+   IDs, the dataset's fingerprint, cursors, timings, the times of creation, start and finish, and library versions. On a difference the test fails and writes
    the new answer to `dist/variant-responses/`, for the engineer to review and copy. The component tests of T13 to T15 read
    these files and nothing made up.
