@@ -637,6 +637,149 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/datasets/{dataset_id}/variants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A dataset's variant groupings, newest first */
+        get: operations["list_groupings_api_v1_datasets__dataset_id__variants_get"];
+        put?: never;
+        /**
+         * Group a dataset's cases into variants
+         * @description Returns the job for this dataset: a new one (202), one already pending or running (202), or the completed one whose grouping already exists (200). Identical requests never compute a grouping twice. There is one configuration, so there is no body. Poll the job at `Location`.
+         */
+        post: operations["request_grouping_api_v1_datasets__dataset_id__variants_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/variant-jobs/{job_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Variant job status */
+        get: operations["get_variant_job_api_v1_variant_jobs__job_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/variant-groupings/{grouping_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A variant grouping: identity, configuration, totals and checksum */
+        get: operations["get_grouping_api_v1_variant_groupings__grouping_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/variant-groupings/{grouping_id}/activities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every activity of the log, with its steps and other events */
+        get: operations["list_activities_api_v1_variant_groupings__grouping_id__activities_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/variant-groupings/{grouping_id}/variants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The ranking: variants by cases, most first */
+        get: operations["ranking_api_v1_variant_groupings__grouping_id__variants_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/variant-groupings/{grouping_id}/variants/{number}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One variant, its counts and the activities that repeat in it */
+        get: operations["get_variant_api_v1_variant_groupings__grouping_id__variants__number__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/variant-groupings/{grouping_id}/variants/{number}/steps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A variant's steps, in order */
+        get: operations["variant_steps_api_v1_variant_groupings__grouping_id__variants__number__steps_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/variant-groupings/{grouping_id}/cases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The cases behind a number of a grouping, by case ID
+         * @description The parameters combine with *and*. `variant` lists a variant's cases, `order_dependent` the cases whose steps of two activities share an instant, `without_steps` the cases that have no step, and `with_other_events` those with events that are not steps. Each count of the grouping equals the list behind it. The events of a case come from `GET /datasets/{id}/events?case_id=`.
+         */
+        get: operations["list_cases_api_v1_variant_groupings__grouping_id__cases_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1091,6 +1234,29 @@ export interface components {
              * @description Matching events (activity) or pairs (transition) in the case.
              */
             count: number;
+        };
+        /**
+         * CaseFilterView
+         * @description The normalised filter (ADR-0041): what a ranking or a list was answered for.
+         */
+        CaseFilterView: {
+            /** @description Null when the period is open at both ends. */
+            period: components["schemas"]["PeriodView"] | null;
+            /**
+             * Starts With
+             * @description Null when there is no such condition.
+             */
+            starts_with: string[] | null;
+            /**
+             * Ends With
+             * @description Null when there is no such condition.
+             */
+            ends_with: string[] | null;
+            /**
+             * Version
+             * @description The version of the filter's meaning.
+             */
+            version: number;
         };
         /**
          * CheckStatus
@@ -1679,6 +1845,18 @@ export interface components {
          */
         JobStatus: "pending" | "validating" | "processing" | "completed" | "failed";
         /**
+         * LibraryVersions
+         * @description What computed the result. Stored beside it; in neither its key nor its checksum.
+         */
+        LibraryVersions: {
+            /** Pulse */
+            pulse: string;
+            /** Python */
+            python: string;
+            /** Polars */
+            polars: string;
+        };
+        /**
          * Lifecycle
          * @description The XES standard lifecycle model (IEEE 1849, ``lifecycle:transition``).
          * @enum {string}
@@ -1804,6 +1982,16 @@ export interface components {
             /** Lifecycle */
             lifecycle: string | null;
         };
+        /** OtherEvents */
+        OtherEvents: {
+            /** Lifecycle */
+            lifecycle: string;
+            /**
+             * Events
+             * @description Events with this lifecycle value, which are not steps.
+             */
+            events: number;
+        };
         /** OverlayActivity */
         OverlayActivity: {
             node: components["schemas"]["NodeRefView"];
@@ -1878,6 +2066,19 @@ export interface components {
             source_sequence: number;
             /** Resource */
             resource: string | null;
+        };
+        /** PeriodView */
+        PeriodView: {
+            /**
+             * From
+             * @description Inclusive, ISO 8601 UTC.
+             */
+            from: string | null;
+            /**
+             * To
+             * @description Exclusive, ISO 8601 UTC.
+             */
+            to: string | null;
         };
         /** PreviewResult */
         PreviewResult: {
@@ -2165,6 +2366,32 @@ export interface components {
             value_us: string;
             transition: components["schemas"]["TransitionMetricView"];
         };
+        /** RankedVariant */
+        RankedVariant: {
+            variant: components["schemas"]["VariantRef"];
+            /** Position */
+            position: number;
+            /**
+             * Rank
+             * @description One plus the number of variants with more cases.
+             */
+            rank: number;
+            /**
+             * Tied
+             * @description Another variant has as many cases.
+             */
+            tied: boolean;
+            /**
+             * Cases
+             * @description Cases of the selection.
+             */
+            cases: number;
+            /**
+             * Order Dependent Cases
+             * @description Of those, the order-dependent ones.
+             */
+            order_dependent_cases: number;
+        };
         /** ReadinessReport */
         ReadinessReport: {
             status: components["schemas"]["ReadinessStatus"];
@@ -2206,6 +2433,16 @@ export interface components {
              * @description Empty for record-level reasons.
              */
             field: string;
+        };
+        /** RepeatedActivity */
+        RepeatedActivity: {
+            /** Activity */
+            activity: string;
+            /**
+             * Times
+             * @description How often it is a step of the sequence; at least 2.
+             */
+            times: number;
         };
         /** ReportSource */
         ReportSource: {
@@ -2269,6 +2506,25 @@ export interface components {
             extra_executions: number;
         };
         /**
+         * SideTotals
+         * @description Every case is in exactly one of the first four counts (ADR-0041).
+         */
+        SideTotals: {
+            /** Selected */
+            selected: number;
+            /** Borderline */
+            borderline: number;
+            /** Without Steps */
+            without_steps: number;
+            /** Out */
+            out: number;
+            /**
+             * Order Dependent
+             * @description Of the selected cases.
+             */
+            order_dependent: number;
+        };
+        /**
          * SourceFormat
          * @enum {string}
          */
@@ -2328,6 +2584,394 @@ export interface components {
              * @description Distinct cases with at least one such pair.
              */
             cases: number;
+        };
+        /** Variant */
+        Variant: {
+            /**
+             * Number
+             * @description The place among all sequences in sorted order, from 1.
+             */
+            number: number;
+            /**
+             * Position
+             * @description The place in the ranking: most cases first (ADR-0039).
+             */
+            position: number;
+            /**
+             * Cases
+             * @description Cases of the whole grouping.
+             */
+            cases: number;
+            /**
+             * Step Count
+             * @description Steps of the sequence. `first_steps` shows up to 30.
+             */
+            step_count: number;
+            /**
+             * First Steps
+             * @description Up to 30 activity names; the steps are paged.
+             */
+            first_steps: string[];
+            /** Rank */
+            rank: number;
+            /** Tied */
+            tied: boolean;
+            /** Order Dependent Cases */
+            order_dependent_cases: number;
+            /**
+             * Repeated
+             * @description Activities that occur more than once in the sequence, by activity number.
+             */
+            repeated: components["schemas"]["RepeatedActivity"][];
+            /**
+             * Cases With Steps
+             * @description The denominator of a share of this variant.
+             */
+            cases_with_steps: number;
+        };
+        /** VariantActivity */
+        VariantActivity: {
+            /**
+             * Number
+             * @description The place among all activity names, in UTF-8 byte order.
+             */
+            number: number;
+            /** Activity */
+            activity: string;
+            /**
+             * Steps
+             * @description 0: the activity never completes.
+             */
+            steps: number;
+            /** Other Events */
+            other_events: number;
+        };
+        /** VariantActivityPage */
+        VariantActivityPage: {
+            /** Items */
+            items: components["schemas"]["VariantActivity"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /** VariantCase */
+        VariantCase: {
+            /** Case Id */
+            case_id: string;
+            /**
+             * Variant Number
+             * @description Null for a case without a step.
+             */
+            variant_number: number | null;
+            /**
+             * Started At
+             * Format: date-time
+             * @description The earliest event of the case, of any lifecycle.
+             */
+            started_at: string;
+            /**
+             * Ended At
+             * Format: date-time
+             * @description The latest event. Shown only, to find the case.
+             */
+            ended_at: string;
+            /**
+             * Other Events
+             * @description Events of the case that are not steps.
+             */
+            other_events: number;
+            /**
+             * Order Dependent
+             * @description Steps of two activities share an instant, so another order would give another sequence.
+             */
+            order_dependent: boolean;
+        };
+        /** VariantCasePage */
+        VariantCasePage: {
+            /** Items */
+            items: components["schemas"]["VariantCase"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /** VariantGrouping */
+        VariantGrouping: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Dataset Id
+             * Format: uuid
+             */
+            dataset_id: string;
+            /** Algorithm */
+            algorithm: string;
+            /** Algorithm Version */
+            algorithm_version: string;
+            /**
+             * Current
+             * @description Whether it comes from the version this code computes.
+             */
+            current: boolean;
+            /** Variants */
+            variants: number;
+            /** Cases */
+            cases: number;
+            /**
+             * Cases With Steps
+             * @description The denominator of every share of a variant.
+             */
+            cases_with_steps: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Schema Version */
+            schema_version: number;
+            config: components["schemas"]["VariantGroupingConfig"];
+            /** Events */
+            events: number;
+            /** Steps */
+            steps: number;
+            /**
+             * Other Events
+             * @description Events that are not steps, by lifecycle value in byte order.
+             */
+            other_events: components["schemas"]["OtherEvents"][];
+            /** Cases With Other Events */
+            cases_with_other_events: number;
+            /** Order Dependent Cases */
+            order_dependent_cases: number;
+            /** Activities */
+            activities: number;
+            /**
+             * Activities Never Completed
+             * @description Activities without a single step.
+             */
+            activities_never_completed: number;
+            /** Dataset Fingerprint */
+            dataset_fingerprint: string;
+            /** Checksum */
+            checksum: string;
+            library_versions: components["schemas"]["LibraryVersions"];
+        };
+        /** VariantGroupingConfig */
+        VariantGroupingConfig: {
+            /**
+             * Step Rule
+             * @description Which events are steps (ADR-0039): `completed`.
+             */
+            step_rule: string;
+            /**
+             * Same Instant
+             * @description How steps at one instant are ordered: `source_order`, the order of the source.
+             */
+            same_instant: string;
+        };
+        /** VariantGroupingPage */
+        VariantGroupingPage: {
+            /** Items */
+            items: components["schemas"]["VariantGroupingSummary"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /** VariantGroupingSummary */
+        VariantGroupingSummary: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Dataset Id
+             * Format: uuid
+             */
+            dataset_id: string;
+            /** Algorithm */
+            algorithm: string;
+            /** Algorithm Version */
+            algorithm_version: string;
+            /**
+             * Current
+             * @description Whether it comes from the version this code computes.
+             */
+            current: boolean;
+            /** Variants */
+            variants: number;
+            /** Cases */
+            cases: number;
+            /**
+             * Cases With Steps
+             * @description The denominator of every share of a variant.
+             */
+            cases_with_steps: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** VariantJob */
+        VariantJob: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            kind: components["schemas"]["VariantKind"];
+            status: components["schemas"]["VariantStatus"];
+            /**
+             * Dataset Id
+             * Format: uuid
+             */
+            dataset_id: string;
+            /**
+             * Grouping Id
+             * @description The grouping that a comparison or a clustering reads. Null for a grouping.
+             */
+            grouping_id: string | null;
+            /**
+             * Outcome Id
+             * @description The stored result, once the job completed: its ID follows from the job's key.
+             */
+            outcome_id: string | null;
+            input: components["schemas"]["VariantJobInput"] | null;
+            /** Algorithm */
+            algorithm: string;
+            /** Algorithm Version */
+            algorithm_version: string;
+            /** Attempts */
+            attempts: number;
+            error: components["schemas"]["VariantJobError"] | null;
+            timings: components["schemas"]["VariantJobTimings"] | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Started At */
+            started_at: string | null;
+            /** Finished At */
+            finished_at: string | null;
+        };
+        /** VariantJobError */
+        VariantJobError: {
+            /**
+             * Code
+             * @example invariant_violation
+             */
+            code: string;
+            /**
+             * Detail
+             * @description Counts and limits only, never a name or a case ID.
+             */
+            detail: string;
+        };
+        /**
+         * VariantJobInput
+         * @description What a comparison or a clustering was asked for. A grouping has no input: it is null.
+         */
+        VariantJobInput: Record<string, never>;
+        /**
+         * VariantJobTimings
+         * @description Milliseconds per stage of the attempt that completed. Execution metadata: never part of
+         *     a result's identity or checksum.
+         */
+        VariantJobTimings: {
+            /** Retrieval Ms */
+            retrieval_ms?: number | null;
+            /** Computation Ms */
+            computation_ms?: number | null;
+            /**
+             * Verification Ms
+             * @description The invariants checked before anything is stored.
+             */
+            verification_ms?: number | null;
+            /** Serialization Ms */
+            serialization_ms?: number | null;
+            /** Persistence Ms */
+            persistence_ms?: number | null;
+            /** End To End Ms */
+            end_to_end_ms?: number | null;
+        };
+        /**
+         * VariantKind
+         * @description All three from the start, so that later migrations do not alter ``variant_job``.
+         * @enum {string}
+         */
+        VariantKind: "grouping" | "comparison" | "clustering";
+        /** VariantRankingPage */
+        VariantRankingPage: {
+            filter: components["schemas"]["CaseFilterView"];
+            totals: components["schemas"]["SideTotals"];
+            /**
+             * Variants
+             * @description Variants with a selected case.
+             */
+            variants: number;
+            /**
+             * Variants For 80 Percent
+             * @description The fewest variants, from the top of the ranking, that hold at least 80% of the selected cases. 0 when no case is selected.
+             */
+            variants_for_80_percent: number;
+            /** Items */
+            items: components["schemas"]["RankedVariant"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /**
+         * VariantRef
+         * @description A variant of one grouping, named by its number, which never changes with a filter.
+         */
+        VariantRef: {
+            /**
+             * Number
+             * @description The place among all sequences in sorted order, from 1.
+             */
+            number: number;
+            /**
+             * Position
+             * @description The place in the ranking: most cases first (ADR-0039).
+             */
+            position: number;
+            /**
+             * Cases
+             * @description Cases of the whole grouping.
+             */
+            cases: number;
+            /**
+             * Step Count
+             * @description Steps of the sequence. `first_steps` shows up to 30.
+             */
+            step_count: number;
+            /**
+             * First Steps
+             * @description Up to 30 activity names; the steps are paged.
+             */
+            first_steps: string[];
+        };
+        /**
+         * VariantStatus
+         * @enum {string}
+         */
+        VariantStatus: "pending" | "running" | "completed" | "failed";
+        /** VariantStep */
+        VariantStep: {
+            /**
+             * Number
+             * @description The place in the sequence, from 1.
+             */
+            number: number;
+            /** Activity */
+            activity: string;
+        };
+        /** VariantStepPage */
+        VariantStepPage: {
+            /** Items */
+            items: components["schemas"]["VariantStep"][];
+            /** Next Cursor */
+            next_cursor: string | null;
         };
         /** ViewActivity */
         ViewActivity: {
@@ -4115,6 +4759,488 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ElapsedPairPage"];
+                };
+            };
+            /** @description Client error, as RFC 9457 problem details */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Server error, as RFC 9457 problem details */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    list_groupings_api_v1_datasets__dataset_id__variants_get: {
+        parameters: {
+            query?: {
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                dataset_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VariantGroupingPage"];
+                };
+            };
+            /** @description No such resource. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Client error, as RFC 9457 problem details */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Server error, as RFC 9457 problem details */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    request_grouping_api_v1_datasets__dataset_id__variants_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dataset_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Already computed. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VariantJob"];
+                };
+            };
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VariantJob"];
+                };
+            };
+            /** @description No such resource. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Too many events (`dataset-too-large`). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Client error, as RFC 9457 problem details */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Server error, as RFC 9457 problem details */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    get_variant_job_api_v1_variant_jobs__job_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VariantJob"];
+                };
+            };
+            /** @description No such resource. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Client error, as RFC 9457 problem details */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Server error, as RFC 9457 problem details */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    get_grouping_api_v1_variant_groupings__grouping_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                grouping_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VariantGrouping"];
+                };
+            };
+            /** @description No such resource. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Client error, as RFC 9457 problem details */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Server error, as RFC 9457 problem details */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    list_activities_api_v1_variant_groupings__grouping_id__activities_get: {
+        parameters: {
+            query?: {
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                grouping_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VariantActivityPage"];
+                };
+            };
+            /** @description No such resource. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Client error, as RFC 9457 problem details */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Server error, as RFC 9457 problem details */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    ranking_api_v1_variant_groupings__grouping_id__variants_get: {
+        parameters: {
+            query?: {
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                grouping_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VariantRankingPage"];
+                };
+            };
+            /** @description No such resource. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Client error, as RFC 9457 problem details */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Server error, as RFC 9457 problem details */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    get_variant_api_v1_variant_groupings__grouping_id__variants__number__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                grouping_id: string;
+                /** @description The number of a variant. */
+                number: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Variant"];
+                };
+            };
+            /** @description No such resource. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Client error, as RFC 9457 problem details */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Server error, as RFC 9457 problem details */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    variant_steps_api_v1_variant_groupings__grouping_id__variants__number__steps_get: {
+        parameters: {
+            query?: {
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                grouping_id: string;
+                /** @description The number of a variant. */
+                number: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VariantStepPage"];
+                };
+            };
+            /** @description No such resource. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Client error, as RFC 9457 problem details */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Server error, as RFC 9457 problem details */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    list_cases_api_v1_variant_groupings__grouping_id__cases_get: {
+        parameters: {
+            query?: {
+                cursor?: string | null;
+                limit?: number;
+                variant?: number | null;
+                order_dependent?: boolean | null;
+                without_steps?: boolean | null;
+                with_other_events?: boolean | null;
+            };
+            header?: never;
+            path: {
+                grouping_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VariantCasePage"];
+                };
+            };
+            /** @description No such resource. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
                 };
             };
             /** @description Client error, as RFC 9457 problem details */
