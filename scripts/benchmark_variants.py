@@ -410,7 +410,7 @@ def _sizes(database_url: str) -> dict[str, Any]:
     from sqlalchemy import bindparam, create_engine, text  # noqa: PLC0415
 
     engine = create_engine(database_url)
-    tables = bindparam("tables", expanding=True)
+    tables: Any = bindparam("tables", expanding=True)
     with engine.connect() as connection:
         found = connection.execute(
             text(
@@ -684,15 +684,17 @@ def _deletion(database_url: str, dataset_id: uuid.UUID, scenario: str) -> dict[s
         connection.rollback()
     engine.dispose()
     pattern = r"Trigger for constraint (\S+?)(?: on \S+)?: time=([\d.]+) calls=(\d+)"
-    triggers = []
+    triggers: list[tuple[str, float, int]] = []
     for line in explained["plan"]:
         if match := re.search(pattern, line):
             name, spent, calls = match.groups()
-            triggers.append({"constraint": name, "ms": float(spent), "calls": int(calls)})
-    variant_ms = sum(t["ms"] for t in triggers if "variant" in t["constraint"])
+            triggers.append((name, float(spent), int(calls)))
+    variant_ms = sum(spent for name, spent, _ in triggers if "variant" in name)
     return {
         "explain_rolled_back_ms": explained.get("execution_ms"),
-        "triggers": triggers,
+        "triggers": [
+            {"constraint": name, "ms": spent, "calls": calls} for name, spent, calls in triggers
+        ],
         "variant_triggers_ms": round(variant_ms, 1),
         "explain": explained["plan"],
         "real_delete_ms": asyncio.run(_delete_for_real(database_url, dataset_id, scenario)),
