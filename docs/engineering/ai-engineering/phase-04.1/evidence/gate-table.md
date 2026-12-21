@@ -2,8 +2,10 @@
 
 Read by T8 (security audit) and T9 (review). Phase base `f31b7d3`; integrated branch head
 before T7 `9a25a79d52c08c60e726fa8a50a01a2ece33d8c2`. T7's test commits: `0c71e00`,
-`e2f9eb6`. Every gate below ran on `e2f9eb6` unless another SHA is named. The evidence
-folder is the only change after it, and touches no code.
+`e2f9eb6`. Every gate in the first table ran on `e2f9eb6` unless another SHA is named.
+The code changed after it in one fix round, whose gates are in the last section. The
+coordinator corrected T7's statements that the reviews disproved (R-8); each correction
+says so.
 
 ## Gates
 
@@ -13,10 +15,10 @@ folder is the only change after it, and touches no code.
 | make check | `make check` (alone, not piped) | passed (exit 0) | Ruff `All checks passed!`; import contracts `11 kept, 0 broken`; mypy `no issues found in 103 source files` and `11 source files`; web `Tests 158 passed (158)`; API `414 passed in 168.77s`; contracts check and notices check exit 0 |
 | make test | `make test` (alone) | passed | `414 passed in 167.13s`; web `158 passed (158)` |
 | Web build | `npm run build` | passed | build output lists the routes (static and dynamic); no error |
-| End to end | `make e2e` | not run by T7 | G1 decision: the coordinator runs it on the commit under test and sends the result. axe result: to be filled in from that run |
+| End to end | `make e2e` | not run by T7; **failed** on `a33501a` when the coordinator ran it | 30 passed, 1 failed, 2 not run: axe `scrollable-region-focusable` on the executions table at 1440 px. Passed after the fix round (last section) |
 | Migration head | `uv run alembic heads` in `apps/api` | not run (uv leaves the sandbox only for `make` targets); derived by reading | one head, `aea8ee9ab06e` (`process_analytics`, 20261215): the only revision no other revision names as `down_revision`; chain `933697ab63fd` to `23ed9b22cdab` to `fa6d03a21330` to `aea8ee9ab06e`; no migration file changed since the base (next row) |
 | Frozen paths | `git diff --stat f31b7d3..HEAD -- packages/contracts apps/api/src/pulse/migrations apps/api/uv.lock package-lock.json THIRD_PARTY_NOTICES.md` | passed | empty output |
-| Mutation checks | see below | all caught | 11 mutants, tracked tree clean afterwards (`git status --short` showed only the untracked evidence folder) |
+| Mutation checks | see below | all caught | 11 mutants at T7 (12 after the fix round), tracked tree clean afterwards (`git status --short` showed only the untracked evidence folder) |
 
 `make check` and `make test` were run twice at the end because the first full runs overlapped
 with the coordinator's, and both sessions use Redis database 15 as the test queue (the
@@ -28,7 +30,8 @@ passed on the next run. Class: flaky under load (environment).
 ## Mutation results
 
 Method of `benchmarks/ep04/mutants.py`: one change in the tracked file, run, restore. The
-script `mutation_check.py` in this folder holds all eleven. The web mutants ran through the
+script `mutation_check.py` in this folder holds all twelve (the R-1 row came with the fix
+round). The web mutants ran through the
 script (`--web-only`, each exited non-zero). The API mutants were run by hand, one edit per
 run followed by `make test` alone (the only form of uv that runs here), and the run was
 stopped once the failing tests in `test_analytics.py` or `test_discovery.py` had been
@@ -93,11 +96,12 @@ Traceability: every new figure or label resolves to source events through the AP
 - **T5 (TB-05, TB-07).** Drill-downs answer 503 `provenance-timeout` under a held table lock
   (fails under the mutant); forged cursors 2**31, 2**63, 2**64 answer 400 on every analytics
   list and on discovery; 2147483647 is accepted; negative longest-first refused.
-- **T4 (TB-08, TB-10, engine version).** The waiting cell names the earlier execution (its
-  activity, completion time and resource), traced to the event through the API test above;
+- **T4 (TB-08, TB-10, engine version).** *Corrected (R-1):* the waiting cell gives the time of
+  the earlier completion, traced to its event through the API test above. It does not give
+  the activity or resource, because the API never sends them; T7 stated that it did.
   a failed end list reports its own failure, disables submission and gives the reason; a
   failed results list raises no activities notice; the results table shows
-  `{algorithm} {algorithm_version}`. All four web mutants are caught. The end-to-end
+  `{algorithm} {algorithm_version}`. All web mutants are caught. The end-to-end
   assertions on the o2c-small data are with the coordinator's `make e2e`.
 
 ## Findings
@@ -107,8 +111,25 @@ Traceability: every new figure or label resolves to source events through the AP
 | 1 | environment | `uv` leaves the sandbox only when the command is exactly `make test` or `make check`; any chain, pipe or env prefix keeps it inside, where it cannot read its Python. `mutation_check.py` runs `uv` directly, so run it outside the sandbox, or use it for `--web-only`. |
 | 2 | environment | Two sessions running the API tests at once stall each other through the shared Redis database 15. Run them one at a time. |
 | 3 | flaky test | `layout-budget.test.ts` and `layout.worker.test.ts` time out (5 s) on a loaded machine; they pass on a quiet one. Not touched by this phase. |
-| 4 | none | No product defect found. Every mutant was caught; nothing needed a product change. |
+| 4 | corrected | T7 reported no product defect. T9 then found R-1 (a false label in the waiting cell), and `make e2e` found the overflow; both came from TB-08 and are fixed below. |
 
-## Fix round after G2 (R-1, R-4)
+## Fix round after the reviews (R-1, R-4 and the axe failure)
 
-R-1: the waiting cell names an activity or resource only when the API gives one; with none it reads `from the previous completion at <time>`. R-4: `timeout_ms` is a required keyword-only argument of `case_contributions`, `executions` and `rework_cases`; the benchmark passes `None` explicitly. Layout: the waiting source sits on its own wrapping line (`cellNote`, max 28ch) under the value, so the table fits at 1440 px (axe `scrollable-region-focusable` seen in the coordinator's e2e on a33501a; rerun is with the coordinator). Web mutants rerun with `--web-only`: five, all caught, tree clean apart from the edits. `make e2e` is with the coordinator.
+Commits `74b741c` (tests) and `f7e4526` (fix), merged as `a817e96`.
+
+- **R-1:** the waiting cell names an activity or resource only when the API gives one; with
+  none it reads `from the previous completion at <time>`.
+- **R-4:** `timeout_ms` is a required keyword-only argument of `case_contributions`,
+  `executions` and `rework_cases`; the benchmark passes `None` explicitly.
+- **Layout:** the waiting source sits on its own wrapping line (`cellNote`) under the value.
+
+| Gate | Command | Commit | Result |
+| --- | --- | --- | --- |
+| New waiting-cell test on the old code | Vitest, before the fix (engineer) | `74b741c` | 1 failed, 6 passed: it fails without the fix |
+| Full gate | `make check` (coordinator) | `a817e96` | passed (exit 0): 414 API, 159 web, import contracts 11 kept, mypy clean, contracts and notices clean |
+| Web build | `npm run build` (engineer) | `f7e4526` | passed |
+| End to end | `make e2e` (coordinator) | `a817e96` | passed: 33 of 33, no axe violation |
+| Web mutants | `mutation_check.py --web-only` (engineer) | `f7e4526` | five, all caught |
+
+The table fits at 1440 px with the o2c-small data. By the reviewer's estimate about 20 px are
+spare, so longer case IDs or resource names can still make it scroll (proposed TB-20).
