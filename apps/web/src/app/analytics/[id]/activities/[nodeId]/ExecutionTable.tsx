@@ -79,7 +79,7 @@ export function ExecutionTable({ path, status }: { path: string; status: string 
                     <>
                       {duration(row.waiting_us)}
                       {row.previous_completion ? (
-                        <span className={ui.meta}> {waitingSource(row.previous_completion, row.activity)}</span>
+                        <span className={`${ui.meta} ${ui.cellNote}`}>{waitingSource(row.previous_completion)}</span>
                       ) : null}
                     </>
                   )}

@@ -70,6 +70,12 @@ MUTANTS: dict[str, tuple[str, str, str, list[str]]] = {
         "{false ? (",
         [*WEB, "src/components/analytics/analytics.test.tsx"],
     ),
+    "R-1 the waiting cell falls back to the row's own activity again": (
+        "apps/web/src/app/analytics/[id]/activities/[nodeId]/ExecutionTable.tsx",
+        "{waitingSource(row.previous_completion)}",
+        "{waitingSource({ ...row.previous_completion, activity: row.previous_completion.activity ?? row.activity })}",
+        [*WEB, "src/components/analytics/analytics.test.tsx"],
+    ),
     "TB-10 a failed end list renders as an empty list": (
         "apps/web/src/app/models/[id]/analytics/RequestAnalytics.tsx",
         "{failed ? (",
