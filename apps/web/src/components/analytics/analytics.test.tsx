@@ -133,7 +133,15 @@ describe("ExecutionTable waiting cell", () => {
     render(<ExecutionTable path="/x" status={null} />);
   }
 
-  it("names the earlier execution a waiting time was measured from", async () => {
+  it("states the time of the earlier completion without naming an activity the API did not give", async () => {
+    // The API sends previous_completion with activity and resource null.
+    await table([row({ event_id: "p", activity: null, timestamp: "2026-12-01T09:00:00Z", resource: null })]);
+    expect(screen.getByText(/from the previous completion at 2026-12-01 09:00:00 UTC/)).toBeTruthy();
+    expect(screen.queryByText(/Ship goods completed/)).toBeNull();
+    expect(screen.getByText(/previous completion/).closest("tr")?.textContent).not.toMatch(/from Ship goods/);
+  });
+
+  it("names the earlier execution's activity and resource when the API gives them", async () => {
     await table([row({ event_id: "p", activity: "Pick goods", timestamp: "2026-12-01T09:00:00Z", resource: "ana" })]);
     expect(screen.getByText(/from Pick goods completed 2026-12-01 09:00:00 UTC · ana/)).toBeTruthy();
   });

@@ -94,10 +94,14 @@ test("every figure leads to its observations: executions, pairs and cases", asyn
   await expect(processing).toContainText("Median");
   const executions = page.getByRole("region", { name: "Executions and unpaired events" });
   await expect(executions.getByRole("row").nth(1)).toContainText("Paired");
-  // A waiting time names the earlier execution it was measured from.
-  await expect(
-    executions.getByRole("cell", { name: /from .+ completed \d{4}-\d{2}-\d{2} [\d:]+ UTC/ }).first(),
-  ).toBeVisible();
+  // A waiting time states when the earlier execution completed, and never names this row's own
+  // activity as that execution (the API gives no activity for it).
+  const waiting = executions
+    .getByRole("cell", { name: /from .+ completed|from the previous completion at/ })
+    .first();
+  await expect(waiting).toBeVisible();
+  await expect(waiting).toContainText(/from the previous completion at \d{4}-\d{2}-\d{2} [\d:]+ UTC/);
+  await expect(waiting).not.toContainText("Pick goods");
   await audit(page, "analytics-activity-1440");
   await page.getByLabel("Status").selectOption("missing_start");
   await page.getByRole("button", { name: "Apply" }).click();
