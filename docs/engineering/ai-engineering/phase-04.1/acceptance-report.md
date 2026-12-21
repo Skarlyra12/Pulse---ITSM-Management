@@ -63,8 +63,8 @@ Merge order on the phase branch (each merge commit's second parent is the task's
 | --- | --- | --- | --- |
 | 0 | `b935834` | | The owner's G1 decision and the plan's adaptations |
 | 1 | `198c70e` T1 | `594ccf0` | ADR-0038 (Proposed) and its index line |
-| 2 | `491928c` T3 | `7150dc6`, `6ff33ba`, `bc609b2`, `3421fb8` | TB-03 |
-| 3 | `3cb720b` T4 | `3c3d0fe`, `9ad1adc` | TB-08, TB-10, engine version |
+| 2 | `3cb720b` T4 | `3c3d0fe`, `9ad1adc` | TB-08, TB-10, engine version |
+| 3 | `491928c` T3 | `7150dc6`, `6ff33ba`, `bc609b2`, `3421fb8` | TB-03 |
 | 4 | `6cb4f2a` T5 | `339d848`, `b1bba96`, `910631d`, `e731c22`, `20cf8ea` | TB-07, TB-05 |
 | 5 | `9a25a79` T2 | `178f276`, `8c59849` (after `28660cf`, `d68ab88`: GX-1 records) | TB-02, 1.1.0 |
 | 6 | `8b291d8` T6 | `d6a36ee` | Threat-model rows |
@@ -73,9 +73,10 @@ Merge order on the phase branch (each merge commit's second parent is the task's
 | 9 | `c44b75b` T6b | `211ac12` | Fix round: M2, R-3, m4 |
 | 10 | `e0f4ec4` | (direct) | The reviews, their triage and the corrected gate table |
 
-The plan's integration order was T1, T3, T2, T4, T5, T7, T6; the actual order put T2 after T5
-because T2 waited for GX-1. The task branches do not overlap in *May edit*, so no merge
-needed conflict resolution. Nothing was pushed.
+The plan's integration order was T1, T3, T2, T4, T5, T7, T6. The actual order was T1, T4, T3,
+T5, T2, T6, T7: T4 finished before T3's fix round, and T2 waited for GX-1. T3, T5 and T7 edit
+the same test file (T3 and T5 also the same service file), but each started after the
+earlier one was merged, so no merge needed conflict resolution. Nothing was pushed.
 
 ## 5. Findings and triage
 
@@ -173,8 +174,8 @@ Summary by commit (not the final gate table):
 Not run by T7: `alembic heads` (derived by reading), and `make e2e` (the coordinator's).
 
 **Mutants.** Twelve, all caught: TB-02 (paired same-instant starts as candidates again),
-TB-03 (names sorted into the detail), TB-05 (timeout replaced by `SELECT 1`), TB-07 (three:
-analytics `_int_key`, discovery `_rank`, the 64-bit check; and the negative longest-first
+TB-03 (names sorted into the detail), TB-05 (timeout replaced by `SELECT 1`), TB-07 (four:
+analytics `_int_key`, discovery `_rank`, the 64-bit check and the negative longest-first
 cursor), TB-08 (the cell dropped), TB-10 (three: failed list shown as empty, submit not
 disabled, engine version dropped) and R-1 (the row's activity as a fallback again). The API
 mutants ran by hand, one edit and one `make test`; the web mutants ran through
