@@ -1,0 +1,122 @@
+{
+ "description": "One variant can hold a case that order explains and one that it does not (ADR-0041: each case has to be explained).",
+ "comparisons": [
+  {
+   "a": {
+    "period": {
+     "from": "2026-03-02T00:00:00Z",
+     "to": "2026-03-03T00:00:00Z"
+    }
+   },
+   "b": {
+    "period": {
+     "from": "2026-03-03T00:00:00Z",
+     "to": "2026-03-04T00:00:00Z"
+    }
+   },
+   "max_steps": 5000000,
+   "selected": [
+    1,
+    2
+   ],
+   "borderline": [
+    0,
+    0
+   ],
+   "without_steps": [
+    0,
+    0
+   ],
+   "order_dependent": [
+    0,
+    2
+   ],
+   "both": 0,
+   "neither": 2,
+   "limit_reached": false,
+   "items": [
+    {
+     "number": 1,
+     "change": "undetermined",
+     "a": 1,
+     "b": 0,
+     "a_order_dependent": 0,
+     "b_order_dependent": 0,
+     "could_be": 3
+    },
+    {
+     "number": 3,
+     "change": "undetermined",
+     "a": 0,
+     "b": 1,
+     "a_order_dependent": 0,
+     "b_order_dependent": 1,
+     "could_be": 1
+    },
+    {
+     "number": 2,
+     "change": "only_in_b",
+     "a": 0,
+     "b": 1,
+     "a_order_dependent": 0,
+     "b_order_dependent": 1,
+     "could_be": null
+    }
+   ]
+  },
+  {
+   "a": {
+    "period": {
+     "from": "2026-03-02T00:00:00Z",
+     "to": "2026-03-03T00:00:00Z"
+    }
+   },
+   "b": {
+    "period": {
+     "from": "2026-03-04T00:00:00Z",
+     "to": "2026-03-05T00:00:00Z"
+    }
+   },
+   "max_steps": 5000000,
+   "selected": [
+    1,
+    2
+   ],
+   "borderline": [
+    0,
+    0
+   ],
+   "without_steps": [
+    0,
+    0
+   ],
+   "order_dependent": [
+    0,
+    2
+   ],
+   "both": 0,
+   "neither": 2,
+   "limit_reached": false,
+   "items": [
+    {
+     "number": 3,
+     "change": "only_in_b",
+     "a": 0,
+     "b": 2,
+     "a_order_dependent": 0,
+     "b_order_dependent": 2,
+     "could_be": null
+    },
+    {
+     "number": 1,
+     "change": "undetermined",
+     "a": 1,
+     "b": 0,
+     "a_order_dependent": 0,
+     "b_order_dependent": 0,
+     "could_be": 3
+    }
+   ]
+  }
+ ]
+}

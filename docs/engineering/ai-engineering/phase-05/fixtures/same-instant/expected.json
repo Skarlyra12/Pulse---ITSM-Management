@@ -1,0 +1,137 @@
+{
+ "description": "Order-dependent cases, and order-compatible pairs, which are not transitive.",
+ "grouping": {
+  "events": 21,
+  "steps": 20,
+  "other_events": {
+   "start": 1
+  },
+  "cases": 7,
+  "cases_with_steps": 7,
+  "cases_with_other_events": 1,
+  "order_dependent": 3,
+  "activities": [
+   "Categorise",
+   "Close",
+   "Note",
+   "Register"
+  ],
+  "never_a_step": [],
+  "variants": [
+   {
+    "steps": [
+     "Categorise",
+     "Register",
+     "Close"
+    ],
+    "number": 1,
+    "position": 1,
+    "rank": 1,
+    "tied": true,
+    "cases": [
+     "T2",
+     "T7"
+    ],
+    "order_dependent": 1
+   },
+   {
+    "steps": [
+     "Register",
+     "Categorise",
+     "Close"
+    ],
+    "number": 4,
+    "position": 2,
+    "rank": 1,
+    "tied": true,
+    "cases": [
+     "T1",
+     "T3"
+    ],
+    "order_dependent": 1
+   },
+   {
+    "steps": [
+     "Close",
+     "Register",
+     "Categorise"
+    ],
+    "number": 2,
+    "position": 3,
+    "rank": 3,
+    "tied": true,
+    "cases": [
+     "T6"
+    ],
+    "order_dependent": 1
+   },
+   {
+    "steps": [
+     "Note",
+     "Note",
+     "Close"
+    ],
+    "number": 3,
+    "position": 4,
+    "rank": 3,
+    "tied": true,
+    "cases": [
+     "T4"
+    ],
+    "order_dependent": 0
+   },
+   {
+    "steps": [
+     "Register",
+     "Close"
+    ],
+    "number": 5,
+    "position": 5,
+    "rank": 3,
+    "tied": true,
+    "cases": [
+     "T5"
+    ],
+    "order_dependent": 0
+   }
+  ]
+ },
+ "compatible": [
+  [
+   "T1",
+   "T2"
+  ],
+  [
+   "T1",
+   "T3"
+  ],
+  [
+   "T1",
+   "T6"
+  ],
+  [
+   "T1",
+   "T7"
+  ],
+  [
+   "T2",
+   "T3"
+  ],
+  [
+   "T2",
+   "T6"
+  ],
+  [
+   "T2",
+   "T7"
+  ],
+  [
+   "T3",
+   "T6"
+  ],
+  [
+   "T6",
+   "T7"
+  ]
+ ]
+}

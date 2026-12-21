@@ -1,8 +1,8 @@
-# Phase 05, G0: measurements
+# Phase 05: measurements for the design
 
-Made on 2026-12-21 for the [brief](../g0-brief.md), on synthetic data only. They inform a design;
-they are not benchmarks of a product. Single runs on one machine (Apple M5, 16 GiB), so read the
-times as orders of magnitude.
+Made on 2026-12-21 on synthetic data only: sections 1 and 2 for the [G0 brief](../g0-brief.md),
+sections 3 and 4 for the [G1 plan](../plan.md). They inform a design; they are not benchmarks of a
+product. Single runs on one machine (Apple M5, 16 GiB), so read the times as orders of magnitude.
 
 ## 1. Sequences, ties, distances and clusters
 
@@ -106,3 +106,46 @@ order, or not yet in memory, would be slower; that was not measured.
 A two-sided count (`count(*) FILTER`) over 200,000 generated rows, the shape of a comparison over
 stored cases, took 18 ms for 25 groups and 55 ms for 200,000 groups. It read generated numbers, not
 a table, so a real one will be slower.
+
+## 3. The specification against hand calculations (G1)
+
+[`g1_spec_check.py`](g1_spec_check.py) is a slow, literal reading of ADR-0039 to ADR-0042: it tries every
+order inside every instant, and uses the textbook distance. It does two things in under a second:
+
+- **It compares itself with the eleven hand-calculated [fixtures](../fixtures/).** Their expected values were
+  written first, from the text of the records.
+- **It tests the general claims of the records on 1,500 random logs:** the linear walk agrees with the
+  definition and is symmetric; filters do not depend on the order inside an instant; a variant is
+  one-sided exactly when it holds a case nothing explains; no count is wrong by more than its side's
+  order-dependent cases; swapping the sides mirrors a comparison, and a filter against itself shows
+  no difference; a limit only turns answers into "not checked"; a cluster keeps its guarantee; a
+  difference has as many changes as the distance.
+
+What it found, all corrected before this package was submitted:
+
+| Found | Kind |
+| --- | --- |
+| Two expected results were wrong: a borderline case not counted, and a variant called one-sided although a case on the other side could explain it | Mistakes in the hand calculation |
+| ADR-0041 did not say which variant is named when several hold a case of the matching form, nor that it can be the variant itself | Gaps in the record. Both now have a rule and a fixture |
+| ADR-0039 gave two forms to cases that differ only in repeating one activity at one instant. The stored rows cannot tell them apart, and the limit on checks would have counted them twice | A gap between two records. One form now, with a fixture |
+
+`--measure` adds the clusters of section 1 under the final rule (nearest representative). The numbers of
+clusters are the same as above, and the widest pairs too. A threshold of 3 gives 3, 3 and 12 clusters, with widest
+pairs of 4, 5 and 6. **Clustering at both budgets** (1,000 variants of 200 steps, nothing alike) took 42 s.
+
+## 4. Tables and indexes (G1)
+
+Temporary tables with generated rows of the planned shape, in the local PostgreSQL 18. They were
+analysed, warm in memory, and vanished with the session. They test the *shape* of a design, so the
+benchmark of the real tables decides (plan, section 8).
+
+| Table and shape | Rows | Size | Observation |
+| --- | --- | --- | --- |
+| `variant_case`, ITSM | 175,439 | 33 MB: heap 16, primary key 8.5, variant index 8.5 | A variant's cases: 0.06 ms with the variant index, 6.7 ms without. **Kept** |
+| the same, index on case start | | 7 MB more | A period filter: 0.6 ms with it, 6.5 ms without. **Left out** |
+| the same, ranking filtered to half of the log | | | 11 ms |
+| `variant_case`, nearly all distinct | 98,040 | 18 MB | |
+| `variant`, nearly all distinct, 10 steps each | 98,040 | 28 MB with an index on a variant UUID (4.8 MB) | Nothing in scope reads that UUID. **Left out** |
+| Filtered ranking, nearly all distinct | | | 17 ms; 31 ms with `starts_with` |
+| `variant_comparison_item`, nearly all distinct | 98,040 | 19 MB with an index on the class (3.9 MB) | A class filter: 2.3 ms without that index. **Left out** |
+| `variant_cluster_member`, three thresholds | 3,000 | 0.35 MB | |

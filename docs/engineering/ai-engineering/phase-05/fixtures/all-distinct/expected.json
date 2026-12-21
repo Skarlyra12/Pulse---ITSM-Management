@@ -1,0 +1,68 @@
+{
+ "description": "Every case its own variant: a clustering that has nothing left to group.",
+ "clusterings": [
+  {
+   "max_variants": 2,
+   "max_steps": 200,
+   "unavailable": "too_many_distinct",
+   "min_cases": 2,
+   "too_long": [],
+   "too_rare": [
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "max_variants": 1000,
+   "max_steps": 200,
+   "min_cases": 1,
+   "too_long": [],
+   "too_rare": [],
+   "members": {
+    "1": {
+     "1": [
+      1,
+      0
+     ],
+     "2": [
+      1,
+      1
+     ],
+     "3": [
+      1,
+      1
+     ]
+    },
+    "2": {
+     "1": [
+      1,
+      0
+     ],
+     "2": [
+      1,
+      1
+     ],
+     "3": [
+      1,
+      1
+     ]
+    },
+    "3": {
+     "1": [
+      1,
+      0
+     ],
+     "2": [
+      1,
+      1
+     ],
+     "3": [
+      1,
+      1
+     ]
+    }
+   }
+  }
+ ]
+}
