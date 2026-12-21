@@ -269,7 +269,7 @@ request body (TB-19).
 | 404 `variant-job-not-found`, `variant-grouping-not-found`, `variant-not-found`, `variant-comparison-not-found`, `variant-clustering-not-found`; existing `dataset-not-found` | |
 | 422 existing `dataset-too-large` | Over the event limit, with the limit |
 | 422 existing `unknown-activity` | A filter names activities without a step: their number |
-| 422 `invalid-case-filter` | `from` is not before `to`; a time without an offset or with more than six fractional digits; `outcome` without a filter |
+| 422 `invalid-case-filter` | `from` is not before `to`; a time without an offset, with more than six fractional digits, or that does not exist (also second 60, 24:00, and a year outside 1 to 9999 in UTC); `outcome` without a filter |
 | 422 `difference-too-long` | A variant has more steps than the clustering budget, with the limit |
 | 409 `grouping-not-supported` | A comparison or clustering of a version this code does not read: request the grouping again |
 | 503 existing `provenance-timeout` | Every read above runs under `PULSE_PROVENANCE_TIMEOUT_MS` |
