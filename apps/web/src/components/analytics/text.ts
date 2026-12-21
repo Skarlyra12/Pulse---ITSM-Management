@@ -54,13 +54,18 @@ export function reasonLabel(reason: string | null | undefined): string {
   return reason ? (AMBIGUITY[reason] ?? reason.replaceAll("_", " ")) : "";
 }
 
-/** Where a waiting time starts: the earlier finished execution it was measured from (ADR-0029). */
-export function waitingSource(
-  previous: { activity?: string | null; timestamp: string; resource?: string | null },
-  ownActivity: string,
-): string {
+/**
+ * Where a waiting time starts: the earlier finished execution it was measured from (ADR-0029).
+ * The activity and resource are named only when the API gives them, never inferred.
+ */
+export function waitingSource(previous: {
+  activity?: string | null;
+  timestamp: string;
+  resource?: string | null;
+}): string {
   const resource = previous.resource ? ` · ${previous.resource}` : "";
-  return `from ${previous.activity ?? ownActivity} completed ${instant(previous.timestamp)}${resource}`;
+  const what = previous.activity ? `${previous.activity} completed` : "the previous completion at";
+  return `from ${what} ${instant(previous.timestamp)}${resource}`;
 }
 
 /** The completion policy in a sentence. */

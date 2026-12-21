@@ -464,7 +464,7 @@ async def case_contributions(
     order: CaseOrder,
     after: list[Any] | None,
     limit: int,
-    timeout_ms: int | None = None,
+    timeout_ms: int | None,
 ) -> tuple[Sequence[CaseRow], list[Any] | None]:
     """The per-case observations behind case throughput, spans and rework."""
     await get_result(session, result_id)
@@ -502,7 +502,7 @@ async def executions(
     status: str | None,
     after_position: int | None,
     limit: int,
-    timeout_ms: int | None = None,
+    timeout_ms: int | None,
 ) -> tuple[NodeRef, Sequence[ExecutionRow], int | None]:
     """Paired executions and unpairable lifecycle events of a node's activity."""
     result, node, _metric = await activity_metric(session, result_id, node_id)
@@ -535,7 +535,7 @@ async def rework_cases(
     *,
     after: str | None,
     limit: int,
-    timeout_ms: int | None = None,
+    timeout_ms: int | None,
 ) -> tuple[NodeRef, Sequence[ReworkRow], str | None]:
     """Cases in which a node's activity was executed more than once, by case ID."""
     result, node, _metric = await activity_metric(session, result_id, node_id)

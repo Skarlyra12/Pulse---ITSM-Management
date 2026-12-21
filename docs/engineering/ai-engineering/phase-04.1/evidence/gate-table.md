@@ -47,6 +47,7 @@ reported; the position in the progress line names the test.
 | TB-10: failed list rendered as empty | `page.test.tsx` | caught |
 | TB-10: submit not disabled while the end list is unreadable | `page.test.tsx` | caught |
 | TB-10: engine version dropped from the results table | `page.test.tsx` | caught |
+| R-1: the waiting cell falls back to the row's own activity again (`ExecutionTable.tsx` passes `previous_completion.activity ?? row.activity`) | `analytics.test.tsx` (`--web-only` run, exit non-zero) | caught |
 
 ## Tests added by T7 (all in `apps/api/tests/integration/test_analytics.py`)
 
@@ -107,3 +108,7 @@ Traceability: every new figure or label resolves to source events through the AP
 | 2 | environment | Two sessions running the API tests at once stall each other through the shared Redis database 15. Run them one at a time. |
 | 3 | flaky test | `layout-budget.test.ts` and `layout.worker.test.ts` time out (5 s) on a loaded machine; they pass on a quiet one. Not touched by this phase. |
 | 4 | none | No product defect found. Every mutant was caught; nothing needed a product change. |
+
+## Fix round after G2 (R-1, R-4)
+
+R-1: the waiting cell names an activity or resource only when the API gives one; with none it reads `from the previous completion at <time>`. R-4: `timeout_ms` is a required keyword-only argument of `case_contributions`, `executions` and `rework_cases`; the benchmark passes `None` explicitly. Layout: the waiting source sits on its own wrapping line (`cellNote`, max 28ch) under the value, so the table fits at 1440 px (axe `scrollable-region-focusable` seen in the coordinator's e2e on a33501a; rerun is with the coordinator). Web mutants rerun with `--web-only`: five, all caught, tree clean apart from the edits. `make e2e` is with the coordinator.

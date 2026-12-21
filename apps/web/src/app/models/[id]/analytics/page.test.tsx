@@ -11,7 +11,7 @@ vi.mock("@/lib/api", () => ({ apiGet: vi.fn() }));
 const model = { events: 10, cases: 2, checksum: "a".repeat(64) };
 const summary = (version: string) => ({
   id: `result-${version}`,
-  algorithm: "analytics",
+  algorithm: "performance",
   algorithm_version: version,
   created_at: "2026-12-18T10:00:00Z",
   checksum: "b".repeat(64),
@@ -47,8 +47,8 @@ describe("the model analytics page", () => {
     await renderPage();
     const table = screen.getByRole("table");
     expect(within(table).getByRole("columnheader", { name: "Engine" })).toBeTruthy();
-    expect(within(table).getByText("analytics 1.1.0")).toBeTruthy();
-    expect(within(table).getByText("analytics 1.0.0")).toBeTruthy();
+    expect(within(table).getByText("performance 1.1.0")).toBeTruthy();
+    expect(within(table).getByText("performance 1.0.0")).toBeTruthy();
   });
 
   it("says no activity ends or starts a case only when those lists loaded empty", async () => {

@@ -52,6 +52,14 @@
   white-space: nowrap;
 }
 
+/* A note under a value in a nowrap cell: on its own line, and it may wrap. */
+.cellNote {
+  display: block;
+  max-width: 28ch;
+  margin-left: auto;
+  white-space: normal;
+}
+
 .mono {
   font-family: var(--font-data);
   font-size: 14px;
