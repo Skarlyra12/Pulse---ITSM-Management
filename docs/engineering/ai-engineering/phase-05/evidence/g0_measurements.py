@@ -14,7 +14,7 @@ import time
 import types
 from collections import Counter, defaultdict
 from datetime import datetime
-from itertools import combinations, groupby
+from itertools import combinations, groupby, permutations
 
 # The generator is importable without the installed package: only its folder is needed.
 _package = types.ModuleType("pulse")
@@ -77,6 +77,42 @@ def by_instant(events: list[Event], step=COMPLETED) -> Sequence:
 def order_dependent(events: list[Event], step=COMPLETED) -> bool:
     """Another order of the same-instant events would give another sequence."""
     return any(len(set(instant)) > 1 for instant in by_instant(events, step))
+
+
+def compatible(a: Sequence, b: Sequence) -> bool:
+    """Whether some order of the same-instant steps gives both cases one sequence.
+
+    ``a`` and ``b`` are ``by_instant`` forms. Walking both together, the instant that ends
+    first has to lie within what is left of the other one. Linear in the steps.
+    """
+    if sum(map(len, a)) != sum(map(len, b)):
+        return False
+    left, right, i, j = Counter(), Counter(), 0, 0
+    while i < len(a) or j < len(b) or left or right:
+        if not left:
+            left, i = Counter(a[i]), i + 1
+        if not right:
+            right, j = Counter(b[j]), j + 1
+        small, large = (left, right) if left.total() <= right.total() else (right, left)
+        if small - large:
+            return False
+        large.subtract(small)
+        small.clear()
+        for step in [step for step, times in large.items() if not times]:
+            del large[step]
+    return True
+
+
+def linearisations(instants: Sequence) -> set[Sequence]:
+    """Every sequence the recorded instants allow (small cases only: the slow definition)."""
+    out: set[Sequence] = {()}
+    for instant in instants:
+        out = {done + order for done in out for order in set(permutations(instant))}
+    return out
+
+
+def by_name(events: list[Event]) -> Sequence:
+    return tuple(step for instant in by_instant(events) for step in instant)
 
 
 def coarser(log: Log, clock) -> Log:
@@ -195,7 +231,7 @@ def main() -> None:
     describe("high-cardinality", generated("high-cardinality", 5000))
 
     print("4. Coarse clocks (2,000 cases): variants with the source order as written, with a")
-    print("   shuffled source order, and with no order inside an instant")
+    print("   shuffled source order, sorted by name, and with no order inside an instant")
     clocks = {
         "second": lambda t: t,
         "hour": lambda t: t.replace(minute=0, second=0),
@@ -208,28 +244,26 @@ def main() -> None:
             print(
                 f"   {scenario:10} {name:6} order-dependent cases {share:4.0%}: "
                 f"{len(variants(log)):4} {len(variants(shuffled(log, 1))):4} "
-                f"{len(variants(log, by_instant)):4}"
+                f"{len(variants(log, by_name)):4} {len(variants(log, by_instant)):4}"
             )
 
-    print("5. False 'new' variants when only the written order of the second period changed")
+    rng = random.Random(9)
+    for _ in range(4000):
+        a, b = (
+            tuple(
+                tuple(sorted(rng.choices("AB", k=rng.choice((1, 1, 2)))))
+                for _ in range(rng.randrange(1, 4))
+            )
+            for _ in "ab"
+        )
+        assert compatible(a, b) == bool(linearisations(a) & linearisations(b)), (a, b)
+    print("5. The second 1,000 cases exported with another same-instant order: variants missing")
+    print("   from the first 1,000. (a) label: same instants; (b) label: one order fits both")
     for scenario in ("itsm", "onboarding"):
         for name in ("second", "day"):
-            log = coarser(generated(scenario, 2000), clocks[name])
-            names = sorted(log)
-            before = {c: log[c] for c in names[:1000]}
-            after = {c: log[c] for c in names[1000:]}
-            other = shuffled(after, 2)
-            known, recorded = set(variants(before)), set(variants(before, by_instant))
-            new = [s for s in variants(other) if s not in known]
-            cases = defaultdict(list)
-            for events in other.values():
-                cases[in_source_order(events)].append(by_instant(events))
-            only_order = sum(all(k in recorded for k in cases[s]) for s in new)
-            truly = len(set(variants(after)) - known)
-            print(
-                f"   {scenario:10} {name:6} truly new {truly:3}; reported after the change "
-                f"{len(new):3}, of which {only_order:3} differ in same-instant order only"
-            )
+            false_new(scenario, name, coarser(generated(scenario, 2000), clocks[name]))
+    first, second = (by_instant(tiny[c]) for c in ("INC-1", "INC-4"))
+    print(f"   itsm-tiny, INC-1 written the other way: (a) {first == second}, (b) {compatible(first, second)}")
 
     print("6. Clusters: around a representative, or by linkage; and the widest distance inside")
     rng = random.Random(3)
@@ -265,6 +299,36 @@ def main() -> None:
         for _ in range(repeat):
             distance(a, b, mask)
         print(f"   one distance, {length:4} steps: {(time.perf_counter() - started) / repeat * 1e6:.1f} us")
+
+
+def false_new(scenario: str, clock: str, log: Log) -> None:
+    names = sorted(log)
+    before = {c: log[c] for c in names[:1000]}
+    after = {c: log[c] for c in names[1000:]}
+    exported = shuffled(after, 2)
+    known = set(variants(before))
+    truly_new = set(variants(after)) - known
+    recorded = set(variants(before, by_instant))
+    by_steps = defaultdict(set)
+    for instants in recorded:
+        by_steps[tuple(sorted(step for i in instants for step in i))].add(instants)
+
+    def one_order_fits(instants: Sequence) -> bool:
+        steps = tuple(sorted(step for i in instants for step in i))
+        return any(compatible(instants, other) for other in by_steps[steps])
+
+    cases = defaultdict(list)
+    for case, events in exported.items():
+        if in_source_order(events) not in known:
+            cases[in_source_order(events)].append(case)
+    line = f"   {scenario:10} {clock:6} truly new {len(truly_new):3}, reported {len(cases):3}"
+    for label, rule in (("a", recorded.__contains__), ("b", one_order_fits)):
+        left = [s for s in cases if not all(rule(by_instant(exported[c])) for c in cases[s])]
+        shown = {in_source_order(after[c]) for s in left for c in cases[s]}
+        line += (
+            f"; ({label}) leaves {len(left):3}, truly new not shown {len(truly_new - shown):2}"
+        )
+    print(line)
 
 
 def describe(name: str, log: Log) -> None:
