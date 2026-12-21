@@ -12,7 +12,7 @@ Dispatched three times, once per engine. The engine and the reference give the s
 - Commit: the head your worktree starts from, after the engine named below and T3 are merged. Record it with `git rev-parse HEAD`.
 
 ## Context sources
-Governed by: ADR-0039, ADR-0040, ADR-0041, ADR-0042. Read each whole.
+Governed by: ADR-0039, ADR-0040, ADR-0041, ADR-0042. Read each whole. The owner's G1 decision, `docs/engineering/ai-engineering/phase-05/g1-decision.md`, binds this task.
 
 1. `docs/engineering/ai-engineering/phase-05/plan.md`, sections 2, 6 and 7.
 2. `variants_reference.py` in `apps/api/tests/unit/`.

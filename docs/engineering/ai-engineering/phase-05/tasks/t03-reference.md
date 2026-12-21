@@ -12,7 +12,7 @@ A slow, obviously correct implementation of the four records exists in the tests
 - Commit: the head your worktree starts from, after T2 is merged. Record it with `git rev-parse HEAD`.
 
 ## Context sources
-Governed by: ADR-0039, ADR-0041, ADR-0042. Read each whole.
+Governed by: ADR-0039, ADR-0041, ADR-0042. Read each whole. The owner's G1 decision, `docs/engineering/ai-engineering/phase-05/g1-decision.md`, binds this task.
 
 1. `docs/engineering/ai-engineering/phase-05/plan.md`, sections 2 and 7.
 2. `docs/engineering/ai-engineering/phase-05/evidence/g1_spec_check.py`: you may start from it.

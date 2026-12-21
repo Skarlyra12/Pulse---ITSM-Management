@@ -136,8 +136,9 @@ grouping into variants does, and with it:
 
 - **A common variant can be common through order alone.** It is marked `unsure` when placing some of its
   order-dependent cases elsewhere would leave it on one side only. That is so unless each side has a case in it that
-  is not order-dependent, or both sides have exactly the same cases in it. It stays `common`, and the number of unsure
-  variants is stated (`common_unsure`).
+  is not order-dependent, or both sides have exactly the same cases in it. It stays `common`, but certain and unsure
+  common variants are never given as one number only: the unsure variants and their cases on each side are stated
+  (`common_unsure`).
 - **How many variants are new.** Two cases with the same form, written differently, are two variants. So the
   count of variants is given together with their cases.
 - **Whether a variant is common or undetermined, and which variant it `could_be`.** Both are answers about the
@@ -184,7 +185,7 @@ These are synthetic logs, one split and one seed. Method and limits: the
 - **Calling an unsure common variant `undetermined`.** The stricter reading. Counts and shares would stay; only the
   class would change. It makes no difference in the measured logs with seconds. In both with dates only, every variant that
   occurs on both sides would read `undetermined`, like nearly all the others, so the class would no longer tell
-  the two apart. The mark gives the same warning and keeps that difference. The owner decides (G1-8).
+  the two apart. The mark gives the same warning and keeps that difference. Decided by the owner (G1-8).
 - **Plain set difference.** Rejected by the measurement above.
 - **The same form on the other side** instead of an order-compatible one. It left 143 variants called new
   where 28 were, and hid 13 true ones.

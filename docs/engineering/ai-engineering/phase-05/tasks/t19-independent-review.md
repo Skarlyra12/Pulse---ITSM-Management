@@ -14,7 +14,7 @@ Critical: yes
 - Commit: the head your worktree starts from, after T16 and T17 are merged. Record it with `git rev-parse HEAD`.
 
 ## Context sources
-Governed by: ADR-0039, ADR-0040, ADR-0041, ADR-0042, ADR-0012, ADR-0014, ADR-0018, ADR-0028, ADR-0030, ADR-0038. Read each whole.
+Governed by: ADR-0039, ADR-0040, ADR-0041, ADR-0042, ADR-0012, ADR-0014, ADR-0018, ADR-0028, ADR-0030, ADR-0038. Read each whole. The owner's G1 decision, `docs/engineering/ai-engineering/phase-05/g1-decision.md`, binds this task.
 
 1. `docs/engineering/ai-engineering/phase-05/plan.md`, `docs/engineering/ai-engineering/phase-05/data-and-api.md`, `docs/engineering/ai-engineering/phase-05/interface.md`, and the specs in `docs/engineering/ai-engineering/phase-05/tasks/`.
 2. `docs/engineering/ai-engineering/phase-05/g0-decision.md` and the owner's G1 decision.

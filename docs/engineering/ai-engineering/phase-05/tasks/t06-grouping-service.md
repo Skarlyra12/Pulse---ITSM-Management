@@ -12,7 +12,7 @@ A dataset's grouping can be requested, computed by the worker, stored immutably 
 - Commit: the head your worktree starts from, after T4, its check against the reference and T5 are merged. Record it with `git rev-parse HEAD`.
 
 ## Context sources
-Governed by: ADR-0040, ADR-0039, ADR-0009, ADR-0012, ADR-0020, ADR-0021, ADR-0030, ADR-0032. Read each whole.
+Governed by: ADR-0040, ADR-0039, ADR-0009, ADR-0012, ADR-0020, ADR-0021, ADR-0030, ADR-0032. Read each whole. The owner's G1 decision, `docs/engineering/ai-engineering/phase-05/g1-decision.md`, binds this task.
 
 1. `docs/engineering/ai-engineering/phase-05/data-and-api.md`, whole: tables of migration 1, API "Grouping" without the filter parameters, errors, settings, contract rules.
 2. `docs/engineering/ai-engineering/phase-05/plan.md`, sections 2, 5 and 12.

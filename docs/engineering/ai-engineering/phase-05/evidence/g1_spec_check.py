@@ -257,7 +257,11 @@ def compare(g: Grouping, given_a: dict, given_b: dict, limit: int) -> dict:
         "neither": len(set(g.cases) - chosen[0] - chosen[1]),
         "limit_reached": reached,
         "reads_as_change": reads_as_change(*sides),
-        "common_unsure": sum(c == "common" and unsure(a, b) for _, c, a, b, _ in items),
+        "common_unsure": {
+            "variants": sum(c == "common" and unsure(a, b) for _, c, a, b, _ in items),
+            "a_cases": sum(len(a) for _, c, a, b, _ in items if c == "common" and unsure(a, b)),
+            "b_cases": sum(len(b) for _, c, a, b, _ in items if c == "common" and unsure(a, b)),
+        },
         "items": [
             {
                 "number": g.number[s],

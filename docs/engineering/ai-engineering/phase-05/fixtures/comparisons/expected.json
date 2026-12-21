@@ -176,7 +176,11 @@
    "neither": 0,
    "limit_reached": false,
    "reads_as_change": true,
-   "common_unsure": 0,
+   "common_unsure": {
+    "variants": 0,
+    "a_cases": 0,
+    "b_cases": 0
+   },
    "items": [
     {
      "number": 6,
@@ -300,7 +304,11 @@
    "neither": 3,
    "limit_reached": false,
    "reads_as_change": true,
-   "common_unsure": 0,
+   "common_unsure": {
+    "variants": 0,
+    "a_cases": 0,
+    "b_cases": 0
+   },
    "items": [
     {
      "number": 3,
@@ -503,7 +511,11 @@
    "neither": 2,
    "limit_reached": false,
    "reads_as_change": false,
-   "common_unsure": 0,
+   "common_unsure": {
+    "variants": 0,
+    "a_cases": 0,
+    "b_cases": 0
+   },
    "items": [
     {
      "number": 6,
@@ -646,7 +658,11 @@
     }
    ],
    "reads_as_change": false,
-   "common_unsure": 0
+   "common_unsure": {
+    "variants": 0,
+    "a_cases": 0,
+    "b_cases": 0
+   }
   },
   {
    "a": {
@@ -682,7 +698,11 @@
    "neither": 5,
    "limit_reached": false,
    "reads_as_change": true,
-   "common_unsure": 0,
+   "common_unsure": {
+    "variants": 0,
+    "a_cases": 0,
+    "b_cases": 0
+   },
    "items": [
     {
      "number": 3,
@@ -774,7 +794,11 @@
    "neither": 4,
    "limit_reached": false,
    "reads_as_change": false,
-   "common_unsure": 0,
+   "common_unsure": {
+    "variants": 0,
+    "a_cases": 0,
+    "b_cases": 0
+   },
    "items": [
     {
      "number": 2,

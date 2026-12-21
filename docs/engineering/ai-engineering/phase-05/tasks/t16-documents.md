@@ -12,7 +12,7 @@ The living documents describe the variants module as it was built, and nothing t
 - Commit: the head your worktree starts from, after T12 is merged. Record it with `git rev-parse HEAD`.
 
 ## Context sources
-Governed by: ADR-0039, ADR-0040, ADR-0041, ADR-0042. Read each whole.
+Governed by: ADR-0039, ADR-0040, ADR-0041, ADR-0042. Read each whole. The owner's G1 decision, `docs/engineering/ai-engineering/phase-05/g1-decision.md`, binds this task.
 
 1. `docs/engineering/ai-engineering/phase-05/plan.md`, sections 2, 8 and 11, and the merged code: where they differ, the code is described and the difference reported.
 2. `phase-05-variants.md` in `docs/benchmarks/` (T7, T12).

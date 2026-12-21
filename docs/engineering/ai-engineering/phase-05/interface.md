@@ -1,6 +1,6 @@
 # Phase 05: interface specification
 
-- Status: **Proposed**, part of the [G1 plan](plan.md). Approving G1 approves this direction, so the
+- Status: **Approved** at G1, part of the [plan](plan.md). That approves this direction, so the
   interface tasks (T13 to T15) do not stop for it again.
 - Made with Unslop (planning only) as light polish of an existing design: palette, type, spacing scale and components stay.
 
@@ -77,10 +77,11 @@ already stored for this grouping, each written as a sentence: "Cases started in 
 ### Comparison
 
 1. The question as a sentence, with both definitions exactly as they were stored.
-2. **The answer as sentences**, for example: "12 variants, with 30 cases, are new. 3, with 5 cases, disappeared. 40 occur
+2. **The answer as sentences**, for example: "12 variants, with 30 cases, are new. 3, with 5 cases, disappeared. 23 occur
    in both. For 6 more, the order of events at one instant is not recorded, so they cannot be called new or
-   disappeared." If `common_unsure` is not zero: "17 of the 40 may be on one side only: it depends on an order that is not
-   recorded", linked to those 17. When `reads_as_change` is false, the words are "only in B" and "only in A".
+   disappeared." If `common_unsure` is not zero, its variants are not in the number that "occur in both",
+   and have a sentence of their own: "17 more were recorded in both, but another order of simultaneous events could put them on one side
+   only", linked to those 17. When `reads_as_change` is false, the words are "only in B" and "only in A".
 3. Totals of both sides in one small table: selected, borderline, without a step, order-dependent, both, neither.
    Every number is a link to its cases.
 4. **The table:** trace line, class in words, cases and share of A, cases and share of B, the difference in
@@ -125,6 +126,7 @@ of job.
 | Bars | 6 px high, square ends, `--ink` for A and `--rule-input` with an ink outline for B, on a scale from 0 to the largest share *in the whole comparison* (`largest_share`), not on the page. Hidden from screen readers, because the numbers are beside them. A share above zero is at least 1 px wide |
 | Colour | Existing tokens only. No meaning by colour alone: a class is always a word. New and disappeared are neither green nor red, because Pulse does not know which is good |
 | Numbers | Tabular figures, right-aligned, one format. On these pages, a share above zero that rounds to 0% reads "<0.1%". The shared formatter and the pages that use it do not change. A difference has a sign and "pp". The four counts behind it are in the row |
+| Recorded order | The order of the source file is never shown as proven. A trace line reads "recorded as", not "ran as", wherever its variant has order-dependent cases, and their number is next to it |
 | Words | Sentence case, no exclamation marks, no trailing full stop on labels. "Similar variants" in the interface; the word "cluster" only in the API. Never "same", "equivalent" or "all within" for the members of a group |
 | Spacing and type | The existing 4 px scale and the shared classes of `ui.module.css`. New styles go into one `variants.module.css` |
 | Announcements | A loaded page of a list, a changed job state and the number of selected cases are announced politely, as the paged lists already do. An error belongs to its control (`aria-describedby`) and is announced at once. After a filter is applied, focus stays where it was |

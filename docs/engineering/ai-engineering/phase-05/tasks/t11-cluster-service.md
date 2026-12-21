@@ -12,7 +12,7 @@ A clustering can be requested, stored and read with its guarantee, its scope and
 - Commit: the head your worktree starts from, after T9 with its check and T10 are merged. Record it with `git rev-parse HEAD`.
 
 ## Context sources
-Governed by: ADR-0042, ADR-0040, ADR-0009, ADR-0020, ADR-0021, ADR-0030. Read each whole.
+Governed by: ADR-0042, ADR-0040, ADR-0009, ADR-0020, ADR-0021, ADR-0030. Read each whole. The owner's G1 decision, `docs/engineering/ai-engineering/phase-05/g1-decision.md`, binds this task.
 
 1. `docs/engineering/ai-engineering/phase-05/data-and-api.md`: migration 3 and API "Clusters".
 2. `docs/engineering/ai-engineering/phase-05/plan.md`, sections 5 and 6 (AC-8 to AC-10).

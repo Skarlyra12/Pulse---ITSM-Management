@@ -13,7 +13,7 @@ Model: Sonnet, medium effort.
 - Commit: the head your worktree starts from, after the owner approves G1. Record it with `git rev-parse HEAD`.
 
 ## Context sources
-Governed by: ADR-0009, ADR-0020. Read each whole.
+Governed by: ADR-0009, ADR-0020. Read each whole. The owner's G1 decision, `docs/engineering/ai-engineering/phase-05/g1-decision.md`, binds this task.
 
 1. `docs/engineering/technical-backlog.md`: TB-18 and TB-20.
 2. `docs/engineering/ai-engineering/phase-05/g0-decision.md`: D9 limits this task.

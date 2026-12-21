@@ -14,7 +14,7 @@ Critical: yes
 - Commit: the head your worktree starts from, after T12 and T15 are merged. Record it with `git rev-parse HEAD`.
 
 ## Context sources
-Governed by: ADR-0012, ADR-0039, ADR-0040, ADR-0041, ADR-0042. Read each whole.
+Governed by: ADR-0012, ADR-0039, ADR-0040, ADR-0041, ADR-0042. Read each whole. The owner's G1 decision, `docs/engineering/ai-engineering/phase-05/g1-decision.md`, binds this task.
 
 1. `docs/engineering/ai-engineering/phase-05/plan.md`, sections 5 to 7.
 2. The specs of T2 to T15 in `docs/engineering/ai-engineering/phase-05/tasks/`.
@@ -31,7 +31,7 @@ Governed by: ADR-0012, ADR-0039, ADR-0040, ADR-0041, ADR-0042. Read each whole.
 Product code. Existing assertions of other phases.
 
 ## Constraints
-- **Reconciliation (AC-5):** for `itsm-small`, `o2c-small`, `onboarding-small` and the lifecycle fixture, every number of the summary, ranking, comparison and cluster answers equals the length of the list behind it, and every case's events exist.
+- **Reconciliation (AC-5):** for `itsm-small`, also with its times cut to the hour and to the day, `o2c-small`, `onboarding-small` and the lifecycle fixture, every number of the summary, ranking, comparison and cluster answers equals the length of the list behind it, and every case's events exist.
 - **Deliberate breaks** (plan, section 7): one edit in the tracked file, `make test` or `make test-web` alone, the name of the failing test, then the file restored and `git status` clean. By hand, as in Phase 04.1, because a script cannot start uv in your sandbox. Never commit one.
 - Run each suite alone. Record the commit, command, result line and time of each.
 - Rerun the suites of the earlier phases: nothing may have changed.

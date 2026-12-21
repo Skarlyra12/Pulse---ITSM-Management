@@ -12,7 +12,7 @@ A reader can compare two filters, read what changed in plain sentences and in on
 - Commit: the head your worktree starts from, after T13 is merged. Record it with `git rev-parse HEAD`.
 
 ## Context sources
-Governed by: ADR-0041, ADR-0039, ADR-0012. Read each whole.
+Governed by: ADR-0041, ADR-0039, ADR-0012. Read each whole. The owner's G1 decision, `docs/engineering/ai-engineering/phase-05/g1-decision.md`, binds this task.
 
 1. `docs/engineering/ai-engineering/phase-05/interface.md`, "Compare", "Comparison" and sections 3 and 4.
 2. `docs/engineering/ai-engineering/phase-05/data-and-api.md`, API "Comparison".
@@ -36,7 +36,7 @@ Governed by: ADR-0041, ADR-0039, ADR-0012. Read each whole.
 The API, the contracts, the global styles.
 
 ## Constraints
-- "New" and "disappeared" only when `reads_as_change` is true. The number of common variants that rest on unrecorded order is said whenever it is not zero.
+- "New" and "disappeared" only when `reads_as_change` is true. Certain and unsure common variants are two numbers, never one (G1-8). No text presents the recorded order as proven.
 - **An undetermined or unchecked variant is never counted, coloured or worded as new or disappeared.**
 - The bars repeat numbers that are in the row, on one scale for the whole comparison (`largest_share`).
 - No red or green for a class.

@@ -12,7 +12,7 @@ A reader can group near-identical variants, sees how each differs in words, and 
 - Commit: the head your worktree starts from, after T11 and T14 are merged. Record it with `git rev-parse HEAD`.
 
 ## Context sources
-Governed by: ADR-0042, ADR-0012. Read each whole.
+Governed by: ADR-0042, ADR-0012. Read each whole. The owner's G1 decision, `docs/engineering/ai-engineering/phase-05/g1-decision.md`, binds this task.
 
 1. `docs/engineering/ai-engineering/phase-05/interface.md`, "Similar variants" and sections 3 and 4.
 2. `docs/engineering/ai-engineering/phase-05/data-and-api.md`, API "Clusters".

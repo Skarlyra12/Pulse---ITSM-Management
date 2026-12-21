@@ -1,7 +1,7 @@
 # Phase 05: task specifications
 
 One file per task of the [plan](../plan.md), section 9, in the framework's
-[template](../../templates/task-spec.md). **Nothing starts before the owner approves G1.** The rules below hold for every task; a
+[template](../../templates/task-spec.md). The owner approved G1 on 2026-12-21 ([decision](../g1-decision.md)). The rules below hold for every task; a
 spec only adds to them.
 
 ## Rules for every task

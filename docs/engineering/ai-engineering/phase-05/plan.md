@@ -1,6 +1,6 @@
 # Phase 05: Process variant explorer, G1 architectural plan
 
-- Status: **Proposed**, for the owner's G1 decision. Nothing is implemented.
+- Status: **Approved** at G1 (owner, 2026-12-21), with refinements to G1-7 and G1-8: [decision](g1-decision.md).
 - Date: 2026-12-21. Base: `main` at `1139327`; branch `phase-05/variant-explorer`, local only.
 - Follows the [G0 brief](g0-brief.md) and the [owner's decisions](g0-decision.md) D1 to D11.
 
@@ -354,6 +354,8 @@ Each ADR lists what was considered for its subject. For the plan itself:
 - **Extracting the job code first.** See section 12 and D8.
 
 ## 15. Decisions for the owner at G1
+
+**Decided on 2026-12-21:** all ten approved ([decision](g1-decision.md)). The table below is the question as it was put.
 
 Everything decided at G0 is applied and not asked again.
 

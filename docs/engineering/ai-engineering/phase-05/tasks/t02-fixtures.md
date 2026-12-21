@@ -12,7 +12,7 @@ The fifteen approved fixtures are committed test data, before any engine exists,
 - Commit: the head your worktree starts from, after the owner approves G1. Record it with `git rev-parse HEAD`.
 
 ## Context sources
-Governed by: ADR-0039, ADR-0041, ADR-0042. Read each whole.
+Governed by: ADR-0039, ADR-0041, ADR-0042. Read each whole. The owner's G1 decision, `docs/engineering/ai-engineering/phase-05/g1-decision.md`, binds this task.
 
 1. `docs/engineering/ai-engineering/phase-05/fixtures/` (the source) and `docs/engineering/ai-engineering/phase-05/evidence/g1_spec_check.py` (how each file is read).
 2. `datasets/synthetic/README.md`: how fixture folders are described.

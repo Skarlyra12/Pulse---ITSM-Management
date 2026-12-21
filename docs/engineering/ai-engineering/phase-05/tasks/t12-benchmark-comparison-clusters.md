@@ -12,7 +12,7 @@ The budgets for comparisons, clusters, filtered rankings and differences are mea
 - Commit: the head your worktree starts from, after T11 is merged. Record it with `git rev-parse HEAD`.
 
 ## Context sources
-Governed by: ADR-0041, ADR-0042, ADR-0040. Read each whole.
+Governed by: ADR-0041, ADR-0042, ADR-0040. Read each whole. The owner's G1 decision, `docs/engineering/ai-engineering/phase-05/g1-decision.md`, binds this task.
 
 1. `docs/engineering/ai-engineering/phase-05/plan.md`, section 8.
 2. Your report and script from T7 (`phase-05-variants.md` in `docs/benchmarks/`).

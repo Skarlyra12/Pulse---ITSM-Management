@@ -12,7 +12,7 @@ Every finding is settled, the records match the final commit, and the owner can 
 - Commit: the head your worktree starts from, after T18 and T19 have reported. Record it with `git rev-parse HEAD`.
 
 ## Context sources
-Governed by: ADR-0039, ADR-0040, ADR-0041, ADR-0042. Read each whole.
+Governed by: ADR-0039, ADR-0040, ADR-0041, ADR-0042. Read each whole. The owner's G1 decision, `docs/engineering/ai-engineering/phase-05/g1-decision.md`, binds this task.
 
 1. The reports of T17, T18 and T19, and the handoffs.
 2. `docs/engineering/ai-engineering/phase-04.1/acceptance-report.md`: the form.

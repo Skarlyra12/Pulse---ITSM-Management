@@ -12,7 +12,7 @@ The ranking and the case lists take a filter, and two filters can be compared, s
 - Commit: the head your worktree starts from, after T7 met its budgets (or the owner decided), and T8 with its check are merged. Record it with `git rev-parse HEAD`.
 
 ## Context sources
-Governed by: ADR-0041, ADR-0040, ADR-0039, ADR-0009, ADR-0020, ADR-0021, ADR-0030. Read each whole.
+Governed by: ADR-0041, ADR-0040, ADR-0039, ADR-0009, ADR-0020, ADR-0021, ADR-0030. Read each whole. The owner's G1 decision, `docs/engineering/ai-engineering/phase-05/g1-decision.md`, binds this task.
 
 1. `docs/engineering/ai-engineering/phase-05/data-and-api.md`, whole: migration 2, one definition of a filter's outcome, API "Comparison", and the filter parameters of "Grouping".
 2. `docs/engineering/ai-engineering/phase-05/plan.md`, sections 5, 6 and 11.
@@ -47,7 +47,7 @@ Governed by: ADR-0041, ADR-0040, ADR-0039, ADR-0009, ADR-0020, ADR-0021, ADR-003
 - A comparison accepts groupings of version 1.0.0 only, checked at the request and by the worker.
 
 ## Acceptance evidence
-- Integration tests: every `filters` and `comparisons` fixture through the API; period boundaries to the microsecond; offsets; both spellings of one filter share one result; **AC-4:** with a second grouping version and a second comparison version stored beside it, the old comparison gives the same numbers and lists; every count equals its list, sides, both, neither and borderline included; the limit; an unsupported grouping; deletion during a job.
+- Integration tests: every `filters` and `comparisons` fixture through the API; period boundaries to the microsecond; offsets; both spellings of one filter share one result; **AC-4:** with a second grouping version and a second comparison version stored beside it, the old comparison gives the same numbers and lists; **G1-8:** for each side, the cases of all classes add up to its selected cases, and certain plus unsure common variants to all common ones, on logs with times to the second, by the hour and with dates only; every count equals its list, sides, both, neither and borderline included; the limit; an unsupported grouping; deletion during a job.
 - Migration test from migration 1 with a stored grouping.
 - `openapi.json` has additions only; `make check` passes twice in a row.
 

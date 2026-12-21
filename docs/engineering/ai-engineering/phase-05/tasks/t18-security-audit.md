@@ -14,7 +14,7 @@ Critical: yes
 - Commit: the head your worktree starts from, after T16 and T17 are merged. Record it with `git rev-parse HEAD`.
 
 ## Context sources
-Governed by: ADR-0009, ADR-0013, ADR-0020, ADR-0021, ADR-0040, ADR-0041. Read each whole.
+Governed by: ADR-0009, ADR-0013, ADR-0020, ADR-0021, ADR-0040, ADR-0041. Read each whole. The owner's G1 decision, `docs/engineering/ai-engineering/phase-05/g1-decision.md`, binds this task.
 
 1. The diff of the phase, `git diff 1139327...HEAD` (the phase base; do not use the local `main`, which is older).
 2. `docs/security/threat-model.md`, with T16's new section.

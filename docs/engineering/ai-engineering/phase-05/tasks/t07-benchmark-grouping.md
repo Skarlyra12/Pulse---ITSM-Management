@@ -12,7 +12,7 @@ The budgets for groupings are measured with the approved method, and the result 
 - Commit: the head your worktree starts from, after T6 is merged. Record it with `git rev-parse HEAD`.
 
 ## Context sources
-Governed by: ADR-0040, ADR-0022. Read each whole.
+Governed by: ADR-0040, ADR-0022. Read each whole. The owner's G1 decision, `docs/engineering/ai-engineering/phase-05/g1-decision.md`, binds this task.
 
 1. `docs/engineering/ai-engineering/phase-05/plan.md`, section 8: method, logs, budgets and what happens with a result.
 2. `scripts/benchmark_analytics.py` and `docs/benchmarks/phase-04-analytics.md`: the pattern.

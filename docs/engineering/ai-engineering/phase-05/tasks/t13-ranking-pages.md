@@ -12,7 +12,7 @@ From a dataset, a reader can find its variants, filter them, open one, and follo
 - Commit: the head your worktree starts from, after T5 and T10 are merged. Record it with `git rev-parse HEAD`.
 
 ## Context sources
-Governed by: ADR-0039, ADR-0041, ADR-0012, ADR-0027. Read each whole.
+Governed by: ADR-0039, ADR-0041, ADR-0012, ADR-0027. Read each whole. The owner's G1 decision, `docs/engineering/ai-engineering/phase-05/g1-decision.md`, binds this task.
 
 1. `docs/engineering/ai-engineering/phase-05/interface.md`, whole. **Its direction is approved with G1**, so work through Unslop's passes without stopping.
 2. `docs/engineering/ai-engineering/phase-05/data-and-api.md`, section 3.

@@ -57,7 +57,11 @@
     }
    ],
    "reads_as_change": true,
-   "common_unsure": 1
+   "common_unsure": {
+    "variants": 1,
+    "a_cases": 1,
+    "b_cases": 1
+   }
   },
   {
    "a": {
@@ -93,7 +97,11 @@
    "neither": 3,
    "limit_reached": false,
    "reads_as_change": false,
-   "common_unsure": 0,
+   "common_unsure": {
+    "variants": 0,
+    "a_cases": 0,
+    "b_cases": 0
+   },
    "items": [
     {
      "number": 1,
@@ -146,7 +154,11 @@
    "neither": 0,
    "limit_reached": false,
    "reads_as_change": false,
-   "common_unsure": 1,
+   "common_unsure": {
+    "variants": 1,
+    "a_cases": 1,
+    "b_cases": 2
+   },
    "items": [
     {
      "number": 1,

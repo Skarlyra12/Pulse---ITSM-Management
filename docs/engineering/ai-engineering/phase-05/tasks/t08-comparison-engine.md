@@ -12,7 +12,7 @@ Model: Opus, high effort.
 - Commit: the head your worktree starts from, after T4 is merged. Record it with `git rev-parse HEAD`.
 
 ## Context sources
-Governed by: ADR-0041, ADR-0039, ADR-0040, ADR-0019. Read each whole.
+Governed by: ADR-0041, ADR-0039, ADR-0040, ADR-0019. Read each whole. The owner's G1 decision, `docs/engineering/ai-engineering/phase-05/g1-decision.md`, binds this task.
 
 1. `docs/engineering/ai-engineering/phase-05/plan.md`, section 2 (the fixed interface).
 2. `docs/engineering/ai-engineering/phase-05/data-and-api.md`, section 2: the engine receives each case's outcome and does not decide it.

@@ -1,6 +1,6 @@
 # Phase 05: data model and API contracts
 
-- Status: **Proposed**, part of the [G1 plan](plan.md). Nothing here exists yet.
+- Status: **Approved** at G1, part of the [plan](plan.md).
 - Why each table, index and relationship exists: [ADR-0040](../../../adr/0040-variant-results-three-stored-computations.md).
   This document gives the columns, the migrations and the contracts.
 
@@ -194,7 +194,7 @@ Paths are under `/api/v1`. All are new, and no existing path, schema or field ch
 | `Variant` | `VariantRef`, and `rank`, `tied`, `order_dependent_cases`, `repeated` (`activity`, `times`), `cases_with_steps` (the denominator) |
 | `VariantCase` | `case_id`, `variant_number`, `started_at`, `ended_at`, `other_events`, `order_dependent`, and `outcome` when a filter is given |
 | `VariantComparisonSummary` | `id`, `grouping_id`, `a`, `b` (`CaseFilterView`), `created_at` |
-| `VariantComparison` | the summary, and `totals_a`, `totals_b`, `both`, `neither`, `classes` (`change`, `variants`, `a_cases`, `b_cases`), `common_unsure`, `reads_as_change`, `largest_share` (`cases`, `selected`), `max_steps`, `compared_steps`, `limit_reached`, `algorithm`, `algorithm_version`, `current`, `checksum`, `library_versions` |
+| `VariantComparison` | the summary, and `totals_a`, `totals_b`, `both`, `neither`, `classes` (`change`, `variants`, `a_cases`, `b_cases`), `common_unsure` (`variants`, `a_cases`, `b_cases`: the part of `common` that is unsure), `reads_as_change`, `largest_share` (`cases`, `selected`), `max_steps`, `compared_steps`, `limit_reached`, `algorithm`, `algorithm_version`, `current`, `checksum`, `library_versions` |
 | `VariantComparisonItem` | `place`, `variant` (`VariantRef`), `change`, `a_cases`, `b_cases`, `a_order_dependent`, `b_order_dependent`, `unsure`, `could_be` (`VariantRef` or null) |
 | `VariantClusteringSummary` | `id`, `grouping_id`, `max_variants`, `max_steps`, `unavailable`, `created_at` |
 | `VariantClustering` | the summary, and `min_cases`, `scope` (`taking_part`, `too_long`, `too_rare`, `alone`, each `variants` and `cases`), `algorithm`, `algorithm_version`, `current`, `checksum`, `library_versions` |
@@ -235,7 +235,7 @@ The events of a case come from the existing `GET /datasets/{id}/events?case_id=`
 | `POST /variant-groupings/{id}/comparisons` | Body `{"a": CaseFilterInput, "b": CaseFilterInput}`. 202 with the job, or 200 |
 | `GET /variant-groupings/{id}/comparisons` | Stored comparisons with both definitions, newest first, paged |
 | `GET /variant-comparisons/{id}` | Definitions, totals of both sides, both, neither, variants per class, limit and use, identity and checksum; `reads_as_change`: whether "new" and "disappeared" are allowed (ADR-0041); and `largest_share`, the two whole numbers of the largest share on any row, for one scale of the bars |
-| `GET /variant-comparisons/{id}/variants` | Items in display order, or of one `change`, or only the unsure ones (`unsure=true`). Each has a `VariantRef`, the four counts, and `could_be` as a `VariantRef` |
+| `GET /variant-comparisons/{id}/variants` | Items in display order, or of one `change`, or by `unsure` (`true` or `false`). Each has a `VariantRef`, the four counts, and `could_be` as a `VariantRef` |
 | `GET /variant-comparisons/{id}/cases` | `side` = `a`, `b`, `both`, `neither`, or one of `borderline`, `without_steps`, `out` followed by `_a` or `_b`; with `variant` and `order_dependent` |
 
 ### Clusters (T11)
