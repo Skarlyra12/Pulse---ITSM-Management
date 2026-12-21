@@ -163,9 +163,7 @@ def _dates_only(events: int, seed: int) -> bytes:
     instants, another order, which is what a comparison of two halves has to tell apart."""
     rng = random.Random(seed)  # noqa: S311  # test data, not cryptography
     activities = [f"Step {number:02d}" for number in range(12)]
-    paths = [
-        ["Open", *rng.choices(activities, k=rng.randint(4, 12)), "Close"] for _ in range(300)
-    ]
+    paths = [["Open", *rng.choices(activities, k=rng.randint(4, 12)), "Close"] for _ in range(300)]
     cumulative = [sum(1 / (rank + 1) for rank in range(n + 1)) for n in range(len(paths))]
     start = date(2020, 1, 6)
     lines = [HEADER]
@@ -627,26 +625,26 @@ def _explains(database_url: str, plan: dict[str, Any]) -> dict[str, Any]:
     top, limit = plan["top_variant"], PAGE_SIZE + 1
     statements = {
         "ranking_page_middle": (
-            "SELECT number, position, rank, tied, cases, order_dependent_cases, step_count,"
+            "SELECT number, position, rank, tied, cases, order_dependent_cases, step_count,"  # noqa: S608  # this script's own values
             " steps[1:30] FROM variant"
             f" WHERE grouping_id = {gid} AND position > {int(plan['middle_position'])}"
             f" ORDER BY position LIMIT {limit}"
         ),
         "variant_cases_middle": (
-            "SELECT case_id, variant_number, started_us, ended_us, other_events,"
+            "SELECT case_id, variant_number, started_us, ended_us, other_events,"  # noqa: S608  # this script's own values
             " instants IS NOT NULL FROM variant_case"
             f" WHERE grouping_id = {gid} AND variant_number = {int(top)}"
             f" AND case_id > {_quote(plan['middle_variant_case_id'])}"
             f" ORDER BY case_id LIMIT {limit}"
         ),
         "case_list_middle (extra)": (
-            "SELECT case_id, variant_number, started_us, ended_us, other_events,"
+            "SELECT case_id, variant_number, started_us, ended_us, other_events,"  # noqa: S608  # this script's own values
             " instants IS NOT NULL FROM variant_case"
             f" WHERE grouping_id = {gid} AND case_id > {_quote(plan['middle_case_id'])}"
             f" ORDER BY case_id LIMIT {limit}"
         ),
         "variants_for_80_percent (extra)": (
-            "SELECT min(position) FROM (SELECT position, sum(cases) OVER (ORDER BY position)"
+            "SELECT min(position) FROM (SELECT position, sum(cases) OVER (ORDER BY position)"  # noqa: S608  # this script's own values
             f" AS covered FROM variant WHERE grouping_id = {gid}) AS running"
             " WHERE covered * 100 >="
             f" (SELECT cases_with_steps FROM variant_grouping WHERE id = {gid}) * 80"
@@ -681,7 +679,7 @@ def _deletion(database_url: str, dataset_id: uuid.UUID, scenario: str) -> dict[s
 
     engine = create_engine(database_url)
     with engine.connect() as connection:
-        statement = f"DELETE FROM dataset WHERE id = {_quote(str(dataset_id))}"
+        statement = f"DELETE FROM dataset WHERE id = {_quote(str(dataset_id))}"  # noqa: S608  # quoted values of this script's own database
         explained = _explain(connection, statement)
         connection.rollback()
     engine.dispose()
