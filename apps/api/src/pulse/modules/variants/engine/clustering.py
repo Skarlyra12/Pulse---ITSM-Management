@@ -4,8 +4,9 @@ In ranking position, each variant joins the nearest representative within the th
 becomes a representative itself. What that guarantees is the distance between a member and its
 representative, and nothing about two members: they can be up to twice the threshold apart.
 
-Cost: at most one distance for every pair of variants that take part, so at most 499,500 for a
-budget of 1,000 variants. Only what is certain to be above the largest threshold is cut short.
+Cost: one distance for each variant and each representative ranked before it, so at most 499,500
+for a budget of 1,000 variants. Only what is certain to be above the largest threshold is cut
+short.
 """
 
 import hashlib
@@ -170,18 +171,23 @@ def _members(
 ) -> pl.DataFrame:
     """The representative and distance of each variant, for each threshold.
 
-    Both lists are in ranking position. One row of distances, to every variant ranked before,
-    serves the three thresholds.
+    Both lists are in ranking position. One row of distances serves the three thresholds. It
+    holds the variants ranked before that are a representative for at least one of them: no
+    other distance is ever read.
     """
     largest = max(THRESHOLDS)
     representatives: dict[int, list[int]] = {threshold: [] for threshold in THRESHOLDS}
+    # Not the same as the representatives of any one threshold: a variant can be a member at 1
+    # and a representative at 2, when the one it joined is itself a member there.
+    compared: list[int] = []
     rows: list[tuple[int, int, int, int]] = []
     for place, steps in enumerate(sequences):
         progress()
         masks, length = step_masks(steps), len(steps)
-        distances = [
-            bounded_distance(masks, length, earlier, largest) for earlier in sequences[:place]
-        ]
+        distances = {
+            other: bounded_distance(masks, length, sequences[other], largest) for other in compared
+        }
+        represents = False
         for threshold in THRESHOLDS:
             near = (
                 (distances[other], other)
@@ -192,7 +198,10 @@ def _members(
             distance, chosen = min(near, default=(0, place))
             if chosen == place:
                 representatives[threshold].append(place)
+                represents = True
             rows.append((threshold, numbers[place], numbers[chosen], distance))
+        if represents:
+            compared.append(place)
     return pl.DataFrame(rows, schema=MEMBER_SCHEMA, orient="row").sort(
         "max_edits", "variant_number"
     )

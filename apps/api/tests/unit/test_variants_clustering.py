@@ -462,6 +462,79 @@ def test_random_groupings_follow_the_record(
     assert checksum(again, "g") == checksum(clustering, "g")
 
 
+def test_a_variant_can_be_a_representative_at_two_operations_and_not_at_one() -> None:
+    """ABBB joins AABB at 1. At 2 AABB is a member of AAAA, which is three from ABBB, so ABBB
+    represents itself, and BBBB joins it."""
+    counts = {"AAAA": 9, "AABB": 5, "ABBB": 3, "BBBB": 1}
+
+    assert clusters(counts, 1) == {
+        "AAAA": ("AAAA", 0),
+        "AABB": ("AABB", 0),
+        "ABBB": ("AABB", 1),
+        "BBBB": ("BBBB", 0),
+    }
+    assert clusters(counts, 2) == {
+        "AAAA": ("AAAA", 0),
+        "AABB": ("AAAA", 2),
+        "ABBB": ("ABBB", 0),
+        "BBBB": ("ABBB", 1),
+    }
+    assert clusters(counts, 3) == {
+        "AAAA": ("AAAA", 0),
+        "AABB": ("AAAA", 2),
+        "ABBB": ("AAAA", 3),
+        "BBBB": ("BBBB", 0),
+    }
+
+
+def from_the_full_table(
+    ranked: list[tuple[int, list[int]]],
+) -> tuple[list[tuple[int, int, int, int]], int]:
+    """The member rows, chosen from the textbook distances of all pairs, and the number of
+    pairs of a variant and one ranked before it that is a representative at any threshold."""
+    full = [[textbook(steps, other) for _, other in ranked] for _, steps in ranked]
+    rows = []
+    representing: set[int] = set()
+    for threshold in THRESHOLDS:
+        representatives: list[int] = []
+        for place, (number, _) in enumerate(ranked):
+            near = [other for other in representatives if full[place][other] <= threshold]
+            chosen = min(near, key=lambda other: full[place][other]) if near else place
+            if chosen == place:
+                representatives.append(place)
+            rows.append((threshold, number, ranked[chosen][0], full[place][chosen]))
+        representing.update(representatives)
+    pairs = sum(len(ranked) - 1 - place for place in representing)
+    return sorted(rows), pairs
+
+
+@pytest.mark.parametrize("seed", range(12))
+def test_only_distances_to_representatives_are_needed(
+    seed: int, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Members and distances are those of the table of all pairs, from fewer distances."""
+    rng = random.Random(seed)  # noqa: S311
+    centres = [[rng.randint(1, 5) for _ in range(rng.randint(6, 12))] for _ in range(4)]
+    counts: dict[str, int] = {}
+    for _ in range(50):
+        steps = changed(rng, rng.choice(centres), rng.randint(0, 4), 5)
+        counts["".join(chr(ord("A") + step - 1) for step in steps)] = rng.randint(1, 6)
+    computed: list[int] = []
+
+    def counted(masks: dict[int, int], length: int, other: Sequence[int], limit: int) -> int:
+        computed.append(length)
+        return bounded_distance(masks, length, other, limit)
+
+    monkeypatch.setattr("pulse.modules.variants.engine.clustering.bounded_distance", counted)
+    variants = table(counts)
+    clustering = checked(variants)
+
+    ranked = list(variants.sort("position").select("number", "steps").iter_rows())
+    expected, pairs = from_the_full_table(ranked)
+    assert clustering.members.rows() == expected
+    assert len(computed) == pairs < len(ranked) * (len(ranked) - 1) // 2
+
+
 # --- the budgets ---------------------------------------------------------------------------
 
 
