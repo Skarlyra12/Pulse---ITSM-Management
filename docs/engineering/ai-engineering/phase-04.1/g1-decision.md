@@ -199,3 +199,11 @@ the existing history kept, in its own commit (`4c66973`).
 Publication stays with the owner: no agent pushes or merges. TB-17 to TB-21 and every remaining
 risk are kept. Temporary databases and worktrees are not deleted. The codebase map is
 refreshed before Phase 05, which does not start here.
+
+## G3: accepted (owner, 2026-12-21)
+
+The owner approved G2, merged pull request #13 (`4b3b55c`) and asked for the closure of the
+phase: ADR-0038 accepted and referenced from ADR-0028, the roadmap and the backlog updated, the
+codebase map refreshed, and the evidence, risks, compatibility limits and temporary resources
+recorded in the [closure report](closure-report.md). Unverified resources are not deleted, the
+framework does not change, and Phase 05 is not implemented.
