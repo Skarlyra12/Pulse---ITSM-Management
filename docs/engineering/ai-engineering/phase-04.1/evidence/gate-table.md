@@ -226,3 +226,44 @@ and README: `apps/api/tests/fixtures/analytics-1.0.0/`. Test:
 
 The fixture is 0.6 MB, mostly provenance pages (executions per status, pairs, cases); it can be
 trimmed on a regeneration.
+
+## An unreliable test, and the second review's test gap (S-3, S-4)
+
+Task `p041-t7c-tests`, branch `Skarlyra12/p041-t7c-tests`, code commit `a09f41b`.
+
+- **The failed run.** `make check` on `0f5b374`: 1 failed, 435 passed.
+  `test_a_negative_longest_first_cursor_is_refused[-1]` asserted `"-1" not in response.text`.
+  The body's `instance` is the request path, which holds the random result ID, and
+  `request_id` is random too; the ID contains `-1` in about one run in eight. The product was right and the test was not.
+- **The fix.** A helper `assert_not_echoed(problem, value, path)` in `test_discovery.py`
+  asserts that `instance` equals the requested path and that the value is in no other field
+  except `request_id`, field by field. It is used by the three cursor tests that had the
+  weakness (`test_a_negative_longest_first_cursor_is_refused`,
+  `test_a_forged_integer_cursor_is_refused_not_a_server_error`,
+  `test_a_forged_rank_cursor_is_refused_not_a_server_error`). The `select` check on the
+  graph filter now skips `instance` and `request_id` too. The other `not in response.text`
+  assertions (`test_errors.py`, `test_health.py`, `test_ingestion_api.py`) look for fixed
+  strings that no random ID can contain, and were left alone. Shown without a rerun:
+  `test_the_echo_check_ignores_a_random_id_but_still_sees_an_echoed_value` builds an ID and a
+  `request_id` that contain `-1` and `2147483648`, and shows the helper accepts them, rejects
+  a value echoed in `detail` and rejects a different path.
+- **S-3.** `test_two_end_activities_at_one_last_instant_are_settled_each_by_its_own_events`:
+  end activities Close and Archive; at the last instant a Close start by R1, two Close
+  completes by R1, an Archive start by R2 and an Archive complete by R2, after an Open complete.
+  Complete under both policies in every written order (120 of 120); the second case, Archive
+  also completed by R1, is undetermined under `disambiguate` and complete under `ignore`
+  (120 of the 720 orders, spread out). Each equals the reference.
+- **Mutant** (`mutation_check.py`, applied by hand, `make test` alone): `settled_starts`
+  groups the starts by case and instant and forgets the activity. Result: caught. 2 failed,
+  436 passed: the new test (the unsettled case) and `test_the_engine_agrees_with_the_reference_implementation`.
+  Source restored (`git diff -- apps/api/src` empty).
+- **S-4.** One line in the 1.0.0 fixture README: a column added by a later migration is listed
+  in the test as a legitimate difference; `rows.json` and `responses.json` are never edited.
+
+| Gate | Command | Commit | Result |
+| --- | --- | --- | --- |
+| Failed run | `make check` | `0f5b374` | failed: 1 failed, 435 passed (the echo check above) |
+| New tests | `make test` | `a09f41b` before the commit | passed: 438 passed |
+| Mutant | `make test`, source edited by hand | `a09f41b` before the commit | caught: 2 failed, 436 passed |
+| Full gate, first run | `make check` | `a09f41b` | passed (exit 0): 438 API, 159 web, import contracts 11 kept, mypy clean, contracts and notices unchanged |
+| Full gate, second run | `make check` | `a09f41b` plus this section | passed (exit 0): the same counts |
