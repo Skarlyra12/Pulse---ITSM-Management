@@ -196,7 +196,7 @@ output.
 | --- | --- | --- | --- |
 | Grouping, end to end | ≤ 6 s | ≤ 14 s | Order-to-cash: ≤ 6 s. Dates only: ≤ 10 s |
 | Comparison of two halves, end to end | ≤ 3 s | ≤ 8 s | Dates only, and the limit used up: ≤ 20 s |
-| Clustering, end to end | ≤ 5 s | ≤ 5 s | Both budgets used: ≤ 60 s (42 s measured for the distances) |
+| Clustering, end to end | ≤ 5 s | ≤ 5 s | Both budgets used: ≤ 60 s (planned with 42 s for the distances; T9 brought them to 4 s) |
 | **Peak memory of an attempt** of any kind | ≤ 1.0 GiB | ≤ 1.0 GiB | Long names: ≤ 1.4 GiB. Every other log: ≤ 1.0 GiB |
 | Unfiltered ranking, stored comparison, clusters, any case list: a page | ≤ 100 ms | ≤ 100 ms | |
 | Filtered ranking: a page | ≤ 200 ms | ≤ 300 ms | |

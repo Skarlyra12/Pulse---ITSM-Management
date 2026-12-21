@@ -78,10 +78,15 @@ the same budget allows (200 unless `PULSE_VARIANTS_CLUSTER_MAX_STEPS` says other
 
 ### Cost
 
-At most 499,500 distances; one table of them serves the three thresholds, and values above 3 need not be exact.
-A bit-parallel method (Myers 1999, Hyyrö 2003) needs whole numbers only, so there is no new dependency. Measured:
-0.3 s for 1,000 variants of the high-cardinality log, and 42 s at both budgets with nothing alike. It
-runs in the worker.
+At most 499,500 distances. Each is computed once for the three thresholds, and only towards variants that are a
+representative for one of them. Values above 3 need not be exact, so the method looks for no more than 3 operations:
+the furthest step reached on each of at most seven diagonals (Ukkonen 1985, Landau and Vishkin 1989). It needs the standard
+library only. Measured at both budgets, for the distances alone: 2 to 4 s for sequences with nothing alike, with 180 of 200
+steps in common, and with one step different. It runs in the worker.
+
+The first version of this record named a bit-parallel method (Myers 1999, Hyyrö 2003). It gives the same clusters and took 42 s
+at both budgets, and up to 59 s when the sequences are similar, which left no room in the budget. Changed during T9, before
+anything was stored. The definitions above did not change.
 
 ## What was measured
 
