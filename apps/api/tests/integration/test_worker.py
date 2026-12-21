@@ -11,6 +11,8 @@ from pulse.modules.discovery.jobs import RECONCILE_TASK_NAME as DISCOVERY_RECONC
 from pulse.modules.discovery.jobs import TASK_NAME as DISCOVERY_TASK_NAME
 from pulse.modules.ingestion.queue import TASK_NAME
 from pulse.modules.ingestion.tasks import RECONCILE_TASK_NAME
+from pulse.modules.variants.jobs import RECONCILE_TASK_NAME as VARIANTS_RECONCILE_TASK_NAME
+from pulse.modules.variants.jobs import TASK_NAME as VARIANTS_TASK_NAME
 
 pytestmark = pytest.mark.integration
 
@@ -39,6 +41,7 @@ def test_the_worker_registers_every_task_and_schedules_reconciliation() -> None:
     assert {
         TASK_NAME, RECONCILE_TASK_NAME, DISCOVERY_TASK_NAME, DISCOVERY_RECONCILE_TASK_NAME,
         ANALYTICS_TASK_NAME, ANALYTICS_RECONCILE_TASK_NAME,
+        VARIANTS_TASK_NAME, VARIANTS_RECONCILE_TASK_NAME,
     } <= set(celery_app.tasks)  # fmt: skip
     interval = settings.reconcile_interval_seconds
     schedule = {
@@ -49,4 +52,5 @@ def test_the_worker_registers_every_task_and_schedules_reconciliation() -> None:
         RECONCILE_TASK_NAME: (interval, {"expires": interval}),
         DISCOVERY_RECONCILE_TASK_NAME: (interval, {"expires": interval}),
         ANALYTICS_RECONCILE_TASK_NAME: (interval, {"expires": interval}),
+        VARIANTS_RECONCILE_TASK_NAME: (interval, {"expires": interval}),
     }
