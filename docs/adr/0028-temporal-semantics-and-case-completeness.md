@@ -1,7 +1,11 @@
 # ADR-0028: Temporal metric semantics, case completeness and censoring
 
-- Status: Accepted with a known limitation, TB-02 (architectural review 04, 2026-12-18)
+- Status: Accepted (architectural review 04, 2026-12-18); its known limitation TB-02 is
+  corrected by ADR-0038
 - Date: 2026-12-14
+- Amended by: [ADR-0038](0038-completeness-tie-at-last-instant-follows-lifecycle-pairing.md)
+  (accepted 2026-12-21), for the tie check at a case's last instant. Results of algorithm
+  version 1.1.0 and later follow it; stored 1.0.0 results keep the check described here.
 
 ## Context
 
@@ -111,3 +115,8 @@ qualifications. Backlog entries are in the [technical backlog](../engineering/te
   own complete at the same instant; this record's tie check does not use that order
   yet. The outcome is visible and explained, never a wrong number. **The correction is
   mandatory before Phase 05**, carried by Phase 04.1.
+  *Corrected on 2026-12-21:* under
+  [ADR-0038](0038-completeness-tie-at-last-instant-follows-lifecycle-pairing.md) (algorithm
+  version 1.1.0), a start that every order of that instant pairs with a complete there no
+  longer counts as a possible last event. Where the order would decide, the case stays
+  `undetermined`.

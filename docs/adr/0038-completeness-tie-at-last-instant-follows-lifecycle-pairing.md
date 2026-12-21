@@ -1,6 +1,6 @@
 # ADR-0038: The completeness check at a case's last instant follows lifecycle pairing
 
-- Status: Proposed
+- Status: Accepted (G3 of Phase 04.1, 2026-12-21)
 - Date: 2026-12-18
 - Amends: ADR-0028 (tie check at the last instant)
 
@@ -13,8 +13,8 @@
 > the rule now reads: a start leaves the candidates only when **every** order of the events
 > of that instant pairs it with a complete there; otherwise it stays a candidate. ADR-0029's
 > pairing is not redesigned and no pairing row changes. The version stays 1.1.0 (never
-> released); the `last_instant_tie` value changes. Status stays Proposed: the owner decides
-> it at G3.
+> released); the `last_instant_tie` value changes. The owner
+> accepted this record at G3 the same day.
 
 ## Context
 
@@ -42,8 +42,7 @@ Phase 05. The owner approved a pairing-based rule at G1 of Phase 04.1 (2026-12-1
 first text of this record at GX-1 (2026-12-20) and the rule below at G2 (2026-12-21).
 
 ADR-0028 and ADR-0029 are accepted and immutable (ADR-0001, ADR index). A changed decision
-gets a new record. This record amends ADR-0028's tie check; the pointer from ADR-0028 to
-this record is added when this record is accepted.
+gets a new record. This record amends ADR-0028's tie check, and ADR-0028 points to it.
 
 ## Decision
 
@@ -295,6 +294,5 @@ Events are of `Close` at the last instant T, unless stated. Statuses are given a
   resource policies.
 - Old results of 1.0.0 stay readable and can disagree with new ones for the same log; the
   `algorithm_version` on each result tells them apart.
-- ADR-0028's pointer to this record is added when this record is accepted (review of
-  Phase 04.1, G3). Until then ADR-0028 and ADR-0029 stand as accepted, and this record
-  is *Proposed*.
+- ADR-0028 points to this record since its acceptance (G3 of Phase 04.1, 2026-12-21). The rest
+  of ADR-0028 and all of ADR-0029 stand as accepted.
