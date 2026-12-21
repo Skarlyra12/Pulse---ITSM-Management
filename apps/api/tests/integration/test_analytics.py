@@ -1291,6 +1291,13 @@ def test_a_result_computed_by_the_1_0_0_code_is_served_as_stored_and_never_recom
         assert job["algorithm_version"] == "1.1.0"
         assert job["result_id"] not in (None, *old)
         created[item["policy"]] = job["result_id"]
+        new_cases = _pages(
+            api,
+            "/api/v1/analytics/{result_id}/cases",
+            f"/api/v1/analytics/{job['result_id']}/cases",
+        )
+        # The only 1.1.0 status asserted: E1 is complete there, undetermined in the 1.0.0 result.
+        assert {c["case_id"]: c["status"] for c in new_cases}["E1"] == "complete"
         repeated = api.call(
             "POST",
             "/api/v1/models/{model_id}/analytics",
