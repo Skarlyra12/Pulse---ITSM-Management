@@ -8,15 +8,15 @@
   [gate table](evidence/gate-table.md)), the [G1 decision](g1-decision.md) (section "G2:
   conditional go"), the git history and the code. No test suite and no `make` target was run
   for this report.
-- **The final gate results are not in this commit.** The second T9 review and the final
-  gates are recorded in [evidence/reviews.md](evidence/reviews.md) and in the G2 report. The
-  gate results below are those of earlier commits and are named as such. Nothing here is
-  accepted: acceptance is the owner's decision at G3.
+- **Each gate result names its commit.** The gates on the final commit cannot be recorded in
+  it; they are in the pull request description. Both T9 reviews are in
+  [evidence/reviews.md](evidence/reviews.md). The owner accepted the G2 evidence on
+  2026-12-21; accepting the phase is the owner's decision at G3.
 
 ## 1. Outcome
 
-**The two decisions of this report are made** (owner, conditional go at G2, 2026-12-21;
-publication is not yet authorized):
+**The two decisions of this report are made** (owner, conditional go at G2, 2026-12-21). The
+owner then accepted the revised G2 evidence the same day. The owner pushes and merges:
 
 1. **ADR-0038 determinism (finding R-2): option C.** When lifecycle pairing depends on an
    unrecorded same-instant event order, the case status stays `undetermined`, whatever the
@@ -35,9 +35,9 @@ publication is not yet authorized):
 synthetic data in an isolated test database, is served by 1.1.0 with the response bodies the
 1.0.0 API gave (compared as parsed JSON), without being changed or recomputed (`f1ee165`, `3f485c6`, `0f0515d`).
 
-The second T9 review of the change and the final gates are recorded in
-[evidence/reviews.md](evidence/reviews.md) and in the G2 report; they are not known to this
-report. The first T9 verdict ("approve with findings" on `a817e96`) predates option C.
+The second T9 review approves the change with findings, all of them fixed except the stale
+codebase map ([evidence/reviews.md](evidence/reviews.md)). The first T9 verdict ("approve with
+findings" on `a817e96`) predates option C.
 
 ## 2. Scope delivered against the G0 brief
 
@@ -64,8 +64,8 @@ migration or contract change (EC-5, below). No Codex and no paid API.
 | EC-4 | Each should item has a failing test and a caught mutant | TB-05: `b1bba96`, 10 failures before the fix; TB-07 four mutants; TB-08 and TB-10 web tests and four web mutants; 12 mutants for the original items, five more for option C (one of them for S-3) and two for the 1.0.0 compatibility, all caught (section 7) | Met; TB-08 partly, accepted as partial delivery (R-1) |
 | EC-5 | Nothing outside the plan changed | `git diff --stat f31b7d3..HEAD` over contracts, migrations, `uv.lock`, `package-lock.json` and notices is empty (re-run for this report); one Alembic head `aea8ee9ab06e` (derived by reading, T7) | Met |
 | EC-6 | Decision records amended | ADR-0038 indexed (`594ccf0`); amended for option C (`4b3983d`), which also settles R-5 and R-6, with two wording corrections after the second T9 review (T10b); threat-model rows for TB-03, TB-05 and TB-07 (`d6a36ee`), corrected after the audit (`211ac12`); T8 passes on `211ac12` | Met; ADR-0038's status (Proposed) is the owner's at G3 |
-| EC-7 | Delivery gates green on the exact delivered commit | The final gates, recorded in [evidence/reviews.md](evidence/reviews.md) and in the G2 report, not in this report | **Not known to this report** |
-| EC-8 | Independent review and security audit done, findings triaged | Sections 5 and 8; the second T9 review of option C is in [evidence/reviews.md](evidence/reviews.md) | The first round met; the second is not stated here |
+| EC-7 | Delivery gates green on the exact delivered commit | On `beafa96` (section 7): `make check`, the build, the end-to-end suite and the mutants pass. After it, only `.gitleaksignore` and records changed; `make check` and the secret scans are rerun on the final commit, and their results are in the pull request description | Met on `beafa96`; the final commit's results are in the pull request |
+| EC-8 | Independent review and security audit done, findings triaged | Sections 5 and 8; both T9 reviews and the final check of the fixes, with their triage, in [evidence/reviews.md](evidence/reviews.md) | Met: T8 pass; T9 approve with findings, all fixed except the stale codebase map (F-1), which the owner schedules before Phase 05 |
 | EC-9 | Accepted | The owner at G3, and the merge at G4 | **Pending** |
 
 ## 4. Commit graph and integration order
@@ -168,8 +168,8 @@ and the same reviewers re-checked. The blocker (R-1) was resolved in that round.
   starts; the displayed first and last event; transitions, their elapsed times and the
   rankings built on them. A case can be `undetermined` beside a paired execution in the
   executions table. Results of 1.0.0 stay as computed.
-- **What the next review checks.** T9 reviews the result again; its verdict is in
-  [evidence/reviews.md](evidence/reviews.md) and is not stated here.
+- **The next review.** T9 reviewed the result again and approves it with findings, all
+  corrected except the stale codebase map ([evidence/reviews.md](evidence/reviews.md)).
 
 ### 6.2 TB-08: the web-only correction is accepted as partial delivery
 
@@ -203,19 +203,30 @@ Summary by commit (not the final gate table):
 | `0f0515d` | `make check` (T7b) | passed (exit 0): 414 API (on its own base), 159 web, contracts and notices unchanged |
 | `0f5b374` (T2b and T7b merged) | `make check` (coordinator) | **failed**: 1 failed, 435 passed. The test `test_a_negative_longest_first_cursor_is_refused[-1]` looked for "-1" in a response that holds a random result ID, and about one ID in eight contains it. The product was right; the test is fixed in `a09f41b` |
 | `a09f41b`, twice | `make check` (T7c) | passed (exit 0) both times: 438 API, 159 web |
+| `beafa96` | `make check` (coordinator) | passed (exit 0): 438 API, 159 web, import contracts 11 kept |
+| `beafa96` | `npm run build`, `make e2e` (coordinator) | passed; 33 of 33, no axe violation |
+| `beafa96` with mutants | seven API mutants in one `make test`, five web mutants by script (coordinator) | all caught, each by its own tests; every file restored |
 | `f31b7d3` with the exporter | `make test` (T7b) | 391 passed: the real 1.0.0 suite that generated the results |
 
 Not run by T7: `alembic heads` (derived by reading), and `make e2e` (the coordinator's). T2b
-did not run `npm run build` or `make e2e` (no web change). **The gates on the merged head, the
-build and the end-to-end suite are the final gates**, recorded in
-[evidence/reviews.md](evidence/reviews.md) and in the G2 report, not here.
+did not run `npm run build` or `make e2e` (no web change). The
+coordinator ran both on the merged head (`beafa96`, above).
 
 **Secret scan.** gitleaks reports six `generic-api-key` findings in
 `apps/api/tests/fixtures/analytics-1.0.0/rows.json`. All six are `cache_key` values: SHA-256
 content hashes that the coordinator recomputed from the recorded data (6 of 6); they are not
-credentials. No exemption exists in the repository, and the owner has been asked whether to
-add one. **Until that is decided, a CI secret scan would report these six findings.** The
-coverage limits of the scans are in the G2 report.
+credentials. The owner authorized exceptions for exactly these six on 2026-12-21:
+`.gitleaksignore` (`4c66973`) lists their fingerprints (commit, file, rule and line) with the
+reason and the synthetic origin of each. No rule changed, and there is no wildcard, directory
+or general `cache_key` exception.
+
+- **Checked:** the CI command, run from outside the repository, reports nothing. In a scratch
+  repository with the same exceptions, the same file in another commit still gives six
+  findings, and a new random key is reported.
+- **Limits:** a scan of the files without their history (`gitleaks dir`) has no commit to
+  match and still lists the six; CI scans the history. In the coordinator's sandbox that file
+  scan also cannot unpack five files, `.claude/agents/*.md`. This phase did not change them,
+  and the history scan covers them.
 
 **Mutants.** Twelve for the original items, all caught: TB-02 (paired same-instant starts as candidates again),
 TB-03 (names sorted into the detail), TB-05 (timeout replaced by `SELECT 1`), TB-07 (four:
@@ -247,9 +258,8 @@ activity. It is caught.
 | T8 security auditor (Sonnet) | Conditional pass: no critical or high finding | **Pass** on `211ac12` (code at `a817e96`): M2, m4, R-3 resolved; agrees with deferring M1 and m3 to TB-18, provided TB-18 is in the backlog (it is) and the threat-model row keeps saying "not reproduced" |
 | T9 independent reviewer (Opus, high) | Request changes | **Approve with findings** on `a817e96`: R-1 and R-4 resolved; its condition, a passing `make e2e` on that commit, is met. R-2 was **not covered** by this verdict; option C came after it |
 
-**The second T9 review**, of option C and the compatibility proof, and the final gates are
-recorded in [evidence/reviews.md](evidence/reviews.md) and in the G2 report. This report does
-not state them. Its findings are corrected: the ADR-0038 wording (S-1, S-2) by T10b, the test
+**The second T9 review**, of option C and the compatibility proof, approves with findings
+([evidence/reviews.md](evidence/reviews.md)). They are corrected: the ADR-0038 wording (S-1, S-2) by T10b, the test
 with two end activities and the fixture note (S-3, S-4) by T7c.
 
 **GX-1 mandatory verifications, as T9 judged them on `a33501a`, with the fixes re-checked on
@@ -270,7 +280,7 @@ plus TB-05, TB-07, TB-08, TB-10; no Codex, no paid API, retrieval and embeddings
 `ALGORITHM_VERSION` 1.1.0; Opus at high effort for T2 and T9, Sonnet at medium elsewhere).
 GX-1 approved ADR-0038 as proposed on 2026-12-20, with the mandatory verification table in
 [g1-decision.md](g1-decision.md). The owner restarted Docker once (2026-12-20). G2 (2026-12-21):
-conditional go, publication not yet authorized; option C for R-2, the web-only TB-08 as
+conditional go, with option C for R-2, the web-only TB-08 as
 partial delivery, and the compatibility proof with a result the real 1.0.0 code computed. The
 framework, the permissions, Codex, retrieval and paid APIs are unchanged.
 
@@ -314,8 +324,8 @@ as a pull request.
 | --- | --- |
 | Outputs other than the case status still follow the source order (pairing, processing and waiting times, displayed first and last event, transitions and rankings); a case can be `undetermined` beside a paired execution | Section 6.1; ADR-0038; TB-17 (Minor) |
 | TB-08 accepted as partial delivery: the cell has no activity or resource; the contract text "When it is not the row's own" reads an empty value as the row's own activity | Section 6.2; TB-21 |
-| gitleaks reports six `generic-api-key` findings in `analytics-1.0.0/rows.json` (`cache_key` hashes, not credentials); no exemption exists, the owner has been asked | Section 7; a CI secret scan would report them until decided |
-| The second T9 review of option C and the final gates | [evidence/reviews.md](evidence/reviews.md), the G2 report |
+| Six exceptions in `.gitleaksignore`, by exact fingerprint. They name commit `f1ee165`, so a squash or a rebase would bring the six findings back | Section 7; merge with a merge commit, which the `main` ruleset requires |
+| `docs/CODEBASE_MAP.md` is stale: 25 code files changed since it was made, and it does not name `settled_starts` | T9 finding F-1; the owner has scheduled the refresh before Phase 05 |
 | Event and rejection list cursors can end in a 500; nested cursor `RecursionError` (not reproduced) | TB-18 |
 | Validation error location repeats an unknown member name | TB-19 |
 | Tables that scroll sideways are not keyboard-reachable; about 20 px spare at 1440 px | TB-20 |
@@ -333,23 +343,21 @@ wording. The entries leave the backlog only after G3.
 
 ## 11. Decisions asked of the owner at G3
 
-Decided at G2 and not asked again: R-2 (option C, section 6.1) and TB-08 (partial delivery,
-section 6.2). Nothing in this report is accepted; acceptance is the owner's at G3.
+Decided at G2 and not asked again: R-2 (option C, section 6.1), TB-08 (partial delivery,
+section 6.2) and the secret-scan exceptions (section 7). Accepting the phase is the owner's
+decision at G3.
 
 1. **ADR-0038's status.** Proposed today, with the amendment of 2026-12-21; the owner sets
    Accepted (or amends it) at G3.
-2. **The secret-scan exemption.** Whether to add an exemption for the six `cache_key` findings
-   in `analytics-1.0.0/rows.json` (section 7). Changing the fixture now would not clear the CI
-   job: it scans the full history, and the values are in commit `f1ee165`. Exemptions by
-   fingerprint name that commit, so a squash or a rebase would change them.
-3. **TB-21.** Whether the API fills `previous_completion.activity` and `.resource` in a later
+2. **TB-21.** Whether the API fills `previous_completion.activity` and `.resource` in a later
    phase, or the fields leave the contract.
-4. **The pointer from ADR-0028.** ADR-0028 still carries its known limitation for TB-02.
+3. **The pointer from ADR-0028.** ADR-0028 still carries its known limitation for TB-02.
    After ADR-0038 is accepted, ADR-0028 gets a line that names ADR-0038 as amending its tie
    check, and the limitation text is updated.
-5. **The roadmap entry.** "Phase 04.1: Hardening" is changed from Next to accepted, with
+4. **The roadmap entry.** "Phase 04.1: Hardening" is changed from Next to accepted, with
    the exit criteria's result, after G3; this report did not edit the roadmap.
-6. **TB-17 to TB-21 and TB-16's addition:** confirm or change their severity and gate.
-7. **The framework gap on gate resolution** (section 9) and the test-against-the-real-
+5. **TB-17 to TB-21 and TB-16's addition:** confirm or change their severity and gate.
+6. **The framework gap on gate resolution** (section 9) and the test-against-the-real-
    response rule: a later framework decision, not part of this phase.
-8. **The delivery:** G2 on the T11 table, then the push and the pull request, by the owner.
+7. **The delivery:** the push, the pull request and the merge, by the owner, with a merge
+   commit (section 7, secret scan).

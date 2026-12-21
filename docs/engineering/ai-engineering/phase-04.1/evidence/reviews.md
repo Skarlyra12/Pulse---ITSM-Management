@@ -93,7 +93,7 @@ to F-3 being corrected or accepted.
 
 | ID | Severity | Finding | Triage |
 | --- | --- | --- | --- |
-| F-1 | Minor | `docs/CODEBASE_MAP.md` predates the phase: it counts seven analytics fixtures (there are nine) and does not name `settled_starts` | Reported to the owner, not edited: the owner asked for the map's status, and its refresh is a separate decision |
+| F-1 | Minor | `docs/CODEBASE_MAP.md` predates the phase: it counts seven analytics fixtures (there are nine) and does not name `settled_starts` | Reported to the owner, not edited: the owner has scheduled the refresh before Phase 05 |
 | F-2 | Minor | Changing the fixture would not clear the CI secret scan, because the values are in the history | Fixed in the acceptance report; the coordinator had offered that option to the owner before the merge |
 | F-3 | Minor | The acceptance report lacked the last merges, a mutant and the failed gate | Fixed |
 | F-4 | Nit | One example in ADR-0038 was too broad when two end activities are declared | Fixed |

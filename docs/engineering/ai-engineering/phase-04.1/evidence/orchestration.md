@@ -61,7 +61,7 @@ The gates on the final commit are in the G2 report.
 | 7 | TB-08: whether the API fills the earlier execution's activity | Plan premise found false by T9; accepted as partial delivery at G2 |
 | 8 | G2: conditional go, with option C, TB-08 as partial and a real 1.0.0 compatibility proof | Planned governance gate |
 | 9 | T7b and T2b permission prompts (heredocs) | The coordinator denied both with instructions |
-| 10 | Whether to exempt six false findings of the secret scan | Found by the coordinator before the T7b merge; asked of the owner |
+| 10 | Whether to exempt six false findings of the secret scan | Found by the coordinator before the T7b merge; the owner authorized six exact exceptions (`4c66973`) |
 
 ## Where the framework had to be adapted, or fell short
 

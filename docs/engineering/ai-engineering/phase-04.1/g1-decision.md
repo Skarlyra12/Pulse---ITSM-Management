@@ -188,3 +188,14 @@ of this rule with brute force over every order, using the committed reference pa
 combinations of earlier open starts, starts and completes with up to three resources or none,
 under both policies, with no mismatch. The status depended on the order in 660 of them, all
 under `disambiguate`, including combinations where a complete names no resource.
+
+## G2: evidence accepted (owner, 2026-12-21)
+
+The owner accepted the revised G2 evidence on `beafa96` and authorized a `.gitleaksignore` for
+exactly the six verified `cache_key` false positives: commit-specific fingerprints, each with
+its reason and synthetic origin, no rule change, no wildcard, directory or general exception,
+the existing history kept, in its own commit (`4c66973`).
+
+Publication stays with the owner: no agent pushes or merges. TB-17 to TB-21 and every remaining
+risk are kept. Temporary databases and worktrees are not deleted. The codebase map is
+refreshed before Phase 05, which does not start here.
