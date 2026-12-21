@@ -149,8 +149,7 @@ def _variant_checks(grouping: Grouping) -> list[Check]:
     )
     counts = _failing(
         variants,
-        (pl.col("cases") >= 1)
-        & pl.col("order_dependent_cases").is_between(0, pl.col("cases")),
+        (pl.col("cases") >= 1) & pl.col("order_dependent_cases").is_between(0, pl.col("cases")),
     )
     return [
         (_numbered(variants, "number"), "variant numbers are not complete and in order"),

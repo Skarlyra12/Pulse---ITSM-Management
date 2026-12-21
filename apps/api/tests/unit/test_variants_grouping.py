@@ -118,7 +118,7 @@ def expected_of(name: str) -> dict[str, Any]:
     return expected
 
 
-ALL_FIXTURES = sorted(path.name for path in FIXTURES.iterdir() if path.is_dir())
+ALL_FIXTURES = sorted(path.parent.name for path in FIXTURES.glob("*/expected.json"))
 WITH_GROUPING = [name for name in ALL_FIXTURES if "grouping" in expected_of(name)]
 
 # The other fixtures state comparisons, filters or clusters. Their variants, worked out by hand

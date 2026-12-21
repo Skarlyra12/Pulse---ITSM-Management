@@ -113,9 +113,7 @@ def group(events: pl.DataFrame) -> Grouping:
         is_step.alias("is_step"),
     )
     event_count = events.height
-    others = (
-        events.filter(~pl.col("is_step")).group_by("lifecycle").agg(pl.len()).sort("lifecycle")
-    )
+    others = events.filter(~pl.col("is_step")).group_by("lifecycle").agg(pl.len()).sort("lifecycle")
     activities = _activities(events)
     observed = _observed_cases(events)
     steps = _ordered_steps(events, activities, observed)
