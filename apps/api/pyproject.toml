@@ -220,6 +220,20 @@ forbidden_modules = [
 ]
 
 [[tool.importlinter.contracts]]
+name = "The variants engine is pure computation: no database, HTTP, queue or other module"
+type = "forbidden"
+source_modules = ["pulse.modules.variants.engine"]
+forbidden_modules = [
+    "sqlalchemy", "fastapi", "starlette", "celery", "psycopg", "redis", "pydantic",
+    "structlog", "httpx", "numpy",
+    "pulse.config", "pulse.database", "pulse.leasing", "pulse.errors", "pulse.pagination",
+    "pulse.observability", "pulse.http_limits", "pulse.write_guard", "pulse.dependencies",
+    "pulse.health", "pulse.main", "pulse.worker", "pulse.synthetic",
+    "pulse.modules.event_logs", "pulse.modules.ingestion", "pulse.modules.discovery",
+    "pulse.modules.analytics",
+]
+
+[[tool.importlinter.contracts]]
 name = "Data Ingestion reaches Event Log Management only through its public interface"
 type = "forbidden"
 source_modules = ["pulse.modules.ingestion"]
