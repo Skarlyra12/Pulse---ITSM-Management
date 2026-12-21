@@ -8,7 +8,8 @@ written, slowly; it never runs in production.
 
 from bisect import bisect_right
 from collections import Counter, defaultdict
-from dataclasses import dataclass
+from collections.abc import Iterator
+from dataclasses import dataclass, replace
 from fractions import Fraction
 from itertools import groupby, pairwise
 from typing import Any
@@ -74,15 +75,10 @@ def case_statuses(
 ) -> dict[str, tuple[str, str | None, int, int]]:
     """case -> (status, reason, events, span).
 
-    At the last instant, a start that the pairing (``executions``, under the same resource
-    policy) makes one execution with a complete at that same instant cannot be the case's
+    At the last instant, a start that every order of that instant's events pairs with a
+    complete there (``executions``, under the same resource policy) cannot be the case's
     last event: it is not a candidate (ADR-0038). Every other event there is one.
     """
-    started_and_ended_at_once = {
-        id(s)
-        for _case, _activity, status, s, c in executions(events, use_resources)
-        if status == "paired" and s is not None and c is not None and s.ts == c.ts
-    }
     out: dict[str, tuple[str, str | None, int, int]] = {}
     for case_id, group in groupby(_order(events), key=lambda e: e.case_id):
         trace = list(group)
@@ -90,12 +86,8 @@ def case_statuses(
         if not end:
             out[case_id] = ("undetermined", "no_policy", len(trace), span)
             continue
-        last = [
-            e
-            for e in trace
-            if e.ts == trace[-1].ts
-            and not (e.lifecycle == "start" and id(e) in started_and_ended_at_once)
-        ]
+        never_last = _paired_there_in_every_order(trace, use_resources)
+        last = [e for e in trace if e.ts == trace[-1].ts and e not in never_last]
         first = [e for e in trace if e.ts == trace[0].ts]
         ending = [e.activity in end and e.lifecycle in FINISHED for e in last]
         starting = [e.activity in start for e in first]
@@ -110,6 +102,57 @@ def case_statuses(
         else:
             out[case_id] = ("complete", None, len(trace), span)
     return out
+
+
+def _paired_there_in_every_order(trace: list[Event], use_resources: bool) -> set[Event]:
+    """The starts at a case's last instant that ``executions`` pairs with a complete of that
+    instant however the source had ordered the instant's events (ADR-0038).
+
+    Tried literally: write the instant in each order, pair, and keep the starts that were
+    paired there every time. ``executions`` itself places the starts of an instant among its
+    completes, so only the order of the completes of one activity is left to try.
+    """
+    now = trace[-1].ts
+    kept: set[Event] = set()
+    for activity in {e.activity for e in trace if e.ts == now and e.lifecycle == "start"}:
+        own = [e for e in trace if e.activity == activity]
+        ended = [e for e in own if e.ts == now and e.lifecycle in FINISHED]
+        rest = [e for e in own if not (e.ts == now and e.lifecycle in FINISHED)]
+        always = {e for e in rest if e.ts == now and e.lifecycle == "start"}
+        starts = sum(1 for e in rest if e.lifecycle == "start")
+        for order in _orders(ended, starts, use_resources):
+            written = [
+                replace(e, sequence=place.sequence) for e, place in zip(order, ended, strict=True)
+            ]
+            always &= {
+                s
+                for _case, _activity, status, s, c in executions(rest + written, use_resources)
+                if status == "paired" and s is not None and c is not None and c.ts == s.ts == now
+            }
+            if not always:
+                break
+        kept |= always
+    return kept
+
+
+def _orders(ended: list[Event], starts: int, use_resources: bool) -> Iterator[list[Event]]:
+    """The orders of an instant's completes that a pairing could tell apart.
+
+    Completes of one resource are interchangeable, and all of them are when resources are
+    not consulted. ``starts`` counts the activity's starts in the case: each complete ends at
+    most one, so what follows the first ``starts`` completes finds none open and its order
+    is not varied.
+    """
+    kinds: dict[str | None, list[Event]] = defaultdict(list)
+    for e in ended:
+        kinds[e.resource if use_resources else None].append(e)
+    if starts == 0 or len(kinds) <= 1:
+        yield ended
+        return
+    for kind in kinds.values():
+        remaining = [e for e in ended if e is not kind[0]]
+        for order in _orders(remaining, starts - 1, use_resources):
+            yield [kind[0], *order]
 
 
 def transition_values(

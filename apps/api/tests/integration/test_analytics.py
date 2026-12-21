@@ -245,15 +245,16 @@ def test_stored_results_reproduce_the_hand_calculated_fixtures(
     api: ContractClient,
     import_dataset: Callable[..., uuid.UUID],  # noqa: F811
 ) -> None:
-    # tie-at-end: ADR-0038's last-instant tie, through the real pipeline (TB-02)
-    for name in ("completeness", "lifecycle-gaps", "outliers-and-precision", "tie-at-end"):
+    # The tie fixtures: ADR-0038's last-instant tie, through the real pipeline (TB-02)
+    ties = ("tie-at-end", "tie-order")
+    for name in ("completeness", "lifecycle-gaps", "outliers-and-precision", *ties):
         expected = json.loads((ANALYTICS_FIXTURES / name / "expected.json").read_text())
         model = model_of(api, _import_fixture(import_dataset, name), expected["projection"])
         for run in expected["runs"]:
             job = analytics_of(api, model, **run["config"])
             path = f"/api/v1/analytics/{job['result_id']}"
             result = get(api, "/api/v1/analytics/{result_id}", path)
-            if name == "tie-at-end":
+            if name in ties:
                 # each case's status and reason, as the hand calculation states them
                 served = {
                     c["case_id"]: c
