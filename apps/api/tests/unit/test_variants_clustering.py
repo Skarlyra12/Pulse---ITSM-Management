@@ -303,7 +303,7 @@ def variants_of(name: str) -> pl.DataFrame:
 
 CLUSTERINGS = [
     pytest.param(name, expected, id=f"{name}-{expected['max_variants']}-{expected['max_steps']}")
-    for name in ("all-distinct", "clusters", "one-left")
+    for name in ("all-distinct", "clusters", "one-left", "rework")
     for expected in expected_of(name)["clusterings"]
 ]
 
@@ -314,7 +314,7 @@ def test_every_clustering_of_the_fixtures_is_covered() -> None:
         for path in sorted(FIXTURES.glob("*/expected.json"))
         for _ in expected_of(path.parent.name).get("clusterings", [])
     ]
-    assert stated == ["all-distinct"] * 2 + ["clusters"] * 3 + ["one-left"] * 2
+    assert stated == ["all-distinct"] * 2 + ["clusters"] * 3 + ["one-left"] * 2 + ["rework"]
     assert len(CLUSTERINGS) == len(stated)
 
 
@@ -694,9 +694,7 @@ def of_member(row: int, **values: int) -> Corruption:
 
 
 def of_left_out(rows: list[tuple[int, str]]) -> Corruption:
-    return lambda c: replace(
-        c, left_out=pl.DataFrame(rows, schema=c.left_out.schema, orient="row")
-    )
+    return lambda c: replace(c, left_out=pl.DataFrame(rows, schema=c.left_out.schema, orient="row"))
 
 
 CORRUPTIONS: dict[str, tuple[Corruption, str]] = {
