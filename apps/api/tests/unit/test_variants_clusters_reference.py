@@ -63,8 +63,8 @@ FOLDERS = sorted(
 # Budgets: the default, and two that leave variants out of the committed logs.
 BUDGETS = ((1000, 200), (5, 6), (2, 3))
 # The gate runs these numbers; the number of the first, larger run is in the handoff report.
-ROUNDS = 400
-PAIR_ROUNDS = 600
+ROUNDS = 4000
+PAIR_ROUNDS = 4000
 GENERATOR_ROUNDS = 800  # the reference alone is fast
 
 # Activity numbers that are not 1, 2, 3: the engine writes a step as a character by the order in
@@ -102,7 +102,8 @@ def random_variants(rng: random.Random) -> tuple[list[dict[str, Any]], int, int]
     """
     symbols = rng.sample(ALPHABET, rng.choice((1, 2, 2, 3, 3, 4)))
     bases = [
-        [rng.choice(symbols) for _ in range(rng.randrange(1, 8))] for _ in range(rng.randrange(1, 4))
+        [rng.choice(symbols) for _ in range(rng.randrange(1, 8))]
+        for _ in range(rng.randrange(1, 4))
     ]
     wanted = rng.choice((0, 1, 2, 3, 5, 8, 12, 12, 20, 30))
     found: set[tuple[int, ...]] = set()
@@ -165,7 +166,9 @@ def engine_view(c: Clustering) -> dict[str, Any]:
         "unavailable": c.unavailable,
         "scope": {part: (c.scope[part].variants, c.scope[part].cases) for part in PARTS},
         "excluded": {
-            reason: c.left_out.filter(pl.col("reason") == reason).get_column("variant_number").to_list()
+            reason: c.left_out.filter(pl.col("reason") == reason)
+            .get_column("variant_number")
+            .to_list()
             for reason in ("too_long", "too_rare", "alone")
         },
         "members": members,
@@ -181,7 +184,9 @@ def reference_view(r: dict[str, Any]) -> dict[str, Any]:
     return {
         "min_cases": r["min_cases"],
         "unavailable": r["unavailable"],
-        "scope": {part: (r["scope"][part]["variants"], r["scope"][part]["cases"]) for part in PARTS},
+        "scope": {
+            part: (r["scope"][part]["variants"], r["scope"][part]["cases"]) for part in PARTS
+        },
         "excluded": r["excluded"],
         "members": members,
         "member rows in order": [(t, n) for t in sorted(members) for n in sorted(members[t])],
@@ -206,7 +211,9 @@ def disagreements(
     theirs = reference_view(reference_cluster(rows, max_variants, max_steps))
     for key in ours:
         if ours[key] != theirs[key]:
-            found.append(f"{key}: engine {shortened(ours[key])}, reference {shortened(theirs[key])}")
+            found.append(
+                f"{key}: engine {shortened(ours[key])}, reference {shortened(theirs[key])}"
+            )
     return found
 
 
@@ -293,7 +300,10 @@ def test_the_random_variants_have_what_they_are_meant_to_have() -> None:
                     continue
                 v = by_number[p["variant_number"]]
                 near = [
-                    (reference_distance(v["steps"], by_number[h]["steps"]), by_number[h]["position"])
+                    (
+                        reference_distance(v["steps"], by_number[h]["steps"]),
+                        by_number[h]["position"],
+                    )
                     for h in heads
                     if by_number[h]["position"] < v["position"]
                 ]
@@ -436,7 +446,7 @@ def test_the_budgets_of_the_datasets_leave_variants_out_somewhere() -> None:
     assert all(left[reason] >= 3 for reason in ("too_long", "too_rare", "alone")), left
 
 
-# --- each check can fail ----------------------------------------------------------------------------
+# --- each check can fail --------------------------------------------------------------------------
 
 TABLE: list[dict[str, Any]] = [
     {"number": 1, "position": 1, "cases": 5, "steps": [1, 2, 3]},
@@ -472,7 +482,10 @@ SPOILS: list[tuple[str, Callable[[Clustering], Clustering]]] = [
     ("count to reach", lambda c: replace(c, min_cases=c.min_cases + 1)),
     ("reason", lambda c: replace(c, unavailable="too_many_distinct")),
     ("scope", lambda c: replace(c, scope={**c.scope, "too_rare": Count(7, 7)})),
-    ("left out", lambda c: replace(c, left_out=c.left_out.reverse())),
+    (
+        "left out",
+        lambda c: replace(c, left_out=c.left_out.with_columns(reason=pl.col("reason").reverse())),
+    ),
     ("representative", lambda c: swapped(c, 6, representative=99)),
     ("distance", lambda c: swapped(c, 5, distance=1)),
     ("order of rows", lambda c: replace(c, members=c.members.reverse())),
