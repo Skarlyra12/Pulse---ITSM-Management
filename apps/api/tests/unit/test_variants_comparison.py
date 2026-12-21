@@ -12,7 +12,7 @@ import json
 from collections.abc import Callable, Iterable
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
-from itertools import combinations, permutations, product
+from itertools import combinations, pairwise, permutations, product
 from pathlib import Path
 from typing import Any, NamedTuple
 
@@ -308,7 +308,7 @@ def test_a_stored_filter_is_read_back_only_in_its_canonical_form() -> None:
         stored = json.loads(expected["canonical"])
         assert CaseFilter.from_canonical(stored) == CaseFilter.parse(expected["given"])
     stored = day(2, ends_with=["A", "B"]).canonical()
-    for changed in (
+    refused: list[dict[str, Any]] = [
         {"version": 2},
         {"ends_with": ["B", "A"]},
         {"ends_with": []},
@@ -319,7 +319,8 @@ def test_a_stored_filter_is_read_back_only_in_its_canonical_form() -> None:
         {"period": "2026-03"},
         {"period": []},
         {"more": None},
-    ):
+    ]
+    for changed in refused:
         with pytest.raises(InvalidCaseFilterError):
             CaseFilter.from_canonical({**stored, **changed})
     with pytest.raises(InvalidCaseFilterError):
@@ -406,7 +407,7 @@ def test_forms_ascend_instant_by_instant() -> None:
         ((2,), (1,), (1,), (3,)),
         ((10,), (1,)),
     ]
-    assert sorted(reversed(ascending)) == ascending
+    assert all(before < after for before, after in pairwise(ascending))
 
 
 @pytest.mark.parametrize(
@@ -426,7 +427,7 @@ def test_forms_ascend_instant_by_instant() -> None:
         (((1, 2, 3), (4,)), ((2,), (4,), (1, 3)), False),
     ],
 )
-def test_the_walk_on_small_forms(a: Form, b: Form, expected: bool) -> None:  # noqa: FBT001
+def test_the_walk_on_small_forms(a: Form, b: Form, expected: bool) -> None:
     assert compatible(a, b) is expected
     assert compatible(b, a) is expected
 
