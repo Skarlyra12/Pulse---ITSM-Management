@@ -29,8 +29,8 @@ outputs are plain lists and dictionaries, named as in ``data-and-api.md``:
   that were left out (``excluded``) and the members of each threshold (``members``).
 - :func:`difference` returns ``VariantDifference`` ``changes``, with step numbers counted from 1.
 
-Inputs whose number of orders is too large are refused (:class:`TooManyOrdersError`) instead of being
-run for minutes. Errors never carry a name, a case ID or any other value of a log.
+Inputs whose number of orders is too large are refused (:class:`TooManyOrdersError`) instead of
+being run for minutes. Errors never carry a name, a case ID or any other value of a log.
 """
 
 import csv
