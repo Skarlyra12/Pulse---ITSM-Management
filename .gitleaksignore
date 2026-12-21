@@ -1,0 +1,29 @@
+# Verified false positives of gitleaks, one exact fingerprint each: commit:file:rule:line.
+# Approved by the repository owner on 2026-12-21, for these six findings only.
+#
+# Do not add wildcards, directories or a general cache_key exception. A new finding needs its
+# own check and the owner's approval. No rule is changed: the same value in another commit,
+# file or line is still reported.
+#
+# Origin. All six are in a test fixture recorded from the 1.0.0 code on synthetic events
+# (apps/api/tests/fixtures/analytics-1.0.0/README.md). No real or personal data.
+#
+# Why they are not secrets. Each is a cache_key: the SHA-256 of a model's or a result's inputs
+# (fingerprints, versions and configuration), which gives it its ID (ADR-0019, ADR-0030). It is
+# computed without any secret and gives access to nothing. All six were recomputed from the
+# values recorded beside them, and matched.
+#
+# The fingerprints name a commit, so squashing or rebasing it would invalidate them.
+
+# process_model row: the identity of the synthetic process model
+f1ee165f6281317cef389a96c31c7bf24dbfba2f:apps/api/tests/fixtures/analytics-1.0.0/rows.json:generic-api-key:510
+# analytics_result row: the result under the resource policy "disambiguate"
+f1ee165f6281317cef389a96c31c7bf24dbfba2f:apps/api/tests/fixtures/analytics-1.0.0/rows.json:generic-api-key:532
+# analytics_result row: the result under the resource policy "ignore"
+f1ee165f6281317cef389a96c31c7bf24dbfba2f:apps/api/tests/fixtures/analytics-1.0.0/rows.json:generic-api-key:675
+# discovery_job row: the job that computed the process model (same value as line 510)
+f1ee165f6281317cef389a96c31c7bf24dbfba2f:apps/api/tests/fixtures/analytics-1.0.0/rows.json:generic-api-key:824
+# analytics_job row: the job that computed the result at line 532 (same value)
+f1ee165f6281317cef389a96c31c7bf24dbfba2f:apps/api/tests/fixtures/analytics-1.0.0/rows.json:generic-api-key:2559
+# analytics_job row: the job that computed the result at line 675 (same value)
+f1ee165f6281317cef389a96c31c7bf24dbfba2f:apps/api/tests/fixtures/analytics-1.0.0/rows.json:generic-api-key:2626
