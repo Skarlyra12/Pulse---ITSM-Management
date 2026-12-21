@@ -5,8 +5,8 @@ becomes a representative itself. What that guarantees is the distance between a 
 representative, and nothing about two members: they can be up to twice the threshold apart.
 
 Cost: one distance for each variant and each representative ranked before it, so at most 499,500
-for a budget of 1,000 variants. Only what is certain to be above the largest threshold is cut
-short.
+for a budget of 1,000 variants. Each is exact up to the largest threshold, and above it only
+known to be above: no threshold asks for more.
 """
 
 import hashlib
@@ -17,7 +17,7 @@ from typing import Any, Literal
 import polars as pl
 
 from pulse.modules.variants.engine.canonical import canonical_json, table_digest
-from pulse.modules.variants.engine.distance import bounded_distance, step_masks
+from pulse.modules.variants.engine.distance import as_texts, bounded_distance
 
 ALGORITHM = "variant-clustering"
 # Bump on any change that can alter a result: it is part of every result's identity.
@@ -181,12 +181,10 @@ def _members(
     # and a representative at 2, when the one it joined is itself a member there.
     compared: list[int] = []
     rows: list[tuple[int, int, int, int]] = []
-    for place, steps in enumerate(sequences):
+    texts = as_texts(sequences)
+    for place, text in enumerate(texts):
         progress()
-        masks, length = step_masks(steps), len(steps)
-        distances = {
-            other: bounded_distance(masks, length, sequences[other], largest) for other in compared
-        }
+        distances = {other: bounded_distance(texts[other], text, largest) for other in compared}
         represents = False
         for threshold in THRESHOLDS:
             near = (

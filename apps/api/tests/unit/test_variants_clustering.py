@@ -35,10 +35,10 @@ from pulse.modules.variants.engine.clustering import (
 )
 from pulse.modules.variants.engine.distance import (
     Change,
+    as_texts,
     bounded_distance,
     difference,
     edit_distance,
-    step_masks,
 )
 
 FIXTURES = Path(__file__).resolve().parents[4] / "datasets" / "synthetic" / "variant-fixtures"
@@ -147,22 +147,65 @@ def changed(rng: random.Random, steps: list[int], operations: int, activities: i
     return result
 
 
-@pytest.mark.parametrize("length", [0, 1, 2, 63, 64, 65, 200])
-def test_the_bit_parallel_distance_is_the_textbook_distance(length: int) -> None:
-    """Across the word sizes at which other implementations change their method."""
+def bounded(a: Sequence[int], b: Sequence[int], limit: int) -> int:
+    first, second = as_texts([a, b])
+    return bounded_distance(first, second, limit)
+
+
+LENGTHS = (0, 1, 2, 7, 8, 9, 63, 64, 65, 200)
+
+
+@pytest.mark.parametrize("length", LENGTHS)
+def test_the_distance_is_the_textbook_distance(length: int) -> None:
+    """Around the lengths at which the slices that are compared double, and at the budget."""
     rng = random.Random(length)  # noqa: S311
     for activities in (1, 2, 12):
         a = [rng.randint(1, activities) for _ in range(length)]
-        others = [
-            [rng.randint(1, activities) for _ in range(other)] for other in (0, 1, 63, 64, 65, 200)
-        ]
-        others += [changed(rng, a, operations, activities) for operations in (0, 1, 2, 3, 4, 9)]
+        others = [[rng.randint(1, activities) for _ in range(other)] for other in LENGTHS]
+        others += [changed(rng, a, operations, activities) for operations in range(10)]
         for b in others:
             expected = textbook(a, b)
             assert edit_distance(a, b) == expected
             for limit in (0, 1, 3):
-                bounded = bounded_distance(step_masks(a), len(a), b, limit)
-                assert bounded == min(expected, limit + 1)
+                assert bounded(a, b, limit) == min(expected, limit + 1)
+
+
+@pytest.mark.parametrize("activities", [1, 2, 12])
+def test_distances_after_a_few_edits_are_the_textbook_distance(activities: int) -> None:
+    """Near the limit, where a mistake would change a cluster."""
+    rng = random.Random(activities)  # noqa: S311
+    seen = set()
+    for _ in range(400):
+        a = [rng.randint(1, activities) for _ in range(rng.choice((0, 1, 5, 7, 8, 9, 16, 30)))]
+        b = changed(rng, a, rng.randint(0, 6), activities)
+        expected = min(textbook(a, b), 4)
+        assert bounded(a, b, 3) == bounded(b, a, 3) == expected
+        seen.add(expected)
+    assert seen == {0, 1, 2, 3, 4}
+
+
+@pytest.mark.parametrize("limit", [0, 1, 2, 3])
+def test_lengths_that_differ_by_the_limit_and_by_one_more(limit: int) -> None:
+    sequences: list[list[int]] = [[], [1], [1, 2, 3, 4, 5, 6, 7, 8]]
+    longer = [9] * limit
+    for steps in sequences:
+        assert bounded(steps, steps + longer, limit) == limit
+        assert bounded(longer + steps, steps, limit) == limit
+        assert bounded(steps, [*steps, *longer, 9], limit) == limit + 1
+        assert bounded([*longer, 9, *steps], steps, limit) == limit + 1
+    # The lengths need every operation, so a replaced step is one too many.
+    assert bounded([1, 2, 3], [1, 8, 3] + [9] * limit, limit) == limit + 1
+
+
+def test_activities_become_characters_by_number_met_and_not_by_number() -> None:
+    """The highest number that the table can hold is far above the last character."""
+    highest = 2**31 - 1
+    assert as_texts([[highest, 7, highest], [], [7, 5]]) == ["\0\1\0", "", "\1\2"]
+    assert edit_distance([highest, 7], [highest - 1, 7]) == 1
+    # Three hundred activities do not fit in one byte, and are still all different.
+    many = list(range(300))
+    assert edit_distance(many, [*many[:255], *many[256:]]) == 1
+    assert edit_distance(many, [*many[:256], 0, *many[257:]]) == 1
 
 
 short_sequences = st.lists(st.integers(1, 3), max_size=9)
@@ -175,7 +218,7 @@ def test_random_distances_are_the_textbook_distance(a: list[int], b: list[int], 
 
     assert edit_distance(a, b) == edit_distance(b, a) == expected
     assert (expected == 0) == (a == b)
-    assert bounded_distance(step_masks(a), len(a), b, limit) == min(expected, limit + 1)
+    assert bounded(a, b, limit) == min(expected, limit + 1)
 
 
 # --- differences ---------------------------------------------------------------------------
@@ -521,9 +564,9 @@ def test_only_distances_to_representatives_are_needed(
         counts["".join(chr(ord("A") + step - 1) for step in steps)] = rng.randint(1, 6)
     computed: list[int] = []
 
-    def counted(masks: dict[int, int], length: int, other: Sequence[int], limit: int) -> int:
-        computed.append(length)
-        return bounded_distance(masks, length, other, limit)
+    def counted(a: str, b: str, limit: int) -> int:
+        computed.append(limit)
+        return bounded_distance(a, b, limit)
 
     monkeypatch.setattr("pulse.modules.variants.engine.clustering.bounded_distance", counted)
     variants = table(counts)

@@ -3,12 +3,13 @@
 An operation adds a step, removes a step or replaces a step, and each counts as one. Two swapped
 steps are therefore two operations.
 
-``bounded_distance`` is the bit-parallel method of Myers (1999) in the form of Hyyrö (2003): one
-column of the textbook table is held as two whole numbers with a bit per step, so a column costs
-a few operations on whole numbers instead of one per cell.
+``bounded_distance`` is the method of furthest-reaching diagonals (Ukkonen 1985, Landau and
+Vishkin 1989). It is made for small limits: instead of filling the textbook table, it asks how
+far each number of operations can get, and jumps over the steps that are equal. The jumps
+compare slices of strings, so a sequence is first written as one character per step.
 """
 
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from typing import Literal
 
@@ -26,56 +27,84 @@ class Change:
     to_activity: int | None
 
 
-def step_masks(steps: Sequence[int]) -> dict[int, int]:
-    """Where each activity occurs in a sequence: bit 0 is the first step."""
-    masks: dict[int, int] = {}
-    for place, step in enumerate(steps):
-        masks[step] = masks.get(step, 0) | (1 << place)
-    return masks
+def as_texts(sequences: Iterable[Sequence[int]]) -> list[str]:
+    """The sequences with one character per step, equal exactly where the steps are equal.
 
-
-def bounded_distance(masks: dict[int, int], length: int, other: Sequence[int], limit: int) -> int:
-    """The distance of two sequences if it is at most ``limit``, and otherwise ``limit + 1``.
-
-    ``masks`` and ``length`` describe the first sequence, so that one sequence can be compared
-    with many for one preparation.
+    The activities are numbered again in the order in which they are met. So the characters
+    depend on how many different activities these sequences have, and not on how high their
+    numbers are; Python has 1,114,112 characters, more than a log has events. Texts of two
+    calls cannot be compared with each other.
     """
-    above = limit + 1
-    if abs(length - len(other)) > limit:
-        return above  # each operation changes the length by at most one
-    if length == 0 or len(other) == 0:
-        return length + len(other)
+    characters: dict[int, str] = {}
+    return [
+        "".join([characters.setdefault(step, chr(len(characters))) for step in steps])
+        for steps in sequences
+    ]
 
-    every = (1 << length) - 1
-    last = 1 << (length - 1)
-    # The bits say where the column of the table rises and falls by one from step to step.
-    rises, falls = every, 0
-    # The distance between the first sequence and the part of the other one read so far. A step
-    # changes it by at most one, so once it is more than the steps still to come above the
-    # limit, the result is certain to be above the limit too.
-    distance = length
-    highest = range(limit + len(other) - 1, limit - 1, -1)
-    for step, still_possible in zip(other, highest, strict=True):
-        equal = masks.get(step, 0)
-        diagonal = (((equal & rises) + rises) ^ rises) | equal | falls
-        right_rises = falls | ~(diagonal | rises)
-        right_falls = rises & diagonal
-        if right_rises & last:
-            distance += 1
-        elif right_falls & last:
-            distance -= 1
-        if distance > still_possible:
-            return above
-        right_rises = (right_rises << 1) | 1
-        rises = ((right_falls << 1) | ~(diagonal | right_rises)) & every
-        falls = right_rises & diagonal & every
-    return distance
+
+def bounded_distance(a: str, b: str, limit: int) -> int:
+    """The distance of two texts if it is at most ``limit``, and otherwise ``limit + 1``.
+
+    Think of the textbook table, with i steps of ``a`` and j steps of ``b`` used. Diagonal d
+    holds the cells with j - i = d, and equal steps move along it for free. For 0, 1, 2 and so
+    on operations, ``furthest[d]`` is the largest i that they can reach on diagonal d.
+    """
+    end = len(b) - len(a)  # the diagonal on which both texts are used up
+    if abs(end) > limit:
+        return limit + 1  # each operation moves by at most one diagonal
+    furthest = {0: _equal_steps(a, b, 0, 0)}
+    if end == 0 and furthest[0] == len(a):
+        return 0
+    for operations in range(1, limit + 1):
+        left = limit - operations
+        # Only the diagonals that the table has, that this many operations can reach, and from
+        # which those left can still reach the end.
+        lowest = max(-operations, -len(a), end - left)
+        highest = min(operations, len(b), end + left)
+        reached: dict[int, int] = {}
+        for diagonal in range(lowest, highest + 1):
+            i = max(
+                furthest.get(diagonal, -1) + 1,  # replace a step
+                furthest.get(diagonal + 1, -1) + 1,  # remove a step of a
+                furthest.get(diagonal - 1, -1),  # add a step of b
+            )
+            # An operation at the edge of the table stays inside it.
+            i = min(i, len(a), len(b) - diagonal)
+            reached[diagonal] = i + _equal_steps(a, b, i, i + diagonal)
+        if reached.get(end) == len(a):
+            return operations
+        furthest = reached
+    return limit + 1
+
+
+def _equal_steps(a: str, b: str, i: int, j: int) -> int:
+    """How many steps are equal from place i of ``a`` and place j of ``b`` on.
+
+    It compares slices of 1, 2, 4 and so on steps until one differs or does not fit, and then
+    halves the length again to find the place.
+    """
+    most = min(len(a) - i, len(b) - j)
+    size = 1
+    equal = 0
+    while equal + size <= most and a[i : i + size] == b[j : j + size]:
+        equal += size
+        i += size
+        j += size
+        size *= 2
+    while size > 1:
+        size //= 2
+        if equal + size <= most and a[i : i + size] == b[j : j + size]:
+            equal += size
+            i += size
+            j += size
+    return equal
 
 
 def edit_distance(a: Sequence[int], b: Sequence[int]) -> int:
     """The smallest number of operations that turns ``a`` into ``b``."""
+    first, second = as_texts((a, b))
     # Replacing every step and adding the rest is always enough, so this limit never cuts.
-    return bounded_distance(step_masks(a), len(a), b, max(len(a), len(b)))
+    return bounded_distance(first, second, max(len(a), len(b)))
 
 
 def difference(a: Sequence[int], b: Sequence[int]) -> list[Change]:
