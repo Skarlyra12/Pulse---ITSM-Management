@@ -4,6 +4,18 @@
 - Date: 2026-12-18
 - Amends: ADR-0028 (tie check at the last instant)
 
+> **Amended 2026-12-21** by the owner's G2 decision of Phase 04.1, option C (finding R-2).
+> The first text of this record said that case status does not depend on the order in which
+> same-instant events were written. That was false under `disambiguate`: when several
+> completes of one activity share the instant, which complete ADR-0029 pairs with a start
+> follows the source order, and with it whether the start leaves the candidates. ADR-0028
+> defines `undetermined` as the outcome that depends on an order the log did not record, so
+> the rule now reads: a start leaves the candidates only when **every** order of the events
+> of that instant pairs it with a complete there; otherwise it stays a candidate. ADR-0029's
+> pairing is not redesigned and no pairing row changes. The version stays 1.1.0 (never
+> released); the `last_instant_tie` value changes. Status stays Proposed: the owner decides
+> it at G3.
+
 ## Context
 
 ADR-0028 declares a case `complete` only when its last event is a finished execution of an
@@ -36,12 +48,15 @@ this record is added when this record is accepted.
 
 ### Rule
 
-At a case's last instant, a `start` that ADR-0029 pairs with a `complete` at **that same
-instant** cannot be the case's last event: an execution cannot end before it begins. Every
+At a case's last instant T, a `start` leaves the candidates only when **every order of the
+events of that instant** makes ADR-0029's pairing (under the result's own resource policy)
+join it to a `complete` at T as one paired execution: an execution cannot end before it
+begins. If some orders do and others do not, the log does not say, and the start stays a
+candidate. The order in which the source wrote the events never decides a status. Every
 other event at the last instant can be the case's last event.
 
 The **candidates** at the last instant are the events that can be last: all of them except
-those paired starts. Then:
+those starts. Then:
 
 | Candidates | Status of the end check |
 | --- | --- |
@@ -53,16 +68,42 @@ The order of the rules is unchanged: `open` first, then `missing_start`, then
 `undetermined` (`tied_last_events` before `tied_first_events`). Without a policy, every
 case stays `undetermined` (`no_policy`).
 
-A paired start is removed only from the *candidates*. It is not removed from the case: it
-still counts in the case's events, in its span and in every other measure.
+A removed start leaves only the *candidates*. It is not removed from the case: it still
+counts in the case's events, in its span and in every other measure.
 
 ### Which pairing decides
 
 The pairing is the result's own: the one ADR-0029 produces for this result's lifecycle
 pairing policy (`resources: disambiguate` or `ignore`), with no second, separate pairing
 rule for completeness. A start is removed from the candidates when, and only when, the
-result's pairing makes it one paired execution with a complete at the same instant.
-Unpaired and ambiguous starts are never removed.
+result's pairing makes it one paired execution with a complete at the same instant **in
+every order of the events of that instant**. Unpaired and ambiguous starts are never
+removed, and neither is a start that some orders pair and others do not.
+
+Only the order among the completes of one activity at T can matter. A start at T can pair
+with a complete at T only after every execution open from before T is closed, so its
+cluster holds events of T only, and orders at earlier instants never matter. The result
+status is the status every order agrees on, and `undetermined` (`tied_last_events`) when
+orders disagree; a case whose status did not depend on the order keeps its status.
+
+**Equivalent form.** Under `ignore` no order matters: with one start and a complete left
+for it, the start is paired in every order; with two or more starts they overlap and are
+ambiguous in every order. Under `disambiguate`, let n be the starts of the activity at T,
+c its finished events (completes, with or without lifecycle) at T, k the executions of the
+activity open before T, m = c - min(k, c) and u = min(n, m). Without an interruption
+(ADR-0029: `suspend`, `resume`), a start is paired in every order exactly when m > 0 and
+one of these holds:
+
+- n = 1, and the start names no resource or every one of the c finished events names the
+  start's resource or none;
+- n > 1, every start names a resource and all are distinct, c = u (every complete of the
+  instant takes part), all completes name distinct resources that are among the starts'
+  resources, and the start's resource is among them;
+- n > 1, every start names a resource and all are distinct, u = 1, and all c completes
+  name the start's own resource.
+
+The first statement (every order) is normative; this form is its equivalent, checked by
+brute force against the reference pairing, and is the shortcut an implementation may use.
 
 ### Ambiguous pairing
 
@@ -82,9 +123,12 @@ candidate, as every complete is.
 - Under `disambiguate` (the default), a start and a complete recorded by two different
   resources are not taken to be one execution (`resources_differ`). Both are ambiguous, so
   the start stays a candidate and the case is `undetermined` where the pairing would have
-  made it `complete`.
+  made it `complete`. The same holds when only some orders of several completes pair the
+  start (E11 to E13, E16, E17).
 - Under `ignore`, resources are never consulted. The same pair is paired as a hand-over
-  and the start is removed from the candidates.
+  and, with one start and a complete left for it, the start is removed from the candidates
+  in every order. Two or more starts of one activity at T overlap and stay ambiguous in
+  every order (E15).
 - **Case status can therefore differ between the two policies** for the same events. This
   is intended and is not an inconsistency: the policy is already part of the result's
   identity (ADR-0030), so the two results are two results.
@@ -93,12 +137,14 @@ candidate, as every complete is.
 
 ### Simultaneous events at the last instant
 
-- **Of one activity.** ADR-0029's same-instant order applies. A complete first closes an
-  execution already open from an earlier instant; the starts follow; a complete pairs with
-  a start of that instant only after every earlier open execution is closed. The start of
-  a new execution at the last instant, with no complete left for it, can be last (E4).
-  Two completes, or a complete without lifecycle and a `complete`, are both finished
-  executions and both candidates.
+- **Of one activity.** ADR-0029's same-instant order applies to each order of the events:
+  a complete first closes an execution already open from an earlier instant; the starts
+  follow; a complete pairs with a start of that instant only after every earlier open
+  execution is closed. The start of a new execution at the last instant, with no complete
+  left for it, can be last (E4). Two completes, or a complete without lifecycle and a
+  `complete`, are both finished executions and both candidates. Which of several completes
+  of the activity comes first is not recorded, so the start is removed only where every
+  such order pairs it (E11 to E17).
 - **Of several activities.** Events of different activities are unordered, as before: no
   pairing exists between them, so each is a candidate. A finished end event next to any
   event that is not (another activity's complete, an unpaired start, a start of another
@@ -111,14 +157,26 @@ candidate, as every complete is.
 
 ### Deterministic behaviour
 
-The same events give the same status, whatever their source record order. ADR-0029 puts
-each instant in a fixed arrangement (completes closing open executions, starts, remaining
-completes) before pairing, so a complete written before its own start at the same instant
-pairs with it as if written after (E2). The status depends on which events exist at the
-last instant, their activities, lifecycles and, under `disambiguate`, their resources. It
-does not depend on the order in which same-instant events were written. The reference
-implementation is held to this in the property test, which shuffles events within an
-instant.
+Case status is independent of the order of same-instant events, under both policies. The
+status depends on which events exist at the last instant, their activities, lifecycles and,
+under `disambiguate`, their resources; it does not depend on the order in which they were
+written. ADR-0029 puts each instant in a fixed arrangement (completes closing open
+executions, starts, remaining completes), so a complete written before its own start pairs
+with it as if written after (E2); and where the arrangement leaves several completes in
+the source order, the status is the one every order agrees on, `undetermined` when they
+disagree. The reference implementation is held to this in the property test, which
+shuffles events within an instant.
+
+Two things still follow the source order, unchanged from 1.0.0 and ADR-0029:
+
+- **Which complete the executions table pairs**, so the processing and waiting times of
+  that execution for the same class of case (TB-17).
+- **The case's displayed `last_event`**, which stays ADR-0028's canonical last event
+  (finding R-6, example E2).
+
+A reader can therefore see a paired execution at T in the executions table of a case that
+is `undetermined`: the table shows the pairing of the order the source wrote, the status
+declines to rely on it because another order would not pair the same way.
 
 ### Unchanged
 
@@ -138,10 +196,11 @@ instant.
   the shape of the values are unchanged.
 - The normalized configuration names the rule in its temporal section
   (`TEMPORAL_POLICY`): a new key `last_instant_tie` with the value
-  `"a start paired with a complete at the same instant cannot be last"`. Because the
-  configuration is part of the cache key, same inputs under 1.1.0 give a new `cache_key`
-  and so a new result ID. The key and its value are fixed by T2; its presence is what
-  this record requires.
+  `"a start that every order of its instant pairs with a complete there cannot be last"`.
+  Because the configuration is part of the cache key, same inputs under 1.1.0 give a new
+  `cache_key` and so a new result ID, and a development result computed before this
+  amendment has another key. The version stays 1.1.0 because 1.1.0 was never released or
+  merged. The key and this value are fixed by this record.
 - Results computed under 1.0.0 stay stored and readable as computed. They are never
   recomputed, altered or migrated (the immutability triggers of ADR-0030 stand), and
   their reported algorithm version stays 1.0.0.
@@ -151,8 +210,9 @@ instant.
 
 ### Worked examples
 
-Each is one case of the tie-at-end fixture T2 writes. The completion policy declares the
-end activity `Close`; E7 also declares the start activity `Open`. "Was" is 1.0.0.
+E1 to E10 are cases of the tie-at-end fixture T2 writes; E11 to E17 are cases of the
+`tie-order` fixture. The completion policy declares the end activity `Close`; E7 also
+declares the start activity `Open`. "Was" is 1.0.0.
 
 | # | Events of the case at its last instant | Status now | Was | Changes |
 | --- | --- | --- | --- | --- |
@@ -166,8 +226,24 @@ end activity `Close`; E7 also declares the start activity `Open`. "Was" is 1.0.0
 
 E3 and E4 stay `undetermined` because a candidate is not finished. E6 stays `open`
 because the only candidate is an unfinished start. The seven existing analytics fixtures
-produce byte-identical results under 1.1.0 (none has a paired start at its case's last
-instant); T2 states this as evidence.
+produce identical observations and aggregates under 1.1.0 (none has a paired start at its
+case's last instant; the version and the configuration differ, so the results are not
+byte-identical); T2 states this as evidence.
+
+#### The `tie-order` fixture (E11 to E17)
+
+Events are of `Close` at the last instant T, unless stated. Statuses are given as
+`disambiguate` / `ignore`; "written" is the source order of the completes.
+
+| # | Events | Status | Why |
+| --- | --- | --- | --- |
+| E11 | Start by R1; completes by R2, then R1 | `undetermined` / `complete` | Written R2 first, the start meets a complete of another resource (`resources_differ`); written R1 first, it pairs. Orders disagree, so the start stays a candidate. Under `ignore` it pairs with the first complete in both orders. |
+| E12 | E11 with the completes written R1, then R2 | `undetermined` / `complete` | The source order pairs the start, but the other order does not: the status is the same as E11. |
+| E13 | Start by R1; a complete with no resource and one by R2 | `undetermined` / `complete` | A complete with no resource is compatible with R1 and R2 is not: pairs in one order, not the other. |
+| E14 | Start by R1; two completes, one by R1 and one with no resource | `complete` / `complete` | Both completes are compatible with R1: the start pairs in every order, and both candidates are finished. |
+| E15 | Starts by R1 and R2; completes by R2 and R1 | `complete` / `undetermined` | Two executions overlap. Under `disambiguate` each resource's events alternate start, complete, so the pairs are made per resource in every order; under `ignore` they stay ambiguous (`overlapping_executions`). |
+| E16 | Starts by R1 and R2; completes by R1, R2 and R1 | `undetermined` / `undetermined` | Under `disambiguate` the third complete is left over in one order and consumed in another, which breaks R1's alternation: orders disagree. Under `ignore` the starts overlap in every order. |
+| E17 | An earlier `Close` start by R1; at T completes by R1 and R2 and a start by R2 | `undetermined` / `complete` | The first complete written closes the earlier start. R1 first leaves R2 for the new start (paired); R2 first closes the R1 start across resources and leaves R1 for the new R2 start (both ambiguous). Under `ignore` the new start pairs in every order. |
 
 ## Alternatives considered
 
@@ -182,6 +258,15 @@ instant); T2 states this as evidence.
   claims an unpaired or ambiguous start was not last. E6 would become `complete`, with a
   start as the only evidence of what ended the case, and E4 and E5 would lose their
   disagreement. Rejected: it turns an unknown into a finding.
+- **Option A: document the exception.** Keep the earlier rule (the source-order pairing
+  decides) and state that, under `disambiguate`, status can follow the source order of
+  same-instant completes. Rejected: ADR-0028 defines `undetermined` as the outcome that
+  depends on an order the log did not record, so a status that follows that order would
+  claim more than the log supports.
+- **Option B: change ADR-0029's pairing** so that completes of one instant are taken in a
+  canonical order (for example by resource). Rejected: it redesigns an accepted record and
+  changes pairing rows, processing and waiting times of results already computed, for a
+  problem that completeness can handle by being conservative.
 - **Keeping the limitation** (ADR-0028's current text, TB-02). Rejected by the owner:
   finished cases leave throughput and the two records disagree about one instant.
 
@@ -195,6 +280,9 @@ instant); T2 states this as evidence.
   `disambiguate` and `ignore`. The result identity already separates them, and the
   conservative direction holds: an ambiguous pairing never makes a case more complete
   than the log supports.
+- The rule is conservative: where pairing depends on an order the log did not record, the
+  case is `undetermined` and throughput leaves it out, as 1.0.0 did. It never makes a case
+  more complete than every order supports.
 - Case statuses and the pairing are computed together: T2 computes executions before
   case observations. The reference implementation is rewritten from this text, not from
   the engine's code, and the property test compares engine and reference under both
