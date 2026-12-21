@@ -33,7 +33,7 @@ Governed by: ADR-0039, ADR-0041, ADR-0042. Read each whole.
 
 ## Acceptance evidence
 - `test_variants_reference.py` runs every fixture, and the claims that `g1_spec_check.py` tests, with fixed seeds.
-- `make lint`, `make typecheck` and `make test-unit` pass; the time that the new tests take is reported.
+- `make check` passes; the time that the new tests take is reported.
 
 ## Deliverable
 Small local commits on the task branch and a handoff report in the format of `docs/engineering/ai-engineering/templates/handoff-report.md`.

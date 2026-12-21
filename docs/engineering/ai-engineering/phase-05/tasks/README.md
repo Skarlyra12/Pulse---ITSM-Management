@@ -12,15 +12,20 @@ spec only adds to them.
 3. **No new dependency,** no change to an existing table, API path or schema member, no change of a limit or budget, no
    framework, permission or sandbox change. Each of these is an owner decision (GX).
 4. **Independence of the reference.** If your spec says so, do not open
-   `variants_reference.py` in `apps/api/tests/unit/`, the tests that import it, or
-   `docs/engineering/ai-engineering/phase-05/evidence/g1_spec_check.py`. Say in the handoff that you did not.
+   `variants_reference.py` in `apps/api/tests/unit/`, the tests that import it, or the two scripts in
+   `docs/engineering/ai-engineering/phase-05/evidence/`. Say in the handoff that you did not.
    A failing check against the reference is described to you in terms of the ADR, not with its code.
 5. **Correct in two ways.** Test expected values that were worked out by hand, not values copied from the program's own output.
 6. **Data.** Only `datasets/synthetic/` and generated logs. No activity name, case ID or other log value in an error, a log line or a
    metric.
-7. **Gates.** `make lint` and `make typecheck` always, and the tests of your change. `make test` and `make e2e` need the running
-   services: run each as its own command, never beside another session's, and only if your spec asks for it. A gate that did not run
-   is reported as not run, with the reason.
+7. **Gates.** In your sandbox, `make lint`, `make typecheck`, `make test-unit`, `make contracts` and `make migration` fail, because
+   uv's Python is out of reach (AER-23). Do not work around that. What works is **`make check`** (or `make test`), as a command of
+   its own: it runs the linters first, so mistakes in style show within seconds, then every test, then the generated files. The
+   web tests also run alone (`make test-web`).
+   - It needs PostgreSQL and Redis, and **only one run at a time on this machine.** Ask the coordinator for the turn, and say when
+     you are done.
+   - `make e2e` needs the whole stack and is run by the coordinator or by QA.
+   - A gate that did not run is reported as not run, with the reason.
 8. **Commits.** `git add` and `git commit` alone, message in quoted `-m` arguments. No push, no merge, no rewriting.
 9. **Scan** new fixtures and pinned values for secrets with the project's gitleaks before you hand over. A finding is reported, never
    allow-listed by you.
@@ -43,7 +48,7 @@ Tasks that share a file never run at the same time. The order is the order of ow
 
 | File | Tasks, in order |
 | --- | --- |
-| `apps/api/pyproject.toml` (import contracts only) | T4, T6 |
+| `apps/api/pyproject.toml` (import contracts only) | T4, T6, T10 |
 | `apps/api/src/pulse/modules/variants/` outside `engine/`; `test_variants.py` in `apps/api/tests/integration/` | T6, T10, T11 |
 | `apps/api/src/pulse/config.py`, `.env.example`, `compose.yaml` | T6, T10, T11 |
 | `packages/contracts/` and the migrations folder | T6, T10, T11 |

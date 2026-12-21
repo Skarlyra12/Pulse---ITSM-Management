@@ -28,10 +28,11 @@ Two budgets keep the work bounded: at most **1,000 variants**, each of at most *
    *m* cases. Remaining variants with fewer than *m* cases are left out as `too_rare`. Variants with equal
    counts are never separated.
 3. If fewer than two variants are left, there are no clusters: the clustering is `unavailable`, with the reason
-   `too_few_variants` when step 1 already left fewer than two, and otherwise `too_many_distinct`.
+   `too_few_variants` when step 1 already left fewer than two, and otherwise `too_many_distinct`. A single
+   variant that is left has nothing to be compared with, and is reported as `alone`.
 
 **Every variant left out is identified**: the clustering states *m*, the number of variants and cases for each
-reason, and lists them. Above 1,000 variants it is the rare ones that are left out, and the page says so.
+reason (`too_long`, `too_rare`, `alone`), and lists them. Above 1,000 variants it is the rare ones that are left out, and the page says so.
 
 ### Clusters
 
@@ -69,8 +70,11 @@ remove   if the first has a next step and D[i][j] = 1 + D[i+1][j]
 add      otherwise
 ```
 
-It is computed on request, reads from the representative to the member, and is refused if either has more than
-200 steps. It is shown in words ("added", "removed", "replaced"), never by colour alone.
+After `keep` and `replace` both *i* and *j* move on, after `remove` only *i*, after `add` only *j*. The list is complete
+when both sequences are used up.
+
+It is computed on request, reads from the representative to the member, and is refused if either has more steps than
+the same budget allows (200 unless `PULSE_VARIANTS_CLUSTER_MAX_STEPS` says otherwise). It is shown in words ("added", "removed", "replaced"), never by colour alone.
 
 ### Cost
 
@@ -88,7 +92,8 @@ runs in the worker.
 | Onboarding, 2 | 179 | 28 | 4 | 1 | 8 |
 
 "Widest pair" is the largest distance between two members of one cluster. Around a representative it reached
-*2t* in most runs, which is why the page has to state it.
+*2t* in most runs, which is why the page has to state it. Method and limits: the
+[evidence](../engineering/ai-engineering/phase-05/evidence/README.md), sections 1 and 3.
 
 ## Alternatives considered
 
@@ -111,6 +116,7 @@ runs in the worker.
 
 - Rare variants are what a reader may most want to group, and large logs leave them out. A smaller grouping
   scope would need another method and another record.
-- Variants that differ by one swap meet at a threshold of 2.
+- Two variants that differ by one swap are two operations apart, so neither can join the other below a threshold of
+  2. They can still share a cluster at 1, when both are one operation from its representative.
 - The budgets are part of the clustering's identity. Changing one makes a new clustering and touches nothing
   else.

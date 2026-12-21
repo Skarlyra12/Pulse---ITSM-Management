@@ -112,26 +112,38 @@ a table, so a real one will be slower.
 [`g1_spec_check.py`](g1_spec_check.py) is a slow, literal reading of ADR-0039 to ADR-0042: it tries every
 order inside every instant, and uses the textbook distance. It does two things in under a second:
 
-- **It compares itself with the eleven hand-calculated [fixtures](../fixtures/).** Their expected values were
+- **It compares itself with the fourteen hand-calculated [fixtures](../fixtures/).** Their expected values were
   written first, from the text of the records.
 - **It tests the general claims of the records on 1,500 random logs:** the linear walk agrees with the
   definition and is symmetric; filters do not depend on the order inside an instant; a variant is
-  one-sided exactly when it holds a case nothing explains; no count is wrong by more than its side's
+  one-sided exactly when it holds a case nothing explains, and otherwise names one that explains it; the
+  rows of a comparison add up and follow its order; no count is wrong by more than its side's
   order-dependent cases; swapping the sides mirrors a comparison, and a filter against itself shows
   no difference; a limit only turns answers into "not checked"; a cluster keeps its guarantee; a
   difference has as many changes as the distance.
 
-What it found, all corrected before this package was submitted:
+What the check and the independent review of this package found in the records, all corrected:
 
 | Found | Kind |
 | --- | --- |
 | Two expected results were wrong: a borderline case not counted, and a variant called one-sided although a case on the other side could explain it | Mistakes in the hand calculation |
 | ADR-0041 did not say which variant is named when several hold a case of the matching form, nor that it can be the variant itself | Gaps in the record. Both now have a rule and a fixture |
-| ADR-0039 gave two forms to cases that differ only in repeating one activity at one instant. The stored rows cannot tell them apart, and the limit on checks would have counted them twice | A gap between two records. One form now, with a fixture |
+| ADR-0039 gave two forms to cases that differ only in repeating one activity at one instant. The stored rows cannot tell them apart, and the limit on checks would have counted them twice | A gap between two records. One form now for cases that are not order-dependent, with a fixture |
+| ADR-0041 did not say that a repeated check is charged again, that using the limit up exactly does not reach it, or what "neither" counts. ADR-0042 could leave one variant unnamed | Found in review: the check had settled these silently. The records now say it, with fixtures |
+| "New" could describe a variant that ran in A's period and was only filtered out | Found in review. ADR-0041 now also requires the same step conditions |
 
 `--measure` adds the clusters of section 1 under the final rule (nearest representative). The numbers of
 clusters are the same as above, and the widest pairs too. A threshold of 3 gives 3, 3 and 12 clusters, with widest
 pairs of 4, 5 and 6. **Clustering at both budgets** (1,000 variants of 200 steps, nothing alike) took 42 s.
+
+It also counts the *common* variants that one side has only in order-dependent cases, for two halves of 1,000
+cases, with the second half as exported and in another same-instant order:
+
+| Clock | ITSM, same export | ITSM, other order | Onboarding, same export | Onboarding, other order |
+| --- | --- | --- | --- | --- |
+| Seconds | 0 of 14 | 0 of 14 | 0 of 66 | 0 of 66 |
+| Hours | 17 of 17 | 12 of 12 | 6 of 66 | 5 of 65 |
+| Dates only | 23 of 23 | 10 of 10 | 65 of 65 | 55 of 55 |
 
 ## 4. Tables and indexes (G1)
 

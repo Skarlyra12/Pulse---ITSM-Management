@@ -18,7 +18,7 @@ Governed by: ADR-0039, ADR-0040, ADR-0041, ADR-0042, ADR-0012, ADR-0014, ADR-001
 
 1. `docs/engineering/ai-engineering/phase-05/plan.md`, `docs/engineering/ai-engineering/phase-05/data-and-api.md`, `docs/engineering/ai-engineering/phase-05/interface.md`, and the specs in `docs/engineering/ai-engineering/phase-05/tasks/`.
 2. `docs/engineering/ai-engineering/phase-05/g0-decision.md` and the owner's G1 decision.
-3. The diff of the phase, `git diff <merge base with main>...HEAD`, and its merge commits.
+3. The diff of the phase, `git diff 1139327...HEAD` (the phase base; do not use the local `main`, which is older), and its merge commits.
 4. `gate-table.md` in `docs/engineering/ai-engineering/phase-05/evidence/` and the benchmark report: you run no suite.
 5. `docs/engineering/ai-engineering/templates/review-report.md`.
 

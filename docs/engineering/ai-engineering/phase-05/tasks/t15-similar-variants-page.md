@@ -20,6 +20,7 @@ Governed by: ADR-0042, ADR-0012. Read each whole.
 
 ## May edit
 - `apps/web/src/app/variant-clusterings/[id]/*`, only `page.tsx`
+- `apps/web/src/app/variant-clusterings/[id]/*`, only `page.test.tsx`: failed loads
 - `apps/web/src/app/variants/[id]/*`, only `page.tsx`: the link or button
 - `apps/web/src/components/variants/`: groups, differences, scope and their tests
 - `apps/web/src/components/variants/*`, only `variants.module.css`
@@ -39,7 +40,7 @@ The API, the contracts, the global styles.
 - Component tests with real responses: every threshold; two members at twice the threshold; both reasons for unavailable; variants left out for both reasons.
 - End to end: group the variants, change the threshold by its link, open a difference and a member; axe at the three widths; keyboard alone.
 - Unslop's checklist as in T13.
-- `make lint`, `make typecheck`, `make test-web` pass; `make e2e` passes on the merged branch.
+- `make check` passes; `make e2e` passes on the merged branch.
 
 ## Deliverable
 Small local commits on the task branch and a handoff report in the format of `docs/engineering/ai-engineering/templates/handoff-report.md`.

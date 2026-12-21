@@ -192,6 +192,13 @@ def outcome(case: Case, f: dict) -> str:
     return next((a for a in ("out", "borderline") if a in answers), "selected")
 
 
+def reads_as_change(a: dict, b: dict) -> bool:
+    if a["starts_with"] != b["starts_with"] or a["ends_with"] != b["ends_with"]:
+        return False
+    end, begin = (a["period"] or {}).get("to_us"), (b["period"] or {}).get("from_us")
+    return end is not None and begin is not None and end <= begin
+
+
 def compare(g: Grouping, given_a: dict, given_b: dict, limit: int) -> dict:
     sides = [normalised(given_a), normalised(given_b)]
     results = [{n: outcome(c, f) for n, c in g.cases.items()} for f in sides]
@@ -248,6 +255,10 @@ def compare(g: Grouping, given_a: dict, given_b: dict, limit: int) -> dict:
         "both": len(chosen[0] & chosen[1]),
         "neither": len(set(g.cases) - chosen[0] - chosen[1]),
         "limit_reached": reached,
+        "reads_as_change": reads_as_change(*sides),
+        "common_unsure": sum(
+            tied(a) == len(a) or tied(b) == len(b) for _, c, a, b, _ in items if c == "common"
+        ),
         "items": [
             {
                 "number": g.number[s],
@@ -320,6 +331,7 @@ def cluster(g: Grouping, max_variants: int, max_steps: int) -> dict:
     }
     if len(taking_part) < 2:
         out["unavailable"] = "too_few_variants" if len(short) < 2 else "too_many_distinct"
+        out["alone"] = [place(s) for s in taking_part]
         return out
     out["members"] = {}
     for threshold in (1, 2, 3):
@@ -449,6 +461,19 @@ def check_claims(rounds: int) -> None:
                 )
                 expected = ("only_in_a", "only_in_b")[mine] if holds_unexplained else "undetermined"
                 assert item["change"] == expected
+                named = by_number.get(item["could_be"])
+                assert (named is None) == holds_unexplained
+                assert named is None or any(
+                    d.sequence == named
+                    and p[1 - mine] in ("selected", "borderline")
+                    and any(c.sequence == by_number[item["number"]] and compatible(c, d) for c in cases)
+                    for d, p in zip(cases, side)
+                )
+            # Rows add up to the sides, and follow the difference in share, then the position.
+            assert [sum(i[k] for i in result["items"]) for k in ("a", "b")] == result["selected"]
+            total_a, total_b = result["selected"]
+            gaps = [abs(i["a"] * total_b - i["b"] * total_a) for i in result["items"]]
+            assert gaps == sorted(gaps, reverse=True) or not (total_a and total_b)
         # No count is wrong by more than its side's order-dependent cases.
         counts = [
             {s: [sum(outcome(x.cases[c], normalised(f)) == "selected" for c in m) for f in (a, b)]
@@ -484,7 +509,16 @@ def check_claims(rounds: int) -> None:
 
 def measure() -> None:
     from g0_measurements import distance as fast  # same directory
-    from g0_measurements import generated, positions, ranked, widest
+    from g0_measurements import (
+        coarser,
+        generated,
+        in_source_order,
+        order_dependent,
+        positions,
+        ranked,
+        shuffled,
+        widest,
+    )
 
     def nearest(order: list[tuple], threshold: int) -> dict[int, int]:
         representatives, member = [], {}
@@ -506,6 +540,31 @@ def measure() -> None:
                 f"   {scenario:10} {threshold} operation(s), {len(order):3} variants: "
                 f"{len(set(member.values())):3} clusters (widest pair {widest(order, member)})"
             )
+    print("two halves of 1,000 cases: common variants that one side has only in order-dependent cases")
+    clocks = {
+        "second": lambda t: t,
+        "hour": lambda t: t.replace(minute=0, second=0),
+        "day": lambda t: t.replace(hour=0, minute=0, second=0),
+    }
+    for scenario in ("itsm", "onboarding"):
+        for name, clock in clocks.items():
+            log = coarser(generated(scenario, 2000), clock)
+            cases = sorted(log)
+            first, second = ({c: log[c] for c in part} for part in (cases[:1000], cases[1000:]))
+            for order_of_b, b in (("same export", second), ("other order", shuffled(second, 2))):
+                sides = []
+                for side in (first, b):
+                    found = defaultdict(list)
+                    for events in side.values():
+                        found[in_source_order(events)].append(order_dependent(events))
+                    sides.append(found)
+                common = set(sides[0]) & set(sides[1])
+                unsure = [s for s in common if any(all(side[s]) for side in sides)]
+                held = sum(len(side[s]) for side in sides for s in unsure)
+                print(
+                    f"   {scenario:10} {name:6} {order_of_b}: {len(common):3} common, "
+                    f"{len(unsure):3} of them unsure, holding {held / 20:.0f}% of all cases"
+                )
     rng = random.Random(9)
     order = [tuple(rng.choices(range(50), k=200)) for _ in range(1000)]
     started = time.perf_counter()

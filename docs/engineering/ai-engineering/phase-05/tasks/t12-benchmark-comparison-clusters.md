@@ -21,12 +21,15 @@ Governed by: ADR-0041, ADR-0042, ADR-0040. Read each whole.
 - `scripts/*`, only `benchmark_variants.py`
 - `docs/benchmarks/*`, only `phase-05-variants.md`
 - `docs/benchmarks/*`, only `phase-05-variants.json`
+- `docs/operations/resource-budget.md`: a section for variants jobs, from the measurements of T7 and T12
 
 ## Must not edit
 Product code and its settings. Budgets and limits. The results of T7, except to add a rerun beside them.
 
 ## Constraints
 - You did not write T8 to T11.
+- **The owner runs the script,** as in T7.
+- The script also records `EXPLAIN (ANALYZE, BUFFERS)` of the filtered ranking and of one side's cases.
 - Logs: ITSM and high cardinality at one million events, dates only, the log that uses up the limit on compared steps, and 1,000 variants of 200 steps.
 - Rerun the grouping of the ITSM log at one million events, to show that T8 to T11 did not change it (equal checksum).
 - **Do not optimise anything.**

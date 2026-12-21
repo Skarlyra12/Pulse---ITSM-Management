@@ -1,4 +1,4 @@
-# ADR-0041: Case filters are versioned definitions, and a comparison claims only what the log recorded
+# ADR-0041: Case filters are versioned definitions, and a comparison calls nothing new that an unrecorded order could explain
 
 - Status: Proposed (G1 of Phase 05, 2026-12-21)
 - Date: 2026-12-21
@@ -24,7 +24,8 @@ order. It can be earlier than the first step.
 A **period** is `[from, to)`: a case is in it when `from <= start < to`. Either end may be open.
 
 - Both ends are instants. The API accepts RFC 3339 timestamps **with an offset** and refuses one without.
-  Pulse stores and compares UTC, to the microsecond.
+  Pulse stores and compares UTC, to the microsecond. More than six fractional digits are refused, because
+  rounding them would move a boundary.
 - "March in Lisbon" is therefore written with Lisbon's offsets. The pages enter and show UTC and say so.
 - `from` has to be before `to`. An empty period is refused.
 - Every case has one start, so it belongs to exactly one of several adjoining periods.
@@ -98,19 +99,26 @@ side it stores the cases and the order-dependent cases of both sides, and one cl
 1. Take the one-sided variants in ranking position.
 2. For each, take the distinct forms (ADR-0039) of its cases in ascending order. Forms compare instant by
    instant, each as its sorted list of activity numbers.
-3. The candidates of a form are the distinct forms on the other side with the same steps, counting
-   repetitions, in the same order.
+3. The candidates of a form are the distinct forms on the other side that have the same steps, counting
+   repetitions. They are tried in the ascending order of step 2.
 4. A form without a candidate, or with none compatible, decides the variant: it exists on one side only.
    If every form finds one, the variant is undetermined, and the first match of its first form gives the
    variant *it could be*: of the variants that hold a case of the matching form on the other side, the
    one with the lowest number. That is the variant itself when the other side has it only in
    borderline cases.
-5. One check costs the number of steps of a form. When the next one would exceed the limit, no more checks
-   are made. Variants that still need one are `not_checked`. Those with a form that has no candidate at all are
+5. One check costs the number of steps of a form, every time a variant needs it, even when the same two
+   forms were checked before. When the next check would exceed the limit, no more checks are made. Variants that still need one are `not_checked`. Those with a form that has no candidate at all are
    still decided, because that costs nothing.
 
 The limit is 5,000,000 compared steps (`PULSE_VARIANTS_COMPARISON_MAX_STEPS`), about 10 s at the measured
-2 µs a step. It is part of the identity, and the comparison states whether it was reached.
+2 µs a step. It is part of the identity, and the comparison states whether it was reached: whether a check was left
+out because of it. Using it up exactly leaves nothing out. This limit states its scope instead of refusing the
+whole result, unlike those of ADR-0022 and ADR-0023: the numbers of every row are complete without the check, and
+only the class of some rows is missing.
+
+**Totals.** Each side states its selected, borderline, without-step, out and order-dependent cases. *Both* are the
+cases selected on both sides. *Neither* are the cases selected on neither side, so it includes a borderline case
+that the other side does not select.
 
 **Numbers.** Let A and B be the selected cases of each side, and a and b those of a variant. The API sends all
 four. Rows are ordered by the difference in share, `|a × B − b × A|`, largest first, then by ranking position.
@@ -121,8 +129,18 @@ follow the ranking.
 another order. So **no count of a side can be wrong by more than that side's order-dependent cases in
 total**. That total is shown with every comparison. The number on a row is not such a bound.
 
-**Words.** The page says "new" and "disappeared" only when both filters have a period and A's ends no later than
-B's begins. Otherwise it says "only in A" and "only in B".
+**What still follows the written order.** Which *cases* nothing on the other side explains does not depend on it.
+Two things do:
+
+- **A common variant can be common through order alone.** If every selected case that one side has in it is
+  order-dependent, another order could have placed them elsewhere. The variant stays `common`, is marked, and
+  the number of such variants is stated (`common_unsure`).
+- **How many variants are new.** Two cases with the same form, written differently, are two variants. So the
+  count of variants is given together with their cases.
+
+**Words.** The page says "new" and "disappeared" only when both filters have a period, A's ends no later than B's
+begins, and both name the same first and last steps. Otherwise a variant could be called new that ran in A's
+period and was only filtered out. In every other comparison it says "only in A" and "only in B".
 
 ### Stored, not derived
 
@@ -145,8 +163,23 @@ The second half of each log was exported with another same-instant order.
 
 No false new variant was left in any of them. A log with dates only confirms none of the true ones.
 
+How many *common* variants does one side have only in order-dependent cases? Two halves of 1,000 cases, the second as
+exported:
+
+| Clock | ITSM | Onboarding |
+| --- | --- | --- |
+| Seconds | 0 of 14 | 0 of 66 |
+| Hours | 17 of 17 | 6 of 66 |
+| Dates only | 23 of 23 | 65 of 65 |
+
+These are synthetic logs, one split and one seed. Method and limits: the
+[evidence](../engineering/ai-engineering/phase-05/evidence/README.md), sections 1 and 3.
+
 ## Alternatives considered
 
+- **Calling a common variant `undetermined`** when one side has it only in order-dependent cases. It is the
+  stricter reading, and it changes nothing for logs with exact times. For a log with dates only, every variant would
+  be undetermined, and the comparison would say nothing. The mark gives the same warning and keeps the numbers.
 - **Plain set difference.** Rejected by the measurement above.
 - **The same form on the other side** instead of an order-compatible one. It left 143 variants called new
   where 28 were, and hid 13 true ones.
@@ -159,7 +192,8 @@ No false new variant was left in any of them. A log with dates only confirms non
 
 ## Consequences
 
-- With dates only, nearly every difference is undetermined. That is correct, and the page explains it.
+- With dates only, nearly every difference is undetermined. That is correct. Whenever variants are undetermined,
+  the page explains why.
 - Cases that had not finished when the log was exported look like new, shorter variants in the latest
   period. The page says so and offers `ends_with`.
 - Comparing two datasets, filtering by attributes and saving a filter by itself need another decision.

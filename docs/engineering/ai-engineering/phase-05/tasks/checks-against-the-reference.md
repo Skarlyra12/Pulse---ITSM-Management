@@ -36,7 +36,7 @@ Governed by: ADR-0039, ADR-0040, ADR-0041, ADR-0042. Read each whole.
 ## Acceptance evidence
 - The new test file passes on the merged engine, with the number of logs it compares.
 - One recorded deliberate break per check.
-- `make lint`, `make typecheck` and `make test-unit` pass.
+- `make check` passes.
 
 ## Deliverable
 Small local commits on the task branch and a handoff report in the format of `docs/engineering/ai-engineering/templates/handoff-report.md`.

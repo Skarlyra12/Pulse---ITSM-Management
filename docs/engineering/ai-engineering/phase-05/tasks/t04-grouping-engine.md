@@ -32,7 +32,7 @@ Governed by: ADR-0039, ADR-0040, ADR-0012, ADR-0014, ADR-0028. Read each whole.
 - `apps/api/pyproject.toml`: the import contract for the pure variants engine only
 
 ## Must not edit
-Every other file. **Do not open** `variants_reference.py` in `apps/api/tests/unit/` or `docs/engineering/ai-engineering/phase-05/evidence/g1_spec_check.py`.
+Every other file. **Do not open** `variants_reference.py` in `apps/api/tests/unit/`, `docs/engineering/ai-engineering/phase-05/evidence/g1_spec_check.py` or `docs/engineering/ai-engineering/phase-05/evidence/g0_measurements.py`.
 
 ## Constraints
 - Polars and the standard library only. No row-by-row Python over events; per-case Python only for order-dependent cases, if it is needed at all.
@@ -40,12 +40,14 @@ Every other file. **Do not open** `variants_reference.py` in `apps/api/tests/uni
 - The result does not depend on the order of the input rows, the hash seed or the number of threads. Sort explicitly.
 - Store `instants` only for order-dependent cases, and give every other case one form (ADR-0039).
 - Memory is a budget: keep activity numbers instead of names as early as possible, and drop frames that are no longer needed. Report the peak for the high-cardinality log at 100,000 events, as information.
+- The checksum follows ADR-0040: every total, and a digest of every column of every table in primary-key order.
+- The import contract names only modules that exist today, because import-linter refuses unknown ones. T6 and T10 add the module's own files as they appear.
 - `ALGORITHM = "variant-grouping"`, version `1.0.0`, schema version 1.
 
 ## Acceptance evidence
 - `test_variants_grouping.py`: every fixture; the literal `itsm-tiny` test of AC-1; empty log, one event, only starts, one case; names outside ASCII in byte order; a shuffled input frame gives the same checksum; each invariant is shown to fail on a corrupted result.
 - A pinned checksum for `itsm-tiny` and one fixture, with a note on what a change of it means (ADR-0040).
-- `make lint` (with the new import contract), `make typecheck` and `make test-unit` pass.
+- `make check` passes.
 
 ## Deliverable
 Small local commits on the task branch and a handoff report in the format of `docs/engineering/ai-engineering/templates/handoff-report.md`.

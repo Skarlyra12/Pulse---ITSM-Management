@@ -1,0 +1,41 @@
+{
+ "description": "One variant is left after the budgets: nothing to compare it with, and it is still named.",
+ "positions": {
+  "1": "AB",
+  "2": "CD",
+  "3": "EF",
+  "4": "X"
+ },
+ "clusterings": [
+  {
+   "max_variants": 2,
+   "max_steps": 200,
+   "unavailable": "too_many_distinct",
+   "min_cases": 2,
+   "too_long": [],
+   "too_rare": [
+    2,
+    3,
+    4
+   ],
+   "alone": [
+    1
+   ]
+  },
+  {
+   "max_variants": 1000,
+   "max_steps": 1,
+   "unavailable": "too_few_variants",
+   "min_cases": 1,
+   "too_long": [
+    1,
+    2,
+    3
+   ],
+   "too_rare": [],
+   "alone": [
+    4
+   ]
+  }
+ ]
+}

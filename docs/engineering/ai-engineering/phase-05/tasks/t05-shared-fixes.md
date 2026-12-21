@@ -42,7 +42,7 @@ The other tables and lists that these two rows name. `EventCursor` and the inges
 
 ## Acceptance evidence
 - Unit tests: a nested cursor; the wrapper with and without overflow. Both fail on the base commit.
-- `make lint`, `make typecheck`, `make test-unit`, `make test-web` pass. The end-to-end check is written and reported as not run until T13's run.
+- `make check` passes. The end-to-end check is written and reported as not run until T13's run.
 
 ## Deliverable
 Small local commits on the task branch and a handoff report in the format of `docs/engineering/ai-engineering/templates/handoff-report.md`.

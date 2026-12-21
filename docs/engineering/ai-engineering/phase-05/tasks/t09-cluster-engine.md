@@ -15,7 +15,7 @@ Model: Opus, high effort.
 Governed by: ADR-0042, ADR-0039, ADR-0040. Read each whole.
 
 1. `docs/engineering/ai-engineering/phase-05/plan.md`, sections 2 and 8.
-2. `datasets/synthetic/variant-fixtures/`: `clusters` and `all-distinct`.
+2. `datasets/synthetic/variant-fixtures/`: `clusters`, `all-distinct` and `one-left`.
 3. `docs/engineering/ai-engineering/phase-05/evidence/README.md`, sections 1 and 3: what the distances cost.
 
 ## May edit
@@ -24,19 +24,20 @@ Governed by: ADR-0042, ADR-0039, ADR-0040. Read each whole.
 - `apps/api/tests/unit/*`, only `test_variants_clustering.py`
 
 ## Must not edit
-Everything else in `apps/api/src/pulse/modules/variants/`; T8 works in the same folder at the same time. **Do not open** `variants_reference.py` in `apps/api/tests/unit/`, the tests that import it, or `docs/engineering/ai-engineering/phase-05/evidence/g1_spec_check.py`.
+Everything else in `apps/api/src/pulse/modules/variants/`; T8 works in the same folder at the same time. **Do not open** `variants_reference.py` in `apps/api/tests/unit/`, the tests that import it, `docs/engineering/ai-engineering/phase-05/evidence/g1_spec_check.py` or `docs/engineering/ai-engineering/phase-05/evidence/g0_measurements.py`.
 
 ## Constraints
 - The bit-parallel distance is checked against the textbook table in the unit tests, on random sequences and at lengths 0, 1, 63 to 65, and 200.
 - One table of distances serves the three thresholds. Skip a distance only when it is certain that it is above 3.
-- A caller can report progress between rows, so that the worker can renew its lease.
+- `progress` is called between rows, so that the worker can renew its lease.
 - No name, comment or field may say that all members of a cluster are within the threshold.
+- `violations(clustering, …)` proves the clustering's invariants of ADR-0040, and the checksum covers what that record lists.
 - `ALGORITHM = "variant-clustering"`, version `1.0.0`.
 
 ## Acceptance evidence
 - `test_variants_clustering.py`: the fixtures; ties between two representatives; variants with equal counts are never separated by *m*; both reasons for `unavailable`; exactly 1,000 and 1,001 variants; 200 and 201 steps; a difference has as many changes as the distance and rebuilds the second sequence from the first.
 - The time at both budgets, as information (42 s was measured in planning).
-- `make lint`, `make typecheck` and `make test-unit` pass.
+- `make check` passes.
 
 ## Deliverable
 Small local commits on the task branch and a handoff report in the format of `docs/engineering/ai-engineering/templates/handoff-report.md`.

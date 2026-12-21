@@ -23,8 +23,7 @@ Governed by: ADR-0039, ADR-0040, ADR-0041, ADR-0042. Read each whole.
 - `docs/engineering/ai-engineering/phase-05/evidence/`: orchestration facts and the triage table
 - `docs/roadmap.md`: the status of Phase 05
 - `docs/engineering/technical-backlog.md`: new findings, and the final text of TB-06, TB-13, TB-17, TB-18 and TB-20
-- `README.md`: the status sentence and the list of features
-- `docs/CODEBASE_MAP.md`: only through the Cartographer update that the coordinator runs
+- `README.md` and `docs/CODEBASE_MAP.md`: by the coordinator, not by the architect: the status sentence and the feature list, and the incremental Cartographer update that the owner approved
 
 ## Must not edit
 Product code: fixes are separate tasks with their own specs, one round. The status of the ADRs, which the owner sets.

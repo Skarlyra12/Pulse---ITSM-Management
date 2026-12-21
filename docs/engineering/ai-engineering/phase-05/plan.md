@@ -24,7 +24,7 @@ activities, in the worker, and stores the result. Rankings with filters are quer
 Comparisons of two filters, and groups of similar variants, are computed by the worker and stored under their own
 identities, so they open again with the same numbers. When the log did not record an order, the answer is
 "undetermined". It adds nine tables in three additive migrations, new API paths and eight pages. It adds no
-dependency, and changes no existing table, path or accepted ADR.
+dependency, and changes no existing table or path, and no rule of an accepted ADR.
 
 ## 1. What changed since G0
 
@@ -37,6 +37,10 @@ dependency, and changes no existing table, path or accepted ADR.
 | `variant-results` in paths became `variant-groupings` | It names what it is, now that three kinds of result exist |
 | The variant an undetermined one *could be* is exactly defined, and so are the forms of cases with repeated steps at one instant | Both were gaps, found by checking the records against hand calculations ([evidence](evidence/README.md), section 3) |
 | Filtered rankings have a tighter budget: 200 and 300 ms instead of 500 ms and 1 s | Measured at 11 to 31 ms in the database |
+| "New" and "disappeared" need two adjoining or separate periods, in order, *and* the same step conditions on both sides | Otherwise a variant that was only filtered out would read as new (found in review) |
+| Common variants that rest only on unrecorded order are marked and counted | The brief showed the order-dependent cases of a row and drew no conclusion (found in review; decision G1-8) |
+| A variant's difference from its representative is shown on the page of similar variants, not on the variant's own page | It needs a clustering, which may not exist |
+| ADR-0029's status note now names ADR-0038 (`89dfdca`) | A correction that you asked for at G0. Its rules did not change |
 | The engines are tasks of their own, benchmarks belong to an engineer, and the reference check runs after each engine | The engines are pure, so they can be built side by side. The QA role may only edit tests. A defect is found before anything is built on it |
 
 ## 2. Architecture and ownership
@@ -76,7 +80,6 @@ of those four imports `variants`.
 ```python
 # engine/grouping.py (T4). Columns are those of the tables in data-and-api.md.
 def group(events: pl.DataFrame) -> Grouping: ...            # totals, activities, variants, cases
-def violations(grouping: Grouping) -> list[str]: ...        # the invariants of ADR-0040
 
 # engine/filters.py, engine/order.py, engine/comparison.py (T8)
 class CaseFilter: ...                                       # normalised; .canonical()
@@ -86,12 +89,16 @@ def compare(variants: pl.DataFrame, cases: pl.DataFrame, max_steps: int) -> Comp
 
 # engine/distance.py, engine/clustering.py (T9)
 def difference(a: Sequence[int], b: Sequence[int]) -> list[Change]: ...
-def cluster(variants: pl.DataFrame, max_variants: int, max_steps: int) -> Clustering: ...
-#   variants: number, position, cases, steps
+def cluster(
+    variants: pl.DataFrame, max_variants: int, max_steps: int, progress: Callable[[], None]
+) -> Clustering: ...
+#   variants: number, position, cases, steps      progress: called between rows, to renew the lease
 ```
 
-Each result has a `checksum()` over its canonical content. Only `engine/__init__.py` of T4 exports names; the others are
-imported from their own files, so that no two tasks edit one file.
+Each engine also has `violations(result, …) -> list[str]`, the invariants of ADR-0040 (T4 in `invariants.py`, T8 and T9 in their
+own files), and `checksum(…)` over what that record lists. The pipeline passes in what an engine does not see, such as the
+grouping's checksum, and stores nothing while `violations` returns a line. Only T4 edits `engine/__init__.py`; the other
+engines are imported from their own files, so that no two tasks edit one file.
 
 ## 3. Data model and migrations
 
@@ -102,6 +109,8 @@ Specified in [Data model and API](data-and-api.md), sections 1 and 2, and justif
   `variant_comparison` and its items. Migration 3: `variant_clustering` and its members.
 - **Additive only**, serial, one head, no backfill, reversible, and tested from the previous head with data in it.
 - **Retention:** none. Results leave with their dataset. TB-06 decides cleanup for every module (D11).
+- **Going back** to code from before this phase needs the downgrade in that document first: an older build does not start on
+  a newer schema (ADR-0011).
 - **Demo:** visitors read prepared results. Every new `POST` is refused by the existing write guard.
 
 ## 4. API, contracts and interface
@@ -131,7 +140,7 @@ removed. Where each is proved:
 | Criterion | Proved by | Task |
 | --- | --- | --- |
 | AC-1 `itsm-tiny` gives the hand-written variants (roadmap) | A literal test: INC-1 with INC-4, INC-2, INC-3; INC-1 order-dependent | T4 |
-| AC-2 Fixtures agree with engine and reference | Eleven fixtures, committed before the engine | T2, T3, T4, T8, T9 |
+| AC-2 Fixtures agree with engine and reference | Fourteen fixtures, committed before the engine | T2, T3, T4, T8, T9 |
 | AC-3 One checksum per log, also from CSV, JSON and XES | Integration test | T6 |
 | AC-4 A stored comparison opens unchanged beside newer versions (roadmap) | Integration test with a second grouping *and* comparison version | T10 |
 | AC-5 Every number equals its list | Reconciliation over the API and pages | T17 |
@@ -143,11 +152,12 @@ removed. Where each is proved:
 
 ## 7. Test strategy
 
-- **Hand-calculated fixtures first** (T2). They are already written, in [fixtures](fixtures/). They cover ranking and
+- **Fourteen hand-calculated fixtures first** (T2). They are already written, in [fixtures](fixtures/). They cover ranking and
   ties, step and lifecycle rules, rework, same-instant order, filters with their boundaries, comparisons in every class,
   the limit on checks, clusters, ties between representatives, differences, and a log without anything to group.
-- **An independent reference** (T3), standard library only, written from the ADR text. It tries every order. T3 may start
-  from `g1_spec_check.py`. **The engineers of T4, T8 and T9 read neither.** Their handoffs state it.
+- **An independent reference** (T3), standard library only. It tries every order. It may start from the check script of this
+  package, so it is independent of the *engines*, not of this plan. **The engineers of T4, T8 and T9 read neither the reference
+  nor the scripts in the evidence folder.** This rests on instruction and on their handoffs; nothing enforces it.
 - **Checks against the reference** after each engine, on random logs and the committed datasets.
 - **Property tests** as in the G0 brief, section 7. `g1_spec_check.py` already shows that the records themselves satisfy
   them.
@@ -167,6 +177,10 @@ and range; every rerun has to give the same checksum; stages timed by the pipeli
 through the HTTP API, five times each; table and index sizes from the catalog. Same machine as the earlier reports, with
 nothing else running. The raw JSON is committed with the report.
 
+**Who runs it.** The scripts need uv's Python and PostgreSQL, which no agent's sandbox reaches. So an engineer writes the
+script, **you run one command per benchmark in your own terminal** (decision G1-9), and the engineer writes the report from the raw
+output.
+
 | Log | Why |
 | --- | --- |
 | ITSM at 10,000, 100,000 and 1,000,000 events; order-to-cash at 1,000,000 | The usual shapes, and growth. Comparable with Phases 02 and 04 |
@@ -174,22 +188,27 @@ nothing else running. The raw JSON is committed with the report.
 | Dates only, 1,000,000 events, second half with another same-instant order | The worst realistic comparison |
 | Same steps in every possible order | Uses up the limit on compared steps |
 | 1,000 variants of 200 steps, nothing alike | Clustering at both budgets |
-| Long names: 1,000,000 events, case IDs and activity names of 128 characters | Memory when text dominates (the concern of TB-04) |
+| Long names: 1,000,000 events, case IDs and activity names of 64 characters | Memory when text dominates (the concern of TB-04). Longer names would exceed the upload limit of 200 MiB |
 
 **Budgets**
 
-| Measure | ITSM, 1,000,000 | High cardinality | Others |
+| Measure | ITSM, 1,000,000 | High cardinality | Other logs |
 | --- | --- | --- | --- |
-| Grouping, end to end | ≤ 6 s | ≤ 14 s | |
-| Comparison of two halves, end to end | ≤ 3 s | ≤ 8 s | Dates only, or limit used up: ≤ 20 s |
+| Grouping, end to end | ≤ 6 s | ≤ 14 s | Order-to-cash: ≤ 6 s. Dates only: ≤ 10 s |
+| Comparison of two halves, end to end | ≤ 3 s | ≤ 8 s | Dates only, and the limit used up: ≤ 20 s |
 | Clustering, end to end | ≤ 5 s | ≤ 5 s | Both budgets used: ≤ 60 s (42 s measured for the distances) |
-| **Peak memory of an attempt** | ≤ 1.0 GiB | ≤ 1.0 GiB | Long names: ≤ 1.4 GiB |
+| **Peak memory of an attempt** of any kind | ≤ 1.0 GiB | ≤ 1.0 GiB | Long names: ≤ 1.4 GiB. Every other log: ≤ 1.0 GiB |
 | Unfiltered ranking, stored comparison, clusters, any case list: a page | ≤ 100 ms | ≤ 100 ms | |
 | Filtered ranking: a page | ≤ 200 ms | ≤ 300 ms | |
 | Difference of two variants of 200 steps | | | ≤ 50 ms |
 | Stored grouping, with indexes | ≤ 60 MB | ≤ 60 MB | |
 | Stored comparison; stored clustering | ≤ 20 MB; ≤ 1 MB | ≤ 20 MB; ≤ 1 MB | |
 
+- **What is held against a budget:** for a time, the *median* of the runs, and for a page, the slower of the first and the middle
+  page. For memory and storage, the *highest* of the three runs. If the slowest run of a series takes more than 1.5 times its
+  median, the series is repeated once. Both are reported, and the second one counts.
+- **Everything not in this table is information,** with no budget: the logs of 10,000 and 100,000 events, and time and storage with
+  long names.
 - **Memory** follows the worker: 3 GiB for two jobs at once and the main process ([resource
   budget](../../../operations/resource-budget.md)). 1.0 GiB keeps the present sizing rule. 1.4 GiB is the most that two jobs
   could use together without the container being killed.
@@ -230,7 +249,7 @@ flowchart LR
 
 | Task | Role | Model, effort | Needs | Tier (routed) |
 | --- | --- | --- | --- | --- |
-| [T2](tasks/t02-fixtures.md) Fixtures into the test data | qa-engineer | Sonnet, medium | G1 | medium |
+| [T2](tasks/t02-fixtures.md) Fixtures into the test data | engineer, not T4's, T8's or T9's | Sonnet, medium | G1 | medium |
 | [T3](tasks/t03-reference.md) Independent reference | qa-engineer | Sonnet, medium | T2 | medium |
 | [Checks](tasks/checks-against-the-reference.md) after T4, T8 and T9 | qa-engineer | Sonnet, medium | T3 and the engine | medium |
 | [T4](tasks/t04-grouping-engine.md) Grouping engine | engineer | **Opus, high** | T2 | critical |
@@ -245,7 +264,7 @@ flowchart LR
 | [T13](tasks/t13-ranking-pages.md) Pages: ranking, filter, variant, cases | engineer, Unslop | Sonnet, medium | T5, T10 | medium |
 | [T14](tasks/t14-comparison-pages.md) Pages: comparison | engineer, Unslop | Sonnet, medium | T13 | medium |
 | [T15](tasks/t15-similar-variants-page.md) Page: similar variants | engineer, Unslop | Sonnet, medium | T11, T14 | medium |
-| [T16](tasks/t16-documents.md) Threat model, module map, glossary, operations | architect | Sonnet, medium | T12 | critical |
+| [T16](tasks/t16-documents.md) Threat model, module map, glossary | architect | Sonnet, medium | T12 | critical |
 | [T17](tasks/t17-qa.md) QA of the whole phase | qa-engineer | Sonnet, medium | T12, T15 | critical |
 | [T18](tasks/t18-security-audit.md) Security audit | security-auditor | Sonnet, medium | T16, T17 | critical |
 | [T19](tasks/t19-independent-review.md) Independent review of the whole branch | independent-reviewer | **Opus, high** | T16, T17 | critical |
@@ -255,10 +274,11 @@ flowchart LR
 
 - Orca Run of its own. One worktree and branch per task (`phase-05/tNN-…`), from the head of `phase-05/variant-explorer`. The
   coordinator merges with merge commits, locally.
+- **Gates take turns.** Agents can run `make check` and `make test` only, each as its own command, and only one at a time on this machine
+  (AER-23, and the shared test queue). Work happens side by side; gate runs do not. The coordinator hands out the turn.
 - **Side by side:** T3, T4 and T5; then T6, T8 and T9; T16 beside the pages. All other tasks run one after another, because they share
   the module's files, the migrations or the contracts.
-- **Only one task at a time** has a migration, the contracts, or a database-backed test session. T3, T4, T8, T9 and the checks need no
-  services.
+- **Only one task at a time** has a migration or the contracts.
 - A small worker question goes to the coordinator, a change of an approved decision to the owner.
 - **Can be postponed without loss:** T9, T11 and T15 (clusters), if the owner wants a smaller phase.
 
@@ -270,11 +290,11 @@ ADRs and documents. Codex is deferred, so the Claude reviewer does every review.
 | Gate | Who decides | What has to be true |
 | --- | --- | --- |
 | **G1** | **Owner** | This package, reviewed independently, is approved |
-| Task handoff | Coordinator | Acceptance evidence item by item, only *May edit* files changed, `make lint` and `make typecheck` pass, and the tests of the change pass. `make test` for T6, T10 and T11 |
+| Task handoff | Coordinator | Acceptance evidence item by item, only *May edit* files changed, and `make check` passes on the delivered commit |
 | Task review | independent-reviewer (guarded subagent) | Every task that changes product code, from the spec and the diff only. One fix round, more only for a blocker |
 | Engine accepted | qa-engineer | The check against the reference passes |
 | Benchmark | Budgets of section 8 | Met: continue. Material: **owner (GX)** |
-| Interface merge | qa-engineer or coordinator | `make e2e` on the merged branch, axe included |
+| Interface merge | coordinator | `make e2e` on the merged branch, axe included |
 | Phase QA, audit, review | T17, T18, T19 | Every finding triaged; every blocker and major fixed and checked again |
 | **G2** | **Owner** | On one commit: `make check`, `make e2e`, contracts and migrations current, secret scan of the history clean, codebase map current, acceptance report complete |
 | G3, G4 | **Owner** | Architectural review and merge |
@@ -284,7 +304,7 @@ new secret-scan exemption; a permission or sandbox change; work outside this pla
 
 ## 11. Security and privacy
 
-- New public surface: seventeen reads whose parameters are typed and bounded, and four `POST`s that only enqueue bounded
+- New public surface: eighteen reads whose parameters are typed and bounded, and three `POST`s that only enqueue bounded
   work. One of them has a body, with a limit on the number and length of names. No file, no outgoing request, no new secret.
 - Names from a log reach SQL as parameters only, and the page as text only.
 - Case IDs can name people. Lists show them, as the event pages already do; errors and logs never contain them.
@@ -314,9 +334,9 @@ interface.
 | Dates without times | Nearly every difference is undetermined | Correct, and explained on the page |
 | Unfinished cases at the end of a log | They look like new, shorter variants | A note on every comparison of periods, and the last-step filter |
 | Memory at one million events is an estimate until T7 | A killed worker | Measured before anything relies on it; long names measured too |
-| A migration of a user's database | Lost or locked data | Additive only, tested from the previous head with data |
+| A migration of a user's database | Lost or locked data; older code stops working on it | Additive only, tested from the previous head with data; a downgrade that removes only the new tables |
 | Disk growth: nothing removes old results | Up to 60 MB per grouping | Stored comparisons are listed and reused. TB-06 |
-| A mistake shared by engine and reference | Wrong numbers that agree | Hand-calculated fixtures come first; the reference is written by another agent, from the text |
+| A mistake shared by engine and reference | Wrong numbers that agree | Hand-calculated fixtures come first; the reference is written by another agent; a third one reviews |
 | Clusters read as facts | "These are the same process" | The guarantee, scope and every difference are always shown |
 | Four copies of the job code | A lease fix is made four times | Section 12 |
 | No CI since the billing lock (EX-1) | Local evidence only | As in Phase 04.1: gates on the exact commit, results recorded |
@@ -345,6 +365,9 @@ Everything decided at G0 is applied and not asked again.
 | **G1-4** | The budgets of section 8, and "material" as more than 10% over a time, or any overrun of memory or storage | Approve |
 | **G1-5** | The design direction in the interface specification, so that the interface tasks do not stop for it | Approve |
 | **G1-6** | Models: Opus with high effort for the three engines and the final review; Sonnet otherwise | Approve: the pattern of Phase 04.1, on your existing subscription |
-| **G1-7** | The shared stack: may the coordinator rebuild and start it (`make up`) for the end-to-end runs of T13, T14, T15 and T17, and stop the application containers afterwards? PostgreSQL and Redis keep running, and no volume is touched | Approve for these four tasks; otherwise I ask each time |
+| **G1-7** | The shared stack: may the coordinator run `make up` for the end-to-end runs of T13, T14, T15, T17 and T20, `make services` if PostgreSQL or Redis is down, and stop the application containers afterwards? **`make up` also applies the three migrations to your local `pulse` database.** Your data stays, but a build from before this phase then needs the downgrade first (section 3) | Approve for this phase. No volume is removed |
+| **G1-8** | A common variant that one side has *only* in cases whose order is not recorded: keep it "common", marked and counted, or call it "undetermined"? D1 can be read either way. Measured: no difference with times to the second; with dates only, **every** common variant of both measured logs would become undetermined, and the comparison would say nothing | Common, marked and counted ([ADR-0041](../../../adr/0041-case-filters-and-stored-variant-comparisons.md)) |
+| **G1-9** | The two benchmarks (T7, T12): you run one prepared command for each in your terminal. The alternative is to let the sandbox read uv's Python and reach the local database, which changes your settings | Run them yourself. No setting changes |
+| **G1-10** | The incremental Cartographer update at the end of the phase (T20), which needs your approval by our rules | Approve |
 
 **After approval,** T2 and T5 start. The next owner gate is G2, unless something material happens before.

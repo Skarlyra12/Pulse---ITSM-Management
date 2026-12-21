@@ -1,11 +1,11 @@
 Move the hand-calculated variant fixtures into the test data
 
 ## Role
-qa-engineer. Read `.claude/agents/qa-engineer.md`, `.claude/rules/ai-engineering.md` and [the rules for every task of this phase](README.md), and follow them.
+engineer. Read `.claude/agents/engineer.md`, `.claude/rules/ai-engineering.md` and [the rules for every task of this phase](README.md), and follow them.
 Model: Sonnet, medium effort.
 
 ## Goal
-The eleven approved fixtures are committed test data, before any engine exists, and every existing test still passes.
+The fourteen approved fixtures are committed test data, before any engine exists, and every existing test still passes.
 
 ## Base
 - Branch: phase-05/variant-explorer
@@ -31,6 +31,7 @@ Governed by: ADR-0039, ADR-0041, ADR-0042. Read each whole.
 Every expected value. Every other dataset. Product code.
 
 ## Constraints
+- You do not take T4, T8 or T9 afterwards: you have seen the check script.
 - Move with `git mv`, byte for byte.
 - **If you disagree with an expected value, stop and report it.** Do not correct it yourself.
 - If the all-datasets analytics test reports a case of a new fixture, work out by hand from ADR-0038 whether that is correct before you list it, and show the calculation in the handoff.
@@ -38,7 +39,7 @@ Every expected value. Every other dataset. Product code.
 ## Acceptance evidence
 - `git diff -M --stat` shows pure renames for the fixtures.
 - `python3 docs/engineering/ai-engineering/phase-05/evidence/g1_spec_check.py` (Python 3.12 or later) reports 0 differences.
-- `make test-unit` passes.
+- `make check` passes.
 - gitleaks reports nothing in the new folder.
 
 ## Deliverable

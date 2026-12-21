@@ -96,7 +96,7 @@ Triggers `<table>_immutable` refuse every `UPDATE` of the four result tables, th
 | `filter_a`, `filter_b` | jsonb | The canonical filters of ADR-0041 |
 | `max_steps`, `compared_steps` | bigint | The limit, and how much of it was used |
 | `limit_reached` | boolean | |
-| `totals` | jsonb | Per side: selected, borderline, without steps, out, order-dependent. Then both, neither, and the variants per class |
+| `totals` | jsonb | Per side: selected, borderline, without steps, out, order-dependent. Then both, neither, the variants and cases per class, and `common_unsure` |
 
 **`variant_comparison_item`.** Primary key `(comparison_id, place)`, unique `(comparison_id, variant_number)`.
 
@@ -118,7 +118,7 @@ Triggers `<table>_immutable` refuse every `UPDATE` of the four result tables, th
 | `max_variants`, `max_steps` | integer | The budgets |
 | `min_cases` | integer | *m* of ADR-0042 |
 | `unavailable` | varchar(32), *null*, check | `too_few_variants` or `too_many_distinct` |
-| `scope` | jsonb | Variants and cases that take part, are too long, are too rare |
+| `scope` | jsonb | Variants and cases that take part, are too long, are too rare, or are left alone |
 
 **`variant_cluster_member`.** Primary key `(clustering_id, max_edits, variant_number)`.
 
@@ -131,15 +131,18 @@ Triggers `<table>_immutable` refuse every `UPDATE` of the four result tables, th
 
 ### Migration rules
 
-- **Additive only.** The three migrations create tables, indexes, one function and triggers. They alter, drop
-  or lock nothing that exists, and need no backfill. Each `downgrade` drops exactly what it created.
-- One head at all times: 2 revises 1, and 3 revises 2. They are written in that order by T6, T8 and T9, which never
+- **Additive only.** The three migrations create tables, indexes, one function and triggers. They alter and drop
+  nothing that exists, and need no backfill. A foreign key to `dataset` takes a short lock on that table while it is
+  created. Each `downgrade` drops exactly what it created.
+- One head at all times: 2 revises 1, and 3 revises 2. They are written in that order by T6, T10 and T11, which never
   run at the same time.
 - `test_migrations.py` already checks the head, drift between models and migrations, and a full downgrade and
   re-upgrade. Each task adds an upgrade from the previous head **with data in it**, and checks that the existing rows are
   unchanged.
-- Rolling back the code without the schema is safe: older code never reads these tables, and a deletion of a dataset
-  still cascades.
+- **Going back to older code needs a downgrade first.** An older build refuses to be ready on a newer schema
+  (ADR-0011), and its own migration step stops at a revision that it does not know. With the newer build still in
+  place: `docker compose run --rm migrate alembic downgrade aea8ee9ab06e`. This removes the variant tables and
+  their results, and nothing else.
 - Order of an upgrade: the migration first, then the API and the worker, as Compose already does. A job of a version the
   worker does not run fails with `algorithm_version_mismatch` and can be requested again.
 
@@ -176,6 +179,29 @@ Paths are under `/api/v1`. All are new, and no existing path, schema or field ch
 | `CaseFilterView` | The normalised filter with times in ISO 8601 UTC, and `version` |
 | `SideTotals` | `selected`, `borderline`, `without_steps`, `out`, `order_dependent` |
 
+**Fields of the answers.** These names are the contract. T6, T10 and T11 add descriptions and types, not names.
+
+| Schema | Fields |
+| --- | --- |
+| `VariantJob` | `id`, `kind`, `status`, `dataset_id`, `grouping_id`, `outcome_id`, `algorithm`, `algorithm_version`, `attempts`, `error` (`code`, `detail`), `timings`, `created_at`, `started_at`, `finished_at` |
+| `VariantGroupingSummary` | `id`, `dataset_id`, `algorithm`, `algorithm_version`, `current`, `variants`, `cases`, `cases_with_steps`, `created_at` |
+| `VariantGrouping` | the summary, and `schema_version`, `config` (`step_rule`, `same_instant`), `events`, `steps`, `other_events` (`lifecycle`, `events`), `cases_with_other_events`, `order_dependent_cases`, `activities`, `activities_never_completed`, `dataset_fingerprint`, `checksum`, `library_versions` |
+| `VariantActivity` | `number`, `activity`, `steps`, `other_events` |
+| `VariantRankingPage` | `filter`, `totals` (`SideTotals`), `variants`, `variants_for_80_percent`, `items`, `next_cursor`. Each item: `variant` (`VariantRef`), `position`, `rank`, `tied`, `cases`, `order_dependent_cases`, all of the selection |
+| `Variant` | `VariantRef`, and `rank`, `tied`, `order_dependent_cases`, `repeated` (`activity`, `times`), `cases_with_steps` (the denominator) |
+| `VariantCase` | `case_id`, `variant_number`, `started_at`, `ended_at`, `other_events`, `order_dependent`, and `outcome` when a filter is given |
+| `VariantComparisonSummary` | `id`, `grouping_id`, `a`, `b` (`CaseFilterView`), `created_at` |
+| `VariantComparison` | the summary, and `totals_a`, `totals_b`, `both`, `neither`, `classes` (`change`, `variants`, `a_cases`, `b_cases`), `common_unsure`, `reads_as_change`, `largest_share` (`cases`, `selected`), `max_steps`, `compared_steps`, `limit_reached`, `algorithm`, `algorithm_version`, `current`, `checksum`, `library_versions` |
+| `VariantComparisonItem` | `place`, `variant` (`VariantRef`), `change`, `a_cases`, `b_cases`, `a_order_dependent`, `b_order_dependent`, `could_be` (`VariantRef` or null) |
+| `VariantClusteringSummary` | `id`, `grouping_id`, `max_variants`, `max_steps`, `unavailable`, `created_at` |
+| `VariantClustering` | the summary, and `min_cases`, `scope` (`taking_part`, `too_long`, `too_rare`, `alone`, each `variants` and `cases`), `algorithm`, `algorithm_version`, `current`, `checksum`, `library_versions` |
+| `VariantCluster` | `representative` (`VariantRef`), `variants`, `cases`. The page: `max_edits`, `max_edits_between_members`, `clusters`, `items`, `next_cursor` |
+| `VariantClusterMember` | `variant` (`VariantRef`), `representative` (number), `distance` |
+| `VariantDifference` | `from`, `to` (`VariantRef`), `distance`, `changes` (`op`, `from_step`, `from_activity`, `to_step`, `to_activity`) |
+
+Every other list is `items` and `next_cursor`. `current` says whether the result comes from the version that this
+code computes. Filter parameters of a `GET`: `from`, `to` once each; `starts_with` and `ends_with` repeated, once per name.
+
 - **Shares are never sent as percentages.** A row has its count, and the page has the total it belongs to.
 - **Lists are cut openly.** `first_steps` always comes with `step_count`; the steps of one variant are paged.
 - **Paging** is by cursor, scoped to the list and all of its parameters (`pulse.pagination`). Variant lists return 50 by
@@ -183,7 +209,7 @@ Paths are under `/api/v1`. All are new, and no existing path, schema or field ch
   the lists of analytics.
 - **Configuration is typed** in these schemas. This phase does not repeat TB-11.
 
-### Grouping (T6; filters come with T8)
+### Grouping (T6; filters come with T10)
 
 | Method and path | Answer |
 | --- | --- |
@@ -192,14 +218,14 @@ Paths are under `/api/v1`. All are new, and no existing path, schema or field ch
 | `GET /variant-jobs/{id}` | `VariantJob`: kind, status, input, attempts, error, timings, `grouping_id`, and `outcome_id` once completed |
 | `GET /variant-groupings/{id}` | `VariantGrouping`: identity, typed configuration, totals, other events by lifecycle value, library versions, checksum, and whether it is of the current version |
 | `GET /variant-groupings/{id}/activities` | Every activity with its steps and other events, paged. `steps=0` is marked. The filter form uses it |
-| `GET /variant-groupings/{id}/variants` | The ranking. T8 adds `from`, `to`, `starts_with`, `ends_with`. The answer repeats the normalised filter, and gives `SideTotals`, the number of variants, and the number that together cover 80% of the selected cases |
+| `GET /variant-groupings/{id}/variants` | The ranking. T10 adds `from`, `to`, `starts_with`, `ends_with`. The answer repeats the normalised filter, and gives `SideTotals`, the number of variants, and the number that together cover 80% of the selected cases |
 | `GET /variant-groupings/{id}/variants/{number}` | One variant, its counts, and its activities that repeat |
 | `GET /variant-groupings/{id}/variants/{number}/steps` | Its steps, paged |
-| `GET /variant-groupings/{id}/cases` | `case_id`, variant number, start, end, other events, `order_dependent`. Parameters combine with *and*: `variant`, `order_dependent`, `without_steps`, `with_other_events`; T8 adds the filter and `outcome` |
+| `GET /variant-groupings/{id}/cases` | `case_id`, variant number, start, end, other events, `order_dependent`. Parameters combine with *and*: `variant`, `order_dependent`, `without_steps`, `with_other_events`; T10 adds the filter and `outcome` |
 
 The events of a case come from the existing `GET /datasets/{id}/events?case_id=`.
 
-### Comparison (T8)
+### Comparison (T10)
 
 | Method and path | Answer |
 | --- | --- |
@@ -207,9 +233,9 @@ The events of a case come from the existing `GET /datasets/{id}/events?case_id=`
 | `GET /variant-groupings/{id}/comparisons` | Stored comparisons with both definitions, newest first, paged |
 | `GET /variant-comparisons/{id}` | Definitions, totals of both sides, both, neither, variants per class, limit and use, identity and checksum; `reads_as_change`: whether "new" and "disappeared" are allowed (ADR-0041); and `largest_share`, the two whole numbers of the largest share on any row, for one scale of the bars |
 | `GET /variant-comparisons/{id}/variants` | Items in display order, or of one `change`. Each has a `VariantRef`, the four counts, and `could_be` as a `VariantRef` |
-| `GET /variant-comparisons/{id}/cases` | `side` = `a`, `b`, `both`, `neither`, `borderline_a`, `borderline_b`, `without_steps_a`, `without_steps_b`; with `variant` and `order_dependent` |
+| `GET /variant-comparisons/{id}/cases` | `side` = `a`, `b`, `both`, `neither`, or one of `borderline`, `without_steps`, `out` followed by `_a` or `_b`; with `variant` and `order_dependent` |
 
-### Clusters (T9)
+### Clusters (T11)
 
 | Method and path | Answer |
 | --- | --- |
@@ -218,21 +244,22 @@ The events of a case come from the existing `GET /datasets/{id}/events?case_id=`
 | `GET /variant-clusterings/{id}` | Budgets, *m*, scope, or `unavailable` with its reason; identity and checksum |
 | `GET /variant-clusterings/{id}/clusters?max_edits=1` | Representatives in ranking order with their numbers of variants and cases, and two fields for the guarantee: `max_edits` and `max_edits_between_members` (twice as many) |
 | `GET /variant-clusterings/{id}/members?max_edits=1&representative=` | Members by distance, then position |
-| `GET /variant-clusterings/{id}/excluded?reason=too_long` | The variants left out, for `too_long` or `too_rare` |
+| `GET /variant-clusterings/{id}/excluded?reason=too_long` | The variants left out, for `too_long`, `too_rare` or `alone` |
 | `GET /variant-groupings/{id}/variants/{number}/difference?from={number}` | The changes from one variant to another, in order: `op` (`keep`, `replace`, `remove`, `add`), the activity on each side, and its step number |
 
 ### Errors
 
 RFC 9457 problems from the existing handlers (ADR-0009). A detail holds counts and limits, never a submitted
-value.
+value. One known exception stays as it is: the location of a framework validation error names an unknown member of a
+request body (TB-19).
 
 | Status, code | When |
 | --- | --- |
 | 404 `variant-job-not-found`, `variant-grouping-not-found`, `variant-not-found`, `variant-comparison-not-found`, `variant-clustering-not-found`; existing `dataset-not-found` | |
 | 422 existing `dataset-too-large` | Over the event limit, with the limit |
 | 422 existing `unknown-activity` | A filter names activities without a step: their number |
-| 422 `invalid-case-filter` | `from` is not before `to`; a time without an offset; `outcome` without a filter |
-| 422 `difference-too-long` | A variant has more than 200 steps, with the limit |
+| 422 `invalid-case-filter` | `from` is not before `to`; a time without an offset or with more than six fractional digits; `outcome` without a filter |
+| 422 `difference-too-long` | A variant has more steps than the clustering budget, with the limit |
 | 409 `grouping-not-supported` | A comparison or clustering of a version this code does not read: request the grouping again |
 | 503 existing `provenance-timeout` | Every read above runs under `PULSE_PROVENANCE_TIMEOUT_MS` |
 | 400 existing `invalid-cursor`, `cursor-mismatch` | |
@@ -247,8 +274,8 @@ Job failures use stable codes: `dataset_not_found`, `dataset_changed`, `too_many
 | --- | --- | --- |
 | `PULSE_VARIANTS_MAX_EVENTS` | 1,000,000 | T6 |
 | `PULSE_VARIANTS_LEASE_SECONDS`, `PULSE_VARIANTS_MAX_ATTEMPTS` | 600, 3 | T6 |
-| `PULSE_VARIANTS_COMPARISON_MAX_STEPS` | 5,000,000 | T8 |
-| `PULSE_VARIANTS_CLUSTER_MAX_VARIANTS`, `PULSE_VARIANTS_CLUSTER_MAX_STEPS` | 1,000, 200 | T9 |
+| `PULSE_VARIANTS_COMPARISON_MAX_STEPS` | 5,000,000 | T10 |
+| `PULSE_VARIANTS_CLUSTER_MAX_VARIANTS`, `PULSE_VARIANTS_CLUSTER_MAX_STEPS` | 1,000, 200 | T11 |
 
 Each is added in the same commit to `config.py`, `.env.example` and `compose.yaml`. The last three are part of an
 identity: changing one gives new results and leaves the old ones as they are.
@@ -257,11 +284,11 @@ identity: changing one gives new results and leaves the old ones as they are.
 
 `packages/contracts/openapi.json` and `packages/contracts/src/schema.d.ts` are generated, never edited.
 
-1. **One owner at a time.** Only T6, T8 and T9 may change them, and they run one after another.
-2. Each runs `make contracts` after its last API change and commits the output in a commit of its own.
-   `make contracts-check` must pass on the delivered commit.
+1. **One owner at a time.** Only T6, T10 and T11 may change them, and they run one after another.
+2. `make check` regenerates both files and stops if they differ from the commit. So a task runs it after its last API
+   change, commits the regenerated files in a commit of their own, and runs it again. The second run must pass.
 3. **Additions only.** The handoff shows `git diff --numstat` of `openapi.json` against the base, with an
    explanation of every removed line. A removed or changed existing member stops the task (GX).
-4. The interface uses the generated types only. T11 to T13 change no contract; a missing field goes back to the
+4. The interface uses the generated types only. T13 to T15 change no contract; a missing field goes back to the
    coordinator.
 5. Tests of displayed fields read real API responses, so that a field the API never fills is caught (TB-21).

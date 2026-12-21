@@ -1,4 +1,4 @@
-Bring the threat model, module map, glossary and operations notes up to date
+Bring the threat model, module map and glossary up to date
 
 ## Role
 architect. Read `.claude/agents/architect.md`, `.claude/rules/ai-engineering.md` and [the rules for every task of this phase](README.md), and follow them.
@@ -19,12 +19,11 @@ Governed by: ADR-0039, ADR-0040, ADR-0041, ADR-0042. Read each whole.
 3. The sections B8 to B10 of the threat model: the form and the test names.
 
 ## May edit
-- `docs/security/threat-model.md`: a section for process variants, its assets, its boundary, and RB-8's scope
+- `docs/security/threat-model.md`: a section for process variants, its assets and its boundary
 - `docs/architecture/domain-modules.md`: section 6
 - `docs/architecture/glossary.md`: step, sequence, variant, form, order-dependent, order-compatible, case filter, borderline case, undetermined, representative
 - `docs/architecture/README.md`: if it lists the modules
-- `docs/operations/resource-budget.md`: a section for variants jobs, from the measurements
-- `datasets/synthetic/README.md`: only a wrong statement
+- `docs/engineering/exceptions-and-release-blockers.md`: the new paths in the scope of RB-8
 
 ## Must not edit
 Product code, ADRs, the roadmap and the codebase map (T20).
@@ -35,7 +34,7 @@ Product code, ADRs, the roadmap and the codebase map (T20).
 - Measured numbers only, each with its source.
 
 ## Acceptance evidence
-- The links resolve (`make agents-check`), and every named test is found with `grep`.
+- `make check` passes, which includes the links, and every named test is found with `grep`.
 - A list of the statements that differ from the plan.
 
 ## Deliverable

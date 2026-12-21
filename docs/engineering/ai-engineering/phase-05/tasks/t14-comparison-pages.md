@@ -22,6 +22,7 @@ Governed by: ADR-0041, ADR-0039, ADR-0012. Read each whole.
 - `apps/web/src/app/variants/[id]/compare/*`, only `page.tsx`
 - `apps/web/src/app/variant-comparisons/[id]/*`, only `page.tsx`
 - `apps/web/src/app/variant-comparisons/[id]/cases/*`, only `page.tsx`
+- `apps/web/src/app/variant-comparisons/[id]/*`, only `page.test.tsx`: failed loads
 - `apps/web/src/app/variants/[id]/*`, only `page.tsx`: the link
 - `apps/web/src/components/variants/`: comparison form, sentences, table, bars and their tests
 - `apps/web/src/components/variants/*`, only `variants.module.css`
@@ -34,7 +35,7 @@ Governed by: ADR-0041, ADR-0039, ADR-0012. Read each whole.
 The API, the contracts, the global styles.
 
 ## Constraints
-- "New" and "disappeared" only when `reads_as_change` is true.
+- "New" and "disappeared" only when `reads_as_change` is true. The number of common variants that rest on unrecorded order is said whenever it is not zero.
 - **An undetermined or unchecked variant is never counted, coloured or worded as new or disappeared.**
 - The bars repeat numbers that are in the row, on one scale for the whole comparison (`largest_share`).
 - No red or green for a class.
@@ -43,7 +44,7 @@ The API, the contracts, the global styles.
 - Component tests with real responses: every class; the sentence for each combination of totals; one side empty; the limit reached; `could_be` equal to the row's own variant.
 - End to end: compare two periods, narrow to one class, open the cases of a side, open the comparison again from its link with the same numbers; axe at the three widths; keyboard alone.
 - Unslop's checklist as in T13.
-- `make lint`, `make typecheck`, `make test-web` pass; `make e2e` passes on the merged branch.
+- `make check` passes; `make e2e` passes on the merged branch.
 
 ## Deliverable
 Small local commits on the task branch and a handoff report in the format of `docs/engineering/ai-engineering/templates/handoff-report.md`.

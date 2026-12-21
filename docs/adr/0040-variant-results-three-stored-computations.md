@@ -41,8 +41,13 @@ computation. Import-linter contracts enforce all of it.
   limit, is not.
 - A comparison and a clustering accept only the grouping versions they declare. Any other is refused
   when requested and again by the worker.
-- The **checksum** is the SHA-256 of the canonical content. It holds no dataset ID, time or
-  measurement, so one log imported as CSV, JSON and XES gives one checksum.
+- The **checksum** is the SHA-256 of the canonical JSON of the result's content: the algorithm, its version, the
+  schema version, the configuration (or filters and limit, or budgets), every total, and a digest of each of its
+  tables. A digest covers every column except the result's own ID, in primary-key order, one JSON array a row, as in
+  the analytics results. So **case starts and ends are covered**: periods depend on them. A comparison and a
+  clustering contain their grouping's checksum.
+- Left out: IDs and the dataset's fingerprint, when a row was created, how long it took, and library versions. So one log
+  imported as CSV, JSON and XES gives one checksum.
 - The versions of Pulse, Python and Polars are stored beside each result and are in neither key nor checksum.
   This meets ADR-0012's third rule for this module.
 - Recomputing a stored result must give the stored checksum. If it does not, the job fails and nothing is
@@ -92,9 +97,18 @@ deliberately *not* foreign keys:
 **Immutability.** A trigger refuses every `UPDATE` of the eight result tables. Rows leave only by cascade.
 
 **Retention.** None in this phase: a result stays until its dataset is deleted, and nothing removes old
-versions, comparisons or clusterings. TB-06 decides that for all modules together. Measured sizes, indexes
-included: about 34 MB for a grouping of a million ITSM events, 41 MB when nearly every case differs, at
-most 15 MB for one comparison and 0.4 MB for one clustering.
+versions, comparisons or clusterings. TB-06 decides that for all modules together. In demo mode visitors only read
+prepared results: every request for a computation is a write, and the write guard refuses it (ADR-0013).
+
+Sizes measured on tables of this shape, indexes included
+([evidence](../engineering/ai-engineering/phase-05/evidence/README.md), section 4): about 34 MB for a grouping of a million
+ITSM events, 41 MB for 98,000 cases that nearly all differ, about 15 MB for a comparison of 98,000 variants, and 0.4 MB
+for a clustering. They grow with cases and variants: a million events in three-step cases, all different, would need
+about three times as much.
+
+**Provenance.** A case row names its dataset and case, not its events. ADR-0032 asks for event IDs on every
+observation. Here the observation *is* the whole case, whose events are read by its case ID, so a list of IDs would only
+repeat them.
 
 ### Limits
 
@@ -109,10 +123,25 @@ within the memory budget; otherwise it is lowered before release.
 
 ### Checked before publication
 
+Grouping:
+
 - the cases of all variants, plus the cases without a step, are the dataset's cases, each exactly once;
 - the steps of all cases, plus the other events, are the dataset's events;
 - numbers and positions are complete, unique and in their defined order, and ranks follow from the counts;
 - the order-dependent cases of all variants are the grouping's total.
+
+Comparison:
+
+- the cases of all rows add up, for each side, to the selected cases of its filter, and so do the order-dependent ones;
+- selected, borderline, without a step and out add up to all cases, for each side;
+- places are complete, every variant with a selected case has one row, and `could_be` is set exactly for
+  `undetermined` and names a variant that the other side holds, borderline cases included.
+
+Clustering, for each threshold:
+
+- every variant that takes part has one row; a representative names itself, at distance 0;
+- every member is within the threshold of its representative, which is ranked before it;
+- the variants that take part, are too long, are too rare or are left alone add up to all variants.
 
 A violation fails the job (`invariant_violation`) and stores nothing.
 

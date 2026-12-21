@@ -28,6 +28,7 @@ Governed by: ADR-0041, ADR-0040, ADR-0039, ADR-0009, ADR-0020, ADR-0021, ADR-003
 - `apps/api/src/pulse/modules/variants/*`, only `api.py`
 - `apps/api/src/pulse/migrations/versions/`: one new file
 - `apps/api/src/pulse/config.py`, `.env.example`, `compose.yaml`: the comparison limit
+- `apps/api/pyproject.toml`: the new filter file in the contract of the engine
 - `apps/api/tests/integration/*`, only `test_variants.py`
 - `apps/api/tests/integration/test_migrations.py`
 - `apps/api/tests/unit/test_config.py`
@@ -41,13 +42,13 @@ Governed by: ADR-0041, ADR-0040, ADR-0039, ADR-0009, ADR-0020, ADR-0021, ADR-003
 - **One SQL expression decides an outcome,** for the API and for the worker. Names reach it as bound parameters, already turned into numbers.
 - Lists behind a stored comparison are computed from its *stored* filters, by the code of their stored version.
 - A refused filter gives a count or a rule, never a submitted value.
+- Write the migration by hand, as T6 did.
 - A comparison accepts groupings of version 1.0.0 only, checked at the request and by the worker.
 
 ## Acceptance evidence
 - Integration tests: every `filters` and `comparisons` fixture through the API; period boundaries to the microsecond; offsets; both spellings of one filter share one result; **AC-4:** with a second grouping version and a second comparison version stored beside it, the old comparison gives the same numbers and lists; every count equals its list, sides, both, neither and borderline included; the limit; an unsupported grouping; deletion during a job.
 - Migration test from migration 1 with a stored grouping.
-- `EXPLAIN` of the filtered ranking and of one side's cases for 100,000 events.
-- `make contracts-check` passes with additions only; `make lint`, `make typecheck`, `make test` pass.
+- `openapi.json` has additions only; `make check` passes twice in a row.
 
 ## Deliverable
 Small local commits on the task branch and a handoff report in the format of `docs/engineering/ai-engineering/templates/handoff-report.md`.

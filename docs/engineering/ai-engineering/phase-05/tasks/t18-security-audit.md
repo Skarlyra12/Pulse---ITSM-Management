@@ -16,7 +16,7 @@ Critical: yes
 ## Context sources
 Governed by: ADR-0009, ADR-0013, ADR-0020, ADR-0021, ADR-0040, ADR-0041. Read each whole.
 
-1. The diff of the phase, `git diff <merge base with main>...HEAD`.
+1. The diff of the phase, `git diff 1139327...HEAD` (the phase base; do not use the local `main`, which is older).
 2. `docs/security/threat-model.md`, with T16's new section.
 3. `docs/engineering/ai-engineering/phase-05/data-and-api.md` and `docs/engineering/ai-engineering/phase-05/plan.md`, section 11.
 4. `gate-table.md` in `docs/engineering/ai-engineering/phase-05/evidence/`: you run no suite.

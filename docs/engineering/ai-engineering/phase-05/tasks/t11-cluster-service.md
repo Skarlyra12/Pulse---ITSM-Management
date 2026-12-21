@@ -39,12 +39,13 @@ Governed by: ADR-0042, ADR-0040, ADR-0009, ADR-0020, ADR-0021, ADR-0030. Read ea
 ## Constraints
 - The attempt renews its lease while it computes distances. A clustering at both budgets takes longer than a short lease.
 - The answer for clusters always has `max_edits` and `max_edits_between_members`. Descriptions in the contract say what is guaranteed and what is not.
-- A difference is computed in a worker thread of the API, not on its event loop, and is refused above 200 steps before anything is read twice.
+- A difference is computed in a worker thread of the API, not on its event loop, and is refused above the budget of steps before it is computed.
+- Write the migration by hand, as T6 did.
 
 ## Acceptance evidence
-- Integration tests: the `clusters` and `all-distinct` fixtures through the API; members, representatives and excluded variants add up to all variants; a changed budget gives a new clustering and leaves the ranking and the old clustering as they were; the difference at 200 and 201 steps; a lease shorter than the computation.
+- Integration tests: the `clusters`, `all-distinct` and `one-left` fixtures through the API; members, representatives and excluded variants add up to all variants; a changed budget gives a new clustering and leaves the ranking and the old clustering as they were; the difference at 200 and 201 steps; a lease shorter than the computation.
 - A test that the contract's descriptions of clusters contain the sentence of the interface specification on the guarantee.
-- `make contracts-check` passes with additions only; `make lint`, `make typecheck`, `make test` pass.
+- `openapi.json` has additions only; `make check` passes twice in a row.
 
 ## Deliverable
 Small local commits on the task branch and a handoff report in the format of `docs/engineering/ai-engineering/templates/handoff-report.md`.
