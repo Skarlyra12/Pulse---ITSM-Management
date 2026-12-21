@@ -100,6 +100,40 @@ test("an XES import works through the UI", async ({ page }) => {
   await expect(report.getByText("Accepted events", { exact: true }).locator("..")).toContainText(
     "812",
   );
+
+  // Leave the stack as found: each run used to add one e2e-xes dataset (TB-16).
+  await page.getByRole("link", { name: "Explore events" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText(name);
+  await page.getByRole("button", { name: "Delete dataset" }).click();
+  await page.getByRole("button", { name: "Delete permanently" }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByRole("region", { name: "Event logs" })).not.toContainText(name);
+});
+
+test("at a narrow width the events table scrolls and the keyboard can reach it (TB-20)", async ({
+  page,
+}) => {
+  const name = `e2e-narrow-${Date.now()}`;
+  await page.goto("/import");
+  await page.getByLabel("Event log (CSV, JSON or XES)").setInputFiles(TINY_CSV);
+  await expect(page.getByRole("heading", { name: "3 · Field mapping" })).toBeVisible();
+  await page.getByLabel("Dataset name").fill(name);
+  await page.getByRole("button", { name: "Start import" }).click();
+  await expect(page.getByTestId("job-state")).toHaveText("Completed", { timeout: 30_000 });
+  await page.getByRole("link", { name: "Explore events" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText(name);
+
+  await page.setViewportSize({ width: 320, height: 800 });
+  const rows = page.getByRole("region", { name: "Event rows" });
+  await expect(rows).toHaveAttribute("tabindex", "0");
+  await rows.focus();
+  await expect(rows).toBeFocused();
+
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.getByRole("button", { name: "Delete dataset" }).click();
+  await page.getByRole("button", { name: "Delete permanently" }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByRole("region", { name: "Event logs" })).not.toContainText(name);
 });
 
 test("a malformed dataset address is a not-found page, not an outage", async ({ page }) => {
