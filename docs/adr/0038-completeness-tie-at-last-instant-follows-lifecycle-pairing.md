@@ -38,7 +38,8 @@ disagreeing and the case is `undetermined`, although ADR-0029 already says which
 last. Throughput leaves such cases out. The outcome is visible and explained, never a
 wrong number, but it removes ordinary finished cases from throughput. Architectural
 review 04 (finding 2) recorded it as TB-02 and made its correction mandatory before
-Phase 05. The owner approved the rule below at G1 of Phase 04.1 (2026-12-18).
+Phase 05. The owner approved a pairing-based rule at G1 of Phase 04.1 (2026-12-18), the
+first text of this record at GX-1 (2026-12-20) and the rule below at G2 (2026-12-21).
 
 ADR-0028 and ADR-0029 are accepted and immutable (ADR-0001, ADR index). A changed decision
 gets a new record. This record amends ADR-0028's tie check; the pointer from ADR-0028 to
@@ -159,20 +160,25 @@ candidate, as every complete is.
 
 Case status is independent of the order of same-instant events, under both policies. The
 status depends on which events exist at the last instant, their activities, lifecycles and,
-under `disambiguate`, their resources; it does not depend on the order in which they were
-written. ADR-0029 puts each instant in a fixed arrangement (completes closing open
+under `disambiguate`, their resources, on the executions open before that instant, and on
+any suspend or resume of the activity in the case; it does not depend on the order in which
+the same-instant events were written. ADR-0029 puts each instant in a fixed arrangement (completes closing open
 executions, starts, remaining completes), so a complete written before its own start pairs
 with it as if written after (E2); and where the arrangement leaves several completes in
 the source order, the status is the one every order agrees on, `undetermined` when they
 disagree. The reference implementation is held to this in the property test, which
 shuffles events within an instant.
 
-Two things still follow the source order, unchanged from 1.0.0 and ADR-0029:
+Case status is the only output this record makes independent of the order. Everything else
+keeps the canonical order of ADR-0018, ADR-0028 and ADR-0029, unchanged from 1.0.0:
 
-- **Which complete the executions table pairs**, so the processing and waiting times of
-  that execution for the same class of case (TB-17).
-- **The case's displayed `last_event`**, which stays ADR-0028's canonical last event
-  (finding R-6, example E2).
+- **Which complete an execution pairs with**, at any instant, and so the paired and
+  ambiguous counts and the processing times (TB-17).
+- **Waiting times**, also of an execution whose pairing is certain, when another activity
+  completes at the instant it starts.
+- **The displayed first and last event**; `last_event` stays ADR-0028's canonical last
+  event (finding R-6, example E2).
+- **Transitions, their elapsed times and the rankings built on them.**
 
 A reader can therefore see a paired execution at T in the executions table of a case that
 is `undetermined`: the table shows the pairing of the order the source wrote, the status
@@ -291,4 +297,4 @@ Events are of `Close` at the last instant T, unless stated. Statuses are given a
   `algorithm_version` on each result tells them apart.
 - ADR-0028's pointer to this record is added when this record is accepted (review of
   Phase 04.1, G3). Until then ADR-0028 and ADR-0029 stand as accepted, and this record
-  is *Proposed*; the engine is not changed before it is approved at GX-1.
+  is *Proposed*.
