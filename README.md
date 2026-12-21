@@ -11,8 +11,8 @@ Every figure Pulse reports is computed deterministically from source events and 
 traced back to them. There are no generative models in the engine and no placeholder
 metrics ([ADR-0012](docs/adr/0012-deterministic-traceable-analytics.md)).
 
-> **Status: Phase 04 (performance and bottleneck analysis) accepted at review 04, with
-> qualifications; Phase 04.1 (hardening) comes next.** Pulse imports CSV, JSON and XES
+> **Status: Phase 04 (performance and bottleneck analysis) and its hardening phase, 04.1, are
+> accepted; Phase 05 (process variants) is next and has not started.** Pulse imports CSV, JSON and XES
 > event logs with a traceable quality report, discovers directly-follows graphs natively,
 > and draws them in an interactive explorer. It now measures time: elapsed time between
 > events, case throughput under a declared completion policy, processing and waiting time

@@ -36,7 +36,7 @@ start a new record.
 | [0025](0025-rendering-budgets-and-degradation.md) | Rendering budgets of 300 activities and 1,500 transitions, with explicit degradation | Accepted (Phase 03 review) |
 | [0026](0026-explorer-interaction-and-accessibility.md) | Explorer interaction: URL state, keyboard paths, an inspector, a non-graph alternative | Accepted (Phase 03 review, with F-14 and F-17) |
 | [0027](0027-view-identity-cursors-and-caching.md) | View identity, no view cursors, and no view caching | Accepted (Phase 03 review, with F-15 and F-16) |
-| [0028](0028-temporal-semantics-and-case-completeness.md) | Temporal metric semantics, case completeness and censoring | Accepted (Phase 04 review, with the known limitation TB-02, mandatory before Phase 05) |
+| [0028](0028-temporal-semantics-and-case-completeness.md) | Temporal metric semantics, case completeness and censoring | Accepted (Phase 04 review); tie check at the last instant amended by 0038 |
 | [0029](0029-lifecycle-pairing.md) | Lifecycle pairing: which start and which complete form one execution | Accepted (Phase 04 review, with qualifications) |
 | [0030](0030-analytics-identity-execution-and-caching.md) | Analytics result identity, versioning, execution and caching | Accepted (Phase 04 review, with qualifications: retention TB-06, memory TB-04) |
 | [0031](0031-distribution-statistics-and-bottleneck-indicators.md) | Distribution statistics and bottleneck indicators | Accepted (Phase 04 review, with qualifications) |
@@ -46,7 +46,7 @@ start a new record.
 | [0035](0035-repository-knowledge-sources-and-rag-readiness.md) | The repository is the knowledge base; retrieval is prepared for, not built | Proposed |
 | [0036](0036-agents-run-on-existing-subscriptions-only.md) | Agents run on the owner's existing subscriptions only | Proposed |
 | [0037](0037-adaptive-orchestration-and-engineering-retrieval.md) | Adaptive orchestration and engineering retrieval | Accepted |
-| [0038](0038-completeness-tie-at-last-instant-follows-lifecycle-pairing.md) | The completeness check at a case's last instant follows lifecycle pairing | Proposed |
+| [0038](0038-completeness-tie-at-last-instant-follows-lifecycle-pairing.md) | The completeness check at a case's last instant follows lifecycle pairing | Accepted (Phase 04.1, G3); amends 0028 |
 
 ADRs 0001–0013 were reviewed at the Phase 00 architectural review (2026-12-14). All were
 accepted; 0011 with a restriction on rolling deployments; 0004 after revision to

@@ -11,8 +11,8 @@ when its criteria are demonstrably met.
 | 02 | Native process discovery engine | Process Discovery | Done (merged 2026-12-14 after review 02) |
 | 03 | Interactive process explorer | Process Discovery (graph views), web: process explorer | Done (merged 2026-12-14 after review 03) |
 | 04 | Performance and bottleneck analysis | Process Analytics, web: analytics and the explorer's time measure | Done (merged 2026-12-18; accepted at review 04 with qualifications) |
-| 04.1 | Hardening | Process Analytics | **Next**: mandatory before Phase 05 |
-| 05 | Process variant explorer | Process Variants | Planned (starts only after Phase 04.1 is accepted) |
+| 04.1 | Hardening | Process Analytics | Done (merged and accepted 2026-12-21 at G3) |
+| 05 | Process variant explorer | Process Variants | **Next**: not started; begins with a brief the owner approves |
 | 06 | Conformance checking | Conformance Checking | Planned |
 | 07 | Organizational and SLA intelligence | Organizational Intelligence | Planned |
 | 08 | Scenario simulation | Simulation | Planned |
@@ -146,7 +146,7 @@ Scope as approved at architectural review 03, ADRs 0028 to 0032:
   IDs.
 - **The explorer's time measure:** times on the transitions of the current view, from a
   stored result, with inspection, a list alternative and the provenance of each figure.
-- **Ground truth:** six hand-calculated fixtures, an independent reference implementation
+- **Ground truth:** seven hand-calculated fixtures, an independent reference implementation
   under property-based tests, and the simulation's own record of the three scenarios.
 
 Arrival rates, business calendars, variants, conformance, SLA rules, organisational
@@ -180,7 +180,15 @@ implementation, independent review, QA, evidence and architectural acceptance
 behaviour; the affected decision records are amended; every delivery gate passes on the
 exact delivered commit; the phase is accepted at its architectural review.
 
-**Phase 05 does not begin until Phase 04.1 is accepted.**
+**Accepted at G3 (2026-12-21)**, merged as PR #13 (`4b3b55c`). Delivered: TB-02, TB-03, TB-05,
+TB-07 and TB-10, and TB-08 in part (a waiting time shows when the earlier step completed, not
+which activity it was; TB-21). ADR-0038 is accepted and amends ADR-0028's tie check; the
+analytics algorithm version is 1.1.0, and stored 1.0.0 results are served as they were computed.
+TB-17 to TB-21 are open in the [backlog](engineering/technical-backlog.md). Evidence, risks and
+compatibility limits: the
+[closure report](engineering/ai-engineering/phase-04.1/closure-report.md).
+
+Phase 05 can now be planned. It starts with its own brief, which the owner approves.
 
 ## Phase 05: Process variant explorer
 

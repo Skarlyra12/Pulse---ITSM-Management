@@ -10,8 +10,9 @@
   for this report.
 - **Each gate result names its commit.** The gates on the final commit cannot be recorded in
   it; they are in the pull request description. Both T9 reviews are in
-  [evidence/reviews.md](evidence/reviews.md). The owner accepted the G2 evidence on
-  2026-12-21; accepting the phase is the owner's decision at G3.
+  [evidence/reviews.md](evidence/reviews.md). The owner accepted the G2 evidence and,
+  at G3, the phase on 2026-12-21. The [closure report](closure-report.md) has the merge, the
+  risks and the compatibility limits.
 
 ## 1. Outcome
 
@@ -43,7 +44,7 @@ findings" on `a817e96`) predates option C.
 
 | Item | Class | Delivered | Evidence |
 | --- | --- | --- | --- |
-| TB-02 tie at the last instant | Must | Yes; R-2 closed by option C | ADR-0038 (Proposed; amended 2026-12-21); engine 1.1.0; fixtures `tie-at-end` and `tie-order` |
+| TB-02 tie at the last instant | Must | Yes; R-2 closed by option C | ADR-0038 (accepted at G3; amended 2026-12-21); engine 1.1.0; fixtures `tie-at-end` and `tie-order` |
 | TB-03 echoed activity names | Must | Yes | 422 with `unknown_activity_count`; no submitted name in the body |
 | TB-05 drill-down timeout | Should | Yes | 503 `provenance-timeout` under a held lock |
 | TB-07 forged cursor | Should | Yes, for analytics and discovery | Reproduced first (10 failures), then refused with 400; the event and rejection lists are TB-18 |
@@ -63,10 +64,10 @@ migration or contract change (EC-5, below). No Codex and no paid API.
 | EC-3 | TB-03 corrected | `7150dc6` fails on the old code (1 failed, 389 passed, with a 4,096-character name); passes after `6ff33ba`; mutant caught | Met |
 | EC-4 | Each should item has a failing test and a caught mutant | TB-05: `b1bba96`, 10 failures before the fix; TB-07 four mutants; TB-08 and TB-10 web tests and four web mutants; 12 mutants for the original items, five more for option C (one of them for S-3) and two for the 1.0.0 compatibility, all caught (section 7) | Met; TB-08 partly, accepted as partial delivery (R-1) |
 | EC-5 | Nothing outside the plan changed | `git diff --stat f31b7d3..HEAD` over contracts, migrations, `uv.lock`, `package-lock.json` and notices is empty (re-run for this report); one Alembic head `aea8ee9ab06e` (derived by reading, T7) | Met |
-| EC-6 | Decision records amended | ADR-0038 indexed (`594ccf0`); amended for option C (`4b3983d`), which also settles R-5 and R-6, with two wording corrections after the second T9 review (T10b); threat-model rows for TB-03, TB-05 and TB-07 (`d6a36ee`), corrected after the audit (`211ac12`); T8 passes on `211ac12` | Met; ADR-0038's status (Proposed) is the owner's at G3 |
-| EC-7 | Delivery gates green on the exact delivered commit | On `beafa96` (section 7): `make check`, the build, the end-to-end suite and the mutants pass. After it, only `.gitleaksignore` and records changed; `make check` and the secret scans are rerun on the final commit, and their results are in the pull request description | Met on `beafa96`; the final commit's results are in the pull request |
+| EC-6 | Decision records amended | ADR-0038 indexed (`594ccf0`); amended for option C (`4b3983d`), which also settles R-5 and R-6, with two wording corrections after the second T9 review (T10b); threat-model rows for TB-03, TB-05 and TB-07 (`d6a36ee`), corrected after the audit (`211ac12`); T8 passes on `211ac12` | Met; ADR-0038 accepted at G3 |
+| EC-7 | Delivery gates green on the exact delivered commit | `make check` and the secret scans pass on the delivered commit `a3dc753`; the build, the end-to-end suite and the mutants pass on `beafa96` (section 7), after which only `.gitleaksignore` and documents changed | Met |
 | EC-8 | Independent review and security audit done, findings triaged | Sections 5 and 8; both T9 reviews and the final check of the fixes, with their triage, in [evidence/reviews.md](evidence/reviews.md) | Met: T8 pass; T9 approve with findings, all fixed except the stale codebase map (F-1), which the owner schedules before Phase 05 |
-| EC-9 | Accepted | The owner at G3, and the merge at G4 | **Pending** |
+| EC-9 | Accepted | Merged as pull request #13 (`4b3b55c`) and accepted by the owner at G3, 2026-12-21 | Met |
 
 ## 4. Commit graph and integration order
 
@@ -325,7 +326,7 @@ as a pull request.
 | Outputs other than the case status still follow the source order (pairing, processing and waiting times, displayed first and last event, transitions and rankings); a case can be `undetermined` beside a paired execution | Section 6.1; ADR-0038; TB-17 (Minor) |
 | TB-08 accepted as partial delivery: the cell has no activity or resource; the contract text "When it is not the row's own" reads an empty value as the row's own activity | Section 6.2; TB-21 |
 | Six exceptions in `.gitleaksignore`, by exact fingerprint. They name commit `f1ee165`, so a squash or a rebase would bring the six findings back | Section 7; merge with a merge commit, which the `main` ruleset requires |
-| `docs/CODEBASE_MAP.md` is stale: 25 code files changed since it was made, and it does not name `settled_starts` | T9 finding F-1; the owner has scheduled the refresh before Phase 05 |
+| `docs/CODEBASE_MAP.md` is stale: 25 code files changed since it was made, and it does not name `settled_starts` | T9 finding F-1. Refreshed at G3 (`7dda95d`) |
 | Event and rejection list cursors can end in a 500; nested cursor `RecursionError` (not reproduced) | TB-18 |
 | Validation error location repeats an unknown member name | TB-19 |
 | Tables that scroll sideways are not keyboard-reachable; about 20 px spare at 1440 px | TB-20 |
@@ -336,16 +337,19 @@ as a pull request.
 | Release blockers RB-6 (demo write protection) and RB-8 (rate limits) | Unchanged; RB-8 now also covers the analytics read endpoints |
 
 New rows TB-17 to TB-21 are in the [technical backlog](../../technical-backlog.md), status
-Open. Backlog statuses for TB-02, TB-03, TB-05, TB-07, TB-10 say "Corrected in Phase 04.1,
-pending acceptance" with their commits, TB-08 says "Partly corrected, accepted as partial
+Open. Until G3, the backlog statuses for TB-02, TB-03, TB-05, TB-07 and TB-10 said "Corrected
+in Phase 04.1, pending acceptance" with their commits, and TB-08 said "Partly corrected, accepted as partial
 delivery (owner, 2026-12-21)"; TB-17 is narrowed to Minor and TB-21 carries the contract
-wording. The entries leave the backlog only after G3.
+wording. At G3 the corrected entries moved to "Closed in Phase 04.1" in the backlog.
 
 ## 11. Decisions asked of the owner at G3
 
+**Outcome (2026-12-21):** the owner accepted the phase and ADR-0038. Items 1, 3, 4 and 7 are
+done. TB-17 to TB-21 stay open with the severities the reviews proposed (items 2 and 5), and item
+6 is left for a later framework decision. The list is kept as it was asked.
+
 Decided at G2 and not asked again: R-2 (option C, section 6.1), TB-08 (partial delivery,
-section 6.2) and the secret-scan exceptions (section 7). Accepting the phase is the owner's
-decision at G3.
+section 6.2) and the secret-scan exceptions (section 7).
 
 1. **ADR-0038's status.** Proposed today, with the amendment of 2026-12-21; the owner sets
    Accepted (or amends it) at G3.
