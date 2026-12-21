@@ -58,10 +58,10 @@ migration or contract change (EC-5, below). No Codex and no paid API.
 
 | # | Criterion | Evidence | Status |
 | --- | --- | --- | --- |
-| EC-1 | TB-02 corrected as ADR-0038 states | `tie-at-end` fixture written by hand first; 5 failures on the base (`178f276`), pass after `8c59849`; the pipeline test reads every case's status against `expected.json` under both policies (`0c71e00`); property test against an independent reference (standard library only, own pairing, T9 check 4); seven earlier fixtures unchanged and no status change on any committed dataset (T9 check 6). For option C: `tie-order` fixture (E11 to E17) and reference first (`852b0bb`, 7 failures on the old engine), engine `3a2f992`; an exhaustive test over 1,990 combinations in 34,710 orders under each policy, where every order gives the one status the reference gives; on the 19 committed datasets only 4 statuses change, all in `tie-order` under `disambiguate` ([gate table](evidence/gate-table.md), "T2b") | Met for E1 to E17 under both policies, pending the second T9 review |
+| EC-1 | TB-02 corrected as ADR-0038 states | `tie-at-end` fixture written by hand first; 5 failures on the base (`178f276`), pass after `8c59849`; the pipeline test reads every case's status against `expected.json` under both policies (`0c71e00`); property test against an independent reference (standard library only, own pairing, T9 check 4); seven earlier fixtures unchanged and no status change on any committed dataset (T9 check 6). For option C: `tie-order` fixture (E11 to E17) and reference first (`852b0bb`, 7 failures on the old engine), engine `3a2f992`; an exhaustive test over 1,990 combinations in 34,710 orders under each policy, where every order gives the one status the reference gives; on the 19 committed datasets only 4 statuses change, all in `tie-order` under `disambiguate` ([gate table](evidence/gate-table.md), "T2b") | Met for E1 to E17 under both policies; the second T9 review approves it |
 | EC-2 | Result identity follows ADR-0030 | `ALGORITHM_VERSION` 1.1.0; cache key differs by version. The earlier caveat (a 1.0.0 result re-keyed from a 1.1.0 run) is **replaced by real evidence**: the 1.0.0 code at `f31b7d3` computed two results on `tie-at-end` (14 tables, 245 recorded responses); `test_a_result_computed_by_the_1_0_0_code_is_served_as_stored_and_never_recomputed` (`f1ee165`) inserts them and the 1.1.0 code serves all 245 responses equal to the recorded bodies, with no field normalised, and a new request for the same policy gives a 1.1.0 result beside it. The immutability trigger refused an edit (mutant). Fixture in `apps/api/tests/fixtures/analytics-1.0.0/`; [gate table](evidence/gate-table.md), "Compatibility with a result the real 1.0.0 code computed" | Met |
 | EC-3 | TB-03 corrected | `7150dc6` fails on the old code (1 failed, 389 passed, with a 4,096-character name); passes after `6ff33ba`; mutant caught | Met |
-| EC-4 | Each should item has a failing test and a caught mutant | TB-05: `b1bba96`, 10 failures before the fix; TB-07 four mutants; TB-08 and TB-10 web tests and four web mutants; 12 mutants for the original items, four more for option C and two for the 1.0.0 compatibility, all caught (section 7) | Met; TB-08 partly, accepted as partial delivery (R-1) |
+| EC-4 | Each should item has a failing test and a caught mutant | TB-05: `b1bba96`, 10 failures before the fix; TB-07 four mutants; TB-08 and TB-10 web tests and four web mutants; 12 mutants for the original items, five more for option C (one of them for S-3) and two for the 1.0.0 compatibility, all caught (section 7) | Met; TB-08 partly, accepted as partial delivery (R-1) |
 | EC-5 | Nothing outside the plan changed | `git diff --stat f31b7d3..HEAD` over contracts, migrations, `uv.lock`, `package-lock.json` and notices is empty (re-run for this report); one Alembic head `aea8ee9ab06e` (derived by reading, T7) | Met |
 | EC-6 | Decision records amended | ADR-0038 indexed (`594ccf0`); amended for option C (`4b3983d`), which also settles R-5 and R-6, with two wording corrections after the second T9 review (T10b); threat-model rows for TB-03, TB-05 and TB-07 (`d6a36ee`), corrected after the audit (`211ac12`); T8 passes on `211ac12` | Met; ADR-0038's status (Proposed) is the owner's at G3 |
 | EC-7 | Delivery gates green on the exact delivered commit | The final gates, recorded in [evidence/reviews.md](evidence/reviews.md) and in the G2 report, not in this report | **Not known to this report** |
@@ -89,6 +89,8 @@ Merge order on the phase branch (each merge commit's second parent is the task's
 | 12 | `220991f` T1b | `4b3983d` | ADR-0038 amended for option C |
 | 13 | `2ec632e` T2b | `852b0bb`, `3a2f992`, `082c141`, `1a60f14` | Fixture `tie-order`, reference and tests; engine; direct check and mutants; gate-table section |
 | 14 | `0f5b374` T7b | `f1ee165`, `3f485c6`, `0f0515d`, `7b9eec3` | Compatibility test with results the real 1.0.0 code computed, fixture, gate-table section |
+| 15 | `35c072c` T10b | `cb38615` | This report, the backlog and the ADR-0038 wording (S-1, S-2) |
+| 16 | `09b6603` T7c | `a09f41b`, `26dd1d2` (after `b22162c`: the review records) | Unreliable echo test fixed, two end activities covered (S-3), fixture note (S-4) |
 
 The plan's integration order was T1, T3, T2, T4, T5, T7, T6. The actual order was T1, T4, T3,
 T5, T2, T6, T7: T4 finished before T3's fix round, and T2 waited for GX-1. T3, T5 and T7 edit
@@ -199,6 +201,8 @@ Summary by commit (not the final gate table):
 | `3a2f992` | `make check` (T2b) | passed (exit 0): 436 API, 159 web, import contracts 11 kept |
 | `082c141` plus the gate-table section | `make check` (T2b) | passed (exit 0): the same counts |
 | `0f0515d` | `make check` (T7b) | passed (exit 0): 414 API (on its own base), 159 web, contracts and notices unchanged |
+| `0f5b374` (T2b and T7b merged) | `make check` (coordinator) | **failed**: 1 failed, 435 passed. The test `test_a_negative_longest_first_cursor_is_refused[-1]` looked for "-1" in a response that holds a random result ID, and about one ID in eight contains it. The product was right; the test is fixed in `a09f41b` |
+| `a09f41b`, twice | `make check` (T7c) | passed (exit 0) both times: 438 API, 159 web |
 | `f31b7d3` with the exporter | `make test` (T7b) | 391 passed: the real 1.0.0 suite that generated the results |
 
 Not run by T7: `alembic heads` (derived by reading), and `make e2e` (the coordinator's). T2b
@@ -233,6 +237,9 @@ route serving the model's newest result, and an edit of a stored case status; bo
 equivalent form never decides a status (with fewer completes left than starts, one start stays
 open anyway); it is implemented and tested as written.
 
+One more came with the second T9 review (S-3, T7c): the settled starts grouped without the
+activity. It is caught.
+
 ## 8. Verdicts
 
 | Reviewer | On `a33501a` | After the fix rounds |
@@ -242,10 +249,11 @@ open anyway); it is implemented and tested as written.
 
 **The second T9 review**, of option C and the compatibility proof, and the final gates are
 recorded in [evidence/reviews.md](evidence/reviews.md) and in the G2 report. This report does
-not state them. Its two wording findings on ADR-0038 (S-1, S-2) are corrected in the ADR
-text by T10b.
+not state them. Its findings are corrected: the ADR-0038 wording (S-1, S-2) by T10b, the test
+with two end activities and the fixture note (S-3, S-4) by T7c.
 
-**GX-1 mandatory verifications, as T9 judged them on `a817e96`:** 1 E1 to E7 under both policies, holds;
+**GX-1 mandatory verifications, as T9 judged them on `a33501a`, with the fixes re-checked on
+`a817e96`:** 1 E1 to E7 under both policies, holds;
 2 determinism under shuffled order, **partly** (holds under `ignore`, not for the R-2 class
 under `disambiguate`); 3 ambiguous and unmatched starts remain candidates, holds; 4
 independent reference, holds; 5 versioned identity and stored 1.0.0 results, holds; 6
@@ -268,7 +276,7 @@ framework, the permissions, Codex, retrieval and paid APIs are unchanged.
 
 **What the agents did.** Orca Run `run_dbab6ba98de7`. The workers and routes are in
 [evidence/orchestration.md](evidence/orchestration.md): T1, T1b, T6, T6b, T10 and T10b architect;
-T2, T2b, T3, T4, T4b, T5 engineer; T7 and T7b QA engineer; T8 and T9 as guarded read-only subagents; T11 and
+T2, T2b, T3, T4, T4b, T5 engineer; T7, T7b and T7c QA engineer; T8 and T9 as guarded read-only subagents; T11 and
 the stack gates by the coordinator. T3 needed one fix round on its own test (the first
 failing run failed for the wrong reason: a 5,000-character name was refused earlier).
 
@@ -331,7 +339,9 @@ section 6.2). Nothing in this report is accepted; acceptance is the owner's at G
 1. **ADR-0038's status.** Proposed today, with the amendment of 2026-12-21; the owner sets
    Accepted (or amends it) at G3.
 2. **The secret-scan exemption.** Whether to add an exemption for the six `cache_key` findings
-   in `analytics-1.0.0/rows.json`, or to change the fixture (section 7).
+   in `analytics-1.0.0/rows.json` (section 7). Changing the fixture now would not clear the CI
+   job: it scans the full history, and the values are in commit `f1ee165`. Exemptions by
+   fingerprint name that commit, so a squash or a rebase would change them.
 3. **TB-21.** Whether the API fills `previous_completion.activity` and `.resource` in a later
    phase, or the fields leave the contract.
 4. **The pointer from ADR-0028.** ADR-0028 still carries its known limitation for TB-02.

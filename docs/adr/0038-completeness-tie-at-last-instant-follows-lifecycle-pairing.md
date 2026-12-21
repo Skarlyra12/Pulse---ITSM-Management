@@ -148,8 +148,8 @@ candidate, as every complete is.
   such order pairs it (E11 to E17).
 - **Of several activities.** Events of different activities are unordered, as before: no
   pairing exists between them, so each is a candidate. A finished end event next to any
-  event that is not (another activity's complete, an unpaired start, a start of another
-  activity) leaves the case `undetermined` (E3).
+  event that is not (the complete of an activity that is not an end activity, or a start of
+  any activity that some order leaves unpaired there) leaves the case `undetermined` (E3).
 - Only a start can leave the candidates. A `complete`, an event without lifecycle, and
   every other lifecycle value (`schedule`, `assign`, `suspend`, `resume`, `withdraw`,
   `ate_abort`) is always a candidate. An activity without start events anywhere in the

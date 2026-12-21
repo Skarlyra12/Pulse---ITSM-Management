@@ -3,8 +3,11 @@
 Read by T8 (security audit) and T9 (review). Phase base `f31b7d3`; integrated branch head
 before T7 `9a25a79d52c08c60e726fa8a50a01a2ece33d8c2`. T7's test commits: `0c71e00`,
 `e2f9eb6`. Every gate in the first table ran on `e2f9eb6` unless another SHA is named.
-The code changed after it in one fix round, whose gates are in the last section. The
-coordinator corrected T7's statements that the reviews disproved (R-8); each correction
+The sections up to "Findings" describe that commit. The code changed after it in the fix
+rounds, whose gates are in the later sections, and those supersede two statements here: the
+re-keyed 1.0.0 test was replaced by one with results of the real 1.0.0 code, and the owner's
+question on same-instant completes was decided (ADR-0038, option C). The coordinator
+corrected T7's statements that the reviews disproved (R-8); each correction
 says so.
 
 ## Gates
