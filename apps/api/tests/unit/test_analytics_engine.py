@@ -250,7 +250,11 @@ from hypothesis import given, settings  # noqa: E402
 from hypothesis import strategies as st  # noqa: E402
 
 from pulse.modules.analytics.engine import reference  # noqa: E402
-from pulse.modules.analytics.engine.lifecycle import pair_executions, waiting_times  # noqa: E402
+from pulse.modules.analytics.engine.lifecycle import (  # noqa: E402
+    pair_executions,
+    settled_starts,
+    waiting_times,
+)
 from pulse.modules.analytics.engine.temporal import order_events  # noqa: E402
 
 BASE = datetime(2026, 3, 2, 8, tzinfo=UTC)
@@ -559,7 +563,9 @@ def test_every_order_of_the_last_instant_gives_the_one_status_the_orders_agree_o
     34,710 orders, each order a case of one log.
 
     Where every order's own pairing gives one status, the case has that status (what the
-    log settles is kept); where they differ, it is undetermined.
+    log settles is kept); where they differ, it is undetermined. The starts the engine
+    removes are those every order pairs there, also where a second start, left open,
+    keeps the case undetermined and the status alone would not tell.
     """
     written = last_instants()
     assert (len(written), sum(len(orders) for orders in written)) == (1_990, 34_710)
@@ -579,6 +585,16 @@ def test_every_order_of_the_last_instant_gives_the_one_status_the_orders_agree_o
         reference_events(events), {"A"}, set(), use_resources=resources is not ResourcePolicy.IGNORE
     )
     by_one_order = statuses_by_the_written_order(events, result, "A")
+    # Starts by their resource, which names them here: two starts of one resource overlap
+    # and never pair.
+    rows = pair_executions(order_events(events), resources)
+    removed_positions = set(settled_starts(rows, resources).get_column("position"))
+    paired_there: dict[str, set[str | None]] = {}
+    removed: dict[str, set[str | None]] = {}
+    for row in rows.filter(pl.col("start_ts") == pl.col("complete_ts")).iter_rows(named=True):
+        paired_there.setdefault(row["case_id"], set()).add(row["start_resource"])
+        if row["start_position"] in removed_positions:
+            removed.setdefault(row["case_id"], set()).add(row["start_resource"])
     disagreeing = 0
     for orders in written:
         cases = [case[0][0] for case in orders]
@@ -589,6 +605,8 @@ def test_every_order_of_the_last_instant_gives_the_one_status_the_orders_agree_o
         disagreeing += len(singly) > 1
         agreed = singly if len(singly) == 1 else {("undetermined", "tied_last_events")}
         assert found == agreed, orders[0]
+        in_every_order = set.intersection(*(paired_there.get(case, set()) for case in cases))
+        assert all(removed.get(case, set()) == in_every_order for case in cases), orders[0]
     assert disagreeing == depending_on_the_order
 
 
