@@ -55,8 +55,8 @@ After "Process models": the stored groupings (variants, cases, date), or "No var
    - "Never completed: Escalate";
    - "30 cases have different activities at the same instant. Another order in the source file could put them in
      another variant", linked.
-3. **Filter:** From, To, First step, Last step. Steps are chosen in a searchable list of checkboxes with the activities
-   that have a step, as the analytics request does. Times are entered and shown in UTC, and the form says so. Beside
+3. **Filter:** From, To, First step, Last step. Steps are chosen in a list of checkboxes with the activities that
+   have a step, as in the analytics request, with a text field that narrows the list. Times are entered and shown in UTC, and the form says so. Beside
    "Last step": "A chosen last step does not prove that a case is finished: work may have started after it". After
    the filter: "1,204 of 10,000 cases selected, 3 borderline", each linked, and a button that clears it.
 4. **Ranking:** rank, trace line (first 12 steps, then "and 9 more", which opens the variant), cases, share, and an
@@ -79,15 +79,15 @@ already stored for this grouping, each written as a sentence: "Cases started in 
 1. The question as a sentence, with both definitions exactly as they were stored.
 2. **The answer as sentences**, for example: "12 variants, with 30 cases, are new. 3, with 5 cases, disappeared. 40 occur
    in both. For 6 more, the order of events at one instant is not recorded, so they cannot be called new or
-   disappeared." If `common_unsure` is not zero: "17 of the 40 are in one of the periods only through cases whose order is
-   not recorded." When `reads_as_change` is false, the words are "only in B" and "only in A".
+   disappeared." If `common_unsure` is not zero: "17 of the 40 may be on one side only: it depends on an order that is not
+   recorded", linked to those 17. When `reads_as_change` is false, the words are "only in B" and "only in A".
 3. Totals of both sides in one small table: selected, borderline, without a step, order-dependent, both, neither.
    Every number is a link to its cases.
 4. **The table:** trace line, class in words, cases and share of A, cases and share of B, the difference in
-   percentage points and in cases, and the pair of bars. A common variant that one side has only in order-dependent cases
-   says so ("order not recorded in A"). An undetermined row adds "could be" and that variant's trace line. Above it, links narrow
+   percentage points and in cases, and the pair of bars. An `unsure` row says so after its class: "in both, if the
+   order is right". An undetermined row adds "could be" and that variant's trace line. Above it, links narrow
    the list by class, each with its number.
-5. Notes that apply, and only those: the largest possible error from order; why variants are undetermined, whenever some
+5. Notes that apply, and only those: the largest possible error from order in any row; why variants are undetermined, whenever some
    are; not-checked variants and the limit; cases that may be unfinished in the later period, with a pointer to "last
    step".
 6. If one side is empty: its counts, no shares, no bars.

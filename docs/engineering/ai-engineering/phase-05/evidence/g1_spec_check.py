@@ -247,6 +247,7 @@ def compare(g: Grouping, given_a: dict, given_b: dict, limit: int) -> dict:
             key=lambda i: (-abs(len(i[2]) * total_b - len(i[3]) * total_a), g.position[i[0]])
         )
     tied = lambda names: sum(g.cases[c].order_dependent for c in names)  # noqa: E731
+    unsure = lambda a, b: a != b and (tied(a) == len(a) or tied(b) == len(b))  # noqa: E731
     return {
         "selected": [total_a, total_b],
         "borderline": [sum(o == "borderline" for o in r.values()) for r in results],
@@ -256,9 +257,7 @@ def compare(g: Grouping, given_a: dict, given_b: dict, limit: int) -> dict:
         "neither": len(set(g.cases) - chosen[0] - chosen[1]),
         "limit_reached": reached,
         "reads_as_change": reads_as_change(*sides),
-        "common_unsure": sum(
-            tied(a) == len(a) or tied(b) == len(b) for _, c, a, b, _ in items if c == "common"
-        ),
+        "common_unsure": sum(c == "common" and unsure(a, b) for _, c, a, b, _ in items),
         "items": [
             {
                 "number": g.number[s],
@@ -268,6 +267,7 @@ def compare(g: Grouping, given_a: dict, given_b: dict, limit: int) -> dict:
                 "a_order_dependent": tied(a),
                 "b_order_dependent": tied(b),
                 "could_be": could_be,
+                "unsure": change == "common" and unsure(a, b),
             }
             for s, change, a, b, could_be in items
         ],
@@ -447,7 +447,20 @@ def check_claims(rounds: int) -> None:
             for item in result["items"]:
                 if bool(item["a"]) == bool(item["b"]):
                     assert item["change"] == "common"
+                    here = [
+                        (c.order_dependent, [p == "selected" for p in o])
+                        for c, o in zip(cases, side)
+                        if c.sequence == by_number[item["number"]]
+                    ]
+                    # The meaning of "unsure": some placement leaves the variant on one side only.
+                    placements = product(*((True, False) if tied else (True,) for tied, _ in here))
+                    one_sided = any(
+                        len({any(p and o[n] for p, (_, o) in zip(stays, here)) for n in (0, 1)}) == 2
+                        for stays in placements
+                    )
+                    assert item["unsure"] == one_sided
                     continue
+                assert not item["unsure"]
                 mine = 0 if item["a"] else 1
                 holds_unexplained = any(
                     c.sequence == by_number[item["number"]]

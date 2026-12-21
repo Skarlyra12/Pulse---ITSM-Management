@@ -41,12 +41,12 @@ computation. Import-linter contracts enforce all of it.
   limit, is not.
 - A comparison and a clustering accept only the grouping versions they declare. Any other is refused
   when requested and again by the worker.
-- The **checksum** is the SHA-256 of the canonical JSON of the result's content: the algorithm, its version, the
-  schema version, the configuration (or filters and limit, or budgets), every total, and a digest of each of its
-  tables. A digest covers every column except the result's own ID, in primary-key order, one JSON array a row, as in
-  the analytics results. So **case starts and ends are covered**: periods depend on them. A comparison and a
-  clustering contain their grouping's checksum.
-- Left out: IDs and the dataset's fingerprint, when a row was created, how long it took, and library versions. So one log
+- The **checksum** is the SHA-256 of the canonical JSON of the result's content: every column of its own row except those
+  left out below, and a digest of each of its tables. A digest covers the column names and then every row in primary-key
+  order, one JSON array a row, with every column except the result's own ID, in the order in which the table is
+  defined. That is the method of the analytics results. So **case starts and ends are covered**: periods depend on
+  them. A comparison and a clustering contain their grouping's checksum in place of its ID.
+- Left out: every ID, the cache key and the dataset's fingerprint, the time of creation, and library versions. So one log
   imported as CSV, JSON and XES gives one checksum.
 - The versions of Pulse, Python and Polars are stored beside each result and are in neither key nor checksum.
   This meets ADR-0012's third rule for this module.
@@ -134,8 +134,8 @@ Comparison:
 
 - the cases of all rows add up, for each side, to the selected cases of its filter, and so do the order-dependent ones;
 - selected, borderline, without a step and out add up to all cases, for each side;
-- places are complete, every variant with a selected case has one row, and `could_be` is set exactly for
-  `undetermined` and names a variant that the other side holds, borderline cases included.
+- places are complete, every variant with a selected case has one row, only a `common` one is `unsure`, and `could_be`
+  is set exactly for `undetermined` and names a variant that the other side holds, borderline cases included.
 
 Clustering, for each threshold:
 

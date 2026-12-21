@@ -18,6 +18,7 @@ Governed by: ADR-0039, ADR-0041, ADR-0012, ADR-0027. Read each whole.
 2. `docs/engineering/ai-engineering/phase-05/data-and-api.md`, section 3.
 3. `apps/web/src/app/models/[id]/analytics/`, `apps/web/src/app/analytics-jobs/`, `apps/web/src/app/analytics/[id]/cases/`, `apps/web/src/lib/usePaged.ts` and `apps/web/src/lib/format.ts`: the patterns.
 4. `tests/e2e/specs/analytics.spec.ts` and `tests/e2e/support/models.ts`.
+5. `apps/web/src/test/variants/*`: the recorded answers of the API. If one that you need is missing, ask the coordinator; do not write it yourself.
 
 ## May edit
 - `apps/web/src/app/variants/[id]/*`, only `page.tsx`
@@ -48,7 +49,7 @@ The API, the contracts, the global styles, the explorer and analytics pages.
 - The job page links to the result of all three kinds of job, because T14 and T15 do not edit it.
 
 ## Acceptance evidence
-- Component tests with real responses recorded from the API: every state of section 3 of the interface specification; exclusions shown when they are not zero and hidden when they are (AC-11).
+- Component tests with the recorded responses: every state of section 3 of the interface specification; exclusions shown when they are not zero and hidden when they are (AC-11).
 - End to end: import, find variants, filter, open a variant, a case and its events, by keyboard alone; a copied filter link; axe on every state at 1440, 390 and 320; no sideways scroll at 320.
 - Unslop's checklist, item by item, as section 4 of the interface specification asks.
 - `make check` passes; `make e2e` passes on the merged branch, with the stack that the owner allowed.

@@ -20,15 +20,16 @@ spec only adds to them.
    metric.
 7. **Gates.** In your sandbox, `make lint`, `make typecheck`, `make test-unit`, `make contracts` and `make migration` fail, because
    uv's Python is out of reach (AER-23). Do not work around that. What works is **`make check`** (or `make test`), as a command of
-   its own: it runs the linters first, so mistakes in style show within seconds, then every test, then the generated files. The
-   web tests also run alone (`make test-web`).
+   its own: it runs the linters first, so mistakes in style show within seconds, then every test, then the generated files. Two
+   things also run inside the sandbox: `make test-web`, and Ruff itself, for example
+   `apps/api/.venv/bin/ruff format apps/api scripts`.
    - It needs PostgreSQL and Redis, and **only one run at a time on this machine.** Ask the coordinator for the turn, and say when
      you are done.
    - `make e2e` needs the whole stack and is run by the coordinator or by QA.
    - A gate that did not run is reported as not run, with the reason.
 8. **Commits.** `git add` and `git commit` alone, message in quoted `-m` arguments. No push, no merge, no rewriting.
-9. **Scan** new fixtures and pinned values for secrets with the project's gitleaks before you hand over. A finding is reported, never
-   allow-listed by you.
+9. **Secret scan.** The coordinator scans every task branch before its merge, because the scanner is not part of a worktree. A
+   finding is reported to the owner, never allow-listed by an agent.
 10. **If a rule of an ADR turns out to be ambiguous or wrong, stop and ask.** Do not choose.
 
 ## Files

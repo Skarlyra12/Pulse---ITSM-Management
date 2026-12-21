@@ -36,7 +36,6 @@ Everything else in `apps/api/src/pulse/modules/variants/`; T8 works in the same 
 
 ## Acceptance evidence
 - `test_variants_clustering.py`: the fixtures; ties between two representatives; variants with equal counts are never separated by *m*; both reasons for `unavailable`; exactly 1,000 and 1,001 variants; 200 and 201 steps; a difference has as many changes as the distance and rebuilds the second sequence from the first.
-- The time at both budgets, as information (42 s was measured in planning).
 - `make check` passes.
 
 ## Deliverable

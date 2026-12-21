@@ -185,7 +185,8 @@
      "b": 2,
      "a_order_dependent": 0,
      "b_order_dependent": 0,
-     "could_be": null
+     "could_be": null,
+     "unsure": false
     },
     {
      "number": 3,
@@ -194,7 +195,8 @@
      "b": 1,
      "a_order_dependent": 0,
      "b_order_dependent": 0,
-     "could_be": null
+     "could_be": null,
+     "unsure": false
     },
     {
      "number": 2,
@@ -203,7 +205,8 @@
      "b": 0,
      "a_order_dependent": 1,
      "b_order_dependent": 0,
-     "could_be": 8
+     "could_be": 8,
+     "unsure": false
     },
     {
      "number": 4,
@@ -212,7 +215,8 @@
      "b": 0,
      "a_order_dependent": 0,
      "b_order_dependent": 0,
-     "could_be": null
+     "could_be": null,
+     "unsure": false
     },
     {
      "number": 5,
@@ -221,7 +225,8 @@
      "b": 0,
      "a_order_dependent": 1,
      "b_order_dependent": 0,
-     "could_be": 7
+     "could_be": 7,
+     "unsure": false
     },
     {
      "number": 1,
@@ -230,7 +235,8 @@
      "b": 1,
      "a_order_dependent": 0,
      "b_order_dependent": 1,
-     "could_be": 3
+     "could_be": 3,
+     "unsure": false
     },
     {
      "number": 7,
@@ -239,7 +245,8 @@
      "b": 1,
      "a_order_dependent": 0,
      "b_order_dependent": 0,
-     "could_be": 5
+     "could_be": 5,
+     "unsure": false
     },
     {
      "number": 8,
@@ -248,7 +255,8 @@
      "b": 1,
      "a_order_dependent": 0,
      "b_order_dependent": 0,
-     "could_be": 2
+     "could_be": 2,
+     "unsure": false
     }
    ]
   },
@@ -301,7 +309,8 @@
      "b": 1,
      "a_order_dependent": 0,
      "b_order_dependent": 0,
-     "could_be": null
+     "could_be": null,
+     "unsure": false
     },
     {
      "number": 6,
@@ -310,7 +319,8 @@
      "b": 2,
      "a_order_dependent": 0,
      "b_order_dependent": 0,
-     "could_be": null
+     "could_be": null,
+     "unsure": false
     },
     {
      "number": 4,
@@ -319,7 +329,8 @@
      "b": 0,
      "a_order_dependent": 0,
      "b_order_dependent": 0,
-     "could_be": null
+     "could_be": null,
+     "unsure": false
     },
     {
      "number": 1,
@@ -328,7 +339,8 @@
      "b": 1,
      "a_order_dependent": 0,
      "b_order_dependent": 1,
-     "could_be": 3
+     "could_be": 3,
+     "unsure": false
     },
     {
      "number": 7,
@@ -337,7 +349,8 @@
      "b": 1,
      "a_order_dependent": 0,
      "b_order_dependent": 0,
-     "could_be": 5
+     "could_be": 5,
+     "unsure": false
     }
    ]
   },
@@ -382,7 +395,8 @@
      "b": 2,
      "a_order_dependent": 0,
      "b_order_dependent": 0,
-     "could_be": null
+     "could_be": null,
+     "unsure": false
     },
     {
      "number": 3,
@@ -391,7 +405,8 @@
      "b": 1,
      "a_order_dependent": 0,
      "b_order_dependent": 0,
-     "could_be": null
+     "could_be": null,
+     "unsure": false
     },
     {
      "number": 2,
@@ -400,7 +415,8 @@
      "b": 0,
      "a_order_dependent": 1,
      "b_order_dependent": 0,
-     "could_be": null
+     "could_be": null,
+     "unsure": false
     },
     {
      "number": 4,
@@ -409,7 +425,8 @@
      "b": 0,
      "a_order_dependent": 0,
      "b_order_dependent": 0,
-     "could_be": null
+     "could_be": null,
+     "unsure": false
     },
     {
      "number": 5,
@@ -418,7 +435,8 @@
      "b": 0,
      "a_order_dependent": 1,
      "b_order_dependent": 0,
-     "could_be": null
+     "could_be": null,
+     "unsure": false
     },
     {
      "number": 1,
@@ -427,7 +445,8 @@
      "b": 1,
      "a_order_dependent": 0,
      "b_order_dependent": 1,
-     "could_be": 3
+     "could_be": 3,
+     "unsure": false
     },
     {
      "number": 7,
@@ -436,7 +455,8 @@
      "b": 1,
      "a_order_dependent": 0,
      "b_order_dependent": 0,
-     "could_be": null
+     "could_be": null,
+     "unsure": false
     },
     {
      "number": 8,
@@ -445,7 +465,8 @@
      "b": 1,
      "a_order_dependent": 0,
      "b_order_dependent": 0,
-     "could_be": null
+     "could_be": null,
+     "unsure": false
     }
    ]
   },
@@ -482,7 +503,7 @@
    "neither": 2,
    "limit_reached": false,
    "reads_as_change": false,
-   "common_unsure": 1,
+   "common_unsure": 0,
    "items": [
     {
      "number": 6,
@@ -491,7 +512,8 @@
      "b": 2,
      "a_order_dependent": 0,
      "b_order_dependent": 0,
-     "could_be": null
+     "could_be": null,
+     "unsure": false
     },
     {
      "number": 2,
@@ -500,7 +522,8 @@
      "b": 0,
      "a_order_dependent": 1,
      "b_order_dependent": 0,
-     "could_be": null
+     "could_be": null,
+     "unsure": false
     },
     {
      "number": 7,
@@ -509,7 +532,8 @@
      "b": 1,
      "a_order_dependent": 0,
      "b_order_dependent": 0,
-     "could_be": 5
+     "could_be": 5,
+     "unsure": false
     },
     {
      "number": 4,
@@ -518,7 +542,8 @@
      "b": 1,
      "a_order_dependent": 0,
      "b_order_dependent": 0,
-     "could_be": null
+     "could_be": null,
+     "unsure": false
     },
     {
      "number": 5,
@@ -527,7 +552,8 @@
      "b": 1,
      "a_order_dependent": 1,
      "b_order_dependent": 1,
-     "could_be": null
+     "could_be": null,
+     "unsure": false
     },
     {
      "number": 3,
@@ -536,7 +562,8 @@
      "b": 3,
      "a_order_dependent": 0,
      "b_order_dependent": 0,
-     "could_be": null
+     "could_be": null,
+     "unsure": false
     }
    ]
   },
@@ -584,7 +611,8 @@
      "b": 2,
      "a_order_dependent": 0,
      "b_order_dependent": 0,
-     "could_be": null
+     "could_be": null,
+     "unsure": false
     },
     {
      "number": 2,
@@ -593,7 +621,8 @@
      "b": 0,
      "a_order_dependent": 1,
      "b_order_dependent": 0,
-     "could_be": null
+     "could_be": null,
+     "unsure": false
     },
     {
      "number": 5,
@@ -602,7 +631,8 @@
      "b": 0,
      "a_order_dependent": 1,
      "b_order_dependent": 0,
-     "could_be": 5
+     "could_be": 5,
+     "unsure": false
     },
     {
      "number": 4,
@@ -611,7 +641,8 @@
      "b": 1,
      "a_order_dependent": 0,
      "b_order_dependent": 0,
-     "could_be": null
+     "could_be": null,
+     "unsure": false
     }
    ],
    "reads_as_change": false,
@@ -660,7 +691,8 @@
      "b": 0,
      "a_order_dependent": 0,
      "b_order_dependent": 0,
-     "could_be": null
+     "could_be": null,
+     "unsure": false
     },
     {
      "number": 6,
@@ -669,7 +701,8 @@
      "b": 0,
      "a_order_dependent": 0,
      "b_order_dependent": 0,
-     "could_be": null
+     "could_be": null,
+     "unsure": false
     },
     {
      "number": 1,
@@ -678,7 +711,8 @@
      "b": 0,
      "a_order_dependent": 1,
      "b_order_dependent": 0,
-     "could_be": null
+     "could_be": null,
+     "unsure": false
     },
     {
      "number": 7,
@@ -687,7 +721,8 @@
      "b": 0,
      "a_order_dependent": 0,
      "b_order_dependent": 0,
-     "could_be": null
+     "could_be": null,
+     "unsure": false
     },
     {
      "number": 8,
@@ -696,7 +731,8 @@
      "b": 0,
      "a_order_dependent": 0,
      "b_order_dependent": 0,
-     "could_be": null
+     "could_be": null,
+     "unsure": false
     }
    ]
   },
@@ -747,7 +783,8 @@
      "b": 0,
      "a_order_dependent": 1,
      "b_order_dependent": 0,
-     "could_be": 8
+     "could_be": 8,
+     "unsure": false
     },
     {
      "number": 6,
@@ -756,7 +793,8 @@
      "b": 2,
      "a_order_dependent": 0,
      "b_order_dependent": 0,
-     "could_be": null
+     "could_be": null,
+     "unsure": false
     },
     {
      "number": 3,
@@ -765,7 +803,8 @@
      "b": 1,
      "a_order_dependent": 0,
      "b_order_dependent": 0,
-     "could_be": null
+     "could_be": null,
+     "unsure": false
     },
     {
      "number": 1,
@@ -774,7 +813,8 @@
      "b": 1,
      "a_order_dependent": 0,
      "b_order_dependent": 1,
-     "could_be": null
+     "could_be": null,
+     "unsure": false
     },
     {
      "number": 7,
@@ -783,7 +823,8 @@
      "b": 1,
      "a_order_dependent": 0,
      "b_order_dependent": 0,
-     "could_be": null
+     "could_be": null,
+     "unsure": false
     },
     {
      "number": 8,
@@ -792,7 +833,8 @@
      "b": 1,
      "a_order_dependent": 0,
      "b_order_dependent": 0,
-     "could_be": 2
+     "could_be": 2,
+     "unsure": false
     }
    ]
   }

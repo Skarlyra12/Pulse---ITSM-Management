@@ -17,6 +17,7 @@ Governed by: ADR-0042, ADR-0012. Read each whole.
 1. `docs/engineering/ai-engineering/phase-05/interface.md`, "Similar variants" and sections 3 and 4.
 2. `docs/engineering/ai-engineering/phase-05/data-and-api.md`, API "Clusters".
 3. The components of T13 and T14.
+4. `apps/web/src/test/variants/*`: the recorded answers of the API. If one that you need is missing, ask the coordinator; do not write it yourself.
 
 ## May edit
 - `apps/web/src/app/variant-clusterings/[id]/*`, only `page.tsx`
@@ -37,7 +38,7 @@ The API, the contracts, the global styles.
 - Differences are fetched when a group is opened, not for the whole page.
 
 ## Acceptance evidence
-- Component tests with real responses: every threshold; two members at twice the threshold; both reasons for unavailable; variants left out for both reasons.
+- Component tests with the recorded responses: every threshold; two members at twice the threshold; both reasons for unavailable; variants left out for both reasons.
 - End to end: group the variants, change the threshold by its link, open a difference and a member; axe at the three widths; keyboard alone.
 - Unslop's checklist as in T13.
 - `make check` passes; `make e2e` passes on the merged branch.

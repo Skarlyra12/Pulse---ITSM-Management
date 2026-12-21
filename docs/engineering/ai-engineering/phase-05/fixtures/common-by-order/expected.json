@@ -1,0 +1,174 @@
+{
+ "description": "Common through order alone is marked unsure: one side has only cases whose order is not recorded. Not marked: a certain case on each side, or the same cases on both sides.",
+ "comparisons": [
+  {
+   "a": {
+    "period": {
+     "from": "2026-03-02T00:00:00Z",
+     "to": "2026-03-03T00:00:00Z"
+    }
+   },
+   "b": {
+    "period": {
+     "from": "2026-03-03T00:00:00Z",
+     "to": "2026-03-04T00:00:00Z"
+    }
+   },
+   "max_steps": 5000000,
+   "selected": [
+    3,
+    3
+   ],
+   "borderline": [
+    0,
+    0
+   ],
+   "without_steps": [
+    0,
+    0
+   ],
+   "order_dependent": [
+    1,
+    2
+   ],
+   "both": 0,
+   "neither": 0,
+   "limit_reached": false,
+   "items": [
+    {
+     "number": 1,
+     "change": "common",
+     "a": 2,
+     "b": 2,
+     "a_order_dependent": 1,
+     "b_order_dependent": 1,
+     "could_be": null,
+     "unsure": false
+    },
+    {
+     "number": 2,
+     "change": "common",
+     "a": 1,
+     "b": 1,
+     "a_order_dependent": 0,
+     "b_order_dependent": 1,
+     "could_be": null,
+     "unsure": true
+    }
+   ],
+   "reads_as_change": true,
+   "common_unsure": 1
+  },
+  {
+   "a": {
+    "period": {
+     "from": "2026-03-03T00:00:00Z",
+     "to": "2026-03-04T00:00:00Z"
+    }
+   },
+   "b": {
+    "period": {
+     "from": "2026-03-03T00:00:00Z",
+     "to": "2026-03-04T00:00:00Z"
+    }
+   },
+   "max_steps": 5000000,
+   "selected": [
+    3,
+    3
+   ],
+   "borderline": [
+    0,
+    0
+   ],
+   "without_steps": [
+    0,
+    0
+   ],
+   "order_dependent": [
+    2,
+    2
+   ],
+   "both": 3,
+   "neither": 3,
+   "limit_reached": false,
+   "reads_as_change": false,
+   "common_unsure": 0,
+   "items": [
+    {
+     "number": 1,
+     "change": "common",
+     "a": 2,
+     "b": 2,
+     "a_order_dependent": 1,
+     "b_order_dependent": 1,
+     "could_be": null,
+     "unsure": false
+    },
+    {
+     "number": 2,
+     "change": "common",
+     "a": 1,
+     "b": 1,
+     "a_order_dependent": 1,
+     "b_order_dependent": 1,
+     "could_be": null,
+     "unsure": false
+    }
+   ]
+  },
+  {
+   "a": {
+    "period": {
+     "from": "2026-03-03T00:00:00Z",
+     "to": "2026-03-04T00:00:00Z"
+    }
+   },
+   "b": {},
+   "max_steps": 5000000,
+   "selected": [
+    3,
+    6
+   ],
+   "borderline": [
+    0,
+    0
+   ],
+   "without_steps": [
+    0,
+    0
+   ],
+   "order_dependent": [
+    2,
+    3
+   ],
+   "both": 3,
+   "neither": 0,
+   "limit_reached": false,
+   "reads_as_change": false,
+   "common_unsure": 1,
+   "items": [
+    {
+     "number": 1,
+     "change": "common",
+     "a": 2,
+     "b": 4,
+     "a_order_dependent": 1,
+     "b_order_dependent": 2,
+     "could_be": null,
+     "unsure": false
+    },
+    {
+     "number": 2,
+     "change": "common",
+     "a": 1,
+     "b": 2,
+     "a_order_dependent": 1,
+     "b_order_dependent": 1,
+     "could_be": null,
+     "unsure": true
+    }
+   ]
+  }
+ ]
+}

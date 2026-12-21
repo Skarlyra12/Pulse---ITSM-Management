@@ -41,6 +41,7 @@ Governed by: ADR-0040, ADR-0039, ADR-0009, ADR-0012, ADR-0020, ADR-0021, ADR-003
 - `apps/api/tests/integration/test_worker.py`
 - `apps/api/tests/unit/test_config.py`
 - `apps/api/tests/unit/test_http_guards.py`: the expected list of model modules and tables only
+- `apps/web/src/test/variants/*`: recorded answers of the API, one JSON file each (data-and-api.md, section 5)
 - `packages/contracts/openapi.json` (generated)
 - `packages/contracts/src/schema.d.ts` (generated)
 
@@ -49,7 +50,7 @@ Governed by: ADR-0040, ADR-0039, ADR-0009, ADR-0012, ADR-0020, ADR-0021, ADR-003
 
 ## Constraints
 - The pipeline serves all three kinds of job from the start, through one small interface: read, compute, check, publish. Only `grouping` is registered now. Keep the shape of the analytics pipeline (plan, section 12).
-- Additive migration, as specified, reversible. **Write it by hand** after the analytics migration: `make migration` cannot run in your sandbox. The drift test in `test_migrations.py` proves that it matches the models.
+- Additive migration, as specified, reversible. **Write it by hand** after the analytics migration: `make migration` cannot run in your sandbox. The drift test in `test_migrations.py` compares columns, keys and plain indexes with the models. It does not see checks, the condition of a partial index, or triggers, so test those yourself.
 - Publication is one transaction, holds the dataset `FOR KEY SHARE`, and copies rows with `COPY`.
 - Every read runs under `PULSE_PROVENANCE_TIMEOUT_MS` and uses scoped cursors. Every page has a total order.
 - The service is the only public interface. No generic `dict` in a response: the configuration is typed.
@@ -57,6 +58,7 @@ Governed by: ADR-0040, ADR-0039, ADR-0009, ADR-0012, ADR-0020, ADR-0021, ADR-003
 
 ## Acceptance evidence
 - Integration tests: request, result, second request answered with 200; concurrent requests share one job; checksum equal for CSV, JSON and XES (AC-3); each invariant failure stores nothing; a stale attempt writes nothing; deletion of the dataset during a job and after it; triggers refuse updates; the limit refused at the request and in the worker; every count equals its list; forged and foreign cursors; the timeout; demo mode.
+- **What the drift test misses:** every check constraint refuses a wrong value; a request after a failed job creates a new job (the partial unique index); every trigger refuses an update.
 - Migration tests: from `aea8ee9ab06e` with an existing dataset, model and analytics result, unchanged afterwards; downgrade and upgrade again.
 - `openapi.json` has additions only, and the second `make check` finds nothing to regenerate.
 - `make check` passes.

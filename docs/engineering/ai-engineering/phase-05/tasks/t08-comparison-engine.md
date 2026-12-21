@@ -16,7 +16,7 @@ Governed by: ADR-0041, ADR-0039, ADR-0040, ADR-0019. Read each whole.
 
 1. `docs/engineering/ai-engineering/phase-05/plan.md`, section 2 (the fixed interface).
 2. `docs/engineering/ai-engineering/phase-05/data-and-api.md`, section 2: the engine receives each case's outcome and does not decide it.
-3. `datasets/synthetic/variant-fixtures/`: `comparisons`, `undetermined-per-case`, `could-be-several`, `two-candidates`, `first-candidate-fails`, `one-order-one-form`, `filters` (the canonical forms).
+3. `datasets/synthetic/variant-fixtures/`: `comparisons`, `undetermined-per-case`, `could-be-several`, `two-candidates`, `first-candidate-fails`, `common-by-order`, `one-order-one-form`, `filters` (the canonical forms).
 
 ## May edit
 - `apps/api/src/pulse/modules/variants/engine/*`, only `filters.py`
@@ -37,7 +37,6 @@ Everything else in `apps/api/src/pulse/modules/variants/`; T9 works in the same 
 
 ## Acceptance evidence
 - `test_variants_comparison.py`: every named fixture; the exact canonical JSON; equal filters written in different ways (offsets, order, duplicates) give one form; both sides empty, and one side empty; overlapping sides; the limit reached exactly, one step below, and at 0; shuffled input rows give the same checksum.
-- The time per compared step on this machine, as information.
 - `make check` passes.
 
 ## Deliverable

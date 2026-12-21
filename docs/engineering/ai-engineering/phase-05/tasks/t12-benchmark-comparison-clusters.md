@@ -36,7 +36,7 @@ Product code and its settings. Budgets and limits. The results of T7, except to 
 
 ## Acceptance evidence
 - The same kind of report as T7, for: comparison (two halves), clustering, a page of the filtered ranking with a period and with a first step, each case list of a comparison, clusters, members, excluded, and a difference.
-- The number of undetermined and unchecked variants for the date-only log.
+- The number of undetermined, unchecked and unsure variants for the date-only log, the time per compared step, and the time of the distances alone at both budgets (42 s was measured in planning).
 - The statement that 5,000,000 compared steps and 1,000 variants of 200 steps are confirmed, or are not.
 
 ## Deliverable

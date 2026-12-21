@@ -125,21 +125,26 @@ four. Rows are ordered by the difference in share, `|a × B − b × A|`, larges
 The product is exact; no rounded percentage is compared. If one side has no selected case, it has no shares, and rows
 follow the ranking.
 
-**Effect of order on common variants.** An order-dependent case may sit in another variant than it would under
-another order. So **no count of a side can be wrong by more than that side's order-dependent cases in
-total**. That total is shown with every comparison. The number on a row is not such a bound.
+**Effect of order on the counts.** An order-dependent case may sit in another variant than it would under another
+order. So **in any row, a side's number of cases cannot be wrong by more than that side's order-dependent cases in
+total**. That total is shown with every comparison. The order-dependent cases of the row itself are not such a bound,
+because the missing ones can sit in another variant. The totals per *class* have no such bound: one case can change the
+class of a whole variant.
 
-**What still follows the written order.** Which *cases* nothing on the other side explains does not depend on it.
-Two things do:
+**What still follows the written order.** Which *cases* nothing on the other side explains does not depend on it. The
+grouping into variants does, and with it:
 
-- **A common variant can be common through order alone.** If every selected case that one side has in it is
-  order-dependent, another order could have placed them elsewhere. The variant stays `common`, is marked, and
-  the number of such variants is stated (`common_unsure`).
+- **A common variant can be common through order alone.** It is marked `unsure` when placing some of its
+  order-dependent cases elsewhere would leave it on one side only. That is so unless each side has a case in it that
+  is not order-dependent, or both sides have exactly the same cases in it. It stays `common`, and the number of unsure
+  variants is stated (`common_unsure`).
 - **How many variants are new.** Two cases with the same form, written differently, are two variants. So the
   count of variants is given together with their cases.
+- **Whether a variant is common or undetermined, and which variant it `could_be`.** Both are answers about the
+  variants as they were written.
 
 **Words.** The page says "new" and "disappeared" only when both filters have a period, A's ends no later than B's
-begins, and both name the same first and last steps. Otherwise a variant could be called new that ran in A's
+begins, and their `starts_with` and `ends_with` are equal (or absent in both). Otherwise a variant could be called new that ran in A's
 period and was only filtered out. In every other comparison it says "only in A" and "only in B".
 
 ### Stored, not derived
@@ -163,8 +168,7 @@ The second half of each log was exported with another same-instant order.
 
 No false new variant was left in any of them. A log with dates only confirms none of the true ones.
 
-How many *common* variants does one side have only in order-dependent cases? Two halves of 1,000 cases, the second as
-exported:
+How many *common* variants are unsure? Two halves of 1,000 cases, the second as exported:
 
 | Clock | ITSM | Onboarding |
 | --- | --- | --- |
@@ -177,9 +181,10 @@ These are synthetic logs, one split and one seed. Method and limits: the
 
 ## Alternatives considered
 
-- **Calling a common variant `undetermined`** when one side has it only in order-dependent cases. It is the
-  stricter reading, and it changes nothing for logs with exact times. For a log with dates only, every variant would
-  be undetermined, and the comparison would say nothing. The mark gives the same warning and keeps the numbers.
+- **Calling an unsure common variant `undetermined`.** The stricter reading. Counts and shares would stay; only the
+  class would change. It makes no difference in the measured logs with seconds. In both with dates only, every variant that
+  occurs on both sides would read `undetermined`, like nearly all the others, so the class would no longer tell
+  the two apart. The mark gives the same warning and keeps that difference. The owner decides (G1-8).
 - **Plain set difference.** Rejected by the measurement above.
 - **The same form on the other side** instead of an order-compatible one. It left 143 variants called new
   where 28 were, and hid 13 true ones.

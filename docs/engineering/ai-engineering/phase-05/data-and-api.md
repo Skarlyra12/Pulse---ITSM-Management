@@ -67,7 +67,7 @@ Index on `(dataset_id, created_at, id)`.
 | `position`, `rank` | integer | ADR-0039 |
 | `tied` | boolean | |
 | `cases`, `order_dependent_cases` | integer | |
-| `step_count`, `repeated_steps` | integer | Repeated: steps beyond the first of each activity |
+| `step_count` | integer | |
 | `first_activity`, `last_activity` | integer | For filters. They repeat the ends of `steps`, so that a filter does not have to read a long array |
 | `steps` | integer[] | Activity numbers, in order |
 
@@ -108,6 +108,7 @@ Triggers `<table>_immutable` refuse every `UPDATE` of the four result tables, th
 | `change` | varchar(16), check | `common`, `only_in_a`, `only_in_b`, `undetermined`, `not_checked` |
 | `a_cases`, `b_cases`, `a_order_dependent`, `b_order_dependent` | integer | |
 | `could_be` | integer, *null* | A variant number, set exactly when `change` is `undetermined` (check) |
+| `unsure` | boolean | True only when `change` is `common` (check): common through unrecorded order alone |
 
 ### Migration 3: `variant_clustering`
 
@@ -137,7 +138,9 @@ Triggers `<table>_immutable` refuse every `UPDATE` of the four result tables, th
 - One head at all times: 2 revises 1, and 3 revises 2. They are written in that order by T6, T10 and T11, which never
   run at the same time.
 - `test_migrations.py` already checks the head, drift between models and migrations, and a full downgrade and
-  re-upgrade. Each task adds an upgrade from the previous head **with data in it**, and checks that the existing rows are
+  re-upgrade. **The drift check does not see everything:** as configured, it compares neither check constraints, nor the
+  condition of a partial index, nor triggers. So each task tests those directly: every check refuses a wrong value, a
+  request after a failed job creates a new job, and every trigger refuses an update. Each task also adds an upgrade from the previous head **with data in it**, and checks that the existing rows are
   unchanged.
 - **Going back to older code needs a downgrade first.** An older build refuses to be ready on a newer schema
   (ADR-0011), and its own migration step stops at a revision that it does not know. With the newer build still in
@@ -183,7 +186,7 @@ Paths are under `/api/v1`. All are new, and no existing path, schema or field ch
 
 | Schema | Fields |
 | --- | --- |
-| `VariantJob` | `id`, `kind`, `status`, `dataset_id`, `grouping_id`, `outcome_id`, `algorithm`, `algorithm_version`, `attempts`, `error` (`code`, `detail`), `timings`, `created_at`, `started_at`, `finished_at` |
+| `VariantJob` | `id`, `kind`, `status`, `dataset_id`, `grouping_id`, `outcome_id`, `input` (`a` and `b` for a comparison, both budgets for a clustering, otherwise null), `algorithm`, `algorithm_version`, `attempts`, `error` (`code`, `detail`), `timings`, `created_at`, `started_at`, `finished_at` |
 | `VariantGroupingSummary` | `id`, `dataset_id`, `algorithm`, `algorithm_version`, `current`, `variants`, `cases`, `cases_with_steps`, `created_at` |
 | `VariantGrouping` | the summary, and `schema_version`, `config` (`step_rule`, `same_instant`), `events`, `steps`, `other_events` (`lifecycle`, `events`), `cases_with_other_events`, `order_dependent_cases`, `activities`, `activities_never_completed`, `dataset_fingerprint`, `checksum`, `library_versions` |
 | `VariantActivity` | `number`, `activity`, `steps`, `other_events` |
@@ -192,7 +195,7 @@ Paths are under `/api/v1`. All are new, and no existing path, schema or field ch
 | `VariantCase` | `case_id`, `variant_number`, `started_at`, `ended_at`, `other_events`, `order_dependent`, and `outcome` when a filter is given |
 | `VariantComparisonSummary` | `id`, `grouping_id`, `a`, `b` (`CaseFilterView`), `created_at` |
 | `VariantComparison` | the summary, and `totals_a`, `totals_b`, `both`, `neither`, `classes` (`change`, `variants`, `a_cases`, `b_cases`), `common_unsure`, `reads_as_change`, `largest_share` (`cases`, `selected`), `max_steps`, `compared_steps`, `limit_reached`, `algorithm`, `algorithm_version`, `current`, `checksum`, `library_versions` |
-| `VariantComparisonItem` | `place`, `variant` (`VariantRef`), `change`, `a_cases`, `b_cases`, `a_order_dependent`, `b_order_dependent`, `could_be` (`VariantRef` or null) |
+| `VariantComparisonItem` | `place`, `variant` (`VariantRef`), `change`, `a_cases`, `b_cases`, `a_order_dependent`, `b_order_dependent`, `unsure`, `could_be` (`VariantRef` or null) |
 | `VariantClusteringSummary` | `id`, `grouping_id`, `max_variants`, `max_steps`, `unavailable`, `created_at` |
 | `VariantClustering` | the summary, and `min_cases`, `scope` (`taking_part`, `too_long`, `too_rare`, `alone`, each `variants` and `cases`), `algorithm`, `algorithm_version`, `current`, `checksum`, `library_versions` |
 | `VariantCluster` | `representative` (`VariantRef`), `variants`, `cases`. The page: `max_edits`, `max_edits_between_members`, `clusters`, `items`, `next_cursor` |
@@ -232,7 +235,7 @@ The events of a case come from the existing `GET /datasets/{id}/events?case_id=`
 | `POST /variant-groupings/{id}/comparisons` | Body `{"a": CaseFilterInput, "b": CaseFilterInput}`. 202 with the job, or 200 |
 | `GET /variant-groupings/{id}/comparisons` | Stored comparisons with both definitions, newest first, paged |
 | `GET /variant-comparisons/{id}` | Definitions, totals of both sides, both, neither, variants per class, limit and use, identity and checksum; `reads_as_change`: whether "new" and "disappeared" are allowed (ADR-0041); and `largest_share`, the two whole numbers of the largest share on any row, for one scale of the bars |
-| `GET /variant-comparisons/{id}/variants` | Items in display order, or of one `change`. Each has a `VariantRef`, the four counts, and `could_be` as a `VariantRef` |
+| `GET /variant-comparisons/{id}/variants` | Items in display order, or of one `change`, or only the unsure ones (`unsure=true`). Each has a `VariantRef`, the four counts, and `could_be` as a `VariantRef` |
 | `GET /variant-comparisons/{id}/cases` | `side` = `a`, `b`, `both`, `neither`, or one of `borderline`, `without_steps`, `out` followed by `_a` or `_b`; with `variant` and `order_dependent` |
 
 ### Clusters (T11)
@@ -291,4 +294,8 @@ identity: changing one gives new results and leaves the old ones as they are.
    explanation of every removed line. A removed or changed existing member stops the task (GX).
 4. The interface uses the generated types only. T13 to T15 change no contract; a missing field goes back to the
    coordinator.
-5. Tests of displayed fields read real API responses, so that a field the API never fills is caught (TB-21).
+5. **Tests of displayed fields read real API responses,** so that a field the API never fills is caught (TB-21). The integration
+   tests of T6, T10 and T11 request the fixtures and compare each named answer with a committed file in
+   `apps/web/src/test/variants/`, with IDs and times of creation replaced by fixed values. On a difference the test fails and writes
+   the new answer to `dist/variant-responses/`, for the engineer to review and copy. The component tests of T13 to T15 read
+   these files and nothing made up.

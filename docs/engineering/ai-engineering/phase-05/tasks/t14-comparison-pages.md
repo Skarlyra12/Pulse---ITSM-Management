@@ -17,6 +17,7 @@ Governed by: ADR-0041, ADR-0039, ADR-0012. Read each whole.
 1. `docs/engineering/ai-engineering/phase-05/interface.md`, "Compare", "Comparison" and sections 3 and 4.
 2. `docs/engineering/ai-engineering/phase-05/data-and-api.md`, API "Comparison".
 3. The components of T13.
+4. `apps/web/src/test/variants/*`: the recorded answers of the API. If one that you need is missing, ask the coordinator; do not write it yourself.
 
 ## May edit
 - `apps/web/src/app/variants/[id]/compare/*`, only `page.tsx`
@@ -41,7 +42,7 @@ The API, the contracts, the global styles.
 - No red or green for a class.
 
 ## Acceptance evidence
-- Component tests with real responses: every class; the sentence for each combination of totals; one side empty; the limit reached; `could_be` equal to the row's own variant.
+- Component tests with the recorded responses: every class, and unsure rows; the sentence for each combination of totals; one side empty; the limit reached; `could_be` equal to the row's own variant.
 - End to end: compare two periods, narrow to one class, open the cases of a side, open the comparison again from its link with the same numbers; axe at the three widths; keyboard alone.
 - Unslop's checklist as in T13.
 - `make check` passes; `make e2e` passes on the merged branch.

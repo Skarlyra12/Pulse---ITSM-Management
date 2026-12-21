@@ -40,7 +40,7 @@ dependency, and changes no existing table or path, and no rule of an accepted AD
 | "New" and "disappeared" need two adjoining or separate periods, in order, *and* the same step conditions on both sides | Otherwise a variant that was only filtered out would read as new (found in review) |
 | Common variants that rest only on unrecorded order are marked and counted | The brief showed the order-dependent cases of a row and drew no conclusion (found in review; decision G1-8) |
 | A variant's difference from its representative is shown on the page of similar variants, not on the variant's own page | It needs a clustering, which may not exist |
-| ADR-0029's status note now names ADR-0038 (`89dfdca`) | A correction that you asked for at G0. Its rules did not change |
+| ADR-0029's status note now names ADR-0038 (`89dfdca`) | The correction you asked for when Phase 05 began. Its rules did not change |
 | The engines are tasks of their own, benchmarks belong to an engineer, and the reference check runs after each engine | The engines are pure, so they can be built side by side. The QA role may only edit tests. A defect is found before anything is built on it |
 
 ## 2. Architecture and ownership
@@ -140,7 +140,7 @@ removed. Where each is proved:
 | Criterion | Proved by | Task |
 | --- | --- | --- |
 | AC-1 `itsm-tiny` gives the hand-written variants (roadmap) | A literal test: INC-1 with INC-4, INC-2, INC-3; INC-1 order-dependent | T4 |
-| AC-2 Fixtures agree with engine and reference | Fourteen fixtures, committed before the engine | T2, T3, T4, T8, T9 |
+| AC-2 Fixtures agree with engine and reference | Fifteen fixtures, committed before the engine | T2, T3, T4, T8, T9 |
 | AC-3 One checksum per log, also from CSV, JSON and XES | Integration test | T6 |
 | AC-4 A stored comparison opens unchanged beside newer versions (roadmap) | Integration test with a second grouping *and* comparison version | T10 |
 | AC-5 Every number equals its list | Reconciliation over the API and pages | T17 |
@@ -152,7 +152,7 @@ removed. Where each is proved:
 
 ## 7. Test strategy
 
-- **Fourteen hand-calculated fixtures first** (T2). They are already written, in [fixtures](fixtures/). They cover ranking and
+- **Fifteen hand-calculated fixtures first** (T2). They are already written, in [fixtures](fixtures/). They cover ranking and
   ties, step and lifecycle rules, rework, same-instant order, filters with their boundaries, comparisons in every class,
   the limit on checks, clusters, ties between representatives, differences, and a log without anything to group.
 - **An independent reference** (T3), standard library only. It tries every order. It may start from the check script of this
@@ -335,7 +335,7 @@ interface.
 | Unfinished cases at the end of a log | They look like new, shorter variants | A note on every comparison of periods, and the last-step filter |
 | Memory at one million events is an estimate until T7 | A killed worker | Measured before anything relies on it; long names measured too |
 | A migration of a user's database | Lost or locked data; older code stops working on it | Additive only, tested from the previous head with data; a downgrade that removes only the new tables |
-| Disk growth: nothing removes old results | Up to 60 MB per grouping | Stored comparisons are listed and reused. TB-06 |
+| Disk growth: nothing removes old results | Up to 60 MB per grouping in the benchmark logs, and more than twice that when a million events are a third of a million different cases | Stored comparisons are listed and reused. TB-06 |
 | A mistake shared by engine and reference | Wrong numbers that agree | Hand-calculated fixtures come first; the reference is written by another agent; a third one reviews |
 | Clusters read as facts | "These are the same process" | The guarantee, scope and every difference are always shown |
 | Four copies of the job code | A lease fix is made four times | Section 12 |
@@ -365,9 +365,9 @@ Everything decided at G0 is applied and not asked again.
 | **G1-4** | The budgets of section 8, and "material" as more than 10% over a time, or any overrun of memory or storage | Approve |
 | **G1-5** | The design direction in the interface specification, so that the interface tasks do not stop for it | Approve |
 | **G1-6** | Models: Opus with high effort for the three engines and the final review; Sonnet otherwise | Approve: the pattern of Phase 04.1, on your existing subscription |
-| **G1-7** | The shared stack: may the coordinator run `make up` for the end-to-end runs of T13, T14, T15, T17 and T20, `make services` if PostgreSQL or Redis is down, and stop the application containers afterwards? **`make up` also applies the three migrations to your local `pulse` database.** Your data stays, but a build from before this phase then needs the downgrade first (section 3) | Approve for this phase. No volume is removed |
-| **G1-8** | A common variant that one side has *only* in cases whose order is not recorded: keep it "common", marked and counted, or call it "undetermined"? D1 can be read either way. Measured: no difference with times to the second; with dates only, **every** common variant of both measured logs would become undetermined, and the comparison would say nothing | Common, marked and counted ([ADR-0041](../../../adr/0041-case-filters-and-stored-variant-comparisons.md)) |
-| **G1-9** | The two benchmarks (T7, T12): you run one prepared command for each in your terminal. The alternative is to let the sandbox read uv's Python and reach the local database, which changes your settings | Run them yourself. No setting changes |
-| **G1-10** | The incremental Cartographer update at the end of the phase (T20), which needs your approval by our rules | Approve |
+| **G1-7** | The shared stack: may the coordinator run `make up` for the end-to-end runs of T13, T14, T15, T17 and T20, `make services` if PostgreSQL or Redis is down, and stop the application containers afterwards? Your settings still ask you each time. The tests import small logs and delete them again. **`make up` also applies the three migrations to your local `pulse` database.** Your data stays, but a build from before this phase then needs the downgrade first (section 3) | Approve for this phase. No volume is removed |
+| **G1-8** | Some variants are on both sides only if an unrecorded order was written down correctly. D1, as recorded, asks to classify uncertain comparisons as undetermined. Should these variants stay **common, marked "unsure" and counted**, or become **undetermined**? Counts and shares are the same either way. Measured, unsure among the common ones: with seconds, none; by the hour, 17 of 17 (ITSM) and 6 of 66 (onboarding); with dates only, all of them | Common and marked. With dates only, the stricter reading would give nearly every variant the same class ([ADR-0041](../../../adr/0041-case-filters-and-stored-variant-comparisons.md)) |
+| **G1-9** | The two benchmarks (T7, T12): you run prepared commands in your terminal: each time a short trial on one small log, then the full run, and a repeat if a series was disturbed. The full run generates and imports several logs of a million events, so it occupies the machine for a while and needs it idle; it prints its progress. The alternative is to let the sandbox read uv's Python and reach the local database, which changes your settings | Run them yourself. No setting changes |
+| **G1-10** | The incremental Cartographer update at the end of the phase (T20), which needs your approval by our rules. `CLAUDE.md` is not touched | Approve |
 
 **After approval,** T2 and T5 start. The next owner gate is G2, unless something material happens before.

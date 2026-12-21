@@ -39,7 +39,7 @@ Every other file. **Do not open** `variants_reference.py` in `apps/api/tests/uni
 - Sequences are compared exactly. A hash may group candidates, but equality is always checked.
 - The result does not depend on the order of the input rows, the hash seed or the number of threads. Sort explicitly.
 - Store `instants` only for order-dependent cases, and give every other case one form (ADR-0039).
-- Memory is a budget: keep activity numbers instead of names as early as possible, and drop frames that are no longer needed. Report the peak for the high-cardinality log at 100,000 events, as information.
+- Memory is a budget: keep activity numbers instead of names as early as possible, and drop frames that are no longer needed.
 - The checksum follows ADR-0040: every total, and a digest of every column of every table in primary-key order.
 - The import contract names only modules that exist today, because import-linter refuses unknown ones. T6 and T10 add the module's own files as they appear.
 - `ALGORITHM = "variant-grouping"`, version `1.0.0`, schema version 1.

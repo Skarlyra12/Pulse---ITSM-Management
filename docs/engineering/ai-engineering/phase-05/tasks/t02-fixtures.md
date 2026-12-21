@@ -5,7 +5,7 @@ engineer. Read `.claude/agents/engineer.md`, `.claude/rules/ai-engineering.md` a
 Model: Sonnet, medium effort.
 
 ## Goal
-The fourteen approved fixtures are committed test data, before any engine exists, and every existing test still passes.
+The fifteen approved fixtures are committed test data, before any engine exists, and every existing test still passes.
 
 ## Base
 - Branch: phase-05/variant-explorer
@@ -40,7 +40,7 @@ Every expected value. Every other dataset. Product code.
 - `git diff -M --stat` shows pure renames for the fixtures.
 - `python3 docs/engineering/ai-engineering/phase-05/evidence/g1_spec_check.py` (Python 3.12 or later) reports 0 differences.
 - `make check` passes.
-- gitleaks reports nothing in the new folder.
+- The coordinator's secret scan of the branch reports nothing.
 
 ## Deliverable
 Small local commits on the task branch and a handoff report in the format of `docs/engineering/ai-engineering/templates/handoff-report.md`.

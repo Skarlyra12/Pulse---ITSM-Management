@@ -32,6 +32,7 @@ Governed by: ADR-0041, ADR-0040, ADR-0039, ADR-0009, ADR-0020, ADR-0021, ADR-003
 - `apps/api/tests/integration/*`, only `test_variants.py`
 - `apps/api/tests/integration/test_migrations.py`
 - `apps/api/tests/unit/test_config.py`
+- `apps/web/src/test/variants/*`: recorded answers of the API, one JSON file each (data-and-api.md, section 5)
 - `packages/contracts/openapi.json` (generated)
 - `packages/contracts/src/schema.d.ts` (generated)
 
@@ -42,7 +43,7 @@ Governed by: ADR-0041, ADR-0040, ADR-0039, ADR-0009, ADR-0020, ADR-0021, ADR-003
 - **One SQL expression decides an outcome,** for the API and for the worker. Names reach it as bound parameters, already turned into numbers.
 - Lists behind a stored comparison are computed from its *stored* filters, by the code of their stored version.
 - A refused filter gives a count or a rule, never a submitted value.
-- Write the migration by hand, as T6 did.
+- Write the migration by hand, and test what the drift test does not see, as T6 did.
 - A comparison accepts groupings of version 1.0.0 only, checked at the request and by the worker.
 
 ## Acceptance evidence
