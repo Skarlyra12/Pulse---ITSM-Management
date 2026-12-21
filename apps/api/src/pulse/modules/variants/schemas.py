@@ -38,6 +38,9 @@ class VariantJobTimings(BaseModel):
 
     retrieval_ms: int | None = None
     computation_ms: int | None = None
+    verification_ms: int | None = Field(
+        default=None, description="The invariants checked before anything is stored."
+    )
     serialization_ms: int | None = None
     persistence_ms: int | None = None
     end_to_end_ms: int | None = None

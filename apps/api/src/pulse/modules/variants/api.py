@@ -1,7 +1,7 @@
 """HTTP routes of the variant explorer (grouping)."""
 
 import uuid
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Path, Query, Request, Response, status
@@ -84,7 +84,9 @@ def _created_key(cursor: str | None, scope: str) -> tuple[datetime, uuid.UUID] |
         moment = datetime.fromisoformat(created)
         if moment.tzinfo is None:
             raise ValueError  # noqa: TRY301  # a time without an offset is not one we issued
-        return moment, uuid.UUID(last)
+        # In UTC here, so that a date that only exists with its offset (year 1 at +14:00, year
+        # 9999 at -14:00) is refused as a cursor and never reaches SQL.
+        return moment.astimezone(UTC), uuid.UUID(last)
     except (ValueError, TypeError, AttributeError, OverflowError) as exc:
         raise InvalidCursorError("The cursor is not one this API issued.") from exc
 
@@ -301,13 +303,16 @@ async def list_cases(
     scope = cursor_scope(
         "variant-cases/1", grouping_id, variant, order_dependent, without_steps, with_other_events
     )
-    found, after = await service.list_cases(
-        session,
-        grouping_id,
+    selection = service.CaseSelection(
         variant=variant,
         order_dependent=order_dependent,
         without_steps=without_steps,
         with_other_events=with_other_events,
+    )
+    found, after = await service.list_cases(
+        session,
+        grouping_id,
+        selection,
         after=_text_key(cursor, scope),
         limit=limit,
         timeout_ms=settings.provenance_timeout_ms,

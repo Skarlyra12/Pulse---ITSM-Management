@@ -292,7 +292,9 @@ class VariantPipeline:
         self._heartbeat(job)
 
         result = computation.compute(job, source, clock)
+        started = time.perf_counter()
         problems = computation.check(job, source, result)
+        clock.measure("verification_ms", started)
         if problems:
             logger.error("variants.invariant_violation", job_id=str(job.id), problems=problems[:10])
             raise VariantFailedError(

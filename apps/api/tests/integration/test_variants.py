@@ -311,6 +311,7 @@ def test_a_grouping_is_requested_computed_stored_and_served(
     assert set(job["timings"]) == {
         "retrieval_ms",
         "computation_ms",
+        "verification_ms",
         "serialization_ms",
         "persistence_ms",
         "end_to_end_ms",
@@ -1478,6 +1479,9 @@ def test_a_forged_cursor_is_a_bad_request_and_never_a_server_error(
     for key in (
         ["2026-01-01T00:00:00", str(uuid.uuid4())],
         ["yesterday", str(uuid.uuid4())],
+        # Dates that only exist with their offset: outside UTC's years 1 to 9999
+        ["0001-01-01T00:00:00+14:00", str(uuid.uuid4())],
+        ["9999-12-31T23:59:59-14:00", str(uuid.uuid4())],
         ["2026-01-01T00:00:00+00:00", "not-an-id"],
         [5, str(uuid.uuid4())],
         ["2026-01-01T00:00:00+00:00", 5],
