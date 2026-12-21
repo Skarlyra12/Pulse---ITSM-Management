@@ -19,6 +19,7 @@ import random
 from collections import Counter
 from collections.abc import Callable
 from dataclasses import replace
+from itertools import pairwise
 from pathlib import Path
 from typing import Any
 
@@ -168,7 +169,9 @@ def disagreements(events: list[Event], rng: random.Random | None = None) -> list
     ours, theirs = engine_view(engine), reference_view(group(events))
     for key in ours:
         if ours[key] != theirs[key]:
-            found.append(f"{key}: engine {shortened(ours[key])}, reference {shortened(theirs[key])}")
+            found.append(
+                f"{key}: engine {shortened(ours[key])}, reference {shortened(theirs[key])}"
+            )
     return found
 
 
@@ -189,9 +192,7 @@ def smallest(events: list[Event], rng: random.Random | None = None) -> list[Even
 def assert_agree(events: list[Event], rng: random.Random | None = None) -> None:
     found = disagreements(events, rng)
     if found:
-        raise AssertionError(
-            f"{found[:3]}\nsmallest log that shows it: {smallest(events, rng)}"
-        )
+        raise AssertionError(f"{found[:3]}\nsmallest log that shows it: {smallest(events, rng)}")
 
 
 # --- random logs ---------------------------------------------------------------------------------
@@ -270,7 +271,9 @@ def test_random_logs_with_fixed_seeds_give_the_same_grouping() -> None:
         assert_agree(log, rng)
         assert_agree(again, rng)
         compared += 2
-        problems = check_rewriting(group_events(engine_frame(log)), group_events(engine_frame(again)))
+        problems = check_rewriting(
+            group_events(engine_frame(log)), group_events(engine_frame(again))
+        )
         assert problems == [], f"{problems}\nlog: {log}"
     assert compared == 2 * ROUNDS
 
@@ -320,7 +323,7 @@ def test_the_random_logs_have_what_they_are_meant_to_have() -> None:
 def test_committed_datasets_and_fixtures_give_the_same_grouping(folder: Path) -> None:
     events = read_events(folder / "events.csv")
     assert_agree(events)
-    assert_agree(events, random.Random(1))
+    assert_agree(events, random.Random(1))  # noqa: S311
 
 
 def test_there_are_nineteen_logs_to_compare() -> None:
@@ -353,9 +356,9 @@ def transitions_disagree(events: list[Event], rng: random.Random | None = None) 
     for variant in g.variants.iter_rows(named=True):
         sequence = [by_number[n] for n in variant["steps"]]
         weight = variant["cases"]
-        for pair in zip(sequence, sequence[1:], strict=False):
+        for pair in pairwise(sequence):
             pairs[pair] += weight
-        for pair in set(zip(sequence, sequence[1:], strict=False)):
+        for pair in set(pairwise(sequence)):
             cases_with[pair] += weight
         starts[sequence[0]] += weight
         ends[sequence[-1]] += weight
@@ -389,7 +392,7 @@ def test_pairs_inside_variants_are_the_transitions_that_discovery_finds_in_the_d
     assert transitions_disagree(read_events(folder / "events.csv")) == []
 
 
-# --- each check can fail ---------------------------------------------------------------------------
+# --- each check can fail ---------------------------------------------------------------------
 
 LOG_WITH_A_TIE: list[Event] = [
     {"case_id": "c1", "activity": "B", "timestamp_us": 5, "lifecycle": None, "position": 0},
