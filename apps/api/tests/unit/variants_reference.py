@@ -29,7 +29,7 @@ outputs are plain lists and dictionaries, named as in ``data-and-api.md``:
   that were left out (``excluded``) and the members of each threshold (``members``).
 - :func:`difference` returns ``VariantDifference`` ``changes``, with step numbers counted from 1.
 
-Inputs whose number of orders is too large are refused (:class:`TooManyOrders`) instead of being
+Inputs whose number of orders is too large are refused (:class:`TooManyOrdersError`) instead of being
 run for minutes. Errors never carry a name, a case ID or any other value of a log.
 """
 
@@ -68,19 +68,19 @@ class RefusedInputError(ValueError):
     """The reference refuses this input. Messages hold numbers, never values of a log."""
 
 
-class TooManyOrders(RefusedInputError):
+class TooManyOrdersError(RefusedInputError):
     """One case allows more orders than :data:`MAX_ORDERS`."""
 
 
-class TooManyPlacements(RefusedInputError):
+class TooManyPlacementsError(RefusedInputError):
     """One variant has more movable cases than :data:`MAX_MOVABLE`."""
 
 
-class InvalidCaseFilter(RefusedInputError):
+class InvalidCaseFilterError(RefusedInputError):
     """A filter that ADR-0041 refuses."""
 
 
-class UnknownActivities(RefusedInputError):
+class UnknownActivitiesError(RefusedInputError):
     """A filter names activities without a step. The count is the only detail."""
 
     def __init__(self, count: int) -> None:
@@ -88,7 +88,7 @@ class UnknownActivities(RefusedInputError):
         self.count = count
 
 
-class DifferenceTooLong(RefusedInputError):
+class DifferenceTooLongError(RefusedInputError):
     """A variant has more steps than the clustering budget."""
 
 
@@ -103,10 +103,10 @@ def to_microseconds(text: str) -> int:
     """
     match = _RFC3339.fullmatch(text)
     if match is None:
-        raise InvalidCaseFilter("not an RFC 3339 time with an offset")
+        raise InvalidCaseFilterError("not an RFC 3339 time with an offset")
     year, month, day, hour, minute, second, fraction, zulu, sign, off_h, off_m = match.groups()
     if fraction is not None and len(fraction) > 6:
-        raise InvalidCaseFilter("more than six fractional digits")
+        raise InvalidCaseFilterError("more than six fractional digits")
     offset = timedelta(0)
     if not zulu:
         offset = timedelta(hours=int(off_h), minutes=int(off_m))
@@ -123,7 +123,7 @@ def to_microseconds(text: str) -> int:
             tzinfo=timezone(offset),
         )
     except ValueError as error:
-        raise InvalidCaseFilter("not a calendar time") from error
+        raise InvalidCaseFilterError("not a calendar time") from error
     return (moment - _EPOCH) // timedelta(microseconds=1)
 
 
@@ -191,7 +191,7 @@ def orders(form: Sequence[Sequence[int]]) -> frozenset[tuple[int, ...]]:
     key = freeze(form)
     if key not in _ORDERS:
         if _count_orders(key) > MAX_ORDERS:
-            raise TooManyOrders(f"more than {MAX_ORDERS} orders in one case")
+            raise TooManyOrdersError(f"more than {MAX_ORDERS} orders in one case")
         inside = [_arrangements(instant) for instant in key]
         _ORDERS[key] = frozenset(
             tuple(step for part in choice for step in part) for choice in product(*inside)
@@ -333,25 +333,25 @@ def _names(given: dict[str, Any], key: str) -> list[str] | None:
     if value is None:
         return None
     if not isinstance(value, list) or not value or not all(isinstance(n, str) for n in value):
-        raise InvalidCaseFilter(f"{key} has to be a list of one name or more")
+        raise InvalidCaseFilterError(f"{key} has to be a list of one name or more")
     return sorted(set(value), key=_bytes)
 
 
 def normalise_filter(given: dict[str, Any]) -> dict[str, Any]:
     """The canonical object of ADR-0041, with times in whole microseconds."""
     if set(given) - {"period", "starts_with", "ends_with"}:
-        raise InvalidCaseFilter("unknown member")
+        raise InvalidCaseFilterError("unknown member")
     period = given.get("period")
     ends: dict[str, int | None] = {"from_us": None, "to_us": None}
     if period is not None:
         if set(period) - {"from", "to"}:
-            raise InvalidCaseFilter("unknown member")
+            raise InvalidCaseFilterError("unknown member")
         for key, name in (("from_us", "from"), ("to_us", "to")):
             if period.get(name) is not None:
                 ends[key] = to_microseconds(period[name])
         begin, end = ends["from_us"], ends["to_us"]
         if begin is not None and end is not None and begin >= end:
-            raise InvalidCaseFilter("from has to be before to")
+            raise InvalidCaseFilterError("from has to be before to")
     return {
         "version": 1,
         "period": None if set(ends.values()) == {None} else ends,
@@ -369,7 +369,7 @@ def _check_known(grouping: Grouping, allowed: dict[str, Any]) -> None:
     with_steps = {r["activity"] for r in grouping["activity_rows"] if r["steps"] > 0}
     named = {name for key in ("starts_with", "ends_with") for name in allowed[key] or []}
     if named - with_steps:
-        raise UnknownActivities(len(named - with_steps))
+        raise UnknownActivitiesError(len(named - with_steps))
 
 
 def _outcome(
@@ -446,7 +446,9 @@ def _unsure(selected: list[tuple[bool, bool, bool]]) -> bool:
     fixed = [c for c in selected if not c[2]]
     movable = [c for c in selected if c[2]]
     if len(movable) > MAX_MOVABLE:
-        raise TooManyPlacements(f"more than {MAX_MOVABLE} order-dependent cases in one variant")
+        raise TooManyPlacementsError(
+            f"more than {MAX_MOVABLE} order-dependent cases in one variant"
+        )
     for stays in product((True, False), repeat=len(movable)):
         here = [*fixed, *(c for c, kept in zip(movable, stays, strict=True) if kept)]
         if any(c[0] for c in here) != any(c[1] for c in here):
@@ -634,7 +636,7 @@ def difference(
 ) -> dict[str, Any]:
     """The one shortest list of operations of ADR-0042, from ``a`` to ``b``, in order."""
     if len(a) > max_steps or len(b) > max_steps:
-        raise DifferenceTooLong(f"more than {max_steps} steps")
+        raise DifferenceTooLongError(f"more than {max_steps} steps")
     d = _table(a, b)
     i = j = 0
     changes: list[dict[str, Any]] = []

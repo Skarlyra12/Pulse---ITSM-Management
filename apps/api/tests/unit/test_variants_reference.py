@@ -17,13 +17,13 @@ from typing import Any
 
 import pytest
 from variants_reference import (
-    DifferenceTooLong,
+    DifferenceTooLongError,
     Event,
     Form,
     Grouping,
-    InvalidCaseFilter,
-    TooManyOrders,
-    UnknownActivities,
+    InvalidCaseFilterError,
+    TooManyOrdersError,
+    UnknownActivitiesError,
     canonical,
     case_form,
     case_outcomes,
@@ -497,7 +497,7 @@ def event(case: str, activity: str, at: int, lifecycle: str | None = None) -> Ev
 
 def test_the_reference_refuses_inputs_with_too_many_orders() -> None:
     seven = [event("X", name, 0) for name in "ABCDEFG"]  # 5,040 orders
-    with pytest.raises(TooManyOrders):
+    with pytest.raises(TooManyOrdersError):
         group(seven)
     six = [event("X", name, 0) for name in "ABCDEF"]  # 720 orders
     assert group(six)["order_dependent_cases"] == 1
@@ -532,7 +532,7 @@ def test_the_reference_does_not_change_its_input_or_depend_on_the_list_order() -
     ],
 )
 def test_filters_that_the_record_refuses_are_refused(given: dict[str, Any]) -> None:
-    with pytest.raises(InvalidCaseFilter):
+    with pytest.raises(InvalidCaseFilterError):
         normalise_filter(given)
 
 
@@ -557,7 +557,7 @@ def test_filters_are_normalised_as_the_record_says() -> None:
 
 def test_a_filter_naming_an_activity_without_a_step_is_refused_with_a_number_only() -> None:
     g = group([event("X", "Secret", 0), event("X", "Quiet", 1, "start")])
-    with pytest.raises(UnknownActivities) as error:
+    with pytest.raises(UnknownActivitiesError) as error:
         compare(g, {"ends_with": ["Quiet", "Missing"]}, {}, 100)
     assert error.value.count == 2
     assert "Secret" not in str(error.value)
@@ -565,7 +565,7 @@ def test_a_filter_naming_an_activity_without_a_step_is_refused_with_a_number_onl
 
 
 def test_a_difference_longer_than_the_budget_is_refused() -> None:
-    with pytest.raises(DifferenceTooLong):
+    with pytest.raises(DifferenceTooLongError):
         difference(list(range(201)), [1])
     assert difference(list(range(200)), [1], 200)["distance"] == 199
 
