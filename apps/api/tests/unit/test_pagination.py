@@ -56,6 +56,23 @@ def test_the_scope_is_not_readable_from_the_token() -> None:
     assert "secret-case" not in payload
 
 
+@pytest.mark.parametrize(
+    "document",
+    [
+        "[" * 100_000,  # nested arrays, never closed
+        "[" * 100_000 + "]" * 100_000,  # nested arrays, closed
+        '{"v":2,"k":' + "[" * 100_000 + "]" * 100_000 + "}",  # nested inside a payload
+    ],
+)
+def test_a_deeply_nested_cursor_is_refused_not_a_server_error(document: str) -> None:
+    token = base64.urlsafe_b64encode(document.encode()).decode().rstrip("=")
+
+    with pytest.raises(InvalidCursorError) as refused:
+        decode_cursor(token, 1, scope=ACTIVITIES)
+    assert refused.value.status == 400
+    assert refused.value.code == "invalid-cursor"
+
+
 @pytest.mark.parametrize("value", [2**63, 2**64, -(2**63) - 1])
 def test_an_integer_outside_64_bits_is_refused(value: int) -> None:
     token = encode_cursor([value], scope=ACTIVITIES)

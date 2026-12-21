@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 
 import { projectionLabel } from "@/components/ActivityName";
+import { ScrollTable } from "@/components/ScrollTable";
 import { apiGet, type DatasetDetail, type ProcessModelSummary } from "@/lib/api";
 import { bytes, count, instant, shortHash } from "@/lib/format";
 
@@ -65,7 +66,7 @@ export default async function DatasetPage({ params }: { params: Promise<{ id: st
           <span className={ui.meta}>directly-follows graphs computed from these events</span>
         </div>
         {models.kind === "ok" && models.data.length > 0 ? (
-          <div className={ui.tableWrap}>
+          <ScrollTable label="Computed graphs">
             <table className={ui.table}>
               <thead>
                 <tr>
@@ -97,7 +98,7 @@ export default async function DatasetPage({ params }: { params: Promise<{ id: st
                 ))}
               </tbody>
             </table>
-          </div>
+          </ScrollTable>
         ) : models.kind === "ok" ? (
           <p className={ui.summary}>No process model yet</p>
         ) : (

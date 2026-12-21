@@ -55,7 +55,7 @@ def encode_cursor(key: list[Any], *, scope: str) -> str:
 def decode_cursor(token: str, length: int, *, scope: str) -> list[Any]:
     try:
         payload = json.loads(base64.urlsafe_b64decode(token + "=" * (-len(token) % 4)))
-    except (ValueError, binascii.Error) as exc:
+    except (ValueError, binascii.Error, RecursionError) as exc:  # RecursionError: deep nesting
         raise InvalidCursorError("The cursor is not one this API issued.") from exc
     if not isinstance(payload, dict) or payload.get("v") != CURSOR_FORMAT:
         raise InvalidCursorError(
