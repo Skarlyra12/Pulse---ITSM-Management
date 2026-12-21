@@ -14,7 +14,7 @@
 | Distance and clusters | [ADR-0042](../../../adr/0042-variant-clusters-around-representatives.md) |
 | Columns, migrations, API, contract updates | [Data model and API](data-and-api.md) |
 | Pages, navigation, design direction | [Interface](interface.md) |
-| Hand-calculated reference data | [Fixtures](../../../datasets/synthetic/variant-fixtures/), checked by [`g1_spec_check.py`](evidence/g1_spec_check.py) |
+| Hand-calculated reference data | [Fixtures](../../../../datasets/synthetic/variant-fixtures/), checked by [`g1_spec_check.py`](evidence/g1_spec_check.py) |
 | Measurements | [Evidence](evidence/README.md) |
 | Task specifications | [Tasks](tasks/README.md) |
 | Architecture, budgets, execution, gates, risks, open decisions | This document |
@@ -152,7 +152,7 @@ removed. Where each is proved:
 
 ## 7. Test strategy
 
-- **Fifteen hand-calculated fixtures first** (T2). They are already written, in [fixtures](../../../datasets/synthetic/variant-fixtures/). They cover ranking and
+- **Fifteen hand-calculated fixtures first** (T2). They are already written, in [fixtures](../../../../datasets/synthetic/variant-fixtures/). They cover ranking and
   ties, step and lifecycle rules, rework, same-instant order, filters with their boundaries, comparisons in every class,
   the limit on checks, clusters, ties between representatives, differences, and a log without anything to group.
 - **An independent reference** (T3), standard library only. It tries every order. It may start from the check script of this
