@@ -145,3 +145,46 @@ documented way to do so from the CLI. Options for a future owner decision:
 - a documented app-side gate control, if Orca provides one;
 - an owner-approved, per-gate exception, as here;
 - recording owner gates outside Orca, as G1 was.
+
+## G2: conditional go (owner, 2026-12-21)
+
+The owner reviewed the G2 report on `15f5237` and decided **conditional go; publication is
+not yet authorized**.
+
+**Decision 1, ADR-0038 (finding R-2): option C is approved.** When lifecycle pairing depends
+on an unrecorded same-instant event order, the case status stays `undetermined`, whatever the
+input order. The requirements:
+
+- algorithm version 1.1.0 is kept, and ADR-0038 is amended;
+- ADR-0029 is not redesigned;
+- regression tests cover the ambiguity, every relevant event permutation and both resource
+  matching policies;
+- valid, unambiguous pairing behaves as before;
+- the reference implementation stays independent;
+- T9 reviews the result again.
+
+**Decision 2, TB-08: the web-only implementation is accepted as partial delivery.** The missing
+activity stays in TB-21, the API contract does not change, and the documentation states the
+limitation.
+
+**Additional compatibility verification.** A synthetic result is generated with the actual
+1.0.0 implementation, on isolated test data, and the new implementation must serve it without
+changing or recomputing it. No existing user database is modified.
+
+**Final validation:** `make check`, the production build, the complete end-to-end suite, the
+relevant mutation and regression tests, final independent review approval, the secret scans
+with their coverage limits stated, documentation that matches the behaviour, and the remaining
+backlog items preserved. Competing test suites never run against the same database at once.
+
+**Unchanged:** the framework and the permissions, no Codex, no experimental retrieval, no paid
+API, no autonomous push or merge, and no Phase 05.
+
+### The rule behind option C, as the coordinator checked it
+
+A start at the case's last instant leaves the candidates only when **every** order of the
+events of that instant pairs it with a complete of that same instant. If some orders do and
+others do not, it stays a candidate. Before any change, the coordinator compared a closed form
+of this rule with brute force over every order, using the committed reference pairing: 15,750
+combinations of earlier open starts, starts and completes with up to three resources or none,
+under both policies, with no mismatch. The status depended on the order in 660 of them, all
+under `disambiguate`, including combinations where a complete names no resource.
