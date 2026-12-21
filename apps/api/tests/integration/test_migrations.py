@@ -1,10 +1,11 @@
 import uuid
 from pathlib import Path
+from typing import Any
 
 import pytest
 from alembic import command
 from alembic.config import Config
-from sqlalchemy import create_engine, inspect, text
+from sqlalchemy import Engine, create_engine, inspect, text
 
 from pulse.health import expected_schema_heads
 
@@ -54,6 +55,126 @@ def test_full_downgrade_and_re_upgrade_round_trip(empty_database_url: str) -> No
 
     command.upgrade(config, "head")
     assert _current_revision(empty_database_url) == set(expected_schema_heads())
+
+
+VARIANT_GROUPING_REVISION = "c4e7a19d5b38"
+ANALYTICS_REVISION = "aea8ee9ab06e"
+VARIANT_TABLES = {"variant_job", "variant_grouping", "variant_activity", "variant", "variant_case"}
+EXISTING_ROWS = {
+    "dataset": "SELECT * FROM dataset ORDER BY id",
+    "process_model": "SELECT * FROM process_model ORDER BY id",
+    "analytics_result": "SELECT * FROM analytics_result ORDER BY id",
+}
+FUNCTION = "SELECT count(*) FROM pg_proc WHERE proname = 'pulse_reject_variant_update'"
+TRIGGERS = "SELECT count(*) FROM pg_trigger WHERE tgname LIKE 'variant%immutable'"
+
+
+def _insert_a_dataset_a_model_and_an_analytics_result(engine: Engine) -> None:
+    """The rows that the variant migration must leave exactly as they are."""
+    dataset, model, result = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+    with engine.begin() as connection:
+        connection.execute(
+            text(
+                """
+                INSERT INTO dataset (id, name, version, state, source_filename, source_format,
+                    source_sha256, source_bytes, ingestion_settings, parser_version, event_count,
+                    case_count, activity_count, published_at)
+                VALUES (:id, 'tickets', 1, 'published', 'e.csv', 'csv', :sha, 1, '{}', 'test',
+                    9, 3, 2, now())
+                """
+            ),
+            {"id": dataset, "sha": "0" * 64},
+        )
+        connection.execute(
+            text(
+                """
+                INSERT INTO process_model (id, dataset_id, cache_key, dataset_fingerprint,
+                    algorithm, algorithm_version, schema_version, config, events, cases,
+                    activities, transitions, checksum)
+                VALUES (:id, :dataset, :key, :sha, 'dfg', '1.0.0', 1, CAST('{}' AS jsonb), 9, 3,
+                    2, 1, :sha)
+                """
+            ),
+            {"id": model, "dataset": dataset, "key": "1" * 64, "sha": "2" * 64},
+        )
+        connection.execute(
+            text(
+                """
+                INSERT INTO analytics_result (id, dataset_id, model_id, cache_key,
+                    dataset_fingerprint, model_checksum, algorithm, algorithm_version,
+                    schema_version, config, summary, case_throughput, observed_span, checksum)
+                VALUES (:id, :dataset, :model, :key, :sha, :sha, 'performance', '1.0.0', 1,
+                    CAST('{"a": 1}' AS jsonb), CAST('{"b": [1, 2]}' AS jsonb),
+                    CAST('{}' AS jsonb), CAST('{}' AS jsonb), :sha)
+                """
+            ),
+            {"id": result, "dataset": dataset, "model": model, "key": "3" * 64, "sha": "4" * 64},
+        )
+
+
+def _existing_rows_and_columns(engine: Engine) -> dict[str, Any]:
+    """Every row of the three tables, and every column of every table that is not a variant's."""
+    with engine.connect() as connection:
+        rows = {
+            table: [tuple(row) for row in connection.execute(text(query))]
+            for table, query in EXISTING_ROWS.items()
+        }
+        inspector = inspect(connection)
+        columns = {
+            table: [
+                (column["name"], str(column["type"]), column["nullable"])
+                for column in inspector.get_columns(table)
+            ]
+            for table in sorted(inspector.get_table_names())
+            if table not in VARIANT_TABLES
+        }
+    return {"rows": rows, "columns": columns}
+
+
+def _variant_tables(engine: Engine) -> set[str]:
+    with engine.connect() as connection:
+        return set(inspect(connection).get_table_names()) & VARIANT_TABLES
+
+
+def _count(engine: Engine, query: str) -> int:
+    with engine.connect() as connection:
+        return int(connection.execute(text(query)).scalar_one())
+
+
+def test_the_variant_migration_leaves_existing_data_alone_and_reverses(
+    empty_database_url: str,
+) -> None:
+    config = _alembic(empty_database_url)
+    command.upgrade(config, ANALYTICS_REVISION)
+    engine = create_engine(empty_database_url)
+    try:
+        _insert_a_dataset_a_model_and_an_analytics_result(engine)
+        before = _existing_rows_and_columns(engine)
+        assert [len(rows) for rows in before["rows"].values()] == [1, 1, 1]
+        assert _variant_tables(engine) == set()
+
+        command.upgrade(config, VARIANT_GROUPING_REVISION)
+
+        assert _variant_tables(engine) == VARIANT_TABLES
+        assert _existing_rows_and_columns(engine) == before  # additive: nothing else changed
+        assert _count(engine, FUNCTION) == 1
+        assert _count(engine, TRIGGERS) == 4
+
+        command.downgrade(config, ANALYTICS_REVISION)
+
+        assert _variant_tables(engine) == set()  # exactly what the revision created is gone
+        assert _existing_rows_and_columns(engine) == before
+        assert _count(engine, FUNCTION) == 0
+        assert _count(engine, TRIGGERS) == 0
+        assert _current_revision(empty_database_url) == {ANALYTICS_REVISION}
+
+        command.upgrade(config, VARIANT_GROUPING_REVISION)
+
+        assert _variant_tables(engine) == VARIANT_TABLES
+        assert _existing_rows_and_columns(engine) == before
+        assert _current_revision(empty_database_url) == {VARIANT_GROUPING_REVISION}
+    finally:
+        engine.dispose()
 
 
 def test_lineage_is_backfilled_from_surviving_published_versions(

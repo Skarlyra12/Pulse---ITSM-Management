@@ -1,0 +1,20 @@
+{
+  "id": "00000000-0000-4000-8000-000000000000",
+  "kind": "grouping",
+  "status": "failed",
+  "dataset_id": "00000000-0000-4000-8000-000000000000",
+  "grouping_id": null,
+  "outcome_id": null,
+  "input": null,
+  "algorithm": "variant-grouping",
+  "algorithm_version": "1.0.0",
+  "attempts": 1,
+  "error": {
+    "code": "too_many_events",
+    "detail": "23 events exceed the limit of 5"
+  },
+  "timings": null,
+  "created_at": "2026-01-01T00:00:00Z",
+  "started_at": "2026-01-01T00:00:00Z",
+  "finished_at": "2026-01-01T00:00:00Z"
+}

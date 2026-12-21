@@ -89,6 +89,11 @@ class Settings(BaseSettings):
     analytics_max_events: int = Field(default=1_000_000, ge=1)
     analytics_lease_seconds: int = Field(default=600, ge=5)
     analytics_max_attempts: int = Field(default=3, ge=1, le=10)
+    # --- Process variants (ADR-0040). Like the analytics limit, this one only refuses: it is
+    # not part of a result's identity. It stands once the benchmark has confirmed it.
+    variants_max_events: int = Field(default=1_000_000, ge=1)
+    variants_lease_seconds: int = Field(default=600, ge=5)
+    variants_max_attempts: int = Field(default=3, ge=1, le=10)
 
     @field_validator("database_url", mode="before")
     @classmethod

@@ -1,0 +1,70 @@
+{
+  "filter": {
+    "period": null,
+    "starts_with": null,
+    "ends_with": null,
+    "version": 1
+  },
+  "totals": {
+    "selected": 7,
+    "borderline": 0,
+    "without_steps": 2,
+    "out": 0,
+    "order_dependent": 0
+  },
+  "variants": 4,
+  "variants_for_80_percent": 3,
+  "items": [
+    {
+      "variant": {
+        "number": 1,
+        "position": 1,
+        "cases": 2,
+        "step_count": 1,
+        "first_steps": [
+          "Check"
+        ]
+      },
+      "position": 1,
+      "rank": 1,
+      "tied": true,
+      "cases": 2,
+      "order_dependent_cases": 0
+    },
+    {
+      "variant": {
+        "number": 2,
+        "position": 2,
+        "cases": 2,
+        "step_count": 2,
+        "first_steps": [
+          "Check",
+          "Check"
+        ]
+      },
+      "position": 2,
+      "rank": 1,
+      "tied": true,
+      "cases": 2,
+      "order_dependent_cases": 0
+    },
+    {
+      "variant": {
+        "number": 3,
+        "position": 3,
+        "cases": 2,
+        "step_count": 2,
+        "first_steps": [
+          "Check",
+          "Ship"
+        ]
+      },
+      "position": 3,
+      "rank": 1,
+      "tied": true,
+      "cases": 2,
+      "order_dependent_cases": 0
+    }
+  ],
+  "next_cursor": "<cursor>"
+}
