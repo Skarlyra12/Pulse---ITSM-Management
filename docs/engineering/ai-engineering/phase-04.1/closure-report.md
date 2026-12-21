@@ -42,7 +42,7 @@ There is no migration, API contract, dependency, CI or permission change.
 | Gate | Commit | Result |
 | --- | --- | --- |
 | `make check` | `a3dc753` | Passed: 438 API tests, 159 web tests, 11 import contracts |
-| gitleaks 8.30.1, full history | `a3dc753` | No findings in 158 commits |
+| gitleaks 8.30.1, full history | `a3dc753` | No findings; the scanner reported 158 commits scanned, over every branch |
 | `npm run build` | `beafa96` | Passed |
 | `make e2e` | `beafa96` | 33 of 33, no accessibility violations |
 
@@ -64,9 +64,15 @@ execution rows; its cost at 1,000,000 events is unknown (TB-04).
 | The API never sends the earlier step's activity or resource, and its description reads as if an empty value meant "the same activity" | Minor | TB-21 |
 | Memory and time at the event limit are not measured on 1.1.0, nor on lifecycle-dense logs | Minor | TB-04 |
 | CI was blocked by the account billing lock when last checked, on 2026-12-18 (EX-1), so every gate here is local. Its state after the merge was not checked | Release blocker | [Exceptions](../../exceptions-and-release-blockers.md) |
-| No rate limits | Release blocker | RB-8 |
+| No rate limits, now also on the analytics lists | Release blocker | RB-8 |
+| Demo write protection is implemented and has to be verified again at the public release | Release check | RB-6 |
+| Case status can differ between the two resource policies for the same events. This is intended, and each result states its policy | Info | ADR-0038 (E5) |
+| The six secret-scan exceptions name commit `f1ee165`. Rewriting that commit, or moving a line of the recording, brings the findings back | Info | `.gitleaksignore` |
+| Every review of the phase was by Claude agents; Codex is deferred | Info | [Acceptance report](acceptance-report.md), section 10 |
 
-Every other item of the [technical backlog](../../technical-backlog.md) is unchanged.
+Every other item of the [technical backlog](../../technical-backlog.md) stays open. ADR-0029 also
+mentions the correction as pending (its review 04 notes); it was left as written, and ADR-0028
+and ADR-0038 hold the current state.
 
 ## 5. Compatibility limits
 
@@ -120,8 +126,8 @@ events in total: the XES import test does not delete what it imports (TB-16).
 - `git worktree list` shows the phase worktrees as "prunable" **from the sandbox only**, because
   it cannot see their folders. Do not run `git worktree prune` from there.
 - To check a worktree before removing it: `git -C <folder> status --short --ignored`.
-- Eleven older experiment branches (`ep001`, `ep01`, `ep03`, `ep05`) have commits that are not in
-  `main`. They have no worktree except `ep001-commit-validation`.
+- Eleven older experiment branches (`ep001`, `ep01`, `ep03`, `ep05`), `ep001-commit-validation`
+  among them, have commits that are not in `main`. Only that one has a worktree.
 - `dist/` in the coordinator's worktree (git-ignored, about 230 MB) holds working papers, logs
   and the verified gitleaks binary.
 

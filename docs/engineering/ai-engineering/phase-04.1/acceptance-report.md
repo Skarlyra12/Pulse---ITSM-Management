@@ -326,7 +326,7 @@ as a pull request.
 | Outputs other than the case status still follow the source order (pairing, processing and waiting times, displayed first and last event, transitions and rankings); a case can be `undetermined` beside a paired execution | Section 6.1; ADR-0038; TB-17 (Minor) |
 | TB-08 accepted as partial delivery: the cell has no activity or resource; the contract text "When it is not the row's own" reads an empty value as the row's own activity | Section 6.2; TB-21 |
 | Six exceptions in `.gitleaksignore`, by exact fingerprint. They name commit `f1ee165`, so a squash or a rebase would bring the six findings back | Section 7; merge with a merge commit, which the `main` ruleset requires |
-| `docs/CODEBASE_MAP.md` is stale: 25 code files changed since it was made, and it does not name `settled_starts` | T9 finding F-1; the owner has scheduled the refresh before Phase 05 |
+| `docs/CODEBASE_MAP.md` is stale: 25 code files changed since it was made, and it does not name `settled_starts` | T9 finding F-1. Refreshed at G3 (`7dda95d`) |
 | Event and rejection list cursors can end in a 500; nested cursor `RecursionError` (not reproduced) | TB-18 |
 | Validation error location repeats an unknown member name | TB-19 |
 | Tables that scroll sideways are not keyboard-reachable; about 20 px spare at 1440 px | TB-20 |
@@ -337,8 +337,8 @@ as a pull request.
 | Release blockers RB-6 (demo write protection) and RB-8 (rate limits) | Unchanged; RB-8 now also covers the analytics read endpoints |
 
 New rows TB-17 to TB-21 are in the [technical backlog](../../technical-backlog.md), status
-Open. Backlog statuses for TB-02, TB-03, TB-05, TB-07, TB-10 say "Corrected in Phase 04.1,
-pending acceptance" with their commits, TB-08 says "Partly corrected, accepted as partial
+Open. Until G3, the backlog statuses for TB-02, TB-03, TB-05, TB-07 and TB-10 said "Corrected
+in Phase 04.1, pending acceptance" with their commits, and TB-08 said "Partly corrected, accepted as partial
 delivery (owner, 2026-12-21)"; TB-17 is narrowed to Minor and TB-21 carries the contract
 wording. At G3 the corrected entries moved to "Closed in Phase 04.1" in the backlog.
 

@@ -11,8 +11,8 @@ when its criteria are demonstrably met.
 | 02 | Native process discovery engine | Process Discovery | Done (merged 2026-12-14 after review 02) |
 | 03 | Interactive process explorer | Process Discovery (graph views), web: process explorer | Done (merged 2026-12-14 after review 03) |
 | 04 | Performance and bottleneck analysis | Process Analytics, web: analytics and the explorer's time measure | Done (merged 2026-12-18; accepted at review 04 with qualifications) |
-| 04.1 | Hardening | Process Analytics | **Next**: mandatory before Phase 05 |
-| 05 | Process variant explorer | Process Variants | Planned (starts only after Phase 04.1 is accepted) |
+| 04.1 | Hardening | Process Analytics | Done (merged and accepted 2026-12-21 at G3) |
+| 05 | Process variant explorer | Process Variants | **Next**: not started; begins with a brief the owner approves |
 | 06 | Conformance checking | Conformance Checking | Planned |
 | 07 | Organizational and SLA intelligence | Organizational Intelligence | Planned |
 | 08 | Scenario simulation | Simulation | Planned |
