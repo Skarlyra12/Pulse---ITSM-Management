@@ -2,7 +2,6 @@
 concurrency, fencing, deletion and limits (ADR-0028 to ADR-0032)."""
 
 import asyncio
-import copy
 import json
 import threading
 import uuid
@@ -14,7 +13,7 @@ from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import Engine, func, insert, select, text, update
+from sqlalchemy import Engine, func, select, text, update
 from sqlalchemy.exc import DBAPIError, OperationalError
 from sqlalchemy.orm import Session
 from test_discovery import (  # noqa: F401  # fixtures and helpers shared with discovery
@@ -1151,153 +1150,198 @@ def test_the_policies_engine_and_config_agree(lifecycle_model: str) -> None:
 
 # --- Phase 04.1: the upgrade to 1.1.0, waiting-time provenance, and 32-bit cursor bounds --------
 
+FIXTURE_1_0_0 = Path(__file__).resolve().parents[1] / "fixtures" / "analytics-1.0.0"
 
-def _as_phase_04_stored_it(
-    engine: Engine, job: dict[str, Any], monkeypatch: pytest.MonkeyPatch
-) -> uuid.UUID:
-    """Re-key a stored result and its job as algorithm 1.0.0 stored them, return its ID.
 
-    Same observations and aggregates; the identity is Phase 04's: algorithm version 1.0.0,
-    a configuration without the 1.1.0 temporal rule, and the cache key and result ID those
-    name. The 1.1.0 rows are removed, as if the upgrade had not yet been requested.
-    """
-    from pulse.modules.analytics.engine import config as engine_config  # noqa: PLC0415
-    from pulse.modules.analytics.identity import cache_key, result_id_for  # noqa: PLC0415
+def _normalized(connection: Any, row: dict[str, Any]) -> str:
+    """A row as PostgreSQL renders it: the form that is compared, never Python's."""
+    return str(
+        connection.execute(
+            text("SELECT CAST(:row AS jsonb)::text"), {"row": json.dumps(row)}
+        ).scalar_one()
+    )
 
-    with Session(engine) as session:
-        old = session.get(AnalyticsResult, uuid.UUID(job["result_id"]))
-        assert old is not None
-        config = AnalyticsConfig.from_normalized(old.config)
-        with monkeypatch.context() as phase_04:
-            phase_04.delitem(engine_config.TEMPORAL_POLICY, "last_instant_tie")
-            key = cache_key(
-                old.dataset_fingerprint, old.model_id, old.model_checksum, config, "1.0.0"
-            )
-            stored_config = copy.deepcopy(config.normalized())  # the policy dict is shared
-        assert "last_instant_tie" not in stored_config["temporal"]
-        new_id = result_id_for(key)
-        assert new_id != old.id
-        old_id = old.id
-    tables = [
-        t
-        for t in AnalyticsResult.metadata.sorted_tables
-        if t.name.startswith("analytics_")
-        and "result_id" in t.c
-        and t.name not in ("analytics_result", "analytics_job")
-    ]
+
+def _stored_rows(connection: Any, table: str) -> list[str]:
+    return list(
+        connection.execute(
+            text(f'SELECT to_jsonb(t)::text FROM "{table}" t')  # noqa: S608  # a name from the schema
+        ).scalars()
+    )
+
+
+def _insert_recorded_rows(engine: Engine, tables: list[dict[str, Any]]) -> dict[str, list[str]]:
+    """Insert the recorded rows as they are, parents first, and return them as PostgreSQL
+    renders them. No trigger is disabled. One trigger refuses events of a published dataset
+    (ADR-0014), so the dataset row goes in staging, as the import writes it, and is published,
+    to the recorded row, once its events are in."""
+    staging = {"state": "staging", "version": None, "published_at": None}
+    allowed = set(AnalyticsResult.metadata.tables)
     with engine.begin() as connection:
-        row = dict(
-            connection.execute(
-                select(AnalyticsResult.__table__).where(AnalyticsResult.id == old_id)
-            )
-            .mappings()
-            .one()
-        )
-        row.update(
-            id=new_id,
-            cache_key=key,
-            algorithm_version="1.0.0",
-            config=stored_config,
-            created_at=row["created_at"] - timedelta(days=30),
-        )
-        connection.execute(insert(AnalyticsResult).values(row))
         for table in tables:
-            names = [c.name for c in table.c]
-            columns = ", ".join(names)
-            values = ", ".join(":new_id" if n == "result_id" else n for n in names)
-            connection.execute(
-                text(
-                    f"INSERT INTO {table.name} ({columns}) "  # noqa: S608
-                    f"SELECT {values} FROM {table.name} WHERE result_id = :old_id"
-                ),
-                {"new_id": new_id, "old_id": old_id},
-            )
-        job_row = dict(
-            connection.execute(
-                select(AnalyticsJob.__table__).where(AnalyticsJob.id == uuid.UUID(job["id"]))
-            )
-            .mappings()
-            .one()
-        )
-        job_row.update(
-            id=uuid.uuid4(),
-            cache_key=key,
-            algorithm_version="1.0.0",
-            config=stored_config,
-            result_id=new_id,
-        )
-        connection.execute(text("DELETE FROM analytics_job WHERE id = :id"), {"id": job["id"]})
-        connection.execute(text("DELETE FROM analytics_result WHERE id = :id"), {"id": old_id})
-        connection.execute(insert(AnalyticsJob).values(job_row))
-    return new_id
+            assert table["table"] in allowed
+            for row in table["rows"]:
+                connection.execute(
+                    text(
+                        f'INSERT INTO "{table["table"]}" '  # noqa: S608  # checked just above
+                        f'SELECT * FROM jsonb_populate_record(NULL::"{table["table"]}", '
+                        "CAST(:row AS jsonb))"
+                    ),
+                    {"row": json.dumps({**row, **staging} if table["table"] == "dataset" else row)},
+                )
+        for table in tables:
+            if table["table"] == "dataset":
+                for row in table["rows"]:
+                    connection.execute(
+                        text(
+                            "UPDATE dataset SET state = r.state, version = r.version, "
+                            "published_at = r.published_at "
+                            "FROM jsonb_populate_record(NULL::dataset, CAST(:row AS jsonb)) r "
+                            "WHERE dataset.id = r.id"
+                        ),
+                        {"row": json.dumps(row)},
+                    )
+        inserted = {
+            table["table"]: sorted(_normalized(connection, row) for row in table["rows"])
+            for table in tables
+        }
+        for name, expected in inserted.items():  # the insert reproduced every row exactly
+            assert sorted(_stored_rows(connection, name)) == expected, name
+    return inserted
 
 
-def test_a_stored_1_0_0_result_is_still_served_and_a_new_request_computes_1_1_0(
+def test_a_result_computed_by_the_1_0_0_code_is_served_as_stored_and_never_recomputed(
     api: ContractClient,
-    import_dataset: Callable[..., uuid.UUID],  # noqa: F811
     sync_engine: Engine,
+    queue: InlineDiscoveryQueue,  # noqa: F811
     analytics_queue: InlineAnalyticsQueue,
-    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """ADR-0038 / GX-1: results of 1.0.0 stay as computed; the same policy then names a
-    new 1.1.0 result, which is listed beside it (ADR-0030: the version is in the identity)."""
-    model = model_of(api, _import_fixture(import_dataset, "tie-at-end"), "activity_lifecycle")
-    body = {"end_activities": ["Close"], "resources": "ignore"}
-    created = analytics_of(api, model, **body)
-    base = "/api/v1/analytics/{result_id}"
-    served_by_1_1_0 = get(api, base, f"/api/v1/analytics/{created['result_id']}")
-    assert served_by_1_1_0["algorithm_version"] == "1.1.0"
-    cases_1_1_0 = _pages(api, f"{base}/cases", f"/api/v1/analytics/{created['result_id']}/cases")
+    """ADR-0038 / GX-1, the owner's G2 condition: the rows and responses in
+    ``fixtures/analytics-1.0.0`` were written by the real 1.0.0 implementation (commit
+    f31b7d3, see its README) and are inserted untouched into this session's own database.
+    The current code must give every recorded response back as it was, without enqueueing
+    or computing anything; a request made now names a new 1.1.0 result beside them."""
+    from pulse.modules.analytics.engine.config import ALGORITHM_VERSION  # noqa: PLC0415
 
-    old_id = _as_phase_04_stored_it(sync_engine, created, monkeypatch)
-    old_path = f"/api/v1/analytics/{old_id}"
-    before = get(api, base, old_path)
-    assert before["algorithm_version"] == "1.0.0"
-    assert "last_instant_tie" not in before["config"]["temporal"]
-    cases_before = _pages(api, f"{base}/cases", f"{old_path}/cases")
-    executions_before = _pages(
+    assert ALGORITHM_VERSION != "1.0.0"  # this is not the code that computed the fixtures
+    rows = json.loads((FIXTURE_1_0_0 / "rows.json").read_text())
+    recorded = json.loads((FIXTURE_1_0_0 / "responses.json").read_text())["requests"]
+    assert rows["algorithm_version"] == "1.0.0"
+    old = {item["result_id"]: item for item in rows["results"]}
+    assert len(old) == 2
+
+    # 1. The rows as they were recorded, in this session's own database.
+    inserted = _insert_recorded_rows(sync_engine, rows["tables"])
+
+    def counts() -> tuple[int, int, int, int]:
+        with sync_engine.connect() as connection:
+            return (
+                len(analytics_queue.sent),
+                len(queue.sent),
+                connection.execute(text("SELECT count(*) FROM analytics_job")).scalar_one(),
+                connection.execute(text("SELECT count(*) FROM discovery_job")).scalar_one(),
+            )
+
+    # 2. Every response of the current API equals the recorded 1.0.0 body. No field is
+    # normalised: none differs, and a legitimate difference would have to be listed here.
+    before = counts()
+    assert len(recorded) > 100  # every result, case, activity, execution, rework, pair, ...
+    for request in recorded:
+        response = api.call("GET", request["template"], request["path"], params=request["params"])
+        assert response.status_code == request["status"], request["path"]
+        assert response.json() == request["body"], (request["path"], request["params"])
+
+    # 3. E1 is undetermined in the served result, under both policies. The 1.1.0 engine
+    # computes its cases afresh, so a recomputing read would not give this.
+    for item in old.values():
+        served = get(api, "/api/v1/analytics/{result_id}", f"/api/v1/analytics/{item['result_id']}")
+        assert served["algorithm_version"] == "1.0.0"
+        assert "last_instant_tie" not in served["config"]["temporal"]
+        cases = _pages(
+            api,
+            "/api/v1/analytics/{result_id}/cases",
+            f"/api/v1/analytics/{item['result_id']}/cases",
+        )
+        by_case = {case["case_id"]: case for case in cases}
+        assert by_case["E1"]["status"] == "undetermined", item["policy"]
+        assert by_case["E1"]["status_reason"] == "tied_last_events"
+
+    # 4. Reading enqueued nothing, created no job and sent no message.
+    assert counts() == before
+
+    # 5. The same request now names a new 1.1.0 result, kept beside the old one.
+    listed_before = get(
         api,
-        f"{base}/activities",
-        f"{old_path}/activities",
-    )
-
-    # After the upgrade the 1.0.0 result is listed and served exactly as it was stored.
-    listed = get(api, "/api/v1/models/{model_id}/analytics", f"/api/v1/models/{model}/analytics")
-    assert [r["id"] for r in listed] == [str(old_id)]
-    assert listed[0]["algorithm_version"] == "1.0.0"
-    assert get(api, base, old_path) == before
-
-    # The same policy requested now is a new computation, named by 1.1.0 and kept apart.
-    sent = len(analytics_queue.sent)
-    again = api.call(
-        "POST",
         "/api/v1/models/{model_id}/analytics",
-        f"/api/v1/models/{model}/analytics",
-        json=body,
+        f"/api/v1/models/{rows['model_id']}/analytics",
     )
-    assert again.status_code == 202, again.text  # created, not served from the 1.0.0 result
-    assert len(analytics_queue.sent) == sent + 1
-    new = again.json()
-    assert new["status"] == "completed"
-    assert new["algorithm_version"] == "1.1.0"
-    assert new["result_id"] not in (None, str(old_id))
-    assert new["result_id"] == created["result_id"]  # the identity is deterministic
-    fresh = get(api, base, f"/api/v1/analytics/{new['result_id']}")
-    assert fresh["algorithm_version"] == "1.1.0"
-    assert fresh["config"]["temporal"]["last_instant_tie"]
-
-    listed = get(api, "/api/v1/models/{model_id}/analytics", f"/api/v1/models/{model}/analytics")
+    assert {r["id"] for r in listed_before} == set(old)
+    created: dict[str, str] = {}
+    for item in rows["results"]:
+        sent = len(analytics_queue.sent)
+        again = api.call(
+            "POST",
+            "/api/v1/models/{model_id}/analytics",
+            f"/api/v1/models/{rows['model_id']}/analytics",
+            json={"end_activities": ["Close"], "resources": item["policy"]},
+        )
+        assert again.status_code == 202, again.text  # created, not served from the 1.0.0 result
+        assert len(analytics_queue.sent) == sent + 1
+        job = again.json()
+        assert job["status"] == "completed"
+        assert job["algorithm_version"] == "1.1.0"
+        assert job["result_id"] not in (None, *old)
+        created[item["policy"]] = job["result_id"]
+        new_cases = _pages(
+            api,
+            "/api/v1/analytics/{result_id}/cases",
+            f"/api/v1/analytics/{job['result_id']}/cases",
+        )
+        # The only 1.1.0 status asserted: E1 is complete there, undetermined in the 1.0.0 result.
+        assert {c["case_id"]: c["status"] for c in new_cases}["E1"] == "complete"
+        repeated = api.call(
+            "POST",
+            "/api/v1/models/{model_id}/analytics",
+            f"/api/v1/models/{rows['model_id']}/analytics",
+            json={"end_activities": ["Close"], "resources": item["policy"]},
+        )
+        assert repeated.status_code == 200  # the identity is deterministic: no third result
+        assert repeated.json()["result_id"] == job["result_id"]
+    assert len(set(created.values())) == 2
+    listed = get(
+        api,
+        "/api/v1/models/{model_id}/analytics",
+        f"/api/v1/models/{rows['model_id']}/analytics",
+    )
     assert {(r["id"], r["algorithm_version"]) for r in listed} == {
-        (str(old_id), "1.0.0"),
-        (new["result_id"], "1.1.0"),
+        *((rid, "1.0.0") for rid in old),
+        *((rid, "1.1.0") for rid in created.values()),
     }
-    # The stored result did not change when the new one was computed.
-    assert get(api, base, old_path) == before
-    assert _pages(api, f"{base}/cases", f"{old_path}/cases") == cases_before
-    assert _pages(api, f"{base}/activities", f"{old_path}/activities") == executions_before
-    assert (
-        _pages(api, f"{base}/cases", f"/api/v1/analytics/{new['result_id']}/cases") == cases_1_1_0
-    )
+
+    # The stored results still answer as recorded (the model's list is the one that grew).
+    for request in recorded:
+        if request["template"] != "/api/v1/models/{model_id}/analytics":
+            response = api.call(
+                "GET", request["template"], request["path"], params=request["params"]
+            )
+            assert response.json() == request["body"], (request["path"], request["params"])
+
+    # 6. Every stored 1.0.0 row, in every table, equals the inserted row; nothing of the
+    # old results was changed or removed, and what was added belongs to the new results.
+    new_ids = set(created.values())
+    with sync_engine.connect() as connection:
+        for name, expected in inserted.items():
+            current = _stored_rows(connection, name)
+            assert set(expected) <= set(current), name
+            assert len(current) == len(set(current))
+            extra = [json.loads(row) for row in set(current) - set(expected)]
+            if name in ("analytics_job", "analytics_result"):
+                assert all(row["algorithm_version"] == "1.1.0" for row in extra), name
+                assert len(extra) == 2, name
+            elif name.startswith("analytics_"):
+                assert all(str(row["result_id"]) in new_ids for row in extra), name
+            else:
+                assert not extra, name
 
 
 def test_a_waiting_time_cites_the_event_the_engine_measured_it_from(

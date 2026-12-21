@@ -189,3 +189,40 @@ as written, because the removed starts are what the record defines.
 | Full gate, engine change | `make check` | `3a2f992` | passed (exit 0): 436 API, 159 web, import contracts 11 kept, mypy clean, contracts and notices clean |
 | Full gate, stronger test and mutants | `make check` | `082c141` plus this section | passed (exit 0): the same counts |
 | Web build, end to end | `npm run build`, `make e2e` | | not run: no web change, and the stack needs the owner's approval |
+
+## Compatibility with a result the real 1.0.0 code computed (G2 condition)
+
+Task `p041-t7b-compat`, branch `Skarlyra12/p041-t7b-compat`, tested commit `0f0515d`. Fixture
+and README: `apps/api/tests/fixtures/analytics-1.0.0/`. Test:
+`test_a_result_computed_by_the_1_0_0_code_is_served_as_stored_and_never_recomputed`.
+
+- **Generation.** `git switch --detach f31b7d3f65708e6d86003da6349376071232ab72`; the exporter
+  as the only untracked file (`git status --short`); `ALGORITHM_VERSION = "1.0.0"` in
+  `engine/config.py`; `make test` alone. The exporter asserts `ALGORITHM_VERSION == "1.0.0"`
+  before writing, and every recorded job and result says `algorithm_version` `1.0.0`. It ran in
+  the session's own `pulse_test_*` database; the whole 1.0.0 suite passed (391 passed).
+- **Data.** Synthetic `tie-at-end` (10 cases, 39 events), two results (`resources`
+  `disambiguate` and `ignore`, `end_activities: ["Close"]`): 14 tables, 245 recorded responses.
+  No timestamp or ID was edited.
+- **Insert.** One trigger refused the first attempt: events of a published dataset
+  (`published datasets are immutable`). No trigger was disabled; the test inserts the dataset row
+  as `staging`, then its events, then publishes it to the recorded row, the order the import
+  uses. Afterwards every row equals its recorded form.
+- **Responses.** All 245 recorded bodies equal the current API's, with no field normalised and
+  no difference to list. That includes the cursors 1.0.0 issued.
+- **Relabelled test removed.** `test_a_stored_1_0_0_result_is_still_served_and_a_new_request_computes_1_1_0`
+  and its helper only re-keyed a 1.1.0 result; the new test covers all it proved (served as
+  stored, same policy gives a new 1.1.0 ID beside it, identity deterministic) with real data.
+- **1.1.0 statuses.** Only E1 is asserted (complete in the new results); the other statuses
+  are not, because a parallel task changes that rule.
+
+| Gate | Command | Commit | Result |
+| --- | --- | --- | --- |
+| 1.0.0 run | `make test` on `f31b7d3` with the exporter | `f31b7d3` | passed: 391 passed |
+| New test | `make test` | `f1ee165` | passed: 414 passed |
+| Mutant (a) | result route serves the model's newest result (`service.get_result`), `make test` | `f1ee165` + edit | caught: only the new test failed (`created_at` of the served result differs from the recorded body); source restored |
+| Mutant (b) | `UPDATE analytics_case SET status = 'complete' WHERE case_id = 'E1'` before the reads, `make test` | `f1ee165` + edit | caught: the trigger refused it (`analytics results are immutable`), the new test errored; test restored |
+| Full gate | `make check` | `0f0515d` | passed (exit 0): 414 API, 159 web, import contracts 11 kept, mypy clean, contracts and notices unchanged |
+
+The fixture is 0.6 MB, mostly provenance pages (executions per status, pairs, cases); it can be
+trimmed on a regeneration.
