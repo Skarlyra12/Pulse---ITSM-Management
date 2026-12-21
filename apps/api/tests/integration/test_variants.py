@@ -107,7 +107,7 @@ def api(
 def waiting_api(ingestion_settings: Settings) -> Iterator[ContractClient]:
     """An API whose jobs stay pending: nothing runs them."""
     app = create_app(ingestion_settings)
-    app.dependency_overrides[get_variants_queue] = lambda: RecordingQueue()
+    app.dependency_overrides[get_variants_queue] = RecordingQueue
     with TestClient(app) as client:
         yield ContractClient(client)
 
@@ -170,6 +170,51 @@ def instant(moment: str) -> datetime:
 # --- every count equals its list ----------------------------------------------------------
 
 
+def reconcile_variant(
+    api: ContractClient,
+    grouping_id: str,
+    item: dict[str, Any],
+    activities: list[dict[str, Any]],
+    selected: int,
+    page: int,
+) -> list[dict[str, Any]]:
+    """One row of the ranking against its cases, its order-dependent cases, its steps and its
+    own page. Returns its cases."""
+    number = item["variant"]["number"]
+    listed = pages(api, CASES, grouping_id=grouping_id, params={"variant": number, "limit": page})
+    assert len(listed) == item["cases"] == item["variant"]["cases"]
+    ids = [case["case_id"] for case in listed]
+    assert ids == byte_sorted(ids)
+    assert {case["variant_number"] for case in listed} == {number}
+    dependent = pages(
+        api,
+        CASES,
+        grouping_id=grouping_id,
+        params={"variant": number, "order_dependent": True, "limit": page},
+    )
+    assert len(dependent) == item["order_dependent_cases"]
+    assert [c["case_id"] for c in dependent] == [
+        c["case_id"] for c in listed if c["order_dependent"]
+    ]
+    steps = pages(api, STEPS, grouping_id=grouping_id, number=number, params={"limit": page})
+    assert [s["number"] for s in steps] == list(range(1, item["variant"]["step_count"] + 1))
+    assert item["variant"]["first_steps"] == [s["activity"] for s in steps][:30]
+    detail = get(api, ONE_VARIANT, grouping_id=grouping_id, number=number)
+    fields = ("number", "position", "cases", "step_count")
+    assert {k: detail[k] for k in fields} == {k: item["variant"][k] for k in fields}
+    assert (detail["rank"], detail["tied"]) == (item["rank"], item["tied"])
+    assert detail["order_dependent_cases"] == item["order_dependent_cases"]
+    assert detail["cases_with_steps"] == selected
+    counted = Counter(s["activity"] for s in steps)
+    activity_number = {a["activity"]: a["number"] for a in activities}
+    assert detail["repeated"] == [
+        {"activity": name, "times": times}
+        for name, times in sorted(counted.items(), key=lambda kv: activity_number[kv[0]])
+        if times > 1
+    ]
+    return listed
+
+
 def reconcile(api: ContractClient, grouping_id: str, page: int = 2) -> dict[str, Any]:
     """Every number of a grouping against the list behind it, over every page of ``page`` rows.
 
@@ -192,7 +237,9 @@ def reconcile(api: ContractClient, grouping_id: str, page: int = 2) -> dict[str,
     first_page = get(api, RANKING, grouping_id=grouping_id)
     assert [item["position"] for item in ranking] == list(range(1, grouping["variants"] + 1))
     assert sum(item["cases"] for item in ranking) == grouping["cases_with_steps"]
-    assert sum(item["order_dependent_cases"] for item in ranking) == grouping["order_dependent_cases"]
+    assert (
+        sum(item["order_dependent_cases"] for item in ranking) == grouping["order_dependent_cases"]
+    )
     selected = grouping["cases_with_steps"]
     assert first_page["totals"] == {
         "selected": selected,
@@ -216,44 +263,12 @@ def reconcile(api: ContractClient, grouping_id: str, page: int = 2) -> dict[str,
             break
     assert first_page["variants_for_80_percent"] == (needed if selected else 0)
 
-    members: dict[int, list[dict[str, Any]]] = {}
-    for item in ranking:
-        number = item["variant"]["number"]
-        listed = pages(
-            api, CASES, grouping_id=grouping_id, params={"variant": number, "limit": page}
+    members: dict[int, list[dict[str, Any]]] = {
+        item["variant"]["number"]: reconcile_variant(
+            api, grouping_id, item, activities, selected, page
         )
-        members[number] = listed
-        assert len(listed) == item["cases"] == item["variant"]["cases"]
-        ids = [case["case_id"] for case in listed]
-        assert ids == byte_sorted(ids)
-        assert {case["variant_number"] for case in listed} == {number}
-        dependent = pages(
-            api,
-            CASES,
-            grouping_id=grouping_id,
-            params={"variant": number, "order_dependent": True, "limit": page},
-        )
-        assert len(dependent) == item["order_dependent_cases"]
-        assert [c["case_id"] for c in dependent] == [
-            c["case_id"] for c in listed if c["order_dependent"]
-        ]
-        steps = pages(api, STEPS, grouping_id=grouping_id, number=number, params={"limit": page})
-        assert [s["number"] for s in steps] == list(range(1, item["variant"]["step_count"] + 1))
-        assert item["variant"]["first_steps"] == [s["activity"] for s in steps][:30]
-        detail = get(api, ONE_VARIANT, grouping_id=grouping_id, number=number)
-        assert detail["cases_with_steps"] == selected
-        assert {k: detail[k] for k in ("number", "position", "cases", "step_count")} == {
-            k: item["variant"][k] for k in ("number", "position", "cases", "step_count")
-        }
-        assert (detail["rank"], detail["tied"]) == (item["rank"], item["tied"])
-        assert detail["order_dependent_cases"] == item["order_dependent_cases"]
-        counted = Counter(s["activity"] for s in steps)
-        activity_number = {a["activity"]: a["number"] for a in activities}
-        assert detail["repeated"] == [
-            {"activity": name, "times": times}
-            for name, times in sorted(counted.items(), key=lambda kv: activity_number[kv[0]])
-            if times > 1
-        ]
+        for item in ranking
+    }
 
     everything = pages(api, CASES, grouping_id=grouping_id, params={"limit": page * 3 + 1})
     ids = [case["case_id"] for case in everything]
@@ -341,7 +356,11 @@ def test_a_grouping_is_requested_computed_stored_and_served(
     assert len(grouping["dataset_fingerprint"]) == 64
     # Worked out by hand from events.csv: 19 events, 10 cases, six sequences, six activities.
     assert (grouping["events"], grouping["steps"], grouping["cases"]) == (19, 19, 10)
-    assert (grouping["variants"], grouping["activities"], grouping["cases_with_steps"]) == (6, 6, 10)
+    assert (grouping["variants"], grouping["activities"], grouping["cases_with_steps"]) == (
+        6,
+        6,
+        10,
+    )
     assert grouping["other_events"] == []
     assert (grouping["order_dependent_cases"], grouping["activities_never_completed"]) == (0, 0)
 
@@ -400,7 +419,9 @@ def test_the_fixtures_are_served_as_they_were_worked_out_by_hand(
 
     assert grouping["events"] == expected["events"]
     assert grouping["steps"] == expected["steps"]
-    assert {i["lifecycle"]: i["events"] for i in grouping["other_events"]} == expected["other_events"]
+    assert {i["lifecycle"]: i["events"] for i in grouping["other_events"]} == expected[
+        "other_events"
+    ]
     assert grouping["cases"] == expected["cases"]
     assert grouping["cases_with_steps"] == expected["cases_with_steps"]
     assert grouping["cases_with_other_events"] == expected["cases_with_other_events"]
@@ -448,7 +469,9 @@ def test_the_same_log_in_three_formats_gives_one_checksum(
     found = {}
     for fmt in ("csv", "json", "xes"):
         dataset = import_dataset(
-            SYNTHETIC / "itsm-tiny" / f"events.{fmt}", f"tiny-{fmt}", xes if fmt == "xes" else MAPPING
+            SYNTHETIC / "itsm-tiny" / f"events.{fmt}",
+            f"tiny-{fmt}",
+            xes if fmt == "xes" else MAPPING,
         )
         found[fmt] = get(api, GROUPING, grouping_id=grouped(api, dataset))
     assert {g["checksum"] for g in found.values()} == {pinned}
@@ -659,13 +682,17 @@ def test_the_event_limit_is_refused_at_the_request_and_in_the_worker(
 ID = "00000000-0000-4000-8000-000000000000"
 IDENTIFIERS = {"id", "dataset_id", "grouping_id", "outcome_id"}
 TIMES = {"created_at", "started_at", "finished_at"}
+REPLACED = {
+    **dict.fromkeys(IDENTIFIERS, ID),
+    **dict.fromkeys(TIMES, "2026-01-01T00:00:00Z"),
+    "dataset_fingerprint": "f" * 64,
+    "next_cursor": "<cursor>",
+}
 
 
 def fixed(value: Any, key: str | None = None) -> Any:
     """What changes from run to run, replaced by fixed values: IDs, the dataset's fingerprint,
     cursors, timings, times of creation, start and finish, and library versions."""
-    if value is None:
-        return None
     if isinstance(value, dict):
         if key == "timings":
             return dict.fromkeys(value, 1)
@@ -674,15 +701,7 @@ def fixed(value: Any, key: str | None = None) -> Any:
         return {k: fixed(v, k) for k, v in value.items()}
     if isinstance(value, list):
         return [fixed(item, key) for item in value]
-    if key in IDENTIFIERS:
-        return ID
-    if key == "dataset_fingerprint":
-        return "f" * 64
-    if key == "next_cursor":
-        return "<cursor>"
-    if key in TIMES:
-        return "2026-01-01T00:00:00Z"
-    return value
+    return value if value is None else REPLACED.get(key, value)
 
 
 def assert_recorded(name: str, answer: Any) -> None:
@@ -736,7 +755,8 @@ def test_the_recorded_answers_are_what_the_api_gives(
         get(api, STEPS, grouping_id=grouping_id, number=2, params={"limit": 1}),
     )
     assert_recorded(
-        "cases", get(api, CASES, grouping_id=grouping_id, params={"limit": 4, "with_other_events": True})
+        "cases",
+        get(api, CASES, grouping_id=grouping_id, params={"limit": 4, "with_other_events": True}),
     )
 
 
@@ -1471,7 +1491,9 @@ def test_a_forged_cursor_is_a_bad_request_and_never_a_server_error(
         assert problem["type"] == "urn:pulse:problem:invalid-cursor", (template, key)
     for garbage in ("not-a-cursor", "e30", "W10", base64.urlsafe_b64encode(b"[[[[").decode()):
         for template in (RANKING, ACTIVITIES, CASES):
-            problem = refused(api, template, 400, grouping_id=grouping_id, params={"cursor": garbage})
+            problem = refused(
+                api, template, 400, grouping_id=grouping_id, params={"cursor": garbage}
+            )
             assert problem["type"] == "urn:pulse:problem:invalid-cursor"
 
     # The groupings list: a time without an offset, text that is no time, a bad ID.
@@ -1539,9 +1561,7 @@ def test_requests_for_what_does_not_exist_or_is_not_valid_are_problems(
     response = api.call("POST", DATASET_VARIANTS, DATASET_VARIANTS.format(dataset_id=nothing))
     assert response.status_code == 404
     assert response.json()["type"] == "urn:pulse:problem:dataset-not-found"
-    unknown_variant = refused(
-        api, CASES, 404, grouping_id=grouping_id, params={"variant": 99}
-    )
+    unknown_variant = refused(api, CASES, 404, grouping_id=grouping_id, params={"variant": 99})
     assert unknown_variant["type"] == "urn:pulse:problem:variant-not-found"
     for template, values, params in (
         (RANKING, {"grouping_id": grouping_id}, {"limit": 101}),
@@ -1644,7 +1664,9 @@ def _reachable(schemas: dict[str, Any], start: set[str]) -> set[str]:
             continue
         found.add(name)
         todo.extend(
-            ref.rsplit("/", 1)[-1] for ref in _refs(schemas[name]) if ref.rsplit("/", 1)[-1] in schemas
+            ref.rsplit("/", 1)[-1]
+            for ref in _refs(schemas[name])
+            if ref.rsplit("/", 1)[-1] in schemas
         )
     return found
 

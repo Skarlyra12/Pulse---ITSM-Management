@@ -349,7 +349,7 @@ async def _names(
             VariantActivity.number.in_(sorted(numbers)),
         )
     )
-    return {number: activity for number, activity in rows.all()}
+    return {row.number: row.activity for row in rows.all()}
 
 
 def _ranked(row: Any, names: dict[int, str]) -> RankedVariant:

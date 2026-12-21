@@ -1,6 +1,7 @@
 """HTTP routes of the variant explorer (grouping)."""
 
 import uuid
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Annotated
 
@@ -15,6 +16,7 @@ from pulse.leasing import JobQueue
 from pulse.modules.variants import service
 from pulse.modules.variants.jobs import VariantQueue
 from pulse.modules.variants.models import VariantStatus
+from pulse.modules.variants.schemas import Variant as VariantView
 from pulse.modules.variants.schemas import (
     VariantActivity,
     VariantActivityPage,
@@ -28,7 +30,6 @@ from pulse.modules.variants.schemas import (
     VariantStep,
     VariantStepPage,
 )
-from pulse.modules.variants.schemas import Variant as VariantView
 from pulse.pagination import (
     INT32_MAX,
     InvalidCursorError,
@@ -49,6 +50,16 @@ GroupingId = Annotated[uuid.UUID, Path()]
 VariantNumber = Annotated[int, Path(ge=1, le=INT32_MAX, description="The number of a variant.")]
 
 NOT_FOUND = {"model": ProblemDetail, "description": "No such resource."}
+
+
+@dataclass
+class CaseParameters:
+    """The query parameters that select cases. They combine with *and*."""
+
+    variant: Annotated[int | None, Query(ge=1, le=INT32_MAX)] = None
+    order_dependent: bool | None = None
+    without_steps: bool | None = None
+    with_other_events: bool | None = None
 
 
 def get_variants_queue(request: Request) -> JobQueue:
@@ -83,7 +94,7 @@ def _created_key(cursor: str | None, scope: str) -> tuple[datetime, uuid.UUID] |
     try:
         moment = datetime.fromisoformat(created)
         if moment.tzinfo is None:
-            raise ValueError  # noqa: TRY301  # a time without an offset is not one we issued
+            raise ValueError  # a time without an offset is not one we issued
         # In UTC here, so that a date that only exists with its offset (year 1 at +14:00, year
         # 9999 at -14:00) is refused as a cursor and never reaches SQL.
         return moment.astimezone(UTC), uuid.UUID(last)
@@ -293,21 +304,23 @@ async def list_cases(
     grouping_id: GroupingId,
     session: Session,
     settings: AppSettings,
-    variant: Annotated[int | None, Query(ge=1, le=INT32_MAX)] = None,
-    order_dependent: bool | None = None,
-    without_steps: bool | None = None,
-    with_other_events: bool | None = None,
+    which: Annotated[CaseParameters, Depends()],
     cursor: Cursor = None,
     limit: CaseLimit = 100,
 ) -> VariantCasePage:
     scope = cursor_scope(
-        "variant-cases/1", grouping_id, variant, order_dependent, without_steps, with_other_events
+        "variant-cases/1",
+        grouping_id,
+        which.variant,
+        which.order_dependent,
+        which.without_steps,
+        which.with_other_events,
     )
     selection = service.CaseSelection(
-        variant=variant,
-        order_dependent=order_dependent,
-        without_steps=without_steps,
-        with_other_events=with_other_events,
+        variant=which.variant,
+        order_dependent=which.order_dependent,
+        without_steps=which.without_steps,
+        with_other_events=which.with_other_events,
     )
     found, after = await service.list_cases(
         session,
