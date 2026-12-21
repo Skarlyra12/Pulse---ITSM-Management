@@ -14,7 +14,7 @@ from typing import Any
 
 ALGORITHM = "performance"
 # Bump on any change that can alter a result: it is part of every result's identity.
-ALGORITHM_VERSION = "1.0.0"
+ALGORITHM_VERSION = "1.1.0"  # 1.1.0: the tie at a case's last instant follows ADR-0038
 RESULT_SCHEMA_VERSION = 1
 
 # The process models whose transitions this engine reproduces (ADR-0030): the
@@ -44,6 +44,9 @@ TEMPORAL_POLICY: dict[str, Any] = {
     "unit": "microsecond",
     "order": ["case_id", "timestamp", "source_sequence"],
     "execution": "an event without lifecycle, or with lifecycle complete",
+    "last_instant_tie": (
+        "a start that every order of its instant pairs with a complete there cannot be last"
+    ),
 }
 STATISTICS_POLICY: dict[str, Any] = {
     "quantiles": "hyndman-fan-7",

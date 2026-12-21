@@ -278,6 +278,66 @@ def _resolve(
     return _ambiguous(case_id, activity, cluster, AmbiguityReason.OVERLAPPING)
 
 
+def settled_starts(executions: pl.DataFrame, policy: ResourcePolicy) -> pl.DataFrame:
+    """Positions (``position``) of the starts that every order of their instant's events
+    pairs with a complete there: at its case's last instant, such a start cannot be the
+    last event (ADR-0038). The answer holds for a case's last instant only.
+
+    This is ADR-0038's equivalent form, read from the rows of the written order. That order
+    is one of the orders, so only a start it pairs at its instant can qualify, and an
+    interrupted activity pairs none. The other orders differ in which of the activity's
+    completes at the instant take part, and only ``DISAMBIGUATE`` tells those apart. A
+    start paired in the written order is then paired in every order when:
+
+    * every complete of the instant takes part: as many pairs there as completes; or
+    * the start names no resource, which pairs only when it is the one start there; or
+    * every complete there names the start's resource. With one start, a complete may also
+      name none; with several, resources alone separate them, so each must name it.
+    """
+    at_once = executions.filter(
+        (pl.col("status") == ExecutionStatus.PAIRED) & (pl.col("start_ts") == pl.col("complete_ts"))
+    ).select(
+        "case_id",
+        "activity",
+        pl.col("start_ts").alias("ts"),
+        pl.col("start_position").alias("position"),
+        pl.col("start_resource").alias("resource"),
+    )
+    if policy is ResourcePolicy.IGNORE:
+        return at_once.select("position")
+    instant = ["case_id", "activity", "ts"]
+    starts = (
+        executions.filter(pl.col("start_ts").is_not_null())
+        .group_by("case_id", "activity", pl.col("start_ts").alias("ts"))
+        .agg(pl.len().alias("starts"))
+    )
+    by = pl.col("complete_resource")
+    completes = (
+        executions.filter(pl.col("complete_ts").is_not_null())
+        .group_by("case_id", "activity", pl.col("complete_ts").alias("ts"))
+        .agg(
+            pl.len().alias("completes"),
+            by.null_count().alias("unnamed"),
+            by.min().alias("least"),  # least and greatest are equal when one resource is named
+            by.max().alias("greatest"),
+        )
+    )
+    own = pl.col("resource")
+    none_named = pl.col("least").is_null()
+    only_own = (pl.col("least") == own) & (pl.col("greatest") == own)
+    return (
+        at_once.with_columns(pl.len().over(instant).alias("pairs"))
+        .join(starts, on=instant)
+        .join(completes, on=instant)
+        .filter(
+            (pl.col("pairs") == pl.col("completes"))
+            | own.is_null()
+            | ((none_named | only_own) & ((pl.col("starts") == 1) | (pl.col("unnamed") == 0)))
+        )
+        .select("position")
+    )
+
+
 def waiting_times(ordered: pl.DataFrame, executions: pl.DataFrame) -> pl.DataFrame:
     """For each paired execution: the latest earlier finished execution in its case.
 

@@ -7,6 +7,7 @@ import threading
 import uuid
 from collections import Counter
 from collections.abc import Callable, Iterator
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -21,6 +22,7 @@ from test_discovery import (  # noqa: F401  # fixtures and helpers shared with d
     SYNTHETIC,
     InlineDiscoveryQueue,
     RecordingQueue,
+    assert_not_echoed,
     import_dataset,
     queue,
 )
@@ -50,10 +52,13 @@ from pulse.modules.analytics.models import (
     AnalyticsStatus,
     CaseRow,
     ExecutionRow,
+    ReworkRow,
 )
 from pulse.modules.analytics.pipeline import AnalyticsPipeline
 from pulse.modules.discovery.api import get_discovery_queue
+from pulse.modules.event_logs.models import Event
 from pulse.modules.event_logs.service import read_analysis_events
+from pulse.pagination import cursor_scope, encode_cursor
 
 pytestmark = pytest.mark.integration
 
@@ -240,13 +245,36 @@ def test_stored_results_reproduce_the_hand_calculated_fixtures(
     api: ContractClient,
     import_dataset: Callable[..., uuid.UUID],  # noqa: F811
 ) -> None:
-    for name in ("completeness", "lifecycle-gaps", "outliers-and-precision"):
+    # The tie fixtures: ADR-0038's last-instant tie, through the real pipeline (TB-02)
+    ties = ("tie-at-end", "tie-order")
+    for name in ("completeness", "lifecycle-gaps", "outliers-and-precision", *ties):
         expected = json.loads((ANALYTICS_FIXTURES / name / "expected.json").read_text())
         model = model_of(api, _import_fixture(import_dataset, name), expected["projection"])
         for run in expected["runs"]:
             job = analytics_of(api, model, **run["config"])
             path = f"/api/v1/analytics/{job['result_id']}"
             result = get(api, "/api/v1/analytics/{result_id}", path)
+            if name in ties:
+                # each case's status and reason, as the hand calculation states them
+                served = {
+                    c["case_id"]: c
+                    for c in _pages(api, "/api/v1/analytics/{result_id}/cases", f"{path}/cases")
+                }
+                assert set(served) == set(run["cases"]), (name, run["config"])
+                for case_id, stated in run["cases"].items():
+                    assert served[case_id]["status"] == stated["status"], (run["config"], case_id)
+                    assert served[case_id]["status_reason"] == stated["status_reason"], (
+                        run["config"],
+                        case_id,
+                    )
+                    if "span" in stated:
+                        assert served[case_id]["span_us"] == stated["span"], (
+                            run["config"],
+                            case_id,
+                        )
+                    assert served[case_id]["contributes_to_throughput"] == (
+                        stated["status"] == "complete" and served[case_id]["events"] >= 2
+                    )
             for key in ("case_throughput", "observed_span"):
                 if key in run:
                     stored = dict(
@@ -274,18 +302,33 @@ def test_requests_are_validated_before_any_job_exists(
     api: ContractClient,
     import_dataset: Callable[..., uuid.UUID],  # noqa: F811
     sync_engine: Engine,
+    capsys: pytest.CaptureFixture[str],
+    caplog: pytest.LogCaptureFixture,
 ) -> None:
     model = model_of(api, import_dataset(FIXTURES / "lifecycle" / "events.csv", "lifecycle"))
     path = f"/api/v1/models/{model}/analytics"
+    capsys.readouterr()
+    submitted = ["Teleport", "Téléporter ✈ 転送", "Quote \" and ' marks", "L" * 4096]
     unknown = api.call(
         "POST",
         "/api/v1/models/{model_id}/analytics",
         path,
-        json={"end_activities": ["Ship goods", "Teleport"]},
+        json={"end_activities": ["Ship goods", *submitted[:2]], "start_activities": submitted[2:]},
     )
     assert unknown.status_code == 422
-    assert unknown.json()["type"] == "urn:pulse:problem:unknown-activity"
-    assert unknown.json()["unknown_activities"] == ["Teleport"]
+    problem = unknown.json()
+    assert problem["type"] == "urn:pulse:problem:unknown-activity"
+    assert problem["detail"] == "4 declared activities are not activities of this model."
+    assert problem["unknown_activity_count"] == 4
+    assert "unknown_activities" not in problem
+    # No submitted string, in either encoding, anywhere in the body or the logs.
+    output = capsys.readouterr()
+    raw = unknown.content.decode()
+    for name in submitted:
+        escaped = json.dumps(name)[1:-1]
+        for surface in (raw, output.out, output.err, caplog.text):
+            assert name not in surface
+            assert escaped not in surface
     for body in (
         {"start_activities": ["Approve order"]},  # a start needs an end
         {"end_activities": [""]},
@@ -559,6 +602,124 @@ def test_cursors_belong_to_their_own_list(
         ).status_code
         == 400
     )
+
+
+@pytest.mark.parametrize("value", [2**31, 2**63, 2**64])
+def test_a_forged_integer_cursor_is_refused_not_a_server_error(
+    api: ContractClient,
+    import_dataset: Callable[..., uuid.UUID],  # noqa: F811
+    value: int,
+) -> None:
+    dataset = import_dataset(SYNTHETIC / "itsm-small" / "events.csv", "itsm", LIFECYCLE_MAPPING)
+    job = analytics_of(api, model_of(api, dataset, "activity"), end_activities=["Close"])
+    result_id = job["result_id"]
+    path = f"/api/v1/analytics/{result_id}"
+    activities = get(api, "/api/v1/analytics/{result_id}/activities", f"{path}/activities")
+    node_id = uuid.UUID(activities["items"][0]["nodes"][0]["id"])
+    base = "/api/v1/analytics/{result_id}"
+    # (template, path, parameters, scope, key): Integer positions stop at 2**31 - 1
+    lists: list[tuple[str, str, dict[str, str], str, list[Any]]] = [
+        (
+            f"{base}/transitions",
+            f"{path}/transitions",
+            {},
+            cursor_scope("analytics-transitions/1", result_id),
+            [value],
+        ),
+        (
+            f"{base}/activities",
+            f"{path}/activities",
+            {},
+            cursor_scope("analytics-activities/1", result_id),
+            [value],
+        ),
+        (
+            f"{base}/activities/{{node_id}}/executions",
+            f"{path}/activities/{node_id}/executions",
+            {},
+            cursor_scope("analytics-executions/1", result_id, node_id, None),
+            [value],
+        ),
+    ]
+    for template, url, params, scope, key in lists:
+        response = api.call(
+            "GET", template, url, params={**params, "cursor": encode_cursor(key, scope=scope)}
+        )
+        assert response.status_code == 400, (template, value, response.status_code)
+        assert response.json()["type"] == "urn:pulse:problem:invalid-cursor"
+        assert_not_echoed(response, value, url)
+    # the longest-first cases cursor holds a span, a BigInteger: only 64-bit overflow is refused
+    longest = api.call(
+        "GET",
+        f"{base}/cases",
+        f"{path}/cases",
+        params={
+            "order": "longest",
+            "cursor": encode_cursor(
+                [value, "a"],
+                scope=cursor_scope("analytics-cases/1", result_id, None, False, "longest"),
+            ),
+        },
+    )
+    assert longest.status_code == (200 if value < 2**63 else 400), longest.text
+
+
+def test_a_drill_down_that_outlasts_the_provenance_timeout_is_a_problem(
+    api: ContractClient,
+    import_dataset: Callable[..., uuid.UUID],  # noqa: F811
+    ingestion_settings: Settings,
+    queue: InlineDiscoveryQueue,  # noqa: F811
+    analytics_queue: InlineAnalyticsQueue,
+) -> None:
+    dataset = import_dataset(SYNTHETIC / "itsm-small" / "events.csv", "itsm", LIFECYCLE_MAPPING)
+    job = analytics_of(api, model_of(api, dataset, "activity"), end_activities=["Close"])
+    path = f"/api/v1/analytics/{job['result_id']}"
+    activities = get(api, "/api/v1/analytics/{result_id}/activities", f"{path}/activities")
+    node_id = activities["items"][0]["nodes"][0]["id"]
+    base = "/api/v1/analytics/{result_id}"
+    requests = [
+        (f"{base}/cases", f"{path}/cases", {"rework": "true"}, CaseRow),
+        (f"{base}/cases", f"{path}/cases", {"order": "longest", "status": "open"}, CaseRow),
+        (
+            f"{base}/activities/{{node_id}}/executions",
+            f"{path}/activities/{node_id}/executions",
+            {"status": "paired"},
+            ExecutionRow,
+        ),
+        (
+            f"{base}/activities/{{node_id}}/rework",
+            f"{path}/activities/{node_id}/rework",
+            {},
+            ReworkRow,
+        ),
+    ]
+    quick = ingestion_settings.model_copy(update={"provenance_timeout_ms": 100})
+    app = create_app(quick)
+    app.dependency_overrides[get_discovery_queue] = lambda: queue
+    app.dependency_overrides[get_analytics_queue] = lambda: analytics_queue
+    engine = create_sync_engine(ingestion_settings)
+    try:
+        with TestClient(app) as client:
+            for template, url, params, model in requests:
+                # another transaction holds the table, so the read waits for it
+                answers: list[Any] = []
+                call = threading.Thread(
+                    target=lambda a=answers, t=template, u=url, p=params: a.append(
+                        ContractClient(client).call("GET", t, u, params=p)
+                    )
+                )
+                with engine.begin() as blocker:
+                    blocker.execute(
+                        text(f"LOCK TABLE {model.__tablename__} IN ACCESS EXCLUSIVE MODE")
+                    )
+                    call.start()
+                    call.join(3)  # an unbounded query is still waiting here
+                call.join()  # ... and is released when the lock is
+                (response,) = answers
+                assert response.status_code == 503, (url, params, response.status_code)
+                assert response.json()["type"] == "urn:pulse:problem:provenance-timeout"
+    finally:
+        engine.dispose()
 
 
 # --- identity ------------------------------------------------------------------------------
@@ -986,3 +1147,378 @@ def test_the_policies_engine_and_config_agree(lifecycle_model: str) -> None:
     )
     assert config.normalized()["completion"]["end_activities"] == ["a", "b"]
     assert AnalyticsConfig.from_normalized(config.normalized()) == config
+
+
+# --- Phase 04.1: the upgrade to 1.1.0, waiting-time provenance, and 32-bit cursor bounds --------
+
+FIXTURE_1_0_0 = Path(__file__).resolve().parents[1] / "fixtures" / "analytics-1.0.0"
+
+
+def _normalized(connection: Any, row: dict[str, Any]) -> str:
+    """A row as PostgreSQL renders it: the form that is compared, never Python's."""
+    return str(
+        connection.execute(
+            text("SELECT CAST(:row AS jsonb)::text"), {"row": json.dumps(row)}
+        ).scalar_one()
+    )
+
+
+def _stored_rows(connection: Any, table: str) -> list[str]:
+    return list(
+        connection.execute(
+            text(f'SELECT to_jsonb(t)::text FROM "{table}" t')  # noqa: S608  # a name from the schema
+        ).scalars()
+    )
+
+
+def _insert_recorded_rows(engine: Engine, tables: list[dict[str, Any]]) -> dict[str, list[str]]:
+    """Insert the recorded rows as they are, parents first, and return them as PostgreSQL
+    renders them. No trigger is disabled. One trigger refuses events of a published dataset
+    (ADR-0014), so the dataset row goes in staging, as the import writes it, and is published,
+    to the recorded row, once its events are in."""
+    staging = {"state": "staging", "version": None, "published_at": None}
+    allowed = set(AnalyticsResult.metadata.tables)
+    with engine.begin() as connection:
+        for table in tables:
+            assert table["table"] in allowed
+            for row in table["rows"]:
+                connection.execute(
+                    text(
+                        f'INSERT INTO "{table["table"]}" '  # noqa: S608  # checked just above
+                        f'SELECT * FROM jsonb_populate_record(NULL::"{table["table"]}", '
+                        "CAST(:row AS jsonb))"
+                    ),
+                    {"row": json.dumps({**row, **staging} if table["table"] == "dataset" else row)},
+                )
+        for table in tables:
+            if table["table"] == "dataset":
+                for row in table["rows"]:
+                    connection.execute(
+                        text(
+                            "UPDATE dataset SET state = r.state, version = r.version, "
+                            "published_at = r.published_at "
+                            "FROM jsonb_populate_record(NULL::dataset, CAST(:row AS jsonb)) r "
+                            "WHERE dataset.id = r.id"
+                        ),
+                        {"row": json.dumps(row)},
+                    )
+        inserted = {
+            table["table"]: sorted(_normalized(connection, row) for row in table["rows"])
+            for table in tables
+        }
+        for name, expected in inserted.items():  # the insert reproduced every row exactly
+            assert sorted(_stored_rows(connection, name)) == expected, name
+    return inserted
+
+
+def test_a_result_computed_by_the_1_0_0_code_is_served_as_stored_and_never_recomputed(
+    api: ContractClient,
+    sync_engine: Engine,
+    queue: InlineDiscoveryQueue,  # noqa: F811
+    analytics_queue: InlineAnalyticsQueue,
+) -> None:
+    """ADR-0038 / GX-1, the owner's G2 condition: the rows and responses in
+    ``fixtures/analytics-1.0.0`` were written by the real 1.0.0 implementation (commit
+    f31b7d3, see its README) and are inserted untouched into this session's own database.
+    The current code must give every recorded response back as it was, without enqueueing
+    or computing anything; a request made now names a new 1.1.0 result beside them."""
+    from pulse.modules.analytics.engine.config import ALGORITHM_VERSION  # noqa: PLC0415
+
+    assert ALGORITHM_VERSION != "1.0.0"  # this is not the code that computed the fixtures
+    rows = json.loads((FIXTURE_1_0_0 / "rows.json").read_text())
+    recorded = json.loads((FIXTURE_1_0_0 / "responses.json").read_text())["requests"]
+    assert rows["algorithm_version"] == "1.0.0"
+    old = {item["result_id"]: item for item in rows["results"]}
+    assert len(old) == 2
+
+    # 1. The rows as they were recorded, in this session's own database.
+    inserted = _insert_recorded_rows(sync_engine, rows["tables"])
+
+    def counts() -> tuple[int, int, int, int]:
+        with sync_engine.connect() as connection:
+            return (
+                len(analytics_queue.sent),
+                len(queue.sent),
+                connection.execute(text("SELECT count(*) FROM analytics_job")).scalar_one(),
+                connection.execute(text("SELECT count(*) FROM discovery_job")).scalar_one(),
+            )
+
+    # 2. Every response of the current API equals the recorded 1.0.0 body. No field is
+    # normalised: none differs, and a legitimate difference would have to be listed here.
+    before = counts()
+    assert len(recorded) > 100  # every result, case, activity, execution, rework, pair, ...
+    for request in recorded:
+        response = api.call("GET", request["template"], request["path"], params=request["params"])
+        assert response.status_code == request["status"], request["path"]
+        assert response.json() == request["body"], (request["path"], request["params"])
+
+    # 3. E1 is undetermined in the served result, under both policies. The 1.1.0 engine
+    # computes its cases afresh, so a recomputing read would not give this.
+    for item in old.values():
+        served = get(api, "/api/v1/analytics/{result_id}", f"/api/v1/analytics/{item['result_id']}")
+        assert served["algorithm_version"] == "1.0.0"
+        assert "last_instant_tie" not in served["config"]["temporal"]
+        cases = _pages(
+            api,
+            "/api/v1/analytics/{result_id}/cases",
+            f"/api/v1/analytics/{item['result_id']}/cases",
+        )
+        by_case = {case["case_id"]: case for case in cases}
+        assert by_case["E1"]["status"] == "undetermined", item["policy"]
+        assert by_case["E1"]["status_reason"] == "tied_last_events"
+
+    # 4. Reading enqueued nothing, created no job and sent no message.
+    assert counts() == before
+
+    # 5. The same request now names a new 1.1.0 result, kept beside the old one.
+    listed_before = get(
+        api,
+        "/api/v1/models/{model_id}/analytics",
+        f"/api/v1/models/{rows['model_id']}/analytics",
+    )
+    assert {r["id"] for r in listed_before} == set(old)
+    created: dict[str, str] = {}
+    for item in rows["results"]:
+        sent = len(analytics_queue.sent)
+        again = api.call(
+            "POST",
+            "/api/v1/models/{model_id}/analytics",
+            f"/api/v1/models/{rows['model_id']}/analytics",
+            json={"end_activities": ["Close"], "resources": item["policy"]},
+        )
+        assert again.status_code == 202, again.text  # created, not served from the 1.0.0 result
+        assert len(analytics_queue.sent) == sent + 1
+        job = again.json()
+        assert job["status"] == "completed"
+        assert job["algorithm_version"] == "1.1.0"
+        assert job["result_id"] not in (None, *old)
+        created[item["policy"]] = job["result_id"]
+        new_cases = _pages(
+            api,
+            "/api/v1/analytics/{result_id}/cases",
+            f"/api/v1/analytics/{job['result_id']}/cases",
+        )
+        # The only 1.1.0 status asserted: E1 is complete there, undetermined in the 1.0.0 result.
+        assert {c["case_id"]: c["status"] for c in new_cases}["E1"] == "complete"
+        repeated = api.call(
+            "POST",
+            "/api/v1/models/{model_id}/analytics",
+            f"/api/v1/models/{rows['model_id']}/analytics",
+            json={"end_activities": ["Close"], "resources": item["policy"]},
+        )
+        assert repeated.status_code == 200  # the identity is deterministic: no third result
+        assert repeated.json()["result_id"] == job["result_id"]
+    assert len(set(created.values())) == 2
+    listed = get(
+        api,
+        "/api/v1/models/{model_id}/analytics",
+        f"/api/v1/models/{rows['model_id']}/analytics",
+    )
+    assert {(r["id"], r["algorithm_version"]) for r in listed} == {
+        *((rid, "1.0.0") for rid in old),
+        *((rid, "1.1.0") for rid in created.values()),
+    }
+
+    # The stored results still answer as recorded (the model's list is the one that grew).
+    for request in recorded:
+        if request["template"] != "/api/v1/models/{model_id}/analytics":
+            response = api.call(
+                "GET", request["template"], request["path"], params=request["params"]
+            )
+            assert response.json() == request["body"], (request["path"], request["params"])
+
+    # 6. Every stored 1.0.0 row, in every table, equals the inserted row; nothing of the
+    # old results was changed or removed, and what was added belongs to the new results.
+    new_ids = set(created.values())
+    with sync_engine.connect() as connection:
+        for name, expected in inserted.items():
+            current = _stored_rows(connection, name)
+            assert set(expected) <= set(current), name
+            assert len(current) == len(set(current))
+            extra = [json.loads(row) for row in set(current) - set(expected)]
+            if name in ("analytics_job", "analytics_result"):
+                assert all(row["algorithm_version"] == "1.1.0" for row in extra), name
+                assert len(extra) == 2, name
+            elif name.startswith("analytics_"):
+                assert all(str(row["result_id"]) in new_ids for row in extra), name
+            else:
+                assert not extra, name
+
+
+def test_a_waiting_time_cites_the_event_the_engine_measured_it_from(
+    api: ContractClient,
+    lifecycle_model: str,
+    sync_engine: Engine,
+) -> None:
+    """`previous_completion` is the engine's own `previous_event_id`, and that event is a real
+    finished event of the case from which the stated waiting time follows (ADR-0012, TB-08)."""
+    job = analytics_of(api, lifecycle_model, end_activities=["Ship"])
+    result_id = uuid.UUID(job["result_id"])
+    path = f"/api/v1/analytics/{result_id}"
+    base = "/api/v1/analytics/{result_id}"
+    served: dict[tuple[str, str | None, str | None], dict[str, Any]] = {}
+    for activity in _pages(api, f"{base}/activities", f"{path}/activities"):
+        for node in activity["nodes"]:
+            for row in _pages(
+                api,
+                f"{base}/activities/{{node_id}}/executions",
+                f"{path}/activities/{node['id']}/executions",
+            ):
+                start, complete = row["start"], row["complete"]
+                served[
+                    (
+                        row["case_id"],
+                        start["event_id"] if start else None,
+                        complete["event_id"] if complete else None,
+                    )
+                ] = row
+    assert served
+
+    def moment(value: str) -> datetime:
+        return datetime.fromisoformat(value)
+
+    def text_id(value: uuid.UUID | None) -> str | None:
+        return str(value) if value else None
+
+    with Session(sync_engine) as session:
+        result_row = session.get(AnalyticsResult, result_id)
+        assert result_row is not None
+        stored = {
+            (r.case_id, text_id(r.start_event_id), text_id(r.complete_event_id)): r
+            for r in session.scalars(
+                select(ExecutionRow).where(ExecutionRow.result_id == result_id)
+            )
+        }
+        assert set(stored) == set(served)
+        events = {
+            str(e.event_id): e
+            for e in session.scalars(select(Event).where(Event.dataset_id == result_row.dataset_id))
+        }
+    cited = 0
+    for key, row in served.items():
+        previous = row["previous_completion"]
+        engine_row = stored[key]
+        if previous is None:
+            assert engine_row.previous_event_id is None
+            assert row["waiting_us"] is None, key
+            continue
+        cited += 1
+        # the API cites the event the engine used ...
+        assert previous["event_id"] == str(engine_row.previous_event_id), key
+        event = events[previous["event_id"]]
+        # ... a finished event of the same case, at the time it states ...
+        assert event.case_id == row["case_id"]
+        assert event.lifecycle is None or event.lifecycle.value == "complete"
+        assert moment(previous["timestamp"]) == event.timestamp
+        # ... from which the waiting time is the difference to the execution's start
+        start = moment(row["start"]["timestamp"])
+        assert row["waiting_us"] == (start - event.timestamp) // timedelta(microseconds=1), key
+        assert row["waiting_us"] >= 0
+        # ... and it is the latest finished event of the case up to that start (other than the
+        # execution's own complete): no later finished event of the case lies before it.
+        earlier = [
+            e
+            for e in events.values()
+            if e.case_id == event.case_id
+            and (e.lifecycle is None or e.lifecycle.value == "complete")
+            and str(e.event_id) != row["complete"]["event_id"]
+            and e.timestamp <= start
+        ]
+        assert event.timestamp == max(e.timestamp for e in earlier), key
+    assert cited >= 5
+    # a hand-checked case of lifecycle-pairs: P1's Pack starts at 09:45, 15 minutes after
+    # P1's Pick completed at 09:30.
+    pack = next(r for k, r in served.items() if k[0] == "P1" and r["activity"] == "Pack")
+    pick_complete = events[pack["previous_completion"]["event_id"]]
+    assert (pick_complete.activity, pick_complete.timestamp.isoformat()) == (
+        "Pick",
+        "2026-03-02T09:30:00+00:00",
+    )
+    assert pack["waiting_us"] == 15 * 60 * 1_000_000
+
+
+def test_the_largest_32_bit_position_is_a_valid_cursor_on_every_integer_keyed_list(
+    api: ContractClient,
+    import_dataset: Callable[..., uuid.UUID],  # noqa: F811
+) -> None:
+    """2**31 - 1 is the largest value of an Integer column: valid, an empty page, never a 400
+    (the bound of TB-07 is not off by one) on analytics and on discovery."""
+    dataset = import_dataset(SYNTHETIC / "itsm-small" / "events.csv", "itsm", LIFECYCLE_MAPPING)
+    model = model_of(api, dataset, "activity")
+    job = analytics_of(api, model, end_activities=["Close"])
+    result_id = job["result_id"]
+    path = f"/api/v1/analytics/{result_id}"
+    activities = get(api, "/api/v1/analytics/{result_id}/activities", f"{path}/activities")
+    node_id = uuid.UUID(activities["items"][0]["nodes"][0]["id"])
+    base = "/api/v1/analytics/{result_id}"
+    largest = 2**31 - 1
+    models = "/api/v1/models/{model_id}"
+    lists = [
+        (
+            f"{base}/transitions",
+            f"{path}/transitions",
+            cursor_scope("analytics-transitions/1", result_id),
+        ),
+        (
+            f"{base}/activities",
+            f"{path}/activities",
+            cursor_scope("analytics-activities/1", result_id),
+        ),
+        (
+            f"{base}/activities/{{node_id}}/executions",
+            f"{path}/activities/{node_id}/executions",
+            cursor_scope("analytics-executions/1", result_id, node_id, None),
+        ),
+        (
+            f"{models}/activities",
+            f"/api/v1/models/{model}/activities",
+            cursor_scope("model-activities/1", model, None),
+        ),
+        (
+            f"{models}/transitions",
+            f"/api/v1/models/{model}/transitions",
+            cursor_scope("model-transitions/1", model),
+        ),
+    ]
+    for template, url, scope in lists:
+        page = get(api, template, url, cursor=encode_cursor([largest], scope=scope))
+        assert page["items"] == [], url
+        assert page["next_cursor"] is None, url
+    # the longest-first cases list keys on a span: 2**31 - 1 is a valid span there too
+    longest = get(
+        api,
+        f"{base}/cases",
+        f"{path}/cases",
+        order="longest",
+        cursor=encode_cursor(
+            [largest, "a"],
+            scope=cursor_scope("analytics-cases/1", result_id, None, False, "longest"),
+        ),
+    )
+    assert all(item["span_us"] <= largest for item in longest["items"])
+
+
+@pytest.mark.parametrize("span", [-1, -(2**31), -(2**63)])
+def test_a_negative_longest_first_cursor_is_refused(
+    api: ContractClient,
+    import_dataset: Callable[..., uuid.UUID],  # noqa: F811
+    span: int,
+) -> None:
+    dataset = import_dataset(SYNTHETIC / "itsm-small" / "events.csv", "itsm", LIFECYCLE_MAPPING)
+    job = analytics_of(api, model_of(api, dataset, "activity"), end_activities=["Close"])
+    result_id = job["result_id"]
+    refused = api.call(
+        "GET",
+        "/api/v1/analytics/{result_id}/cases",
+        f"/api/v1/analytics/{result_id}/cases",
+        params={
+            "order": "longest",
+            "cursor": encode_cursor(
+                [span, "a"],
+                scope=cursor_scope("analytics-cases/1", result_id, None, False, "longest"),
+            ),
+        },
+    )
+    assert refused.status_code == 400, refused.text
+    assert refused.json()["type"] == "urn:pulse:problem:invalid-cursor"
+    assert_not_echoed(refused, span, f"/api/v1/analytics/{result_id}/cases")

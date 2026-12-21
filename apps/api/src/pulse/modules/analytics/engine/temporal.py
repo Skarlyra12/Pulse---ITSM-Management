@@ -10,7 +10,9 @@
 * **Observed case span** is the time from a case's first event to its last. A case still
   running when the log was extracted spans only what was observed.
 * **Completeness** is decided by a declared policy (``CompletionPolicy``); the last event
-  is never taken as proof that the business process finished.
+  is never taken as proof that the business process finished. At the last instant, a start
+  that every order of the instant's events pairs with a complete there cannot be last
+  (ADR-0038): the order in which the source wrote them never decides a status.
 * **Executions** are events without lifecycle or with lifecycle ``complete`` (the XES
   default). Rework is an activity executed more than once in a case.
 """
@@ -64,15 +66,33 @@ def order_events(events: pl.DataFrame) -> pl.DataFrame:
     )
 
 
-def case_observations(ordered: pl.DataFrame, policy: CompletionPolicy) -> pl.DataFrame:
+def case_observations(
+    ordered: pl.DataFrame, policy: CompletionPolicy, settled_starts: pl.DataFrame | None = None
+) -> pl.DataFrame:
     """One row per case, in case order: its boundary events, observed span and status.
 
     With a policy, a case is checked at both ends. When several events share the last
     (or first) timestamp, the order between them is unknown: if they disagree about the
     check, the case is ``undetermined`` rather than guessed.
+
+    ``settled_starts`` holds the ``position`` of each start that the result's lifecycle
+    pairing joins to a complete at the same instant in every order of that instant's
+    events. Such a start cannot be the case's last event, so it is not a candidate at the
+    last instant (ADR-0038); it still counts everywhere else. Every other event at the last
+    instant is a candidate, a start that only some orders pair included.
     """
+    if settled_starts is not None and not settled_starts.is_empty():
+        ordered = ordered.join(
+            settled_starts.select("position", pl.lit(value=True).alias("_settled")),
+            on="position",
+            how="left",
+            maintain_order="left",
+        )
+        candidate = pl.col("_settled").is_null()
+    else:
+        candidate = pl.lit(value=True)
     ts = pl.col("ts")
-    at_last = ts == ts.last()
+    at_last = (ts == ts.last()) & candidate
     at_first = ts == ts.first()
     is_end = pl.col("activity").is_in(list(policy.end_activities)) & finished()
     is_start = pl.col("activity").is_in(list(policy.start_activities))

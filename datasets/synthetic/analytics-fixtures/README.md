@@ -12,6 +12,8 @@ pipeline in the integration tests (`apps/api/tests/integration/test_analytics.py
 | `lifecycle-pairs` | Start and complete pairs, repeated executions, waiting, a complete written before its start at the same instant, events without lifecycle |
 | `lifecycle-ties` | Back-to-back executions with a complete and the next start at the same instant, with and without resources; a complete written before its start |
 | `lifecycle-gaps` | Missing starts and completes, overlapping executions with and without resources, different resources, a suspension, an activity never started; both resource policies |
+| `tie-at-end` | An end activity's start and complete at the case's last instant (ADR-0038): written in either order, beside another activity's complete, after an earlier start, by two resources, a start alone, a start activity's tie at the first instant, a suspension, a back-to-back execution, overlapping starts; both resource policies, with and without a start activity |
+| `tie-order` | Several completes of the end activity at the case's last instant, whose source order is not evidence (ADR-0038, E11 to E17): by the start's resource, another or none, in both written orders, with two starts, after an earlier start; both resource policies |
 | `rework-and-ties` | Repeated activities, rework counts, equal timestamps, a duplicate-looking event |
 | `outliers-and-precision` | One-microsecond and 400-day durations: interpolation, half-even rounding, exact sums, the last histogram bin |
 

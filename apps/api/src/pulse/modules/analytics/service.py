@@ -14,8 +14,10 @@ from typing import Any, Literal
 
 import structlog
 from fastapi.concurrency import run_in_threadpool
+from psycopg.errors import QueryCanceled
 from sqlalchemy import func, select, text
 from sqlalchemy.dialects.postgresql import insert as pg_insert
+from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from pulse.config import Settings
@@ -132,12 +134,15 @@ async def request_analytics(
         )
     names = {activity for activity, _ in (await discovery.node_labels(session, model_id)).values()}
     declared = (*config.completion.end_activities, *config.completion.start_activities)
-    unknown = sorted({name for name in declared if name not in names}, key=str.encode)
+    unknown = {name for name in declared if name not in names}
     if unknown:
-        raise UnknownActivityError(
-            "Not activities of this model: " + ", ".join(repr(name) for name in unknown) + ".",
-            extensions={"unknown_activities": unknown},
-        )
+        # ADR-0009: the count only; no submitted text, nor anything derived from it.
+        count = len(unknown)
+        if count == 1:
+            detail = "1 declared activity is not an activity of this model."
+        else:
+            detail = f"{count} declared activities are not activities of this model."
+        raise UnknownActivityError(detail, extensions={"unknown_activity_count": count})
     fingerprint = identity.fingerprint()
     key = cache_key(fingerprint, model.id, model.checksum, config)
     for _ in range(3):  # a live job can fail between our insert and our read
@@ -434,6 +439,22 @@ async def overlay(
 CaseOrder = Literal["case", "longest"]
 
 
+async def _bounded(session: AsyncSession, timeout_ms: int | None, query: Any) -> Sequence[Any]:
+    """Run a drill-down list query under the provenance statement timeout (this
+    transaction only), with the same problem as the event provenance queries (ADR-0030).
+    The API always passes the timeout; offline callers (the benchmark) may leave it out."""
+    if timeout_ms is not None:
+        await session.execute(text(f"SET LOCAL statement_timeout = {int(timeout_ms)}"))
+    try:
+        return (await session.scalars(query)).all()
+    except DBAPIError as exc:
+        if isinstance(exc.orig, QueryCanceled):
+            raise event_logs.ProvenanceTimeoutError(
+                f"The query was stopped after {timeout_ms} ms; try a smaller page or a filter."
+            ) from exc
+        raise
+
+
 async def case_contributions(
     session: AsyncSession,
     result_id: uuid.UUID,
@@ -443,6 +464,7 @@ async def case_contributions(
     order: CaseOrder,
     after: list[Any] | None,
     limit: int,
+    timeout_ms: int | None,
 ) -> tuple[Sequence[CaseRow], list[Any] | None]:
     """The per-case observations behind case throughput, spans and rework."""
     await get_result(session, result_id)
@@ -464,7 +486,7 @@ async def case_contributions(
         if after is not None:
             query = query.where(CaseRow.case_id > after[0])
         query = query.order_by(CaseRow.case_id)
-    rows = (await session.scalars(query.limit(limit + 1))).all()
+    rows = await _bounded(session, timeout_ms, query.limit(limit + 1))
     page = rows[:limit]
     if len(rows) <= limit or not page:
         return page, None
@@ -480,6 +502,7 @@ async def executions(
     status: str | None,
     after_position: int | None,
     limit: int,
+    timeout_ms: int | None,
 ) -> tuple[NodeRef, Sequence[ExecutionRow], int | None]:
     """Paired executions and unpairable lifecycle events of a node's activity."""
     result, node, _metric = await activity_metric(session, result_id, node_id)
@@ -498,7 +521,9 @@ async def executions(
         query = query.where(ExecutionRow.status == status)
     if after_position is not None:
         query = query.where(ExecutionRow.position > after_position)
-    rows = (await session.scalars(query.order_by(ExecutionRow.position).limit(limit + 1))).all()
+    rows = await _bounded(
+        session, timeout_ms, query.order_by(ExecutionRow.position).limit(limit + 1)
+    )
     page = rows[:limit]
     return node, page, (page[-1].position if len(rows) > limit and page else None)
 
@@ -510,6 +535,7 @@ async def rework_cases(
     *,
     after: str | None,
     limit: int,
+    timeout_ms: int | None,
 ) -> tuple[NodeRef, Sequence[ReworkRow], str | None]:
     """Cases in which a node's activity was executed more than once, by case ID."""
     result, node, _metric = await activity_metric(session, result_id, node_id)
@@ -518,7 +544,7 @@ async def rework_cases(
     )
     if after is not None:
         query = query.where(ReworkRow.case_id > after)
-    rows = (await session.scalars(query.order_by(ReworkRow.case_id).limit(limit + 1))).all()
+    rows = await _bounded(session, timeout_ms, query.order_by(ReworkRow.case_id).limit(limit + 1))
     page = rows[:limit]
     return node, page, (page[-1].case_id if len(rows) > limit and page else None)
 

@@ -37,6 +37,7 @@ from pulse.modules.discovery.pipeline import DiscoveryPipeline
 from pulse.modules.event_logs.service import ProvenanceTimeoutError, read_trace_events
 from pulse.modules.ingestion.models import IngestionJob
 from pulse.modules.ingestion.pipeline import IngestionPipeline
+from pulse.pagination import cursor_scope, encode_cursor
 
 pytestmark = pytest.mark.integration
 
@@ -116,6 +117,47 @@ def _discover(api: ContractClient, dataset_id: uuid.UUID, **body: Any) -> Any:
         f"/api/v1/datasets/{dataset_id}/discoveries",
         json=body,
     )
+
+
+def assert_not_echoed(problem: Any, value: object, path: str) -> None:
+    """Assert a problem document does not echo ``value`` in any field that could carry it.
+
+    ``instance`` (the request path, which holds a random ID) and ``request_id`` (random) are
+    left out of the substring check: a random hex string can contain a short value by chance.
+    ``instance`` is checked for equality with the requested path instead.
+    """
+    body = problem.json()
+    assert body["instance"] == path
+    for field, content in body.items():
+        if field not in ("instance", "request_id"):
+            assert str(value) not in json.dumps(content), field
+
+
+class _FakeProblem:
+    def __init__(self, body: dict[str, Any]) -> None:
+        self._body = body
+
+    def json(self) -> dict[str, Any]:
+        return self._body
+
+
+def test_the_echo_check_ignores_a_random_id_but_still_sees_an_echoed_value() -> None:
+    # an ID built to contain "-1" and "2147483648", as a random one does in about 1 run in 8
+    path = "/api/v1/analytics/0a1b2c3d-1e2f-4a5b-8c9d-2147483648ab/cases"
+    clean = {
+        "type": "urn:pulse:problem:invalid-cursor",
+        "title": "Invalid cursor",
+        "status": 400,
+        "instance": path,
+        "request_id": "req-1-2147483648",
+    }
+    assert "-1" in json.dumps(clean)
+    assert_not_echoed(_FakeProblem(clean), -1, path)
+    assert_not_echoed(_FakeProblem(clean), 2**31, path)
+    with pytest.raises(AssertionError):  # the value is echoed in the detail
+        assert_not_echoed(_FakeProblem({**clean, "detail": "bad value -1"}), -1, path)
+    with pytest.raises(AssertionError):  # the problem points at another path
+        assert_not_echoed(_FakeProblem(clean), -1, path + "x")
 
 
 def _all(api: ContractClient, template: str, path: str, **params: Any) -> list[dict[str, Any]]:
@@ -464,6 +506,27 @@ def test_unknown_models_elements_and_jobs_are_problems(
     assert [response.status_code for response in responses] == [404] * 5
     assert bad_cursor.status_code == 400
     assert unknown_field.status_code == 422
+
+
+@pytest.mark.parametrize("value", [2**31, 2**63, 2**64])
+def test_a_forged_rank_cursor_is_refused_not_a_server_error(
+    api: ContractClient, import_dataset: Callable[..., uuid.UUID], value: int
+) -> None:
+    dataset = import_dataset(FIXTURES / "four-incidents" / "events.csv", "a")
+    model_id = _discover(api, dataset).json()["model_id"]
+    for name, scope in (
+        ("activities", cursor_scope("model-activities/1", model_id, None)),
+        ("transitions", cursor_scope("model-transitions/1", model_id)),
+    ):
+        response = api.call(
+            "GET",
+            f"/api/v1/models/{{model_id}}/{name}",
+            f"/api/v1/models/{model_id}/{name}",
+            params={"cursor": encode_cursor([value], scope=scope)},
+        )
+        assert response.status_code == 400, (name, value, response.status_code)
+        assert response.json()["type"] == "urn:pulse:problem:invalid-cursor"
+        assert_not_echoed(response, value, f"/api/v1/models/{model_id}/{name}")
 
 
 def test_cursors_are_refused_by_every_list_but_their_own(
@@ -1096,7 +1159,12 @@ def test_invalid_view_filters_are_problems(
         assert [e["location"] for e in refused.json()["errors"]] == [
             "query.min_activity_occurrences"
         ]
-        assert "select" not in refused.text.lower()  # no database internals in the problem
+        # no database internals in the problem (the random IDs are left out: hex has no "s")
+        assert all(
+            "select" not in json.dumps(content).lower()
+            for field, content in refused.json().items()
+            if field not in ("instance", "request_id")
+        )
     assert (
         api.call(
             "GET", "/api/v1/models/{model_id}/graph", f"/api/v1/models/{uuid.uuid4()}/graph"

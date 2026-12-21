@@ -19,6 +19,7 @@ function Choices({
   chosen,
   onChange,
   noun,
+  failed,
 }: {
   legend: string;
   hint: string;
@@ -26,12 +27,18 @@ function Choices({
   chosen: Set<string>;
   onChange: (next: Set<string>) => void;
   noun: string;
+  /** The list could not be loaded: an empty list is then not evidence that nothing qualifies. */
+  failed: boolean;
 }) {
   return (
     <fieldset className={ui.fieldset}>
       <legend>{legend}</legend>
       <p className={`${ui.hint} ${styles.measure}`}>{hint}</p>
-      {choices.length === 0 ? (
+      {failed ? (
+        <div className={ui.notice} role="alert">
+          <p>The activities that {noun === "ends" ? "end" : "start"} a case could not be loaded; reload the page to see them</p>
+        </div>
+      ) : choices.length === 0 ? (
         <p className={ui.meta}>No activity {noun} a case in this model</p>
       ) : (
         <ul className={styles.checklist}>
@@ -61,7 +68,19 @@ function Choices({
 }
 
 /** Declares the completion policy and the pairing rule, then requests the computation. */
-export function RequestAnalytics({ modelId, ends, starts }: { modelId: string; ends: Choice[]; starts: Choice[] }) {
+export function RequestAnalytics({
+  modelId,
+  ends,
+  starts,
+  endsFailed = false,
+  startsFailed = false,
+}: {
+  modelId: string;
+  ends: Choice[];
+  starts: Choice[];
+  endsFailed?: boolean;
+  startsFailed?: boolean;
+}) {
   const router = useRouter();
   const [end, setEnd] = useState<Set<string>>(new Set());
   const [start, setStart] = useState<Set<string>>(new Set());
@@ -99,6 +118,7 @@ export function RequestAnalytics({ modelId, ends, starts }: { modelId: string; e
         chosen={end}
         onChange={setEnd}
         noun="ends"
+        failed={endsFailed}
       />
       {end.size ? (
         <Choices
@@ -108,6 +128,7 @@ export function RequestAnalytics({ modelId, ends, starts }: { modelId: string; e
           chosen={start}
           onChange={setStart}
           noun="starts"
+          failed={startsFailed}
         />
       ) : null}
       <fieldset className={ui.fieldset}>
@@ -141,10 +162,20 @@ export function RequestAnalytics({ modelId, ends, starts }: { modelId: string; e
         </ul>
       </fieldset>
       <div className={ui.actions}>
-        <button type="submit" className={ui.buttonPrimary} disabled={busy}>
+        <button
+          type="submit"
+          className={ui.buttonPrimary}
+          disabled={busy || endsFailed}
+          aria-describedby={endsFailed ? "request-blocked" : undefined}
+        >
           Compute analytics
         </button>
       </div>
+      {endsFailed ? (
+        <p id="request-blocked" className={ui.meta}>
+          Computing is unavailable until the end activities load: without them the completion policy cannot be declared
+        </p>
+      ) : null}
       {error ? (
         <div className={ui.notice} role="alert">
           <p>{error}</p>

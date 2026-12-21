@@ -46,6 +46,7 @@ start a new record.
 | [0035](0035-repository-knowledge-sources-and-rag-readiness.md) | The repository is the knowledge base; retrieval is prepared for, not built | Proposed |
 | [0036](0036-agents-run-on-existing-subscriptions-only.md) | Agents run on the owner's existing subscriptions only | Proposed |
 | [0037](0037-adaptive-orchestration-and-engineering-retrieval.md) | Adaptive orchestration and engineering retrieval | Accepted |
+| [0038](0038-completeness-tie-at-last-instant-follows-lifecycle-pairing.md) | The completeness check at a case's last instant follows lifecycle pairing | Proposed |
 
 ADRs 0001–0013 were reviewed at the Phase 00 architectural review (2026-12-14). All were
 accepted; 0011 with a restriction on rolling deployments; 0004 after revision to

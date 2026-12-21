@@ -14,6 +14,7 @@ from pulse.modules.analytics.engine.lifecycle import (
     ExecutionStatus,
     pair_executions,
     recorded_activities,
+    settled_starts,
     waiting_times,
 )
 from pulse.modules.analytics.engine.result import (
@@ -79,8 +80,12 @@ def analyse_ordered(
     per_case_rework = rework.group_by("case_id").agg(
         (pl.col("executions") - 1).sum().alias("rework_executions")
     )
+    # Pairing first: the completeness check at the last instant asks which starts there every
+    # order of the instant's events would pair, and reads it from the pairing (ADR-0038).
+    resources = config.lifecycle.resources
+    executions = waiting_times(ordered, pair_executions(ordered, resources))
     cases = (
-        case_observations(ordered, config.completion)
+        case_observations(ordered, config.completion, settled_starts(executions, resources))
         .join(per_case_rework, on="case_id", how="left", maintain_order="left")
         .with_columns(pl.col("rework_executions").fill_null(0))
         .select(*CASE_COLUMNS, "first_sequence", "last_sequence")
@@ -88,7 +93,6 @@ def analyse_ordered(
     if cases.height != model.cases:
         raise ModelMismatchError(f"{cases.height} cases read, the model counts {model.cases}")
 
-    executions = waiting_times(ordered, pair_executions(ordered, config.lifecycle.resources))
     recorded = recorded_activities(ordered)
     observed = time.perf_counter()
 

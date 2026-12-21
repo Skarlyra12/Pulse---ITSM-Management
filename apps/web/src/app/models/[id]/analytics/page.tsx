@@ -52,7 +52,6 @@ export default async function ModelAnalyticsPage({ params }: { params: Promise<{
     everyPage(`${base}/activities?boundary=start`),
   ]);
   const listed = results.kind === "ok" ? results.data : [];
-  const unreadable = results.kind !== "ok" || ends.kind !== "ok" || starts.kind !== "ok";
   return (
     <div className={ui.stack}>
       <section className={ui.section} aria-labelledby="analytics-title">
@@ -94,6 +93,7 @@ export default async function ModelAnalyticsPage({ params }: { params: Promise<{
                   <th scope="col">Computed</th>
                   <th scope="col">Completion policy</th>
                   <th scope="col">Lifecycle pairing</th>
+                  <th scope="col">Engine</th>
                   <th scope="col">Checksum</th>
                 </tr>
               </thead>
@@ -105,6 +105,9 @@ export default async function ModelAnalyticsPage({ params }: { params: Promise<{
                     </th>
                     <td>{completionPolicy(result.config)}</td>
                     <td>{resourcePolicy(result.config)}</td>
+                    <td className={`${ui.mono} ${ui.nowrap}`}>
+                      {result.algorithm} {result.algorithm_version}
+                    </td>
                     <td className={ui.mono}>{shortHash(result.checksum)}</td>
                   </tr>
                 ))}
@@ -118,13 +121,12 @@ export default async function ModelAnalyticsPage({ params }: { params: Promise<{
         <div className={ui.sectionHead}>
           <h2 id="request-title">Compute analytics</h2>
         </div>
-        {unreadable ? (
-          <p className={ui.meta}>Some of the model&apos;s activities could not be loaded; reload the page to see them all</p>
-        ) : null}
         <RequestAnalytics
           modelId={id}
           ends={names(ends.kind === "ok" ? ends.data : null, "ends")}
           starts={names(starts.kind === "ok" ? starts.data : null, "starts")}
+          endsFailed={ends.kind !== "ok"}
+          startsFailed={starts.kind !== "ok"}
         />
       </section>
     </div>

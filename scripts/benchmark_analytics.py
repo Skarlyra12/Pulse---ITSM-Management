@@ -349,21 +349,39 @@ async def _provenance(database_url: str, result_id: uuid.UUID) -> dict[str, floa
             await timed(
                 f"cases.{order}",
                 lambda s, order=order: service.case_contributions(
-                    s, result_id, status=None, rework_only=False, order=order, after=None, limit=100
+                    s,
+                    result_id,
+                    status=None,
+                    rework_only=False,
+                    order=order,
+                    after=None,
+                    limit=100,
+                    timeout_ms=None,  # the offline benchmark runs unbounded
                 ),
             )
         if busiest:
             await timed(
                 "executions.busiest_activity",
                 lambda s: service.executions(
-                    s, result_id, node_of[busiest], status=None, after_position=None, limit=100
+                    s,
+                    result_id,
+                    node_of[busiest],
+                    status=None,
+                    after_position=None,
+                    limit=100,
+                    timeout_ms=None,  # the offline benchmark runs unbounded
                 ),
             )
         if reworked:
             await timed(
                 "rework.most_reworked_activity",
                 lambda s: service.rework_cases(
-                    s, result_id, node_of[reworked], after=None, limit=100
+                    s,
+                    result_id,
+                    node_of[reworked],
+                    after=None,
+                    limit=100,
+                    timeout_ms=None,  # the offline benchmark runs unbounded
                 ),
             )
         for which, edge in (("most_frequent", edges[0]), ("least_frequent", edges[-1])):
