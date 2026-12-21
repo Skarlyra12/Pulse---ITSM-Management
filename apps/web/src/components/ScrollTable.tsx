@@ -14,6 +14,7 @@ import ui from "../app/ui.module.css";
 export function ScrollTable({ label, children }: { label: string; children: ReactNode }) {
   const box = useRef<HTMLDivElement>(null);
   const [scrolls, setScrolls] = useState(false);
+  const [focused, setFocused] = useState(false);
 
   useEffect(() => {
     const element = box.current;
@@ -28,12 +29,21 @@ export function ScrollTable({ label, children }: { label: string; children: Reac
     return () => observer.disconnect();
   }, [children]);
 
-  return scrolls ? (
-    <div ref={box} className={ui.tableWrap} role="region" aria-label={label} tabIndex={0}>
-      {children}
-    </div>
-  ) : (
-    <div ref={box} className={ui.tableWrap}>
+  // A box that has the focus stays focusable until it loses it, so that a table that
+  // narrows under the user's hands does not drop the focus onto the page.
+  const reachable = scrolls || focused;
+  return (
+    <div
+      ref={box}
+      className={ui.tableWrap}
+      role={reachable ? "region" : undefined}
+      aria-label={reachable ? label : undefined}
+      tabIndex={reachable ? 0 : undefined}
+      onFocus={(event) => setFocused(event.target === event.currentTarget)}
+      onBlur={(event) => {
+        if (event.target === event.currentTarget) setFocused(false);
+      }}
+    >
       {children}
     </div>
   );

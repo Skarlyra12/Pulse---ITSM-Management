@@ -79,6 +79,26 @@ describe("ScrollTable", () => {
     expect(screen.getByRole("region", { name: "Events" }).tabIndex).toBe(0);
   });
 
+  it("keeps the focus while it has it, and lets go of it when it loses it", () => {
+    widths(900, 400);
+    render(table());
+    const region = screen.getByRole("region", { name: "Events" });
+    act(() => region.focus());
+    expect(document.activeElement).toBe(region);
+
+    widths(400, 400); // the table narrows while the box has the focus
+    act(() => observers.forEach((observer) => observer.callback()));
+
+    expect(screen.getByRole("region", { name: "Events" })).toBe(region);
+    expect(region.tabIndex).toBe(0);
+    expect(document.activeElement).toBe(region);
+
+    act(() => region.blur());
+
+    expect(screen.queryByRole("region")).toBeNull();
+    expect(region.hasAttribute("tabindex")).toBe(false);
+  });
+
   it("stops observing when it is removed", () => {
     widths(400, 400);
     const { unmount } = render(table());
