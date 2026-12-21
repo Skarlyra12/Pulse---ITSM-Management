@@ -720,6 +720,17 @@ def with_swapped_positions(g: Grouping) -> Grouping:
     return replace(g, variants=edited(edited(g.variants, 0, position=2), 1, position=1))
 
 
+def with_false_order_dependence(g: Grouping) -> Grouping:
+    """T4, Note Note Close at two instants, counted as order-dependent everywhere: only its
+    steps show that no order decided it."""
+    return replace(
+        g,
+        totals=replace(g.totals, order_dependent_cases=4),
+        variants=edited(g.variants, 5, order_dependent_cases=1),
+        cases=edited(g.cases, 12, instants=[2, 1]),
+    )
+
+
 # same-instant and steps-and-lifecycle as one log. Its variants by number, with their cases:
 #   1 Categorise Register Close (T2 T7)   2 Check (L4 L6)   3 Check Check (L5 L8)
 #   4 Check Ship (L1 L2)   5 Close Register Categorise (T6)   6 Note Note Close (T4)
@@ -777,6 +788,11 @@ CORRUPTIONS: dict[str, tuple[Callable[[Grouping], Grouping], str]] = {
     "an empty instant": (of_case(9, instants=[3, 0]), "1 cases whose instants"),
     "instants without a tie": (of_case(9, instants=[1, 1, 1]), "1 cases whose instants"),
     "instants without a step": (of_case(6, instants=[2]), "1 cases whose instants"),
+    "one activity at each instant": (with_false_order_dependence, "1 cases whose instants"),
+    "two cases with one wrong form": (
+        lambda g: replace(g, cases=edited(edited(g.cases, 4, instants=[2]), 7, instants=[2])),
+        "2 cases whose instants",
+    ),
 }
 
 
