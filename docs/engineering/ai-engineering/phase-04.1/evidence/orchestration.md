@@ -18,6 +18,13 @@ Recorded by the coordinator for the acceptance report (T10) and the G2 report. O
 | T9 independent review | independent-reviewer | Opus, high | guarded read-only subagent | request changes on `a33501a` |
 | T4b fix round (R-1, R-4, axe) | engineer | Sonnet, medium | Orca worker | `74b741c`, `f7e4526`, merged `a817e96` |
 | T6b fix round (M2, R-3, m4) | architect | Sonnet, medium | Orca worker | `211ac12`, merged `c44b75b` |
+| T10 acceptance report | architect | Sonnet, medium | Orca worker | `cf06bdb`, corrected in `15f5237` |
+| T1b ADR-0038, option C | architect | Sonnet, medium | Orca worker | `4b3983d`, merged `220991f` |
+| T2b engine, option C | engineer | Opus, high | Orca worker | `852b0bb`, `3a2f992`, `082c141`, `1a60f14`, merged `2ec632e` |
+| T7b real 1.0.0 compatibility | qa-engineer | Sonnet, medium | Orca worker | `f1ee165`, `3f485c6`, `0f0515d`, `7b9eec3`, merged `0f5b374` |
+| T9 second review | independent-reviewer | Opus, high | fresh guarded read-only subagent | approve with findings on `0f5b374` |
+| T10b documents | architect | Sonnet, medium | Orca worker | `cb38615` |
+| T7c test fixes | qa-engineer | Sonnet, medium | Orca worker | `a09f41b`, `26dd1d2` |
 
 The first T6 task was cancelled before it started, because it lacked its dependency on T5, and
 was created again.
@@ -36,6 +43,10 @@ was created again.
 | `a33501a` | `make e2e` | **failed**: 30 passed, 1 failed, 2 not run. axe `scrollable-region-focusable` on the executions table at 1440 px, introduced by TB-08 |
 | `a817e96` (fix round merged) | `make check` | exit 0: 414 API, 159 web, import contracts 11 kept |
 | `a817e96` | `make e2e` | 33 passed, no axe violation |
+| `15f5237` (first G2 report) | `make check`, `npm run build`, `make e2e` | exit 0: 414 API, 159 web; build passed; 33 of 33 |
+| `0f5b374` (T2b and T7b merged) | `make check` | **failed**: 1 failed, 435 passed. An unreliable test (evidence/reviews.md), not the product |
+
+The gates on the final commit are in the G2 report.
 
 ## Interruptions of the owner
 
@@ -46,8 +57,11 @@ was created again.
 | 3 | Docker had stopped (2026-12-20) | Environment; the owner restarted it |
 | 4 | T4 worker permission prompt (python heredoc) | The coordinator denied it with instructions |
 | 5 | T4b worker permission prompt (python heredoc) | Approved by a person in Orca |
-| 6 | ADR-0038 determinism under `disambiguate` (options A, B, C) | Contradiction found by T2; decision open |
-| 7 | TB-08: whether the API fills the earlier execution's activity | Plan premise found false by T9; decision open |
+| 6 | ADR-0038 determinism under `disambiguate` (options A, B, C) | Contradiction found by T2; option C chosen at G2 |
+| 7 | TB-08: whether the API fills the earlier execution's activity | Plan premise found false by T9; accepted as partial delivery at G2 |
+| 8 | G2: conditional go, with option C, TB-08 as partial and a real 1.0.0 compatibility proof | Planned governance gate |
+| 9 | T7b and T2b permission prompts (heredocs) | The coordinator denied both with instructions |
+| 10 | Whether to exempt six false findings of the secret scan | Found by the coordinator before the T7b merge; asked of the owner |
 
 ## Where the framework had to be adapted, or fell short
 

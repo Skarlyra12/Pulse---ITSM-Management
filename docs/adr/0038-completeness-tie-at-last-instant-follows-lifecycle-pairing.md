@@ -162,8 +162,8 @@ Case status is independent of the order of same-instant events, under both polic
 status depends on which events exist at the last instant, their activities, lifecycles and,
 under `disambiguate`, their resources, on the executions open before that instant, and on
 any suspend or resume of the activity in the case; it does not depend on the order in which
-the same-instant events were written. ADR-0029 puts each instant in a fixed arrangement (completes closing open
-executions, starts, remaining completes), so a complete written before its own start pairs
+the same-instant events were written. ADR-0029 puts each instant in a fixed arrangement
+(completes closing open executions, starts, remaining completes), so a complete written before its own start pairs
 with it as if written after (E2); and where the arrangement leaves several completes in
 the source order, the status is the one every order agrees on, `undetermined` when they
 disagree. The reference implementation is held to this in the property test, which

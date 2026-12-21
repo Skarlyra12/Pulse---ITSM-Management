@@ -9,16 +9,16 @@ The coordinator checked R-1, M1, M2 and m3 in the code before acting on them.
 
 | ID | Severity | Finding | Triage |
 | --- | --- | --- | --- |
-| R-1 (T9) | Blocker | The waiting cell named the row's own activity as the earlier execution: the API never fills `previous_completion.activity` or `.resource`, and the web fell back to the row's activity. The Vitest mock used a shape the API never sends | Fixed in `74b741c`, `f7e4526` (web only). Whether the API should fill the fields is an owner decision; until then TB-08 shows the time of the earlier completion, not its activity (proposed TB-21) |
-| R-2 (T9), found earlier by T2 | Major | ADR-0038, "Deterministic behaviour", says the status never depends on source order. Under `disambiguate` it can, when one instant holds completes of one activity by different resources (ADR-0029 keeps source order within a kind). The tests state this correctly; the ADR does not | **Open: owner decision** (options A, B, C) |
+| R-1 (T9) | Blocker | The waiting cell named the row's own activity as the earlier execution: the API never fills `previous_completion.activity` or `.resource`, and the web fell back to the row's activity. The Vitest mock used a shape the API never sends | Fixed in `74b741c`, `f7e4526` (web only). TB-08 shows the time of the earlier completion, not its activity: accepted as partial delivery (owner, 2026-12-21); the rest is TB-21 |
+| R-2 (T9), found earlier by T2 | Major | ADR-0038, "Deterministic behaviour", says the status never depends on source order. Under `disambiguate` it can, when one instant holds completes of one activity by different resources (ADR-0029 keeps source order within a kind). The tests state this correctly; the ADR does not | **Closed: option C** (owner, 2026-12-21): `4b3983d`, `852b0bb`, `3a2f992`, `082c141` |
 | M1 (T8) | Major | The event list and the ingestion rejections list convert the cursor's sequence with `int()` and do not bound it against an `Integer` column, so a crafted cursor can end in a generic 500. Read from the code; not reproduced | Deferred, proposed TB-18: predates the phase; TB-07 was approved for analytics and discovery only. Stated as a residual in the threat model |
 | M2 (T8) | Major (documentation) | The forged-cursor threat-model row claimed the check for every list | Fixed in `211ac12` |
 | m3 (T8) | Minor | `decode_cursor` does not catch the `RecursionError` of a deeply nested JSON cursor, so it can end in a generic 500 on every list | Deferred with M1, proposed TB-18 |
 | m4 (T8) | Minor | The location of a validation error repeats an unknown body member's name | Stated in the threat model (`211ac12`); deferred, proposed TB-19 |
 | R-3 (T9) | Minor | The forged-cursor row named no test for the negative longest-first cursor | Fixed in `211ac12` |
 | R-4 (T9) | Minor | `timeout_ms` defaulted to `None`, so a new caller could omit it silently | Fixed in `f7e4526`: required keyword; the offline benchmark passes `None` on purpose |
-| R-5 (T9) | Nit | ADR-0038 says the seven fixtures give "byte-identical results"; the version and the configuration differ, only observations and aggregates are identical | Waits for the owner's decision on ADR-0038's text (R-2) |
-| R-6 (T9) | Nit | ADR-0038 could say that `last_event` stays ADR-0028's canonical last event (example E2) | Waits with R-5 |
+| R-5 (T9) | Nit | ADR-0038 says the seven fixtures give "byte-identical results"; the version and the configuration differ, only observations and aggregates are identical | Fixed in `4b3983d` |
+| R-6 (T9) | Nit | ADR-0038 could say that `last_event` stays ADR-0028's canonical last event (example E2) | Fixed in `4b3983d` and `cb38615` |
 | R-7 (T9) | Nit | T4 committed its tests after its fix; a mock used `algorithm: "analytics"`; T5's two items share one test commit | Mock fixed in `74b741c`; the commit order is recorded, not rewritten |
 | n5 (T8) | Note | A 404 detail contains a stored activity name (not request input), on a branch marked impossible | No action |
 | R-8 (T9) | Minor | The T7 gate table repeated statements the reviews disproved and lacked the fix round's gates | Fixed by the coordinator with this file |
@@ -31,10 +31,10 @@ The coordinator checked R-1, M1, M2 and m3 in the code before acting on them.
 | # | Requirement | Verdict |
 | --- | --- | --- |
 | 1 | E1 to E7 under both resource policies | Holds; worked by hand against the engine and `expected.json` |
-| 2 | Deterministic under shuffled order within an instant | **Partly**: holds under `ignore`; not for the class in R-2 under `disambiguate` |
+| 2 | Deterministic under shuffled order within an instant | **Partly on `a33501a`**: held under `ignore`, not for the class in R-2 under `disambiguate`. **Met for case status since option C** (second review, below) |
 | 3 | Ambiguous and unmatched starts remain candidates | Holds |
 | 4 | The reference is independent of the engine | Holds: standard library only, own pairing. Both read ADR-0029's "source order is kept" the same way, so the comparison between them cannot reveal R-2 |
-| 5 | Versioned identity; stored 1.0.0 results kept | Holds. The stored 1.0.0 result in T7's test is re-keyed from a 1.1.0 run |
+| 5 | Versioned identity; stored 1.0.0 results kept | Holds. T7's test re-keyed a 1.1.0 run; T7b replaced it with results the real 1.0.0 code computed |
 | 6 | Eligibility changes explained; unrelated analytics unchanged | Holds: no status changes on any committed dataset or earlier fixture |
 | 7 | `timeout_ms`, and every API path under the timeout | Holds: the three handlers pass `provenance_timeout_ms` |
 | 8 | Threat-model rows true of the code | Holds for T9's rows, with R-3; corrected with M2 |
@@ -44,29 +44,37 @@ The coordinator checked R-1, M1, M2 and m3 in the code before acting on them.
 | Reviewer | On `a33501a` | After the fix rounds |
 | --- | --- | --- |
 | T8 security-auditor (Sonnet) | Conditional pass: no critical or high finding | Pass on `211ac12` (code at `a817e96`): M2, m4 and R-3 resolved, no new finding; agrees with deferring M1 and m3 to TB-18, provided TB-18 is in the backlog and the row keeps saying "not reproduced" |
-| T9 independent-reviewer (Opus, high) | Request changes | Approve with findings on `a817e96`: R-1 and R-4 resolved; its condition, a passing `make e2e` on that commit, is met (33 of 33). R-2 is not covered by this verdict |
+| T9 independent-reviewer (Opus, high) | Request changes | Approve with findings on `a817e96`: R-1 and R-4 resolved; its condition, a passing `make e2e` on that commit, is met (33 of 33). R-2 was not covered by this verdict; see the second review |
 
-## The open decision on ADR-0038 (R-2)
+## The decision on ADR-0038 (R-2): option C (owner, 2026-12-21)
 
-**The conflict.**
+The owner chose option C at G2: when pairing depends on an order the log did not record, the
+case is `undetermined`, whatever the input order. The options and the reasons are in ADR-0038,
+"Alternatives considered", and in the acceptance report, section 6.1.
 
-- ADR-0038 says the status never depends on the order in which same-instant events were
-  written, and the owner's GX-1 approval requires deterministic behaviour under shuffled
-  order.
-- ADR-0029 keeps the source order of completes within an instant. Under `disambiguate`, a
-  start by R1 with completes by R2 and R1 at the same last instant is `complete` or
-  `undetermined`, depending on which complete was written first.
-- ADR-0028 defines `undetermined` as the case where "the outcome depends on an order the log
-  did not record". T9 pointed this out in its re-review.
+The coordinator first recommended A when T2 raised the question, without weighing ADR-0028's
+definition of `undetermined`, which T9 then pointed out.
 
-**The options.**
+## The second independent review (T9), of option C and the 1.0.0 compatibility
 
-| Option | Effect | Cost |
-| --- | --- | --- |
-| A. Document the exception | The code stays; ADR-0038's section states the exception; TB-17 records ADR-0029's order dependency | An ADR edit. The GX-1 determinism requirement is relaxed for this class |
-| B. Change ADR-0029's pairing | Pairing itself stops depending on source order; processing times are covered too | A new ADR and gate; wider than this phase |
-| C. Keep such a start as a candidate | When the start's pairing depends on that unrecorded order, the case is `undetermined`, whatever the order. This meets GX-1 and ADR-0028 | A small change to the engine, the reference, the fixture and ADR-0038, and a re-review. 1.1.0 is not released, so the version stays |
+A fresh reviewer (Opus, high, read-only), because the first one had proposed this option.
+Range `15f5237..0f5b374`. **Verdict: approve with findings**; no blocker and no major.
 
-**The coordinator's recommendation is C.** It recommended A when T2 raised the question,
-without weighing ADR-0028's definition; that was incomplete. Under A and C alike, the order
-in the executions table and in processing times stays as in 1.0.0 (TB-17).
+- It proved the rule and its closed form by hand, without relying on the brute-force checks,
+  and derived every value of the `tie-order` fixture and the counts of the exhaustive test.
+- It found the reference independent: it tries the orders and holds no closed form.
+- It found the 1.0.0 evidence real: E1, E2 and E5 have statuses only the 1.0.0 rule gives, and
+  the stored configuration has no `last_instant_tie`.
+- **What the compatibility test does not prove:** an in-place upgrade of a real 1.0.0
+  database, how the web pages show such a result, policies with start activities, larger
+  data, and byte or header identity (it compares parsed JSON).
+
+| ID | Severity | Finding | Triage |
+| --- | --- | --- | --- |
+| S-1 | Minor | ADR-0038 said "two things still follow the source order"; more outputs do | Fixed in `cb38615`; TB-17 now lists them |
+| S-2 | Nit | ADR-0038 kept two statements the amendment made untrue | Fixed in `cb38615` |
+| S-3 | Minor | No fixed test has two end activities at one last instant; the engine is right | Fixed in `a09f41b`: a test with Close and Archive under both policies, and a mutant that forgets the activity, caught |
+| S-4 | Nit | The 1.0.0 fixture's README does not say what to do when a migration adds a column | Fixed in `a09f41b` |
+| Gate (coordinator) | Major (test) | `make check` on `0f5b374` failed: 1 of 436. `test_a_negative_longest_first_cursor_is_refused[-1]` asserted that "-1" is nowhere in the response, whose `instance` holds a random result ID; 12% of such IDs contain "-1". The product is right. Earlier runs that passed did so by chance | Fixed in `a09f41b`: the check reads every field except the two random ones, and its own test shows that it still catches an echo. `make check` then passed twice in a row (438 API, 159 web) |
+
+The same reviewer re-checks these fixes; its answer is at the end of this file.

@@ -32,8 +32,8 @@ publication is not yet authorized):
    limitation.
 
 **Additional compatibility check, done (T7b):** a result computed by the real 1.0.0 code, on
-synthetic data in an isolated test database, is served by 1.1.0 as stored, byte for byte,
-without being recomputed (`f1ee165`, `3f485c6`, `0f0515d`).
+synthetic data in an isolated test database, is served by 1.1.0 with the response bodies the
+1.0.0 API gave (compared as parsed JSON), without being changed or recomputed (`f1ee165`, `3f485c6`, `0f0515d`).
 
 The second T9 review of the change and the final gates are recorded in
 [evidence/reviews.md](evidence/reviews.md) and in the G2 report; they are not known to this
