@@ -3,6 +3,13 @@
 Each check recomputes something the definitions guarantee, where possible in another way than
 the engine did. A line in the answer means a bug, or events that are not the dataset's: the
 job fails and stores nothing. The lines hold counts only, never a name or a case ID.
+
+The checks receive the result and two counts of the dataset, not its events. So they cannot
+detect these, which the tests of the engine have to rule out:
+
+- a case assigned to a wrong variant when every count still agrees: a variant of the same length
+  with the same activities in another order, or two cases exchanged between any two variants;
+- a wrong start or end time, unless the case would end before it starts.
 """
 
 from itertools import pairwise
@@ -204,23 +211,44 @@ def _case_checks(grouping: Grouping) -> list[Check]:
     )
     empty = cases.filter(pl.col("variant_number").is_null())
     unexplained = _failing(empty, pl.col("other_events") > 0)
-    # Only a case with two steps at one instant can depend on their order.
-    sizes = pl.col("instants").list
-    dependent = cases.filter(pl.col("instants").is_not_null()).join(
-        grouping.variants.select(pl.col("number").alias("variant_number"), "step_count"),
-        on="variant_number",
-        how="left",
+    # Cases of one variant with the same instants have one form: it is checked once for all.
+    forms = (
+        cases.filter(pl.col("instants").is_not_null())
+        .group_by("variant_number", "instants")
+        .agg(pl.len().alias("sharing"))
+        .join(
+            grouping.variants.select(pl.col("number").alias("variant_number"), "steps"),
+            on="variant_number",
+            how="left",
+        )
+        .select("steps", "instants", "sharing")
     )
-    instants = _failing(
-        dependent,
-        (sizes.sum() == pl.col("step_count")) & (sizes.min() >= 1) & (sizes.max() >= 2),
+    instants = sum(
+        sharing for steps, sizes, sharing in forms.iter_rows() if not _order_decides(steps, sizes)
     )
     return [
         (repeated == 0, f"{repeated} cases repeated or out of byte order"),
         (values == 0, f"{values} cases that end before they start, or with a negative count"),
         (unexplained == 0, f"{unexplained} cases without any event"),
-        (instants == 0, f"{instants} cases whose instants do not make up their sequence"),
+        (
+            instants == 0,
+            f"{instants} cases whose instants do not make up their sequence, "
+            "or never hold two different activities",
+        ),
     ]
+
+
+def _order_decides(steps: list[int] | None, sizes: list[int]) -> bool:
+    """The sizes cut the whole sequence into instants, and one of them holds two different
+    activities. ``steps`` is null for a case without a variant."""
+    if steps is None or sum(sizes) != len(steps) or min(sizes, default=0) < 1:
+        return False
+    start = 0
+    for size in sizes:
+        if len(set(steps[start : start + size])) > 1:
+            return True
+        start += size
+    return False
 
 
 def _assignment_checks(grouping: Grouping) -> list[Check]:
