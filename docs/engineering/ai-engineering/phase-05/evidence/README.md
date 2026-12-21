@@ -112,7 +112,7 @@ a table, so a real one will be slower.
 [`g1_spec_check.py`](g1_spec_check.py) is a slow, literal reading of ADR-0039 to ADR-0042: it tries every
 order inside every instant, and uses the textbook distance. It does two things in under a second:
 
-- **It compares itself with the fifteen hand-calculated [fixtures](../fixtures/).** Their expected values were
+- **It compares itself with the fifteen hand-calculated [fixtures](../../../../../datasets/synthetic/variant-fixtures/).** Their expected values were
   written first, from the text of the records.
 - **It tests the general claims of the records on 1,500 random logs:** the linear walk agrees with the
   definition and is symmetric; filters do not depend on the order inside an instant; a variant is

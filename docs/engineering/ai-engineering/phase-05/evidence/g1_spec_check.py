@@ -22,7 +22,7 @@ from datetime import UTC, datetime, timedelta
 from itertools import pairwise, permutations, product
 from pathlib import Path
 
-FIXTURES = Path("docs/engineering/ai-engineering/phase-05/fixtures")
+FIXTURES = Path("datasets/synthetic/variant-fixtures")
 EPOCH = datetime(1970, 1, 1, tzinfo=UTC)
 
 
