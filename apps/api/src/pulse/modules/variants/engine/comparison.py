@@ -131,6 +131,7 @@ def compare(variants: pl.DataFrame, cases: pl.DataFrame, max_steps: int) -> Comp
     of the grouping, also of those without a step; ``a`` and ``b`` are its outcomes.
     """
     _check_input(variants, cases, max_steps)
+    variants, cases = _with_keys(variants, cases)
     # From here on a row is a kind of case: one variant, form and pair of outcomes.
     kinds = cases.group_by(CASE_COLUMNS).agg(pl.len().cast(pl.Int64).alias("cases"))
     a, b = _side_totals(kinds, "a"), _side_totals(kinds, "b")
@@ -186,6 +187,15 @@ def _check_input(variants: pl.DataFrame, cases: pl.DataFrame, max_steps: int) ->
         unknown = cases.filter(~pl.col(side).is_in(OUTCOMES).fill_null(value=False)).height
         if unknown:
             raise ValueError(f"{unknown} cases without a known outcome")
+
+
+def _with_keys(variants: pl.DataFrame, cases: pl.DataFrame) -> tuple[pl.DataFrame, pl.DataFrame]:
+    """Variant numbers in the type of the result: Polars joins no Int64 with an Int32."""
+    number = ITEM_SCHEMA["variant_number"]
+    return (
+        variants.with_columns(pl.col("number").cast(number)),
+        cases.with_columns(pl.col("variant_number").cast(number)),
+    )
 
 
 def _is_selected(side: str) -> pl.Expr:
@@ -414,13 +424,22 @@ def violations(
 
     ``variants`` and ``cases`` are what was compared, and ``case_count`` is the grouping's own
     number of cases. The lines hold counts only, never a name or a case ID.
+
+    No order is tried again here, so these checks cannot detect:
+
+    - an undetermined variant whose cases no order explains, or a one-sided one that some order
+      does explain, as long as the steps match and the totals agree;
+    - a ``could_be`` that is not the first match, or not the lowest number that holds it;
+    - a wrong number of compared steps within the limit, or a variant left unchecked too early;
+    - outcomes that are not those of the two filters.
     """
+    variants, cases = _with_keys(variants, cases)
     checks = [
         *_accounting(comparison, cases, case_count),
         *_item_checks(comparison, cases),
         *_order_checks(comparison, variants),
         *_class_checks(comparison),
-        *_could_be_checks(comparison, cases),
+        *_could_be_checks(comparison, variants, cases),
     ]
     return [problem for holds, problem in checks if not holds]
 
@@ -577,8 +596,11 @@ def _class_checks(comparison: Comparison) -> list[_Check]:
     ]
 
 
-def _could_be_checks(comparison: Comparison, cases: pl.DataFrame) -> list[_Check]:
-    """Exactly an undetermined variant names one, which the other side holds."""
+def _could_be_checks(
+    comparison: Comparison, variants: pl.DataFrame, cases: pl.DataFrame
+) -> list[_Check]:
+    """Exactly an undetermined variant names one, which the other side holds and which has the
+    same steps, counting repetitions."""
     items = comparison.items
     undetermined = pl.col("change") == UNDETERMINED
     misplaced = _failing(items, pl.col("could_be").is_not_null() == undetermined)
@@ -587,7 +609,17 @@ def _could_be_checks(comparison: Comparison, cases: pl.DataFrame) -> list[_Check
         held = cases.filter(_could_belong(other)).select(pl.col("variant_number").alias("could_be"))
         named = items.filter(undetermined & (pl.col(f"{side}_cases") > 0)).select("could_be")
         absent += named.join(held, on="could_be", how="anti").height
+    ordered = pl.col("steps").list.sort()
+    own = variants.select(pl.col("number").alias("variant_number"), ordered.alias("own_steps"))
+    theirs = variants.select(pl.col("number").alias("could_be"), ordered.alias("its_steps"))
+    differing = _failing(
+        items.filter(undetermined)
+        .join(own, on="variant_number", how="left")
+        .join(theirs, on="could_be", how="left"),
+        pl.col("own_steps") == pl.col("its_steps"),
+    )
     return [
         (misplaced == 0, f"{misplaced} variants with a wrong or missing variant they could be"),
         (absent == 0, f"{absent} variants could be one that the other side does not hold"),
+        (differing == 0, f"{differing} variants could be one that has other steps"),
     ]

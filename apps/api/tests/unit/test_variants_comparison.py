@@ -314,10 +314,30 @@ def test_a_stored_filter_is_read_back_only_in_its_canonical_form() -> None:
         {"ends_with": []},
         {"period": {"from_us": float(MARCH_2), "to_us": None}},
         {"period": {"from_us": None, "to_us": None}},
+        {"period": {"from_us": MARCH_2, "to_us": "later"}},
+        {"period": {"from_us": True, "to_us": None}},
+        {"period": "2026-03"},
+        {"period": []},
         {"more": None},
     ):
         with pytest.raises(InvalidCaseFilterError):
             CaseFilter.from_canonical({**stored, **changed})
+    with pytest.raises(InvalidCaseFilterError):
+        CaseFilter.from_canonical(None)
+
+
+def test_a_filter_is_checked_however_it_is_made() -> None:
+    first, last = -62_135_596_800_000_000, 253_402_300_799_999_999
+    assert CaseFilter(from_us=first, to_us=last).from_us == first
+    wrong: list[Any] = [first - 1, last + 1, float(MARCH_2), str(MARCH_2), True]
+    for time in wrong:
+        with pytest.raises(InvalidCaseFilterError):
+            CaseFilter(from_us=time)
+        with pytest.raises(InvalidCaseFilterError):
+            CaseFilter(from_us=first, to_us=time)
+    for given_filter in (None, "Close", ["Close"], 1):
+        with pytest.raises(InvalidCaseFilterError, match="named parts"):
+            CaseFilter.parse(given_filter)
 
 
 def test_only_adjoining_or_separate_periods_in_order_read_as_change() -> None:
@@ -644,6 +664,31 @@ def test_input_that_is_not_a_grouping_with_outcomes_is_refused() -> None:
         changed = cases.with_columns(pl.lit(wrong, dtype=pl.String).alias("b"))
         with pytest.raises(ValueError, match="11 cases without a known outcome"):
             compare(grouping.variants, changed, LIMIT)
+
+
+@pytest.mark.parametrize("name", sorted(NAMED))
+def test_wider_whole_numbers_give_the_same_result(name: str) -> None:
+    """A frame read from the database can hold every number as Int64."""
+    grouping = fixture(name)
+    cases = cases_of(grouping, day(2), day(3))
+    wide_variants = grouping.variants.with_columns(
+        pl.col("number", "position").cast(pl.Int64), pl.col("steps").cast(pl.List(pl.Int64))
+    )
+    wide_cases = cases.with_columns(
+        pl.col("variant_number").cast(pl.Int64), pl.col("instants").cast(pl.List(pl.Int64))
+    )
+    expected = compare(grouping.variants, cases, LIMIT)
+
+    for variants, compared in (
+        (wide_variants, wide_cases),
+        (wide_variants, cases),
+        (grouping.variants, wide_cases),
+    ):
+        comparison = compare(variants, compared, LIMIT)
+        assert violations(comparison, variants, compared, cases.height) == []
+        assert comparison.items.equals(expected.items)
+        assert comparison.items.schema == ITEM_SCHEMA
+        assert comparison.totals == expected.totals
 
 
 # --- the order of the export ---------------------------------------------------------------
@@ -1075,6 +1120,8 @@ def of_side_a(**values: Any) -> Callable[[Comparison], Comparison]:
         # Variant 4 exists, but only on the same side; 99 does not exist.
         (of_items(2, could_be=4), "the other side does not hold"),
         (of_items(2, could_be=99), "the other side does not hold"),
+        # Variant 7 is on the other side, with other steps.
+        (of_items(2, could_be=7), "1 variants could be one that has other steps"),
     ],
 )
 def test_a_broken_invariant_is_found(
@@ -1086,6 +1133,24 @@ def test_a_broken_invariant_is_found(
 
     found = violations(broken, grouping.variants, cases, 11)
     assert any(problem in line for line in found), found
+
+
+def test_a_one_sided_variant_turned_into_undetermined_is_found_by_its_steps_alone() -> None:
+    """Variant 4 (Register, Close) exists in A only. Here it is said to be possibly variant 8
+    (Ship, Pack), which B holds, and the totals of the classes agree with that."""
+    grouping = fixture("comparisons")
+    cases = cases_of(grouping, day(2), day(3))
+    comparison = compare(grouping.variants, cases, LIMIT)
+    moved = {
+        **comparison.totals.classes,
+        "only_in_a": NO_ROWS,
+        "undetermined": RowTotals(variants=6, a_cases=3, b_cases=3),
+    }
+    broken = of_items(3, change="undetermined", could_be=8)(of_totals(classes=moved)(comparison))
+
+    assert violations(broken, grouping.variants, cases, 11) == [
+        "1 variants could be one that has other steps"
+    ]
 
 
 def test_an_unmarked_unsure_variant_is_found() -> None:

@@ -19,6 +19,8 @@ FILTER_VERSION = 1
 
 _EPOCH = datetime(1970, 1, 1, tzinfo=UTC)
 _MICROSECOND = timedelta(microseconds=1)
+_FIRST_US = (datetime.min.replace(tzinfo=UTC) - _EPOCH) // _MICROSECOND
+_LAST_US = (datetime.max.replace(tzinfo=UTC) - _EPOCH) // _MICROSECOND
 _PARTS = frozenset({"period", "starts_with", "ends_with"})
 _ENDS = frozenset({"from", "to"})
 # RFC 3339, with the offset optional so that a missing one can be named. ASCII digits only.
@@ -47,14 +49,18 @@ class CaseFilter:
     ends_with: tuple[str, ...] | None = None
 
     def __post_init__(self) -> None:
+        _check_time(self.from_us)
+        _check_time(self.to_us)
         if self.from_us is not None and self.to_us is not None and self.from_us >= self.to_us:
             raise InvalidCaseFilterError("the start of a period has to be before its end")
         object.__setattr__(self, "starts_with", _names(self.starts_with))
         object.__setattr__(self, "ends_with", _names(self.ends_with))
 
     @classmethod
-    def parse(cls, given: Mapping[str, Any]) -> "CaseFilter":
+    def parse(cls, given: object) -> "CaseFilter":
         """A filter as it is requested: a ``period`` with RFC 3339 times, and lists of names."""
+        if not isinstance(given, Mapping):
+            raise InvalidCaseFilterError("a filter has to be an object with named parts")
         if not _PARTS.issuperset(given):
             raise InvalidCaseFilterError("a filter has a part that is not known")
         period = given.get("period")
@@ -71,20 +77,22 @@ class CaseFilter:
         )
 
     @classmethod
-    def from_canonical(cls, stored: Mapping[str, Any]) -> "CaseFilter":
+    def from_canonical(cls, stored: object) -> "CaseFilter":
         """The filter with exactly this canonical form, as a job or a comparison stores it."""
-        if stored.get("version") != FILTER_VERSION:
+        if not isinstance(stored, Mapping) or stored.get("version") != FILTER_VERSION:
             raise InvalidCaseFilterError("a filter of a version that is not known")
-        period = stored.get("period") or {}
+        period = stored.get("period")
+        if period is None:
+            period = {}
+        if not isinstance(period, Mapping):
+            raise InvalidCaseFilterError("a stored filter that is not in its canonical form")
         restored = cls(
             from_us=period.get("from_us"),
             to_us=period.get("to_us"),
             starts_with=stored.get("starts_with"),
             ends_with=stored.get("ends_with"),
         )
-        times = (restored.from_us, restored.to_us)
-        whole = all(time is None or type(time) is int for time in times)
-        if not whole or restored.canonical() != stored:
+        if restored.canonical() != stored:
             raise InvalidCaseFilterError("a stored filter that is not in its canonical form")
         return restored
 
@@ -137,6 +145,16 @@ def reads_as_change(a: CaseFilter, b: CaseFilter) -> bool:
         and a.to_us <= b.from_us
         and (a.starts_with, a.ends_with) == (b.starts_with, b.ends_with)
     )
+
+
+def _check_time(time: object) -> None:
+    """An end of a period is open, or whole microseconds in a year from 1 to 9999 in UTC."""
+    if time is None:
+        return
+    if type(time) is not int:  # a bool is an int to isinstance
+        raise InvalidCaseFilterError("a time is not a whole number of microseconds")
+    if not _FIRST_US <= time <= _LAST_US:
+        raise InvalidCaseFilterError("a time does not exist")
 
 
 def _names(given: Iterable[object] | None) -> tuple[str, ...] | None:
