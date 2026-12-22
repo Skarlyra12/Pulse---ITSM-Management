@@ -336,6 +336,23 @@ def _analyze(database_url: str) -> None:
 # --- one attempt, in a subprocess --------------------------------------------------------------
 
 
+def _peak_rss_mib() -> float:
+    """The most memory this process has held so far.
+
+    On Linux ``ru_maxrss`` starts at the peak of the process that started this one, which here
+    is the import of the log, so it cannot be used. ``VmHWM`` belongs to the program that runs
+    now: it starts again when the subprocess does.
+    """
+    if sys.platform == "darwin":
+        return resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 2**20  # bytes on macOS
+    status = Path("/proc/self/status").read_text(encoding="ascii")
+    found = re.search(r"^VmHWM:\s+(\d+) kB$", status, re.MULTILINE)
+    if found is None:
+        msg = "this system does not report VmHWM"
+        raise RuntimeError(msg)
+    return int(found.group(1)) / 1024
+
+
 def _run_one(database_url: str, job_id: str, max_events: int | None) -> dict[str, Any]:
     """Runs inside the subprocess: one attempt of the production pipeline, measured."""
     from sqlalchemy import create_engine  # noqa: PLC0415
@@ -345,11 +362,11 @@ def _run_one(database_url: str, job_id: str, max_events: int | None) -> dict[str
     from pulse.modules.variants.pipeline import VariantPipeline  # noqa: PLC0415
 
     engine = create_engine(database_url)
-    before = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+    before = _peak_rss_mib()
     started = time.perf_counter()
     outcome = VariantPipeline(engine, _settings(database_url, max_events)).run(uuid.UUID(job_id))
     elapsed = time.perf_counter() - started
-    peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+    peak = _peak_rss_mib()
     with engine.connect() as connection:
         job = connection.execute(
             VariantJob.__table__.select().where(VariantJob.id == uuid.UUID(job_id))
@@ -360,7 +377,6 @@ def _run_one(database_url: str, job_id: str, max_events: int | None) -> dict[str
             )
         ).one_or_none()
     engine.dispose()
-    scale = 1 if sys.platform == "darwin" else 1024  # ru_maxrss: bytes on macOS, KiB on Linux
     return {
         "outcome": outcome.value,
         "error": job.error_code,
@@ -383,8 +399,8 @@ def _run_one(database_url: str, job_id: str, max_events: int | None) -> dict[str
         else None,
         "stages_ms": job.timings,
         "attempt_ms": round(elapsed * 1000),
-        "peak_rss_mib": round(peak * scale / 2**20, 1),
-        "rss_before_mib": round(before * scale / 2**20, 1),
+        "peak_rss_mib": round(peak, 1),
+        "rss_before_mib": round(before, 1),
     }
 
 
