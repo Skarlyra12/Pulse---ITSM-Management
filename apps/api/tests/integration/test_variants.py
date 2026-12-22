@@ -2311,8 +2311,8 @@ def test_a_refused_filter_names_a_rule_or_a_count_and_never_what_was_submitted(
         ):
             assert problem["type"] == "urn:pulse:problem:invalid-case-filter", period
             assert not any(value in problem["detail"] for value in period.values())
-    for params in ({"from": [good, good]}, {"to": [good, good]}):
-        problem = refused(api, RANKING, 422, grouping_id=grouping_id, params=params)
+    for twice in ({"from": [good, good]}, {"to": [good, good]}):
+        problem = refused(api, RANKING, 422, grouping_id=grouping_id, params=twice)
         assert problem["type"] == "urn:pulse:problem:invalid-case-filter"
     problem = refused(api, CASES, 422, grouping_id=grouping_id, params={"outcome": "out"})
     assert problem["type"] == "urn:pulse:problem:invalid-case-filter"
@@ -2329,8 +2329,8 @@ def test_a_refused_filter_names_a_rule_or_a_count_and_never_what_was_submitted(
         assert "secret" not in json.dumps(problem)
 
     too_many = [f"secret-{number}" for number in range(51)]
-    for names in ({"starts_with": too_many}, {"ends_with": too_many}):
-        problem = refused(api, RANKING, 422, grouping_id=grouping_id, params=names)
+    for filled in ({"starts_with": too_many}, {"ends_with": too_many}):
+        problem = refused(api, RANKING, 422, grouping_id=grouping_id, params=filled)
         assert "secret" not in json.dumps(problem)
     bodies: tuple[dict[str, object], ...] = (
         {"starts_with": too_many},
