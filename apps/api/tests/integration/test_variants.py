@@ -2632,6 +2632,53 @@ def test_the_recorded_answers_of_comparisons_are_what_the_api_gives(
     assert not DIFFERING, f"not the committed answers: {DIFFERING}; the new ones: {WRITTEN_HERE}"
 
 
+# States of a comparison that the interface words differently: the fixture and the comparison in
+# its expected.json. The last one also has a variant that could be recorded as itself.
+RECORDED_STATES = {
+    "comparison-unsure": ("common-by-order", 0),
+    "comparison-one-side-empty": ("comparisons", 5),
+    "comparison-limit-reached": ("comparisons", 2),
+    "comparison-not-a-change": ("comparisons", 4),
+}
+
+
+def test_the_recorded_states_of_comparisons_are_what_the_api_gives(
+    ingestion_settings: Settings,
+    api: ContractClient,
+    import_dataset: Callable[..., uuid.UUID],  # noqa: F811
+    variant_queue: InlineVariantQueue,
+) -> None:
+    DIFFERING.clear()
+    answers = {}
+    groupings = {
+        name: grouped(api, import_fixture(import_dataset, name))
+        for name in dict.fromkeys(fixture for fixture, _ in RECORDED_STATES.values())
+    }
+    for state, (fixture, place) in RECORDED_STATES.items():
+        expected = json.loads((FIXTURES / fixture / "expected.json").read_text())
+        want = expected["comparisons"][place]
+        settings = ingestion_settings.model_copy(
+            update={"variants_comparison_max_steps": want["max_steps"]}
+        )
+        with api_with(settings, variant_queue) as client:
+            comparison_id = compared(client, groupings[fixture], want["a"], want["b"])
+            answers[state] = get(client, COMPARISON, comparison_id=comparison_id)
+            answers[f"{state}-items"] = get(client, ITEMS, comparison_id=comparison_id)
+        assert_recorded(state, answers[state])
+        assert_recorded(f"{state}-items", answers[f"{state}-items"])
+
+    # Each file shows the state that it is named after.
+    assert answers["comparison-unsure"]["common_unsure"]["variants"] == 1
+    assert answers["comparison-one-side-empty"]["totals_b"]["selected"] == 0
+    assert answers["comparison-limit-reached"]["limit_reached"] is True
+    assert answers["comparison-not-a-change"]["reads_as_change"] is False
+    assert any(
+        item["could_be"] and item["could_be"]["number"] == item["variant"]["number"]
+        for item in answers["comparison-not-a-change-items"]["items"]
+    )
+    assert not DIFFERING, f"not the committed answers: {DIFFERING}; the new ones: {WRITTEN_HERE}"
+
+
 # --- clusters of near-identical variants and differences (ADR-0042) ------------------------
 
 CLUSTERINGS = GROUPING + "/clusterings"
