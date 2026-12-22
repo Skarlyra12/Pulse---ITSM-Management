@@ -14,6 +14,7 @@ export function GroupSimilar({
   groupingId,
   clusteringId,
   earlierId = null,
+  uncheckedId = null,
   unknown,
 }: {
   groupingId: string;
@@ -21,7 +22,9 @@ export function GroupSimilar({
   clusteringId: string | null;
   /** The newest clustering when an earlier version made it. */
   earlierId?: string | null;
-  /** The clusterings, or the newest one, did not load. */
+  /** The newest clustering when it did not load, so that its version is not known. */
+  uncheckedId?: string | null;
+  /** The list of clusterings did not load. */
   unknown: boolean;
 }) {
   const id = useId();
@@ -30,6 +33,17 @@ export function GroupSimilar({
   const [error, setError] = useState<string | null>(null);
 
   if (clusteringId) return <Link href={`/variant-clusterings/${clusteringId}`}>Similar variants</Link>;
+
+  if (uncheckedId) {
+    return (
+      <>
+        <div className={ui.actions}>
+          <Link href={`/variant-clusterings/${uncheckedId}`}>Similar variants</Link>
+        </div>
+        <p className={ui.meta}>Whether this version of the code made this result could not be loaded</p>
+      </>
+    );
+  }
 
   async function request() {
     setBusy(true);

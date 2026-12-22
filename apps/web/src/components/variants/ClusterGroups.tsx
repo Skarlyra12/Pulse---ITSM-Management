@@ -110,7 +110,7 @@ function Group(props: Props & { cluster: VariantCluster }) {
               {action}
             </button>
           </div>
-          <div id={id} className={ui.section} hidden={!open}>
+          <div id={id} className={`${ui.section} ${styles.opened}`} hidden={!open}>
             {open ? <Members {...props} representative={representative.number} /> : null}
           </div>
         </>

@@ -18,6 +18,7 @@ import clusters from "@/test/variants/clusters.json";
 import added from "@/test/variants/difference-added.json";
 import removedLast from "@/test/variants/difference-removed-last.json";
 import removed from "@/test/variants/difference-removed.json";
+import replaced from "@/test/variants/difference.json";
 import alone from "@/test/variants/excluded-alone.json";
 import tooLong from "@/test/variants/excluded-too-long.json";
 import tooRare from "@/test/variants/excluded-too-rare.json";
@@ -46,7 +47,7 @@ const BY_THRESHOLD: Record<string, [unknown, unknown]> = {
   "2": [clusters2, members2],
   "3": [clusters3, members3],
 };
-const DIFFERENCES: Record<number, unknown> = { 1: removedLast, 3: added, 4: removed };
+const DIFFERENCES: Record<number, unknown> = { 1: removedLast, 3: added, 4: removed, 5: replaced };
 const EXCLUDED: Record<string, unknown> = { too_long: tooLong, too_rare: tooRare, alone };
 
 /** The browser's requests, answered with the recorded responses. */
@@ -57,7 +58,8 @@ function answer(path: string): unknown {
   if (url.pathname.endsWith("/members")) return { ...(BY_THRESHOLD[t]![1] as object), next_cursor: null };
   if (url.pathname.endsWith("/excluded")) return EXCLUDED[url.searchParams.get("reason")!];
   const found = /variants\/(\d+)\/difference$/.exec(url.pathname);
-  if (found) return DIFFERENCES[Number(found[1])];
+  // A difference that is not recorded stays on its way.
+  if (found) return DIFFERENCES[Number(found[1])] ?? new Promise(() => {});
   throw new Error(path);
 }
 
@@ -93,7 +95,6 @@ describe("the similar variants page", () => {
       ),
     ).toBeTruthy();
     expect(scopeText()).toBe("All 7 variants take part");
-    expect(screen.getByRole("status", { name: "" }).textContent).toBeDefined();
     expect(screen.getByText(groups)).toBeTruthy();
     expect(screen.getByRole("link", { name: within_ }).getAttribute("aria-current")).toBe("page");
     await screen.findAllByRole("heading", { level: 3 });
@@ -156,11 +157,55 @@ describe("the similar variants page", () => {
     expect(within(groups).getByText("2 variants, 3 cases")).toBeTruthy();
   });
 
-  it("keeps two members at twice the threshold apart from what it guarantees", async () => {
-    // Variants 1 (ABC) and 3 (ABCDD) are each one step from the first one, and two from each other.
-    expect(members.items.filter((item) => item.distance === 1).length).toBeGreaterThan(1);
+  /** Opens the group of variant 2 and gives its list. */
+  async function open(variants: number) {
+    await userEvent.click(
+      await screen.findByRole("button", { name: `Show the ${variants} variants in the group of variant 2` }),
+    );
+    return screen.findByRole("list", { name: "Variants in the group of variant 2" });
+  }
+  const changesOf = async (list: HTMLElement, number: number) =>
+    within(await within(list).findByRole("list", { name: `Changes of variant ${number}` }))
+      .getAllByRole("listitem")
+      .map((item) => item.textContent);
+  const listed = (list: HTMLElement) =>
+    within(list)
+      .getAllByRole("link", { name: /^Variant \d/ })
+      .map((link) => link.textContent);
+
+  it("shows two members twice the threshold apart in one group", async () => {
     await renderPage(clustering);
+    const list = await open(4);
+    // Variant 1 (ABC) and variant 3 (ABCDD) are each one step from ABCD. Their lengths differ
+    // by two, so they are two steps from each other: twice the threshold.
+    expect(listed(list)).toEqual(expect.arrayContaining(["Variant 1", "Variant 3"]));
+    expect(await changesOf(list, 1)).toEqual(["removes step 4, D"]);
+    expect(await changesOf(list, 3)).toEqual(["adds D after step 4"]);
+    const steps = (number: number) => members.items.find((item) => item.variant.number === number)!.variant.step_count;
+    expect(steps(3) - steps(1)).toBe(2);
     expect(screen.getByText(/can be up to 2 steps apart/)).toBeTruthy();
+    claimsNothingMore();
+  });
+
+  it.each([
+    ["2", 5, ["Variant 2", "Variant 1", "Variant 3", "Variant 4", "Variant 5"]],
+    ["3", 7, ["Variant 2", "Variant 1", "Variant 3", "Variant 4", "Variant 5", "Variant 6", "Variant 7"]],
+  ])("opens the recorded group at threshold %s", async (t, size, names) => {
+    await renderPage(clustering, { query: { max_edits: t } });
+    const list = await open(size);
+    expect(listed(list)).toEqual(names);
+    expect(await changesOf(list, 5)).toEqual(["replaces step 2, B, with C", "replaces step 3, C, with B"]);
+    const asked = vi.mocked(callApi).mock.calls.map(([path]) => path);
+    expect(asked.filter((path) => path.includes("/members"))).toEqual([expect.stringContaining(`max_edits=${t}&`)]);
+    claimsNothingMore();
+  });
+
+  it("does not say that the order is recorded when no case depends on it", async () => {
+    expect(grouping.order_dependent_cases).toBe(0);
+    await renderPage(clustering);
+    await screen.findAllByRole("heading", { level: 3 });
+    expect(screen.queryByText("Recorded as")).toBeNull();
+    expect(screen.queryByText(/are as recorded/)).toBeNull();
   });
 
   it("names the variants left out as rare and as long, with links to their lists", async () => {
