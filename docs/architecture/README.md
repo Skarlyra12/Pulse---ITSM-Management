@@ -30,7 +30,7 @@ interfaces.
 4. **The local stack is the reference environment.** `docker compose up --build --wait`
    runs exactly what CI tests.
 
-## Code map (Phase 01)
+## Code map
 
 ```
 apps/api/src/pulse/
@@ -46,7 +46,10 @@ apps/api/src/pulse/
 ├── celery_app.py      Celery factory; worker.py is the worker entrypoint
 ├── modules/
 │   ├── event_logs/    datasets and events: models, service, API (ADR-0014)
-│   └── ingestion/     readers, normalisation, quality report, jobs, pipeline, API (ADR-0015)
+│   ├── ingestion/     readers, normalisation, quality report, jobs, pipeline, API (ADR-0015)
+│   ├── discovery/     directly-follows graph engine, models, views, jobs, API (ADR-0017)
+│   ├── analytics/     time, throughput and rework measures, jobs, API (ADR-0028)
+│   └── variants/      variants, case filters, comparisons, clusters, jobs, API (ADR-0039)
 ├── synthetic/         seeded scenario generators (python -m pulse.synthetic)
 └── migrations/        Alembic environment and revisions
 
@@ -55,6 +58,10 @@ apps/web/src/
 ├── app/import/               import flow (preview, mapping, options)
 ├── app/ingestions/[id]/      job progress and quality report
 ├── app/datasets/[id]/        dataset facts, events, deletion
+├── app/models/, app/discoveries/          process models and the explorer
+├── app/analytics/, app/analytics-jobs/    analytics results
+├── app/variants/[id]/        ranking, one variant, cases, comparison request
+├── app/variant-comparisons/, app/variant-clusterings/, app/variant-jobs/
 ├── app/api/v1/[...path]/     same-origin proxy for browser calls (ADR-0016)
 └── lib/                      server-side API access, browser client, formatting
 ```
