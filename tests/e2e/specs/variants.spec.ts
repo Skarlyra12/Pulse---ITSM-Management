@@ -346,6 +346,41 @@ test("group similar variants, change the threshold, open a difference and a memb
   await audit(page, "variants-similar-unreadable");
 });
 
+// variant-fixtures/filters, counted by hand: 7 cases; F3 and F6 each have a start, which is not a
+// step; F6 has nothing else, so 6 cases have a completed activity and Wait never completes.
+test("what was left out is said with its numbers, and each opens its cases", async ({ page, request }) => {
+  test.setTimeout(120_000);
+  const id = await importCsv(request, `e2e-variants-left-out-${Date.now()}`, sample("variant-fixtures/filters/events.csv"), {
+    case_id: "case_id",
+    activity: "activity",
+    timestamp: "timestamp",
+    lifecycle: "lifecycle",
+  });
+  try {
+    const found = await group(request, id);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(`/variants/${found.groupingId}`);
+    const head = page.getByRole("region", { name: "Variants", exact: true });
+    await expect(head.getByRole("link", { name: "6", exact: true })).toBeVisible();
+    await expect(head.getByRole("link", { name: "7", exact: true })).toBeVisible();
+    const rules = page.getByRole("region", { name: "What counts" });
+    await expect(rules.getByRole("listitem")).toHaveText([
+      "2 events in 2 cases are not steps: 2 start",
+      "1 case has no completed activity and belongs to no variant",
+      "Never completed: Wait",
+      "1 case has different activities at the same instant. Another order in the source file could put it in another variant",
+    ]);
+    await audit(page, "variants-left-out");
+
+    await press(page, rules.getByRole("listitem").nth(1).getByRole("link"), "Enter");
+    await expect(page.getByRole("link", { name: "Events of case F6" })).toBeVisible();
+    await expect(page.getByText("1 shown · end of list")).toBeVisible();
+    await audit(page, "variants-left-out-cases");
+  } finally {
+    await removeDataset(request, id);
+  }
+});
+
 test("after the dataset is deleted, its variants are not found", async ({ page, request }) => {
   await removeDataset(request, datasetId);
   datasetId = "";
