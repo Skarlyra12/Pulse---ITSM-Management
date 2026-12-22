@@ -103,6 +103,84 @@ concurrency) by the same rule:
 container limit  >  concurrency × (0.12 GiB + 0.9 KiB × PULSE_ANALYTICS_MAX_EVENTS)  +  main process
 ```
 
+## Variants jobs (Phase 05)
+
+Grouping, comparison and clustering run in the same worker pool as the jobs above. The
+figures are medians of three runs for time and the highest for memory and storage, on one
+developer machine, one job at a time, the application stopped
+([variant benchmarks](../benchmarks/phase-05-variants.md)). One million events is the most
+that was measured (the high-cardinality log has 1,003,536).
+
+### Time and memory per job
+
+| Job | Log | Time | Peak RSS of one attempt |
+| --- | --- | ---: | ---: |
+| Grouping | ITSM, order-to-cash, high cardinality, dates only | 2.0 to 3.0 s | up to 652 MiB |
+| Grouping | Names and case IDs of 64 characters | 3.1 s | 727 MiB |
+| Comparison of two halves | ITSM, dates only | 0.5 and 1.4 s | up to 386 MiB |
+| Comparison of two halves | High cardinality | 4.7 s | 484 MiB |
+| Comparison, step limit used up | 5,000,000 compared steps | 0.9 and 1.3 s | up to 336 MiB |
+| Clustering | 1,000 variants of 200 steps | 0.8 to 2.6 s | up to 281 MiB |
+
+A single grouping of the high-cardinality log before its comparison took 5.3 s, twice the
+series of three; the cause was not examined.
+
+Pages are computed or read on request: a filtered ranking page took up to 80 ms, a
+difference of two variants of 200 steps up to 8 ms, and a stored list up to 14 ms.
+
+### Storage per result
+
+With indexes. Results are stored in PostgreSQL and kept until their dataset is deleted. A
+grouping is one per dataset and algorithm version; each distinct pair of filters adds a
+comparison, and each new set of clustering budgets a clustering.
+
+| Result | Measured | Budget |
+| --- | ---: | ---: |
+| Grouping | 31 to 43 MB; 83 MB with long names | 60 MB (none for long names) |
+| Comparison, 33 to 15,000 variants | 0.1 to 3.2 MB | 20 MB |
+| Comparison, 98,039 variants | **17.65 MB** | 20 MB |
+| Clustering | up to 0.49 MB | 1 MB |
+
+**The comparison of a high-cardinality log is close to its budget**, at 88% of it. It grows
+with the variants that have a selected case, at about 180 bytes each here, and every new
+pair of filters stores another. At that rate about 111,000 variants would reach 20 MB; this
+is arithmetic, not a measurement.
+
+### Limits and settings
+
+| Setting | Default | Effect |
+| --- | --- | --- |
+| `PULSE_VARIANTS_MAX_EVENTS` | 1,000,000 | A larger dataset is refused at request time |
+| `PULSE_VARIANTS_COMPARISON_MAX_STEPS` | 5,000,000 | Variants that still need a check are `not_checked`, and the comparison says so. Part of a comparison's identity |
+| `PULSE_VARIANTS_CLUSTER_MAX_VARIANTS` | 1,000 | Above it, rare variants are left out, and listed. Part of a clustering's identity |
+| `PULSE_VARIANTS_CLUSTER_MAX_STEPS` | 200 | Longer variants are left out as `too_long`; also bounds a difference. Part of a clustering's identity |
+| `PULSE_VARIANTS_LEASE_SECONDS` | 600 | How long a silent worker keeps a job |
+| `PULSE_VARIANTS_MAX_ATTEMPTS` | 3 | Claims before a job fails |
+
+### When a log is larger
+
+- **More events:** raise `PULSE_VARIANTS_MAX_EVENTS` together with
+  `PULSE_WORKER_MEMORY_LIMIT` (or lower the concurrency). At one million events a grouping
+  stays within 0.62 KiB per event above the 120 MiB base:
+
+  ```text
+  container limit  >  concurrency × (0.12 GiB + 0.62 KiB × PULSE_VARIANTS_MAX_EVENTS)  +  main process
+  ```
+
+  At the defaults this is about 1.5 GiB for two groupings at once, by addition and not
+  measured. Beyond one million events the figure per event is an extrapolation, and time
+  and storage are unknown.
+- **More variants not checked in a comparison:** a higher
+  `PULSE_VARIANTS_COMPARISON_MAX_STEPS` checks more. A step took 0.09 to 0.26 µs here.
+- **More variants or longer ones in a clustering:** the number of distances grows with the
+  square of the variants (499,500 at 1,000), and a longer difference is computed on any
+  visitor's request. Nothing above the two defaults was measured.
+
+### Not measured
+
+Jobs running at once, the attempt inside a Celery worker, other hardware, logs of more than
+one million events, and PostgreSQL's memory, disk and WAL use.
+
 ## Disk
 
 - Every upload is staged on the `uploads` volume until its job ends, at most
