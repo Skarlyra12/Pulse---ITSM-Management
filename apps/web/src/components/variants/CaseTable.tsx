@@ -7,7 +7,7 @@ import { ScrollTable } from "@/components/ScrollTable";
 import type { VariantCase } from "@/lib/api";
 import { count, instant } from "@/lib/format";
 import { usePaged } from "@/lib/usePaged";
-import { eventsHref } from "@/lib/variants";
+import { type CaseFilter, eventsHref, filterParams, NO_FILTER, withQuery } from "@/lib/variants";
 
 import ui from "../../app/ui.module.css";
 import { ListFailure } from "./ListFailure";
@@ -30,11 +30,14 @@ export function CaseTable({
   datasetId,
   groupingId,
   filtered = false,
+  filter = NO_FILTER,
 }: {
   path: string;
   datasetId: string;
   groupingId: string;
   filtered?: boolean;
+  /** The reader's filter, which the link to a variant keeps. */
+  filter?: CaseFilter;
 }) {
   const page = usePaged<VariantCase>(path, PAGE_SIZE);
   if (page.error && page.items.length === 0) {
@@ -72,7 +75,12 @@ export function CaseTable({
                     {row.variant_number === null ? (
                       "none"
                     ) : (
-                      <Link href={`/variants/${groupingId}/variants/${row.variant_number}`}>
+                      <Link
+                        href={withQuery(
+                          `/variants/${groupingId}/variants/${row.variant_number}`,
+                          filterParams(filter),
+                        )}
+                      >
                         {count(row.variant_number)}
                       </Link>
                     )}

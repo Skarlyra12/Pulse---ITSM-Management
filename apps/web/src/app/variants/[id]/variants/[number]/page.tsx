@@ -7,7 +7,15 @@ import styles from "@/components/variants/variants.module.css";
 import { VariantSteps } from "@/components/variants/VariantSteps";
 import { apiGet, type Variant, type VariantGrouping } from "@/lib/api";
 import { count, counted } from "@/lib/format";
-import { casesHref, NO_FILTER, variantShare } from "@/lib/variants";
+import {
+  casesHref,
+  filterParams,
+  NO_FILTER,
+  type Query,
+  readFilter,
+  variantShare,
+  withQuery,
+} from "@/lib/variants";
 
 import ui from "../../../../ui.module.css";
 
@@ -16,10 +24,15 @@ export const metadata: Metadata = { title: "Variant" };
 
 export default async function VariantPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string; number: string }>;
+  searchParams: Promise<Query>;
 }) {
   const { id, number } = await params;
+  // The ranking's filter is not applied here; it is carried, so that the way back keeps it.
+  const read = readFilter(await searchParams);
+  const filter = read.unreadable.length === 0 ? read.filter : NO_FILTER;
   const base = `/api/v1/variant-groupings/${encodeURIComponent(id)}`;
   const [grouping, found] = await Promise.all([
     apiGet<VariantGrouping>(base),
@@ -39,7 +52,7 @@ export default async function VariantPage({
           <h1 id="variant-title" className={ui.pageTitle}>
             Variant {count(variant.number)}
           </h1>
-          <Link href={`/variants/${id}`}>Back to the variants</Link>
+          <Link href={withQuery(`/variants/${id}`, filterParams(filter))}>Back to the variants</Link>
         </div>
         <dl className={ui.facts}>
           <div>
@@ -96,7 +109,13 @@ export default async function VariantPage({
 
       <section className={ui.section} aria-labelledby="cases-title">
         <h2 id="cases-title">Cases</h2>
-        <CaseTable key={casesPath} path={casesPath} datasetId={grouping.data.dataset_id} groupingId={id} />
+        <CaseTable
+          key={casesPath}
+          path={casesPath}
+          datasetId={grouping.data.dataset_id}
+          groupingId={id}
+          filter={filter}
+        />
       </section>
     </div>
   );

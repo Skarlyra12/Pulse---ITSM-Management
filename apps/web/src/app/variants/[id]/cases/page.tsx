@@ -126,6 +126,7 @@ export default async function VariantCasesPage({
             datasetId={found.data.dataset_id}
             groupingId={id}
             filtered={filtered}
+            filter={filter}
           />
         </section>
       ) : null}

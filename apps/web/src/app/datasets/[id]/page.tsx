@@ -149,7 +149,9 @@ export default async function DatasetPage({
                         <Link href={`/variants/${grouping.id}`}>{counted(grouping.variants, "variant")}</Link>
                         {grouping.current ? "" : " (older version)"}
                       </th>
-                      <td className={ui.numeric}>{count(grouping.cases)}</td>
+                      <td className={ui.numeric}>
+                        <Link href={`/variants/${grouping.id}/cases`}>{count(grouping.cases)}</Link>
+                      </td>
                       <td className={ui.mono}>{instant(grouping.created_at)}</td>
                     </tr>
                   ))}

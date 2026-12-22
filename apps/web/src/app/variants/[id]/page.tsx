@@ -56,7 +56,11 @@ export default async function VariantsPage({
           </div>
           <div>
             <dt>Cases with a completed activity</dt>
-            <dd>{count(grouping.cases_with_steps)}</dd>
+            <dd>
+              <Link href={casesHref(id, NO_FILTER, { without_steps: "false" })}>
+                {count(grouping.cases_with_steps)}
+              </Link>
+            </dd>
           </div>
           <div>
             <dt>Cases in all</dt>
