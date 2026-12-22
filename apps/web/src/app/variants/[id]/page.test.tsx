@@ -79,7 +79,7 @@ describe("the variants page", () => {
     });
     const view = render(await VariantsPage(props({})));
     const region = screen.getByRole("status");
-    await waitFor(() => expect(region.textContent).toBe("Selected cases: 7"));
+    await waitFor(() => expect(region.textContent).toBe("Cases: 7"));
 
     vi.mocked(callApi).mockResolvedValue({ ...filtered, next_cursor: null });
     view.rerender(await VariantsPage(props({ ends_with: "Close" })));

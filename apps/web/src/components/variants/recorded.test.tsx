@@ -54,7 +54,12 @@ describe("order-dependent cases", () => {
     const links = within(table)
       .getAllByRole("link")
       .filter((link) => link.getAttribute("href")!.includes("order_dependent=true"));
-    expect(links.map((link) => link.textContent)).toEqual(marked.map((item) => String(item.order_dependent_cases)));
+    // Variants 1, 4 and 2 in ranking order, each with one such case.
+    expect(links.map((link) => [link.textContent, link.getAttribute("href")])).toEqual([
+      ["1", "/variants/g/cases?variant=1&order_dependent=true"],
+      ["1", "/variants/g/cases?variant=4&order_dependent=true"],
+      ["1", "/variants/g/cases?variant=2&order_dependent=true"],
+    ]);
     expect(document.body.textContent).not.toContain("ran as");
   });
 
@@ -76,8 +81,10 @@ describe("order-dependent cases", () => {
 describe("a grouping without variants", () => {
   it("says why instead of showing an empty table", async () => {
     vi.mocked(callApi).mockResolvedValue(emptyRanking);
-    render(<Ranking groupingId="g" filter={NO_FILTER} onClear={() => {}} onStatus={() => {}} />);
-    expect(await screen.findByText("No case has a completed activity, so there are no variants")).toBeTruthy();
+    // The recording is the answer to a filter that selects no case.
+    const filter = { ...NO_FILTER, from: "2030-01-01T00:00:00Z" };
+    render(<Ranking groupingId="g" filter={filter} onClear={() => {}} onStatus={() => {}} />);
+    expect(await screen.findByText("No case is selected by this filter")).toBeTruthy();
     expect(screen.queryByRole("table")).toBeNull();
   });
 });

@@ -97,14 +97,16 @@ export function Ranking({
     ? "No case is selected by this filter"
     : "No case has a completed activity, so there are no variants";
 
+  // Without a filter nothing was selected.
+  const counted = filtered ? "Selected cases" : "Cases";
   let message = "";
   if (!head) {
     if (ranking.error && !ranking.loading) message = `The ranking could not be loaded: ${ranking.error}`;
   } else if (head.variants === 0) {
-    message = `Selected cases: 0. ${emptyText}`;
+    message = `${counted}: 0. ${emptyText}`;
   } else {
     const { selected, borderline } = head.totals;
-    message = `Selected cases: ${count(selected)}${borderline > 0 ? `, borderline: ${count(borderline)}` : ""}`;
+    message = `${counted}: ${count(selected)}${borderline > 0 ? `, borderline: ${count(borderline)}` : ""}`;
   }
   useEffect(() => onStatus(message), [message, onStatus]);
 
