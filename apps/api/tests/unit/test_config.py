@@ -34,6 +34,7 @@ def test_variant_settings_have_the_documented_defaults(make_settings: SettingsFa
     assert settings.variants_max_events == 1_000_000
     assert settings.variants_lease_seconds == 600
     assert settings.variants_max_attempts == 3
+    assert settings.variants_comparison_max_steps == 5_000_000
 
 
 @pytest.mark.parametrize(
@@ -43,6 +44,7 @@ def test_variant_settings_have_the_documented_defaults(make_settings: SettingsFa
         ("variants_lease_seconds", 4),
         ("variants_max_attempts", 0),
         ("variants_max_attempts", 11),
+        ("variants_comparison_max_steps", 0),
     ],
 )
 def test_variant_settings_are_bounded(
@@ -58,11 +60,13 @@ def test_variant_settings_are_read_from_prefixed_environment_variables(
     monkeypatch.setenv("PULSE_VARIANTS_MAX_EVENTS", "12345")
     monkeypatch.setenv("PULSE_VARIANTS_LEASE_SECONDS", "30")
     monkeypatch.setenv("PULSE_VARIANTS_MAX_ATTEMPTS", "2")
+    monkeypatch.setenv("PULSE_VARIANTS_COMPARISON_MAX_STEPS", "77")
 
     settings = load_settings()
 
     assert (settings.variants_max_events, settings.variants_lease_seconds) == (12345, 30)
     assert settings.variants_max_attempts == 2
+    assert settings.variants_comparison_max_steps == 77
 
 
 def test_production_requires_json_logs(make_settings: SettingsFactory) -> None:
