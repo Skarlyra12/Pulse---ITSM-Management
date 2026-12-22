@@ -1,8 +1,9 @@
 import path from "node:path";
 
 import AxeBuilder from "@axe-core/playwright";
-import { expect, type Locator, type Page, test } from "@playwright/test";
+import { type APIRequestContext, expect, type Locator, type Page, test } from "@playwright/test";
 
+import { API_URL } from "../playwright.config";
 import { group, importCsv, removeDataset, sample } from "../support/models";
 
 // ITSM tiny: 4 incidents, 24 events, all completions. Worked out by hand from the file:
@@ -379,6 +380,204 @@ test("what was left out is said with its numbers, and each opens its cases", asy
   } finally {
     await removeDataset(request, id);
   }
+});
+
+// --- states that need their own log --------------------------------------------------------
+
+/** Imports a log for one state, groups it, and removes it again whatever happens. */
+async function withGrouping(
+  request: APIRequestContext,
+  name: string,
+  csv: string | Buffer,
+  run: (groupingId: string) => Promise<void>,
+) {
+  const id = await importCsv(request, `e2e-variants-${name}-${Date.now()}`, csv, {
+    case_id: "case_id",
+    activity: "activity",
+    timestamp: "timestamp",
+    lifecycle: "lifecycle",
+  });
+  try {
+    await run((await group(request, id)).groupingId);
+  } finally {
+    await removeDataset(request, id);
+  }
+}
+
+/** Requests a comparison or a clustering and waits for it; returns the result's ID. */
+async function computed(request: APIRequestContext, path: string, data?: object): Promise<string> {
+  const response = await request.post(`${API_URL}/api/v1/variant-groupings/${path}`, { data });
+  expect([200, 202]).toContain(response.status());
+  let job = (await response.json()) as { id: string; status: string; outcome_id: string | null };
+  await expect
+    .poll(
+      async () => {
+        job = await (await request.get(`${API_URL}/api/v1/variant-jobs/${job.id}`)).json();
+        return job.status;
+      },
+      { timeout: 60_000 },
+    )
+    .toBe("completed");
+  return job.outcome_id!;
+}
+
+const day = (date: number) => ({ period: { from: `2026-03-0${date}T00:00:00Z`, to: `2026-03-0${date + 1}T00:00:00Z` } });
+
+/** A stored comparison: its selected cases and its sentences, then the audit. */
+async function comparisonSays(
+  page: Page,
+  comparisonId: string,
+  selected: [string, string],
+  sentences: string[],
+  name: string,
+) {
+  await page.goto(`/variant-comparisons/${comparisonId}`);
+  const row = page.getByRole("row", { name: /^Selected/ });
+  await expect(row.getByRole("cell")).toHaveText(selected);
+  for (const text of sentences) await expect(page.getByText(text, { exact: true })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Variants", exact: true }).getByRole("table")).toBeVisible();
+  await audit(page, name);
+}
+
+// The counts are those of expected.json in the two fixtures, worked out by hand.
+test("an empty side, undetermined and unsure variants say what they are", async ({ page, request }) => {
+  test.setTimeout(120_000);
+  await withGrouping(request, "comparisons", sample("variant-fixtures/comparisons/events.csv"), async (id) => {
+    const undetermined = await computed(request, `${id}/comparisons`, { a: day(2), b: day(3) });
+    await comparisonSays(
+      page,
+      undetermined,
+      ["5", "6"],
+      [
+        "1 variant, with 2 cases, is new.",
+        "1 variant, with 1 case, disappeared.",
+        "1 variant occurs in both.",
+        "For 5 more, with 5 cases, the order of events at one instant is not recorded, so they cannot be called new or disappeared.",
+      ],
+      "variants-comparison-undetermined",
+    );
+    const emptySide = await computed(request, `${id}/comparisons`, { a: day(3), b: day(4) });
+    await comparisonSays(
+      page,
+      emptySide,
+      ["6", "0"],
+      [
+        "No variant is only in B.",
+        "5 variants, with 6 cases, are only in A.",
+        "No variant is recorded in both.",
+        "B selects no case, so nothing here is called new or disappeared.",
+      ],
+      "variants-comparison-empty-side",
+    );
+  });
+  await withGrouping(request, "unsure", sample("variant-fixtures/common-by-order/events.csv"), async (id) => {
+    const unsure = await computed(request, `${id}/comparisons`, { a: day(2), b: day(3) });
+    await comparisonSays(
+      page,
+      unsure,
+      ["3", "3"],
+      [
+        "No variant can be called new.",
+        "No variant can be said to have disappeared.",
+        "1 variant occurs in both.",
+        "1 more was recorded in both, with 1 case in A and 1 case in B, but another order of simultaneous events could put it on one side only.",
+      ],
+      "variants-comparison-unsure",
+    );
+  });
+});
+
+/** A log written for a state: each case is its activities, one second apart, from a day's start. */
+function logOf(cases: [string, number, string[]][]): string {
+  const rows = cases.flatMap(([caseId, date, steps]) =>
+    steps.map(
+      (activity, index) =>
+        `${caseId},${activity},${new Date(Date.UTC(2026, 2, date, 0, 0, index)).toISOString()},`,
+    ),
+  );
+  return ["case_id,activity,timestamp,lifecycle", ...rows].join("\n");
+}
+
+// One unbroken name of 180 characters: nothing but the page's own wrapping can fit it.
+const LONG_NAME = "Escalate_".repeat(20);
+const TOO_LONG = Array.from({ length: 201 }, (_, index) => (index % 2 ? "Wait" : "Work"));
+
+test("a long name fits, and a variant of 201 steps is left out and listed", async ({ page, request }) => {
+  test.setTimeout(120_000);
+  const log = logOf([
+    ["S1", 2, ["Open", LONG_NAME, "Close"]],
+    ["S2", 2, ["Open", "Close"]],
+    ["S3", 3, ["Open", LONG_NAME, "Close"]],
+    ["L1", 3, TOO_LONG],
+  ]);
+  await withGrouping(request, "too-long", log, async (id) => {
+    const comparison = await computed(request, `${id}/comparisons`, { a: day(2), b: day(3) });
+    await comparisonSays(
+      page,
+      comparison,
+      ["2", "2"],
+      ["1 variant, with 1 case, is new.", "1 variant, with 1 case, disappeared.", "1 variant occurs in both."],
+      "variants-comparison-long-name",
+    );
+    await expect(page.getByRole("region", { name: "Variants", exact: true })).toContainText(LONG_NAME);
+
+    await page.goto(`/variant-clusterings/${await computed(request, `${id}/clusterings`)}`);
+    const scope = page.getByRole("list", { name: "Variants that take part" });
+    await expect(scope.getByRole("listitem")).toHaveText([
+      "2 of 3 variants take part: those with at least 1 case and at most 200 steps",
+      "1 variant with 1 case is left out as long: more than 200 steps",
+    ]);
+    await press(page, scope.getByRole("link", { name: "1 variant" }), "Enter");
+    await expect(page).toHaveURL(/#left-out-too_long$/);
+    const left = page.getByRole("list", { name: "Left out as long" });
+    await expect(left).toBeInViewport();
+    await expect(left.getByRole("link", { name: "1 case" })).toBeVisible();
+    await audit(page, "variants-similar-too-long");
+  });
+});
+
+test("a grouping with too few or too many distinct variants has no groups and says why", async ({ page, request }) => {
+  test.setTimeout(120_000);
+  const single = logOf([
+    ["S1", 2, ["Open", "Close"]],
+    ["S2", 2, ["Open", "Close"]],
+  ]);
+  await withGrouping(request, "one-variant", single, async (id) => {
+    await page.goto(`/variant-clusterings/${await computed(request, `${id}/clusterings`)}`);
+    await expect(
+      page.getByText("Similar variants are not available: fewer than two variants have at most 200 steps"),
+    ).toBeVisible();
+    await expect(page.getByRole("list", { name: "Variants that take part" }).getByRole("listitem")).toHaveText([
+      "The only variant has nothing to be grouped with",
+      "1 variant with 2 cases is left alone, with nothing to be compared with",
+    ]);
+    await expect(page.getByRole("list", { name: "Left alone" }).getByRole("link", { name: "2 cases" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Groups" })).toHaveCount(0);
+    await audit(page, "variants-similar-too-few");
+  });
+
+  // 1,001 cases, each the ten binary digits of its number: one variant more than the budget.
+  const distinct = logOf(
+    Array.from({ length: 1001 }, (_, n): [string, number, string[]] => [
+      `C${n}`,
+      2,
+      [...n.toString(2).padStart(10, "0")].map((digit) => (digit === "1" ? "One" : "Zero")),
+    ]),
+  );
+  await withGrouping(request, "all-distinct", distinct, async (id) => {
+    await page.goto(`/variant-clusterings/${await computed(request, `${id}/clusterings`)}`);
+    await expect(page.getByText(/^Similar variants are not available: to keep at most 1,000 variants/)).toBeVisible();
+    const scope = page.getByRole("list", { name: "Variants that take part" });
+    await expect(scope.getByRole("listitem")).toHaveText([
+      "None of the 1,001 variants takes part",
+      "1,001 variants with 1,001 cases are left out as rare: fewer than 2 cases each",
+    ]);
+    await press(page, scope.getByRole("link", { name: "1,001 variants" }), "Enter");
+    await expect(page).toHaveURL(/#left-out-too_rare$/);
+    await expect(page.getByRole("list", { name: "Left out as rare" }).getByRole("listitem").first()).toBeVisible();
+    await expect(page.getByText(/^50 shown/)).toBeVisible();
+    await audit(page, "variants-similar-too-many-distinct");
+  });
 });
 
 test("after the dataset is deleted, its variants are not found", async ({ page, request }) => {

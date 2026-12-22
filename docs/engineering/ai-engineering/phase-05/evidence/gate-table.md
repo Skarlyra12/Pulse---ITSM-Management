@@ -98,10 +98,31 @@ controls reached with Tab and activated with Enter or Space). Last passing run: 
 | Compare form, comparison | empty list; result; narrowed to New; unreadable address |
 | Similar variants | at 1 step; at 2 steps with a group open; unreadable address |
 
-**Not audited by axe** (component tests cover their words and roles only): a queued, running or failed job; a comparison with
-an empty side, with undetermined or unchecked variants, or at its limit; a clustering with no clusters (`too_few_variants`,
-`too_many_distinct`) or with variants left out; the notices about an earlier version. So "every page and state" is **not**
-fully proved: every page is audited, not every state.
+**Added after that run, not yet run.** These states, on real data through the real API, are now audited in
+`variants.spec.ts`. They type-check; this row is pending the coordinator's `make e2e`.
+
+| State | Log | Asserted before the audit |
+| --- | --- | --- |
+| Comparison with undetermined variants | `variant-fixtures/comparisons`, 2 against 3 March | selected 5 and 6; 1 new (2 cases), 1 disappeared, 1 in both, 5 undetermined (5 cases) |
+| Comparison with an empty side | the same, 3 against 4 March | selected 6 and 0; 5 variants (6 cases) only in A; the closing sentence |
+| Comparison with unsure common variants | `variant-fixtures/common-by-order` | selected 3 and 3; 1 in both, 1 more unsure (1 case each) |
+| Comparison with a 180-character activity name | written in the test | selected 2 and 2; 1 new, 1 disappeared, 1 in both |
+| Clustering with a variant left out as long | the same log, one case of 201 steps | 2 of 3 take part; the link opens the list |
+| Clustering with no groups, `too_few_variants` (one variant left alone) | written in the test, one variant | the reason; no Groups section |
+| Clustering with no groups, `too_many_distinct` (all left out as rare) | written in the test, 1,001 distinct variants | 1,001 left out; the link opens the list, 50 shown |
+
+The counts of the two fixtures are those of their `expected.json`; those of the written logs were counted by hand.
+
+**Still not audited by axe** (component tests cover their words and roles only), because a real stack does not reach them on
+demand:
+
+| State | Why |
+| --- | --- |
+| A queued, running or failed variant job | the worker finishes these small jobs at once, and nothing in the API makes one fail |
+| A comparison with variants not checked, at its step limit | needs 5,000,000 compared steps, or the stack restarted with another limit |
+| The notices about a result of an earlier version | needs a second version of the code on one database |
+
+So "every page and state" is proved for every page and for the states above that are listed as audited, not for these three.
 
 ## Findings
 
@@ -110,4 +131,4 @@ No product defect found.
 | # | Class | Finding |
 | --- | --- | --- |
 | 1 | missing test | AC-11 (above). Fixed by `2f20fa2`; both halves passed on `242b9a8` |
-| 2 | missing evidence | Some states have no axe audit (above) |
+| 2 | missing evidence | Some states had no axe audit. Most are now in the spec, pending a run; three stay out (above) |
