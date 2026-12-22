@@ -93,6 +93,23 @@ export async function analyse(
   return job.result_id!;
 }
 
+/** Requests a dataset's variant grouping and waits for it; returns the job's and the grouping's IDs. */
+export async function group(request: APIRequestContext, datasetId: string): Promise<{ jobId: string; groupingId: string }> {
+  const response = await request.post(`${API_URL}/api/v1/datasets/${datasetId}/variants`);
+  expect([200, 202]).toContain(response.status());
+  const id = ((await response.json()) as { id: string }).id;
+  const job = await poll(
+    async () =>
+      (await (await request.get(`${API_URL}/api/v1/variant-jobs/${id}`)).json()) as {
+        status: string;
+        outcome_id: string | null;
+      },
+    300_000,
+  );
+  expect(job.status).toBe("completed");
+  return { jobId: id, groupingId: job.outcome_id! };
+}
+
 export async function removeDataset(request: APIRequestContext, datasetId: string): Promise<void> {
   const response = await request.delete(`${API_URL}/api/v1/datasets/${datasetId}`);
   expect([204, 404]).toContain(response.status());
