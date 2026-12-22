@@ -10,12 +10,12 @@ dependencies = [
     "defusedxml>=0.7.1",
     "fastapi>=0.168",
     "polars>=2.2",
-    "psycopg[binary]>=3.3",
+    "psycopg[binary]>=3.3.10",
     "pydantic>=2.14",
     "pydantic-settings>=2.16",
     "python-multipart>=0.0.34",
     "redis>=8.2",
-    "sqlalchemy[asyncio]>=2.1",
+    "sqlalchemy[asyncio]>=2.1.10",
     "structlog>=26.1",
     "uvicorn[standard]>=0.56",
 ]
@@ -36,7 +36,7 @@ dev = [
 ]
 
 [build-system]
-requires = ["hatchling>=1.27"]
+requires = ["hatchling>=1.33.0"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
