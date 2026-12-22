@@ -23,10 +23,10 @@ function attributesText(attributes: EventRecord["attributes"]): string {
     .join("  ");
 }
 
-export function EventsTable({ datasetId }: { datasetId: string }) {
+export function EventsTable({ datasetId, initialCase = "" }: { datasetId: string; initialCase?: string }) {
   const filterId = useId();
-  const [caseFilter, setCaseFilter] = useState("");
-  const [query, setQuery] = useState<Query>({ caseId: "", after: null });
+  const [caseFilter, setCaseFilter] = useState(initialCase);
+  const [query, setQuery] = useState<Query>({ caseId: initialCase, after: null });
   const [loaded, setLoaded] = useState<Loaded>({ query: null, events: [], next: null, error: null });
   const loading = loaded.query !== query;
 

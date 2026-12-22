@@ -5,19 +5,29 @@ import Link from "next/link";
 
 import { projectionLabel } from "@/components/ActivityName";
 import { ScrollTable } from "@/components/ScrollTable";
-import { apiGet, type DatasetDetail, type ProcessModelSummary } from "@/lib/api";
-import { bytes, count, instant, shortHash } from "@/lib/format";
+import { apiGet, type DatasetDetail, type ProcessModelSummary, type VariantGroupingPage } from "@/lib/api";
+import { bytes, count, counted, instant, shortHash } from "@/lib/format";
+import type { Query } from "@/lib/variants";
 
 import ui from "../../ui.module.css";
 import { DeleteDataset } from "./DeleteDataset";
 import { EventsTable } from "./EventsTable";
 import { RequestDiscovery } from "./RequestDiscovery";
+import { RequestVariants } from "./RequestVariants";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Dataset" };
 
-export default async function DatasetPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function DatasetPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<Query>;
+}) {
   const { id } = await params;
+  // The case whose events are asked for; a repeated parameter cannot be read.
+  const caseId = (await searchParams).case ?? "";
   const result = await apiGet<DatasetDetail>(`/api/v1/datasets/${encodeURIComponent(id)}`);
   if (result.kind === "not_found") notFound();
   if (result.kind === "unreachable") {
@@ -28,6 +38,10 @@ export default async function DatasetPage({ params }: { params: Promise<{ id: st
     `/api/v1/datasets/${encodeURIComponent(id)}/models`,
   );
   if (models.kind === "not_found") notFound(); // deleted since the first request
+  const groupings = await apiGet<VariantGroupingPage>(
+    `/api/v1/datasets/${encodeURIComponent(id)}/variants?limit=100`,
+  );
+  if (groupings.kind === "not_found") notFound();
   return (
     <div className={ui.stack}>
       <section className={ui.section} aria-labelledby="dataset-title">
@@ -107,7 +121,56 @@ export default async function DatasetPage({ params }: { params: Promise<{ id: st
         <RequestDiscovery datasetId={dataset.id} />
       </section>
 
-      <EventsTable datasetId={dataset.id} />
+      <section className={ui.section} aria-labelledby="variants">
+        <div className={ui.sectionHead}>
+          <h2 id="variants">Variants</h2>
+        </div>
+        {groupings.kind !== "ok" ? (
+          <p className={ui.summary}>Variants cannot be listed while the API is unavailable</p>
+        ) : groupings.data.items.length === 0 ? (
+          <p className={ui.summary}>No variants computed yet</p>
+        ) : (
+          <>
+            <ScrollTable label="Computed variants">
+              <table className={ui.table}>
+                <thead>
+                  <tr>
+                    <th scope="col">Variants</th>
+                    <th scope="col" className={ui.numeric}>
+                      Cases
+                    </th>
+                    <th scope="col">Computed</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {groupings.data.items.map((grouping) => (
+                    <tr key={grouping.id}>
+                      <th scope="row">
+                        <Link href={`/variants/${grouping.id}`}>{counted(grouping.variants, "variant")}</Link>
+                        {grouping.current ? "" : " (older version)"}
+                      </th>
+                      <td className={ui.numeric}>
+                        <Link href={`/variants/${grouping.id}/cases`}>{count(grouping.cases)}</Link>
+                      </td>
+                      <td className={ui.mono}>{instant(grouping.created_at)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </ScrollTable>
+            {groupings.data.next_cursor ? <p className={ui.meta}>The newest 100 are listed</p> : null}
+          </>
+        )}
+        <RequestVariants datasetId={dataset.id} />
+      </section>
+
+      {typeof caseId === "string" ? (
+        <EventsTable key={caseId} datasetId={dataset.id} initialCase={caseId} />
+      ) : (
+        <p className={ui.notice} role="alert">
+          This address cannot be read. Correct case
+        </p>
+      )}
 
       <section className={ui.section} aria-labelledby="danger-zone">
         <h2 id="danger-zone" className={ui.label}>

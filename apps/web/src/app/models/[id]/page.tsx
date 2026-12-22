@@ -35,6 +35,7 @@ export default async function ModelPage({ params }: { params: Promise<{ id: stri
               Explore the graph
             </Link>
             <Link href={`/models/${model.id}/analytics`}>Performance analytics</Link>
+            <Link href={`/datasets/${model.dataset_id}#variants`}>Variants</Link>
             <Link href={`/datasets/${model.dataset_id}`}>{datasetName}</Link>
           </span>
         </div>

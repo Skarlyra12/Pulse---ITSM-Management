@@ -1,4 +1,4 @@
-import type { AnalyticsJob, DiscoveryJob, IngestionJob } from "@/lib/api";
+import type { AnalyticsJob, DiscoveryJob, IngestionJob, VariantJob } from "@/lib/api";
 
 import ui from "../app/ui.module.css";
 
@@ -44,6 +44,23 @@ const ANALYTICS_LABELS: Record<AnalyticsJob["status"], string> = {
   completed: "Completed",
   failed: "Failed",
 };
+
+const VARIANT_RUNNING: Record<VariantJob["kind"], string> = {
+  grouping: "Grouping cases",
+  comparison: "Comparing",
+  clustering: "Grouping similar variants",
+};
+
+export function VariantState({ status, kind }: { status: VariantJob["status"]; kind: VariantJob["kind"] }) {
+  const tone = status === "completed" ? ui.pass : status === "failed" ? ui.fail : ui.active;
+  const label = status === "running" ? VARIANT_RUNNING[kind] : ANALYTICS_LABELS[status];
+  return (
+    <span className={tone} data-status={status}>
+      <span className={ui.marker} aria-hidden="true" />
+      {label}
+    </span>
+  );
+}
 
 export function AnalyticsState({ status }: { status: AnalyticsJob["status"] }) {
   const tone = status === "completed" ? ui.pass : status === "failed" ? ui.fail : ui.active;
