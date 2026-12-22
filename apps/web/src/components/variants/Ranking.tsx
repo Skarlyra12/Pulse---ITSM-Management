@@ -81,23 +81,44 @@ export function Ranking({
   groupingId,
   filter,
   onClear,
+  onStatus,
 }: {
   groupingId: string;
   filter: CaseFilter;
   onClear: () => void;
+  /** What to announce. The live region belongs to the caller, so that it outlives a filter. */
+  onStatus: (message: string) => void;
 }) {
   const path = withQuery(`/api/v1/variant-groupings/${groupingId}/variants`, filterParams(filter));
   const ranking = useRanking(path);
   const { head, items } = ranking;
   const filtered = hasFilter(filter);
+  const emptyText = filtered
+    ? "No case is selected by this filter"
+    : "No case has a completed activity, so there are no variants";
+
+  let message = "";
+  if (!head) {
+    if (ranking.error && !ranking.loading) message = `The ranking could not be loaded: ${ranking.error}`;
+  } else if (head.variants === 0) {
+    message = `Selected cases: 0. ${emptyText}`;
+  } else {
+    const { selected, borderline } = head.totals;
+    message = `Selected cases: ${count(selected)}${borderline > 0 ? `, borderline: ${count(borderline)}` : ""}`;
+  }
+  useEffect(() => onStatus(message), [message, onStatus]);
 
   if (!head) {
     return ranking.error ? (
-      <ListFailure what="The ranking" error={ranking.error} loading={ranking.loading} onRetry={ranking.loadMore} />
+      <ListFailure
+        what="The ranking"
+        error={ranking.error}
+        loading={ranking.loading}
+        onRetry={ranking.loadMore}
+        announce={false}
+      />
     ) : (
-      <p className={ui.meta} aria-live="polite">
-        Loading the ranking
-      </p>
+      <p className={ui.meta}>Loading the ranking</p>
     );
   }
 
@@ -109,7 +130,7 @@ export function Ranking({
     <>
       {filtered ? (
         <div className={ui.actions}>
-          <p aria-live="polite">
+          <p>
             <Link href={casesHref(groupingId, filter, { outcome: "selected" })}>{count(totals.selected)}</Link> of{" "}
             <Link href={casesHref(groupingId, { from: null, to: null, starts_with: [], ends_with: [] })}>
               {count(all)}
@@ -144,11 +165,7 @@ export function Ranking({
           {head.variants === 1 ? "variant covers" : "variants cover"} 80% of {filtered ? "the selected cases" : "these cases"}
         </p>
       ) : (
-        <p className={ui.summary}>
-          {filtered
-            ? "No case is selected by this filter"
-            : "No case has a completed activity, so there are no variants"}
-        </p>
+        <p className={ui.summary}>{emptyText}</p>
       )}
 
       {items.length > 0 ? (
@@ -178,7 +195,7 @@ export function Ranking({
             <tbody role="rowgroup">
               {items.map((item) => {
                 const { number, step_count: steps, first_steps: names } = item.variant;
-                const href = `/variants/${groupingId}/variants/${number}`;
+                const href = withQuery(`/variants/${groupingId}/variants/${number}`, filterParams(filter));
                 const narrow: Record<string, string | number> = { variant: number };
                 if (filtered) narrow.outcome = "selected";
                 const shown = names.slice(0, SHOWN_STEPS);

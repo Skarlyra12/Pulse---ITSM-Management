@@ -44,7 +44,7 @@ describe("the filter form", () => {
     await user.type(from, "next week{Enter}");
     expect(onApply).not.toHaveBeenCalled();
     const alert = screen.getByRole("alert");
-    expect(from.getAttribute("aria-describedby")).toBe(alert.id);
+    expect(from.getAttribute("aria-describedby")!.split(" ")).toContain(alert.id);
     expect(alert.textContent).not.toContain("next week");
   });
 
@@ -55,6 +55,32 @@ describe("the filter form", () => {
     await user.type(screen.getByLabelText("To"), "2026-03-02{Enter}");
     expect(onApply).not.toHaveBeenCalled();
     expect(screen.getByRole("alert").textContent).toBe("To has to be later than From");
+  });
+
+  it("marks each control whose value in the address cannot be read", () => {
+    form({ unreadable: ["From", "Last step"] });
+    const describedBy = (element: Element) =>
+      element
+        .getAttribute("aria-describedby")!
+        .split(" ")
+        .map((id) => document.getElementById(id)!.textContent)
+        .join(" ");
+    for (const control of [
+      screen.getByLabelText("From"),
+      screen.getByLabelText("Narrow the list of last step activities"),
+    ]) {
+      expect(control.getAttribute("aria-invalid")).toBe("true");
+      expect(describedBy(control)).toContain("cannot be read");
+    }
+    expect(screen.getByLabelText("To").getAttribute("aria-invalid")).toBeNull();
+  });
+
+  it("ties the time format to both inputs", () => {
+    form();
+    for (const name of ["From", "To"]) {
+      const id = screen.getByLabelText(name).getAttribute("aria-describedby")!;
+      expect(document.getElementById(id)!.textContent).toContain("2026-03-02 09:00:00");
+    }
   });
 
   it("narrows the list of activities", async () => {

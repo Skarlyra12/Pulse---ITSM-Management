@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { useRef, useState } from "react";
 
 import { type CaseFilter, filterParams, NO_FILTER, withQuery } from "@/lib/variants";
 
@@ -24,16 +25,29 @@ export function RankingView({
   activitiesFailed: boolean;
 }) {
   const router = useRouter();
+  const heading = useRef<HTMLHeadingElement>(null);
+  const [status, setStatus] = useState("");
   const apply = (next: CaseFilter) =>
     router.push(withQuery(`/variants/${groupingId}`, filterParams(next)), { scroll: false });
   return (
     <>
       <section className={ui.section} aria-labelledby="filter-title">
         <h2 id="filter-title">Filter</h2>
-        <FilterForm filter={filter} activities={activities} activitiesFailed={activitiesFailed} onApply={apply} />
+        <FilterForm
+          filter={filter}
+          unreadable={unreadable}
+          activities={activities}
+          activitiesFailed={activitiesFailed}
+          onApply={apply}
+        />
       </section>
       <section className={ui.section} aria-labelledby="ranking-title">
-        <h2 id="ranking-title">Ranking</h2>
+        <h2 id="ranking-title" ref={heading} tabIndex={-1}>
+          Ranking
+        </h2>
+        <p role="status" className={ui.visuallyHidden}>
+          {unreadable.length > 0 ? "" : status}
+        </p>
         {unreadable.length > 0 ? (
           <div className={ui.notice} role="alert">
             <p>
@@ -45,7 +59,12 @@ export function RankingView({
             key={filterParams(filter).toString()}
             groupingId={groupingId}
             filter={filter}
-            onClear={() => apply(NO_FILTER)}
+            onStatus={setStatus}
+            onClear={() => {
+              // The button goes away with the filter: the focus moves to what it changed.
+              heading.current?.focus();
+              apply(NO_FILTER);
+            }}
           />
         )}
       </section>

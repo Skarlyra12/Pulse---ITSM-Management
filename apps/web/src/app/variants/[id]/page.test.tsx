@@ -1,10 +1,12 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { apiGet } from "@/lib/api";
-import { callApi } from "@/lib/client";
+import { ApiProblem, callApi } from "@/lib/client";
 import activities from "@/test/variants/activities.json";
 import grouping from "@/test/variants/grouping.json";
+import filtered from "@/test/variants/ranking-filtered.json";
 import ranking from "@/test/variants/ranking.json";
 
 import VariantsPage from "./page";
@@ -54,10 +56,55 @@ describe("the variants page", () => {
     expect(screen.queryByText(/at the same instant/)).toBeNull();
   });
 
+  it("puts each fact under its own name, linked to its cases", async () => {
+    serve({ grouping: ok(grouping), activities: ok(activities) });
+    vi.mocked(callApi).mockResolvedValue({ ...ranking, next_cursor: null });
+    await renderPage();
+    const fact = (name: string) => screen.getByText(name, { selector: "dt" }).nextElementSibling!;
+    expect(fact("Variants").textContent).toBe("4");
+    expect(fact("Cases with a completed activity").textContent).toBe("7");
+    expect(fact("Cases with a completed activity").querySelector("a")!.getAttribute("href")).toBe(
+      "/variants/g/cases?without_steps=false",
+    );
+    expect(fact("Cases in all").textContent).toBe("9");
+    expect(fact("Cases in all").querySelector("a")!.getAttribute("href")).toBe("/variants/g/cases");
+  });
+
+  it("announces the ranking in a live region that outlives a filter", async () => {
+    serve({ grouping: ok(grouping), activities: ok(activities) });
+    vi.mocked(callApi).mockResolvedValue({ ...ranking, next_cursor: null });
+    const props = (query: Record<string, string>) => ({
+      params: Promise.resolve({ id: "g" }),
+      searchParams: Promise.resolve(query),
+    });
+    const view = render(await VariantsPage(props({})));
+    const region = screen.getByRole("status");
+    await waitFor(() => expect(region.textContent).toBe("Selected cases: 7"));
+
+    vi.mocked(callApi).mockResolvedValue({ ...filtered, next_cursor: null });
+    view.rerender(await VariantsPage(props({ ends_with: "Close" })));
+    await waitFor(() => expect(region.textContent).toBe("Selected cases: 3, borderline: 1"));
+    expect(screen.getByRole("status")).toBe(region);
+
+    vi.mocked(callApi).mockRejectedValue(new ApiProblem(503, "Query timeout", undefined, "about:blank", "r"));
+    view.rerender(await VariantsPage(props({ ends_with: "Ship" })));
+    await waitFor(() => expect(region.textContent).toBe("The ranking could not be loaded: Query timeout"));
+  });
+
+  it("moves the focus to the ranking when the filter is cleared", async () => {
+    serve({ grouping: ok(grouping), activities: ok(activities) });
+    vi.mocked(callApi).mockResolvedValue({ ...filtered, next_cursor: null });
+    await renderPage({ ends_with: "Close" });
+    await userEvent.click(await screen.findByRole("button", { name: "Clear the filter" }));
+    expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Ranking" }));
+  });
+
   it("loads nothing for an unreadable address and does not repeat the value", async () => {
     serve({ grouping: ok(grouping), activities: ok(activities) });
     await renderPage({ from: "tomorrow" });
-    expect(screen.getByRole("alert").textContent).toContain("Correct From");
+    const ranking = within(screen.getByRole("region", { name: "Ranking" }));
+    expect(ranking.getByRole("alert").textContent).toContain("Correct From");
+    expect(screen.getByLabelText("From").getAttribute("aria-invalid")).toBe("true");
     expect(document.body.textContent).not.toContain("tomorrow");
     expect(callApi).not.toHaveBeenCalled();
   });

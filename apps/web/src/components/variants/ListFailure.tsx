@@ -8,14 +8,17 @@ export function ListFailure({
   error,
   loading,
   onRetry,
+  announce = true,
 }: {
   what: string;
   error: string;
   loading: boolean;
   onRetry: () => void;
+  /** False where the caller announces the failure in a live region of its own. */
+  announce?: boolean;
 }) {
   return (
-    <div className={ui.notice} role="alert">
+    <div className={ui.notice} role={announce ? "alert" : undefined}>
       <p>
         {what} could not be loaded: {error}
       </p>

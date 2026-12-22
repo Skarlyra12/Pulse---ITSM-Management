@@ -56,6 +56,8 @@ function Steps({
           <input
             id={`${id}-search`}
             type="search"
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error ? `${id}-error` : undefined}
             className={ui.input}
             value={search}
             onChange={(event) => setSearch(event.target.value)}
@@ -99,27 +101,42 @@ function fields(filter: CaseFilter) {
   };
 }
 
+const UNREADABLE = "The address gives a value here that cannot be read";
+
+/** The messages of the controls whose values in the address cannot be read. */
+function addressErrors(unreadable: string[], filter: CaseFilter): Errors {
+  const errors: Errors = {};
+  if (unreadable.includes("From")) errors.from = UNREADABLE;
+  // A readable To that is refused is one that does not come after From.
+  if (unreadable.includes("To")) errors.to = filter.to ? "To has to be later than From" : UNREADABLE;
+  if (unreadable.includes("First step")) errors.starts_with = UNREADABLE;
+  if (unreadable.includes("Last step")) errors.ends_with = UNREADABLE;
+  return errors;
+}
+
 /** From, To, first step and last step. It hands over a filter; the address holds it. */
 export function FilterForm({
   filter,
+  unreadable = [],
   activities,
   activitiesFailed,
   onApply,
 }: {
   filter: CaseFilter;
+  unreadable?: string[];
   /** Activities that have a step. */
   activities: string[];
   activitiesFailed: boolean;
   onApply: (next: CaseFilter) => void;
 }) {
   const id = useId();
-  const key = JSON.stringify(filter);
+  const key = JSON.stringify([filter, unreadable]);
   const [draft, setDraft] = useState({ key, ...fields(filter) });
-  const [errors, setErrors] = useState<Errors>({});
+  const [errors, setErrors] = useState<Errors>(() => addressErrors(unreadable, filter));
   // The address changed (the filter was cleared, or the reader went back): show what it holds.
   if (draft.key !== key) {
     setDraft({ key, ...fields(filter) });
-    setErrors({});
+    setErrors(addressErrors(unreadable, filter));
   }
 
   function submit(event: FormEvent) {
@@ -141,7 +158,9 @@ export function FilterForm({
 
   return (
     <form className={ui.form} onSubmit={submit} aria-label="Filter the cases" noValidate>
-      <p className={ui.hint}>Times are UTC. From is included, To is not.</p>
+      <p id={`${id}-hint`} className={ui.hint}>
+        Times are UTC, written as 2026-03-02 or 2026-03-02 09:00:00. From is included, To is not.
+      </p>
       <div className={ui.fieldGrid}>
         {(["from", "to"] as const).map((name) => (
           <div key={name} className={ui.field}>
@@ -154,7 +173,7 @@ export function FilterForm({
               value={draft[name]}
               placeholder="2026-03-02 09:00:00"
               aria-invalid={errors[name] ? true : undefined}
-              aria-describedby={errors[name] ? `${id}-${name}-error` : undefined}
+              aria-describedby={errors[name] ? `${id}-hint ${id}-${name}-error` : `${id}-hint`}
               onChange={(event) => setDraft({ ...draft, [name]: event.target.value })}
             />
             {errors[name] ? (
