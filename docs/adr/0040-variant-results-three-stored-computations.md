@@ -1,6 +1,6 @@
 # ADR-0040: Variant results are three stored computations, each with its own identity
 
-- Status: Proposed (G1 of Phase 05, 2026-12-21)
+- Status: Accepted (G2 of Phase 05, 2026-12-22)
 - Date: 2026-12-21
 
 ## Context
