@@ -7,22 +7,24 @@ held against deletion. A limit, a missing dataset, a version this worker does no
 invariant ends the job as failed with a stable code; an incomplete result is never stored.
 
 The three kinds of job (grouping, comparison, clustering) go through the same four steps, each
-kind behind one small interface, ``Computation``. Only ``grouping`` is registered now: a job of
-another kind fails with ``algorithm_version_mismatch``, as a job of a version this worker does
-not run does. This is a fourth copy of the pipeline skeleton (TB-13); its removal is planned
-before Phase 06, and the shape is kept for that.
+kind behind one small interface, ``Computation``. ``grouping`` and ``comparison`` are registered:
+a job of another kind fails with ``algorithm_version_mismatch``, as a job of a version this
+worker does not run does. A comparison reads only the stored grouping, never events. This is a
+fourth copy of the pipeline skeleton (TB-13); its removal is planned before Phase 06, and the
+shape is kept for that.
 """
 
 import io
 import platform
 import time
 import uuid
+from dataclasses import dataclass
 from typing import Any, Protocol
 
 import polars as pl
 import structlog
 from psycopg import sql
-from sqlalchemy import Connection, Engine, select
+from sqlalchemy import Connection, Engine, Select, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 
 from pulse import __version__
@@ -34,20 +36,32 @@ from pulse.modules.event_logs.service import (
     read_dataset_identity,
     read_trace_events,
 )
-from pulse.modules.variants import jobs
+from pulse.modules.variants import filters, jobs
 from pulse.modules.variants.engine import (
     ALGORITHM,
     ALGORITHM_VERSION,
     CONFIG,
     SCHEMA_VERSION,
     Grouping,
+    comparison,
     group,
     violations,
 )
 from pulse.modules.variants.engine import checksum as grouping_checksum
-from pulse.modules.variants.identity import grouping_id_for
+from pulse.modules.variants.engine.filters import CaseFilter
+from pulse.modules.variants.identity import (
+    comparison_cache_key,
+    comparison_id_for,
+    grouping_id_for,
+)
 from pulse.modules.variants.jobs import ClaimedVariantJob
-from pulse.modules.variants.models import VariantGrouping, VariantKind
+from pulse.modules.variants.models import (
+    Variant,
+    VariantCase,
+    VariantComparison,
+    VariantGrouping,
+    VariantKind,
+)
 
 logger = structlog.get_logger("pulse.variants")
 
@@ -190,22 +204,208 @@ class GroupingComputation:
                 )
                 raise RuntimeError(msg)
             return grouping_id
-        copy_frame(connection, "variant_activity", _with_grouping(result.activities, grouping_id))
+        copy_frame(
+            connection,
+            "variant_activity",
+            _with_key(result.activities, "grouping_id", grouping_id),
+        )
         copy_frame(
             connection,
             "variant",
-            _with_grouping(_arrays(result.variants, "steps"), grouping_id),
+            _with_key(_arrays(result.variants, "steps"), "grouping_id", grouping_id),
         )
         copy_frame(
             connection,
             "variant_case",
-            _with_grouping(_arrays(result.cases, "instants"), grouping_id),
+            _with_key(_arrays(result.cases, "instants"), "grouping_id", grouping_id),
         )
         return grouping_id
 
 
+# --- comparison ----------------------------------------------------------------------------
+
+_FETCH = 50_000  # rows held as Python objects at a time
+
+
+@dataclass(frozen=True, eq=False)
+class ComparisonSource:
+    """The stored rows of one grouping, with the outcome of both filters for every case."""
+
+    variants: pl.DataFrame  # comparison.VARIANT_COLUMNS
+    cases: pl.DataFrame  # comparison.CASE_COLUMNS
+    case_count: int
+    filter_a: CaseFilter
+    filter_b: CaseFilter
+    max_steps: int
+    grouping_checksum: str
+
+
+@dataclass(frozen=True, eq=False)
+class ComparisonResult:
+    compared: comparison.Comparison
+    filter_a: CaseFilter
+    filter_b: CaseFilter
+    grouping_checksum: str
+
+
+class ComparisonComputation:
+    kind = VariantKind.COMPARISON
+    algorithm = comparison.ALGORITHM
+    algorithm_version = comparison.ALGORITHM_VERSION
+
+    def read(
+        self, reader: Connection, job: ClaimedVariantJob, settings: Settings
+    ) -> ComparisonSource:
+        grouping = reader.execute(
+            select(
+                VariantGrouping.id,
+                VariantGrouping.dataset_id,
+                VariantGrouping.dataset_fingerprint,
+                VariantGrouping.checksum,
+                VariantGrouping.algorithm,
+                VariantGrouping.algorithm_version,
+                VariantGrouping.cases,
+            ).where(VariantGrouping.id == job.grouping_id)
+        ).one_or_none()
+        if grouping is None:
+            raise VariantFailedError("grouping_not_found", "the grouping no longer exists")
+        if grouping.algorithm != ALGORITHM or (
+            grouping.algorithm_version not in comparison.GROUPING_VERSIONS
+        ):
+            raise VariantFailedError(
+                "algorithm_version_mismatch",
+                "this worker does not read a grouping of that version; request it again",
+            )
+        # The limit is the requested one: it is part of the result's identity, not a setting
+        # of this worker.
+        max_steps = job.config["max_steps"]
+        filter_a = CaseFilter.from_canonical(job.config["a"])
+        filter_b = CaseFilter.from_canonical(job.config["b"])
+        key = comparison_cache_key(grouping.id, grouping.checksum, filter_a, filter_b, max_steps)
+        numbers = {
+            row.activity: row.number
+            for row in reader.execute(filters.activity_query(grouping.id, filter_a, filter_b))
+        }
+        if (
+            key != job.cache_key
+            or grouping.dataset_id != job.dataset_id
+            or grouping.dataset_fingerprint != job.dataset_fingerprint
+            or filters.unknown_names(numbers, filter_a, filter_b)
+        ):
+            raise VariantFailedError("grouping_changed", "the grouping is not the one requested")
+        variants = _read_frame(
+            reader,
+            select(Variant.number, Variant.position, Variant.steps).where(
+                Variant.grouping_id == grouping.id
+            ),
+            {"number": pl.Int32(), "position": pl.Int32(), "steps": pl.List(pl.Int32())},
+        )
+        outcomes = [
+            filters.outcome_expression(filters.resolve(found, numbers)).label(side)
+            for side, found in (("a", filter_a), ("b", filter_b))
+        ]
+        cases = _read_frame(
+            reader,
+            filters.with_variant(
+                select(VariantCase.variant_number, VariantCase.instants, *outcomes)
+            ).where(VariantCase.grouping_id == grouping.id),
+            {
+                "variant_number": pl.Int32(),
+                "instants": pl.List(pl.Int32()),
+                "a": pl.String(),
+                "b": pl.String(),
+            },
+        )
+        return ComparisonSource(
+            variants, cases, grouping.cases, filter_a, filter_b, max_steps, grouping.checksum
+        )
+
+    def compute(
+        self, job: ClaimedVariantJob, source: ComparisonSource, clock: Clock
+    ) -> ComparisonResult:
+        started = time.perf_counter()
+        compared = comparison.compare(source.variants, source.cases, source.max_steps)
+        clock.measure("computation_ms", started)
+        return ComparisonResult(
+            compared, source.filter_a, source.filter_b, source.grouping_checksum
+        )
+
+    def check(
+        self, job: ClaimedVariantJob, source: ComparisonSource, result: ComparisonResult
+    ) -> list[str]:
+        return comparison.violations(
+            result.compared, source.variants, source.cases, source.case_count
+        )
+
+    def checksum(self, result: ComparisonResult) -> str:
+        return comparison.checksum(
+            result.compared, result.filter_a, result.filter_b, result.grouping_checksum
+        )
+
+    def publish(
+        self,
+        connection: Connection,
+        job: ClaimedVariantJob,
+        result: ComparisonResult,
+        checksum: str,
+    ) -> uuid.UUID:
+        comparison_id = comparison_id_for(job.cache_key)
+        compared = result.compared
+        inserted = connection.scalar(
+            pg_insert(VariantComparison)
+            .values(
+                id=comparison_id,
+                grouping_id=job.grouping_id,
+                cache_key=job.cache_key,
+                checksum=checksum,
+                algorithm=comparison.ALGORITHM,
+                algorithm_version=comparison.ALGORITHM_VERSION,
+                schema_version=comparison.SCHEMA_VERSION,
+                filter_a=result.filter_a.canonical(),
+                filter_b=result.filter_b.canonical(),
+                max_steps=compared.max_steps,
+                compared_steps=compared.compared_steps,
+                limit_reached=compared.limit_reached,
+                totals=compared.totals.canonical(),
+                library_versions=library_versions(),
+            )
+            .on_conflict_do_nothing(index_elements=[VariantComparison.id])
+            .returning(VariantComparison.id)
+        )
+        if inserted is None:  # stored earlier: identical inputs must give identical results
+            stored = connection.scalar(
+                select(VariantComparison.checksum).where(VariantComparison.id == comparison_id)
+            )
+            if stored != checksum:
+                msg = (
+                    f"variant comparison {comparison_id} exists with checksum {stored}, "
+                    f"recomputed {checksum}"
+                )
+                raise RuntimeError(msg)
+            return comparison_id
+        copy_frame(
+            connection,
+            "variant_comparison_item",
+            _with_key(compared.items, "comparison_id", comparison_id),
+        )
+        return comparison_id
+
+
+def _read_frame(
+    reader: Connection, query: Select[*tuple[Any, ...]], schema: dict[str, pl.DataType]
+) -> pl.DataFrame:
+    """The rows of a query as a frame, fetched in parts from a server-side cursor."""
+    result = reader.execute(query.execution_options(yield_per=_FETCH))
+    parts = [
+        pl.DataFrame([tuple(row) for row in partition], schema=schema, orient="row")
+        for partition in result.partitions()
+    ]
+    return pl.concat(parts) if parts else pl.DataFrame(schema=schema)
+
+
 COMPUTATIONS: dict[VariantKind, Computation] = {
     VariantKind.GROUPING: GroupingComputation(),
+    VariantKind.COMPARISON: ComparisonComputation(),
 }
 
 
@@ -341,8 +541,9 @@ class VariantPipeline:
 # --- bulk writes ---------------------------------------------------------------------------
 
 
-def _with_grouping(frame: pl.DataFrame, grouping_id: uuid.UUID) -> pl.DataFrame:
-    return frame.select(pl.lit(str(grouping_id)).alias("grouping_id"), pl.all())
+def _with_key(frame: pl.DataFrame, column: str, result_id: uuid.UUID) -> pl.DataFrame:
+    """The rows of one result, each with the result's ID first."""
+    return frame.select(pl.lit(str(result_id)).alias(column), pl.all())
 
 
 def _arrays(frame: pl.DataFrame, column: str) -> pl.DataFrame:
