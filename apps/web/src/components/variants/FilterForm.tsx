@@ -118,7 +118,15 @@ function Steps({
   );
 }
 
-function fields(filter: CaseFilter) {
+/** What the controls of one filter hold: the times as typed. */
+export type FilterDraft = {
+  from: string;
+  to: string;
+  starts_with: string[];
+  ends_with: string[];
+};
+
+export function fields(filter: CaseFilter): FilterDraft {
   return {
     from: timeToField(filter.from),
     to: timeToField(filter.to),
@@ -167,75 +175,112 @@ export function FilterForm({
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    const found: Errors = {};
-    const from = draft.from.trim() ? timeFromField(draft.from) : null;
-    const to = draft.to.trim() ? timeFromField(draft.to) : null;
-    if (draft.from.trim() && !from) found.from = TIME_HINT;
-    if (draft.to.trim() && !to) found.to = TIME_HINT;
-    else if (from && to && !isBefore(from, to)) found.to = "To has to be later than From";
-    for (const name of ["starts_with", "ends_with"] as const) {
-      if (draft[name].length > MAX_NAMES) found[name] = `Choose at most ${MAX_NAMES} activities`;
-    }
-    setErrors(found);
-    if (Object.keys(found).length === 0) {
-      onApply({ from, to, starts_with: draft.starts_with, ends_with: draft.ends_with });
-    }
+    const found = readDraft(draft);
+    setErrors(found.errors);
+    if (found.filter) onApply(found.filter);
   }
 
   return (
     <form className={ui.form} onSubmit={submit} aria-label="Filter the cases" noValidate>
       <p id={`${id}-hint`} className={ui.hint}>
-        Times are UTC, written as 2026-03-02 or 2026-03-02 09:00:00. From is included, To is not.
+        {TIMES_HINT}
       </p>
-      <div className={ui.fieldGrid}>
-        {(["from", "to"] as const).map((name) => (
-          <div key={name} className={ui.field}>
-            <label className={ui.label} htmlFor={`${id}-${name}`}>
-              {name === "from" ? "From" : "To"}
-            </label>
-            <input
-              id={`${id}-${name}`}
-              className={ui.input}
-              value={draft[name]}
-              placeholder="2026-03-02 09:00:00"
-              aria-invalid={errors[name] ? true : undefined}
-              aria-describedby={errors[name] ? `${id}-hint ${id}-${name}-error` : `${id}-hint`}
-              onChange={(event) => setDraft({ ...draft, [name]: event.target.value })}
-            />
-            {errors[name] ? (
-              <p id={`${id}-${name}-error`} className={styles.fieldError} role="alert">
-                {errors[name]}
-              </p>
-            ) : null}
-          </div>
-        ))}
-      </div>
-      <div className={styles.stepFields}>
-        <Steps
-          legend="First step"
-          choices={activities}
-          chosen={draft.starts_with}
-          onChange={(starts_with) => setDraft({ ...draft, starts_with })}
-          failed={activitiesFailed}
-          errors={errors}
-          error={errors.starts_with}
-        />
-        <Steps
-          legend="Last step"
-          note="A chosen last step does not prove that a case is finished: work may have started after it"
-          choices={activities}
-          chosen={draft.ends_with}
-          onChange={(ends_with) => setDraft({ ...draft, ends_with })}
-          failed={activitiesFailed}
-          errors={errors}
-          error={errors.ends_with}
-        />
-      </div>
+      <FilterFields
+        draft={draft}
+        onChange={(next) => setDraft({ ...draft, ...next })}
+        errors={errors}
+        hintId={`${id}-hint`}
+        activities={activities}
+        activitiesFailed={activitiesFailed}
+      />
       <div className={ui.actions}>
         <button type="submit" className={ui.buttonPrimary}>
           Apply the filter
         </button>
       </div>
     </form>
+  );
+}
+
+export const TIMES_HINT =
+  "Times are UTC, written as 2026-03-02 or 2026-03-02 09:00:00. From is included, To is not.";
+
+/** The filter a draft describes, or the errors of its controls. */
+export function readDraft(draft: FilterDraft): { filter: CaseFilter | null; errors: Errors } {
+  const errors: Errors = {};
+  const from = draft.from.trim() ? timeFromField(draft.from) : null;
+  const to = draft.to.trim() ? timeFromField(draft.to) : null;
+  if (draft.from.trim() && !from) errors.from = TIME_HINT;
+  if (draft.to.trim() && !to) errors.to = TIME_HINT;
+  else if (from && to && !isBefore(from, to)) errors.to = "To has to be later than From";
+  for (const name of ["starts_with", "ends_with"] as const) {
+    if (draft[name].length > MAX_NAMES) errors[name] = `Choose at most ${MAX_NAMES} activities`;
+  }
+  if (Object.keys(errors).length > 0) return { filter: null, errors };
+  return { filter: { from, to, starts_with: draft.starts_with, ends_with: draft.ends_with }, errors };
+}
+
+/** The controls of one filter, shared by the ranking and by each side of a comparison. */
+export function FilterFields({
+  draft,
+  onChange,
+  errors,
+  hintId,
+  activities,
+  activitiesFailed,
+}: {
+  draft: FilterDraft;
+  onChange: (next: FilterDraft) => void;
+  errors: Errors;
+  /** The sentence that says how times are written. */
+  hintId: string;
+  activities: string[];
+  activitiesFailed: boolean;
+}) {
+  const id = useId();
+  return (
+    // One grid for all four controls, so that their edges line up.
+    <div className={styles.filterGrid}>
+      {(["from", "to"] as const).map((name) => (
+        <div key={name} className={ui.field}>
+          <label className={ui.label} htmlFor={`${id}-${name}`}>
+            {name === "from" ? "From" : "To"}
+          </label>
+          <input
+            id={`${id}-${name}`}
+            className={ui.input}
+            value={draft[name]}
+            placeholder="2026-03-02 09:00:00"
+            aria-invalid={errors[name] ? true : undefined}
+            aria-describedby={errors[name] ? `${hintId} ${id}-${name}-error` : hintId}
+            onChange={(event) => onChange({ ...draft, [name]: event.target.value })}
+          />
+          {errors[name] ? (
+            <p id={`${id}-${name}-error`} className={styles.fieldError} role="alert">
+              {errors[name]}
+            </p>
+          ) : null}
+        </div>
+      ))}
+      <Steps
+        legend="First step"
+        choices={activities}
+        chosen={draft.starts_with}
+        onChange={(starts_with) => onChange({ ...draft, starts_with })}
+        failed={activitiesFailed}
+        errors={errors}
+        error={errors.starts_with}
+      />
+      <Steps
+        legend="Last step"
+        note="A chosen last step does not prove that a case is finished: work may have started after it"
+        choices={activities}
+        chosen={draft.ends_with}
+        onChange={(ends_with) => onChange({ ...draft, ends_with })}
+        failed={activitiesFailed}
+        errors={errors}
+        error={errors.ends_with}
+      />
+    </div>
   );
 }
