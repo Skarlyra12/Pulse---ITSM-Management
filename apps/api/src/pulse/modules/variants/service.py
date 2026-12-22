@@ -72,7 +72,7 @@ __all__ = [
     "DatasetTooLargeError",
     "GroupingDetail",
     "GroupingNotSupportedError",
-    "InvalidCaseFilterProblem",
+    "InvalidFilterError",
     "LargestShare",
     "RankedVariant",
     "RankingItem",
@@ -139,7 +139,7 @@ class VariantComparisonNotFoundError(PulseError):
     code = "variant-comparison-not-found"
 
 
-class InvalidCaseFilterProblem(PulseError):
+class InvalidFilterError(PulseError):
     """The detail says which rule was broken, never what was submitted."""
 
     status = HTTPStatus.UNPROCESSABLE_ENTITY
@@ -736,7 +736,7 @@ def parse_filter(given: Mapping[str, Any]) -> CaseFilter:
     try:
         return CaseFilter.parse(given)
     except InvalidCaseFilterError as exc:
-        raise InvalidCaseFilterProblem(f"{str(exc).capitalize()}.") from exc
+        raise InvalidFilterError(f"{str(exc).capitalize()}.") from exc
 
 
 @dataclass(frozen=True)
@@ -1016,9 +1016,7 @@ async def _largest_share(session: AsyncSession, found: VariantComparison) -> Lar
     item = VariantComparisonItem
     mine = item.comparison_id == found.id
     most_a, most_b = (
-        await session.execute(
-            select(func.max(item.a_cases), func.max(item.b_cases)).where(mine)
-        )
+        await session.execute(select(func.max(item.a_cases), func.max(item.b_cases)).where(mine))
     ).one()
     if most_a is None:
         return None
@@ -1084,9 +1082,7 @@ async def list_comparison_items(
     return items, (page[-1].place if len(rows) > limit and page else None)
 
 
-def _side_condition(
-    side: str, a: ColumnElement[str], b: ColumnElement[str]
-) -> ColumnElement[bool]:
+def _side_condition(side: str, a: ColumnElement[str], b: ColumnElement[str]) -> ColumnElement[bool]:
     if side == "a":
         return a == SELECTED
     if side == "b":

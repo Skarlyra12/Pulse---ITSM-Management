@@ -2139,9 +2139,8 @@ def test_a_filtered_ranking_is_the_one_worked_out_by_hand_and_its_cursors_are_it
         "ends_with": None,
         "version": 1,
     }
-    assert pages(api, RANKING, grouping_id=grouping_id, params={**day, "limit": 1}) == (
-        ranking["items"]
-    )
+    paged = pages(api, RANKING, grouping_id=grouping_id, params={**day, "limit": 1})
+    assert paged == ranking["items"]
     nothing = get(api, RANKING, grouping_id=grouping_id, params={"from": "2030-01-01T00:00:00Z"})
     assert (nothing["items"], nothing["variants"], nothing["variants_for_80_percent"]) == ([], 0, 0)
     assert (nothing["totals"]["selected"], nothing["totals"]["out"]) == (0, 11)

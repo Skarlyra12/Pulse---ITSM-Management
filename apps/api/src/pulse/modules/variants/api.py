@@ -107,7 +107,7 @@ def requested_filter(
     if (given.from_, given.to, given.starts_with, given.ends_with) == (None, None, None, None):
         return None
     if any(len(request.query_params.getlist(name)) > 1 for name in ("from", "to")):
-        raise service.InvalidCaseFilterProblem("A period has one `from` and one `to`.")
+        raise service.InvalidFilterError("A period has one `from` and one `to`.")
     return service.parse_filter(
         {
             "period": {"from": given.from_, "to": given.to},
@@ -406,7 +406,7 @@ async def list_cases(
     limit: CaseLimit = 100,
 ) -> VariantCasePage:
     if outcome is not None and case_filter is None:
-        raise service.InvalidCaseFilterProblem("An outcome needs a filter.")
+        raise service.InvalidFilterError("An outcome needs a filter.")
     extra = () if case_filter is None else (_filter_key(case_filter), outcome)
     scope = cursor_scope(
         "variant-cases/1",
