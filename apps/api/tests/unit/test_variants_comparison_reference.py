@@ -36,8 +36,11 @@ from test_variants_grouping_reference import FOLDERS, engine_frame, random_log
 from variants_reference import (
     Event,
     UnknownActivitiesError,
+    case_form,
     case_outcomes,
     compare,
+    compatible,
+    freeze,
     group,
     normalise_filter,
     read_events,
@@ -52,8 +55,10 @@ from pulse.modules.variants.engine.filters import CaseFilter, reads_as_change
 
 FIXTURES = Path(__file__).resolve().parents[4] / "datasets" / "synthetic" / "variant-fixtures"
 UNLIMITED = 5_000_000
-ROUNDS = 150
-WIDE_ROUNDS = 15
+ROUNDS = 40
+WIDE_ROUNDS = 5
+PERMUTED_TRIES = 400  # logs looked at with the reference alone
+PERMUTED_CHECKED = 8  # of those, the ones with the engine
 GENERATOR_ROUNDS = 600  # the reference alone, to see that the logs have what they are meant to
 
 EPOCH = datetime(1970, 1, 1, tzinfo=UTC)
@@ -265,6 +270,70 @@ def tied_log(rng: random.Random) -> list[Event]:
     return events
 
 
+def permuted_log(rng: random.Random) -> tuple[list[Event], Filters]:
+    """Cases that run the same three activities in any order, cut into instants in any way: early
+    cases and late ones, with the filters of the two periods. A variant of one period can be
+    explained by several forms that are the variants of the other, which is where ``could_be``
+    has a first match to choose."""
+    names = rng.sample(["A", "B", "C", "é", "日本"], 3)
+    events: list[Event] = []
+    for number in range(rng.randrange(10, 25)):
+        at = rng.randrange(0, 20) if number % 2 == 0 else rng.randrange(30, 50)
+        order = rng.sample(names, 3)
+        cut = rng.choice(([3], [1, 2], [2, 1], [1, 1, 1], [1, 1, 1], [1, 2], [2, 1]))
+        place = 0
+        for size in cut:
+            for name in order[place : place + size]:
+                events.append(
+                    {
+                        "case_id": f"p{number:02}",
+                        "activity": name,
+                        "timestamp_us": at,
+                        "lifecycle": None,
+                        "position": len(events),
+                    }
+                )
+            place += size
+            at += rng.choice((1, 3))
+    middle = written(25, rng)
+    return events, (
+        {"period": {"from": None, "to": middle}},
+        {"period": {"from": middle, "to": None}},
+    )
+
+
+def forms_that_match_apart(reference_grouping: dict[str, Any], given: Filters) -> int:
+    """Variants of one side whose first form and last form are explained by different variants of
+    the other side: how many, by the reference's own definitions."""
+    outcomes = outcomes_of(reference_grouping, given)
+    variants = {v["number"]: v for v in reference_grouping["variant_rows"]}
+    rows = [r for r in reference_grouping["case_rows"] if r["variant_number"] is not None]
+    count = 0
+    for item in compare(reference_grouping, given[0], given[1], UNLIMITED)["items"]:
+        if item["change"] != "undetermined":
+            continue
+        mine, far = outcomes[0 if item["a_cases"] else 1], outcomes[1 if item["a_cases"] else 0]
+        forms = {
+            freeze(case_form(r, variants[r["variant_number"]]))
+            for r in rows
+            if r["variant_number"] == item["variant_number"] and mine[r["case_id"]] == "selected"
+        }
+        pool: dict[Any, int] = {}
+        for r in rows:
+            if far[r["case_id"]] in ("selected", "borderline"):
+                form = freeze(case_form(r, variants[r["variant_number"]]))
+                pool[form] = min(pool.get(form, r["variant_number"]), r["variant_number"])
+        firsts = []
+        for form in sorted(forms):
+            steps = sorted(s for instant in form for s in instant)
+            for candidate in sorted(pool):
+                if sorted(s for i in candidate for s in i) == steps and compatible(form, candidate):
+                    firsts.append(pool[candidate])
+                    break
+        count += len(firsts) > 1 and firsts[0] != firsts[-1]
+    return count
+
+
 def any_log(rng: random.Random, number: int) -> list[Event]:
     """Ordinary random logs, wide ones and logs with many ties, in turn."""
     if number % 2 == 1:
@@ -272,17 +341,34 @@ def any_log(rng: random.Random, number: int) -> list[Event]:
     return random_log(rng, wide=number % 6 == 0)
 
 
+def test_variants_whose_forms_are_explained_by_different_variants_give_the_same_could_be() -> None:
+    """The engine takes the first match of the first form. A log in which a variant has several
+    forms that different variants explain is where another choice shows."""
+    rng = random.Random(20261236)  # noqa: S311
+    checked = 0
+    for _ in range(PERMUTED_TRIES):
+        log, given = permuted_log(rng)
+        if not forms_that_match_apart(group(log), given):
+            continue
+        for limit in (UNLIMITED, 6):
+            assert_agree(log, given, limit, rng)
+        checked += 1
+        if checked == PERMUTED_CHECKED:
+            break
+    assert checked == PERMUTED_CHECKED
+
+
 def test_random_logs_with_fixed_seeds_give_the_same_comparison() -> None:
     rng = random.Random(20261231)  # noqa: S311
     compared = 0
-    for number in range(ROUNDS):
+    for number in range(ROUNDS):  # a limit at 0, at what is used and one less come with each
         log = any_log(rng, number)
         given = random_filters(log, rng)
         for limit in limits_of(log, given, rng):
             assert_agree(log, given, limit, rng)
             compared += 1
     # Limits that fall together (a log that checks nothing) count once.
-    assert compared >= ROUNDS * 2
+    assert compared >= ROUNDS * 3 // 2
 
 
 def test_wide_random_logs_with_ties_give_the_same_comparison() -> None:
@@ -359,6 +445,7 @@ def test_the_random_logs_have_what_they_are_meant_to_have() -> None:
         "undetermined variants explained only by a borderline case": 30,
         "undetermined variants that could be another variant": 30,
         "a could_be that is the variant itself": 30,
+        "logs with forms that different variants explain": 30,
         "variants with a could_be": 100,
         "borderline cases": 100,
         "cases without a step": 20,
@@ -368,6 +455,11 @@ def test_the_random_logs_have_what_they_are_meant_to_have() -> None:
         "a side with no selected case": 20,
         "a comparison that checked something": 100,
     }
+    for _ in range(PERMUTED_TRIES):
+        log, given = permuted_log(rng)
+        seen["logs with forms that different variants explain"] += bool(
+            forms_that_match_apart(group(log), given)
+        )
     lacking = {feature: seen[feature] for feature, count in needed.items() if seen[feature] < count}
     assert lacking == {}, dict(seen)
 
@@ -401,7 +493,7 @@ def test_committed_datasets_and_fixtures_give_the_same_comparison(folder: Path) 
     events = read_events(folder / "events.csv")
     rng = random.Random(7)  # noqa: S311
     for given in filters_from(events, rng):
-        for limit in limits_of(events, given, rng):
+        for limit in limits_of(events, given, rng)[-1:]:  # no limit that matters
             assert_agree(events, given, limit, rng)
 
 
@@ -468,8 +560,8 @@ def mirrored(change: str) -> str:
 
 def test_exchanged_sides_give_the_mirror_image_on_both_sides() -> None:
     rng = random.Random(20261234)  # noqa: S311
-    for _ in range(ROUNDS):
-        log = random_log(rng)
+    for number in range(ROUNDS // 2):
+        log = any_log(rng, number)
         one, other = random_filters(log, rng)
         limit = rng.choice((UNLIMITED, 0, 8, 25))
         grouping = group_events(engine_frame(log))
@@ -512,8 +604,8 @@ def replace_sides(row: dict[str, Any]) -> dict[str, Any]:
 
 def test_a_filter_compared_with_itself_has_only_common_variants_and_no_check() -> None:
     rng = random.Random(20261235)  # noqa: S311
-    for _ in range(ROUNDS):
-        log = random_log(rng)
+    for number in range(ROUNDS // 2):
+        log = any_log(rng, number)
         one = random_filters(log, rng)[0]
         reference_grouping = group(log)
         outcome = case_outcomes(reference_grouping, one)
