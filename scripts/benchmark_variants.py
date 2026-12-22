@@ -54,10 +54,13 @@ import random
 import re
 import resource
 import shutil
+import socket
 import statistics
 import subprocess
 import sys
 import time
+import urllib.parse
+import urllib.request
 import uuid
 from datetime import date, timedelta
 from pathlib import Path
@@ -501,11 +504,57 @@ def _stats(values: list[float]) -> dict[str, float]:
     }
 
 
+class _Server:
+    """The API of the product in a process of its own, on a free local port, as it is deployed:
+    uvicorn and ``pulse.main:create_app``. The production image has no test client, and a real
+    server also times what a client sees."""
+
+    def __init__(self, database_url: str, scenario: str) -> None:
+        with socket.socket() as probe:
+            probe.bind(("127.0.0.1", 0))
+            self.port = probe.getsockname()[1]
+        environment = {
+            **os.environ,
+            "PULSE_DATABASE_URL": database_url,
+            "PULSE_REDIS_URL": os.environ.get("PULSE_REDIS_URL", "redis://127.0.0.1:6379/15"),
+            "PULSE_LOG_LEVEL": "WARNING",
+        }
+        limit = _limit_for(scenario)
+        if limit is not None:
+            environment["PULSE_VARIANTS_MAX_EVENTS"] = str(limit)
+        command = [
+            sys.executable, "-m", "uvicorn", "--factory", "pulse.main:create_app",
+            "--host", "127.0.0.1", "--port", str(self.port), "--log-level", "warning",
+            "--no-access-log",
+        ]  # fmt: skip
+        self.process = subprocess.Popen(command, env=environment)  # noqa: S603
+        deadline = time.monotonic() + 60
+        while True:
+            try:
+                with urllib.request.urlopen(self.url("/health/live"), timeout=2):  # noqa: S310
+                    return
+            except OSError:
+                if time.monotonic() > deadline or self.process.poll() is not None:
+                    self.stop()
+                    msg = "the API did not start"
+                    raise RuntimeError(msg) from None
+                time.sleep(0.2)
+
+    def url(self, path: str, query: dict[str, Any] | None = None) -> str:
+        suffix = f"?{urllib.parse.urlencode(query)}" if query else ""
+        return f"http://127.0.0.1:{self.port}{path}{suffix}"
+
+    def stop(self) -> None:
+        self.process.terminate()
+        try:
+            self.process.wait(timeout=10)
+        except subprocess.TimeoutExpired:
+            self.process.kill()
+            self.process.wait()
+
+
 def _pages(database_url: str, scenario: str, plan: dict[str, Any]) -> dict[str, Any]:
     """The first and the middle page of three lists through the HTTP API, five times each."""
-    from fastapi.testclient import TestClient  # noqa: PLC0415
-
-    from pulse.main import create_app  # noqa: PLC0415
     from pulse.pagination import cursor_scope, encode_cursor  # noqa: PLC0415
 
     gid = plan["grouping_id"]
@@ -535,30 +584,31 @@ def _pages(database_url: str, scenario: str, plan: dict[str, Any]) -> dict[str, 
         ),
     }
     pages: dict[str, Any] = {}
-    with TestClient(create_app(_settings(database_url, _limit_for(scenario)))) as client:
+    server = _Server(database_url, scenario)
+    try:
         for name, (path, params, cursor) in requests.items():
             query: dict[str, Any] = {**params, "limit": PAGE_SIZE}
             if cursor is not None:
                 query["cursor"] = cursor
             latencies = []
-            response = None
+            content = b""
             for _ in range(PAGE_REQUESTS):
                 started = time.perf_counter()
-                response = client.get(path, params=query)
+                # An HTTP error raises here, with its status: a page that fails is not timed.
+                with urllib.request.urlopen(server.url(path, query), timeout=60) as response:  # noqa: S310
+                    content = response.read()
                 latencies.append((time.perf_counter() - started) * 1000)
-                if response.status_code != 200:
-                    msg = f"{name}: HTTP {response.status_code}"
-                    raise RuntimeError(msg)
-            assert response is not None  # noqa: S101
-            body = response.json()
+            body = json.loads(content)
             pages[name] = {
                 **_stats(latencies),
                 "items": len(body["items"]),
-                "bytes": len(response.content),
+                "bytes": len(content),
                 "samples_ms": [round(value, 1) for value in latencies],
             }
             if name == "ranking.first":
                 pages["variants_for_80_percent"] = body["variants_for_80_percent"]
+    finally:
+        server.stop()
     return pages
 
 
