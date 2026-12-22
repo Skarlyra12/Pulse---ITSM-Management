@@ -7,9 +7,10 @@ held against deletion. A limit, a missing dataset, a version this worker does no
 invariant ends the job as failed with a stable code; an incomplete result is never stored.
 
 The three kinds of job (grouping, comparison, clustering) go through the same four steps, each
-kind behind one small interface, ``Computation``. ``grouping`` and ``comparison`` are registered:
-a job of another kind fails with ``algorithm_version_mismatch``, as a job of a version this
-worker does not run does. A comparison reads only the stored grouping, never events. This is a
+kind behind one small interface, ``Computation``. All three are registered: a job of a kind
+without one fails with ``algorithm_version_mismatch``, as a job of a version this worker does not
+run does. A comparison and a clustering read only the stored grouping, never events. A
+computation calls ``progress`` as it goes, so that the lease of a long one is renewed. This is a
 fourth copy of the pipeline skeleton (TB-13); its removal is planned before Phase 06, and the
 shape is kept for that.
 """
@@ -18,6 +19,7 @@ import io
 import platform
 import time
 import uuid
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any, Protocol
 
@@ -48,8 +50,12 @@ from pulse.modules.variants.engine import (
     violations,
 )
 from pulse.modules.variants.engine import checksum as grouping_checksum
+from pulse.modules.variants.engine import clustering as clustering_engine
 from pulse.modules.variants.engine.filters import CaseFilter
 from pulse.modules.variants.identity import (
+    CLUSTERING_GROUPING_VERSIONS,
+    clustering_cache_key,
+    clustering_id_for,
     comparison_cache_key,
     comparison_id_for,
     grouping_id_for,
@@ -58,6 +64,7 @@ from pulse.modules.variants.jobs import ClaimedVariantJob
 from pulse.modules.variants.models import (
     Variant,
     VariantCase,
+    VariantClustering,
     VariantComparison,
     VariantGrouping,
     VariantKind,
@@ -98,7 +105,9 @@ class Computation(Protocol):
 
     def read(self, reader: Connection, job: ClaimedVariantJob, settings: Settings) -> Any: ...
 
-    def compute(self, job: ClaimedVariantJob, source: Any, clock: Clock) -> Any: ...
+    def compute(
+        self, job: ClaimedVariantJob, source: Any, clock: Clock, progress: Callable[[], None]
+    ) -> Any: ...
 
     def check(self, job: ClaimedVariantJob, source: Any, result: Any) -> list[str]: ...
 
@@ -150,7 +159,13 @@ class GroupingComputation:
             )
         return GroupingSource(read_trace_events(reader, job.dataset_id), identity)
 
-    def compute(self, job: ClaimedVariantJob, source: GroupingSource, clock: Clock) -> Grouping:
+    def compute(
+        self,
+        job: ClaimedVariantJob,
+        source: GroupingSource,
+        clock: Clock,
+        progress: Callable[[], None],
+    ) -> Grouping:
         started = time.perf_counter()
         grouping = group(source.take_events())
         clock.measure("computation_ms", started)
@@ -321,7 +336,11 @@ class ComparisonComputation:
         )
 
     def compute(
-        self, job: ClaimedVariantJob, source: ComparisonSource, clock: Clock
+        self,
+        job: ClaimedVariantJob,
+        source: ComparisonSource,
+        clock: Clock,
+        progress: Callable[[], None],
     ) -> ComparisonResult:
         started = time.perf_counter()
         compared = comparison.compare(source.variants, source.cases, source.max_steps)
@@ -391,6 +410,146 @@ class ComparisonComputation:
         return comparison_id
 
 
+# --- clustering ----------------------------------------------------------------------------
+
+
+@dataclass(frozen=True, eq=False)
+class ClusteringSource:
+    """Every variant of one grouping, and the budgets that were requested."""
+
+    variants: pl.DataFrame  # clustering_engine.INPUT_COLUMNS
+    max_variants: int
+    max_steps: int
+    grouping_checksum: str
+
+
+@dataclass(frozen=True, eq=False)
+class ClusteringResult:
+    clustered: clustering_engine.Clustering
+    grouping_checksum: str
+
+
+class ClusteringComputation:
+    kind = VariantKind.CLUSTERING
+    algorithm = clustering_engine.ALGORITHM
+    algorithm_version = clustering_engine.ALGORITHM_VERSION
+
+    def read(
+        self, reader: Connection, job: ClaimedVariantJob, settings: Settings
+    ) -> ClusteringSource:
+        grouping = reader.execute(
+            select(
+                VariantGrouping.id,
+                VariantGrouping.dataset_id,
+                VariantGrouping.dataset_fingerprint,
+                VariantGrouping.checksum,
+                VariantGrouping.algorithm,
+                VariantGrouping.algorithm_version,
+            ).where(VariantGrouping.id == job.grouping_id)
+        ).one_or_none()
+        if grouping is None:
+            raise VariantFailedError("grouping_not_found", "the grouping no longer exists")
+        if grouping.algorithm != ALGORITHM or (
+            grouping.algorithm_version not in CLUSTERING_GROUPING_VERSIONS
+        ):
+            raise VariantFailedError(
+                "algorithm_version_mismatch",
+                "this worker does not read a grouping of that version; request it again",
+            )
+        # The budgets are the requested ones: they are part of the result's identity, not
+        # settings of this worker.
+        max_variants, max_steps = job.config["max_variants"], job.config["max_steps"]
+        key = clustering_cache_key(grouping.id, grouping.checksum, max_variants, max_steps)
+        if (
+            key != job.cache_key
+            or grouping.dataset_id != job.dataset_id
+            or grouping.dataset_fingerprint != job.dataset_fingerprint
+        ):
+            raise VariantFailedError("grouping_changed", "the grouping is not the one requested")
+        variants = _read_frame(
+            reader,
+            select(Variant.number, Variant.position, Variant.cases, Variant.steps).where(
+                Variant.grouping_id == grouping.id
+            ),
+            {
+                "number": pl.Int32(),
+                "position": pl.Int32(),
+                "cases": pl.Int32(),
+                "steps": pl.List(pl.Int32()),
+            },
+        )
+        return ClusteringSource(variants, max_variants, max_steps, grouping.checksum)
+
+    def compute(
+        self,
+        job: ClaimedVariantJob,
+        source: ClusteringSource,
+        clock: Clock,
+        progress: Callable[[], None],
+    ) -> ClusteringResult:
+        started = time.perf_counter()
+        clustered = clustering_engine.cluster(
+            source.variants, source.max_variants, source.max_steps, progress
+        )
+        clock.measure("computation_ms", started)
+        return ClusteringResult(clustered, source.grouping_checksum)
+
+    def check(
+        self, job: ClaimedVariantJob, source: ClusteringSource, result: ClusteringResult
+    ) -> list[str]:
+        return clustering_engine.violations(result.clustered, source.variants)
+
+    def checksum(self, result: ClusteringResult) -> str:
+        return clustering_engine.checksum(result.clustered, result.grouping_checksum)
+
+    def publish(
+        self,
+        connection: Connection,
+        job: ClaimedVariantJob,
+        result: ClusteringResult,
+        checksum: str,
+    ) -> uuid.UUID:
+        clustering_id = clustering_id_for(job.cache_key)
+        clustered = result.clustered
+        inserted = connection.scalar(
+            pg_insert(VariantClustering)
+            .values(
+                id=clustering_id,
+                grouping_id=job.grouping_id,
+                cache_key=job.cache_key,
+                checksum=checksum,
+                algorithm=clustering_engine.ALGORITHM,
+                algorithm_version=clustering_engine.ALGORITHM_VERSION,
+                schema_version=clustering_engine.SCHEMA_VERSION,
+                max_variants=clustered.max_variants,
+                max_steps=clustered.max_steps,
+                min_cases=clustered.min_cases,
+                unavailable=clustered.unavailable,
+                scope=clustering_engine.scope_json(clustered),
+                library_versions=library_versions(),
+            )
+            .on_conflict_do_nothing(index_elements=[VariantClustering.id])
+            .returning(VariantClustering.id)
+        )
+        if inserted is None:  # stored earlier: identical inputs must give identical results
+            stored = connection.scalar(
+                select(VariantClustering.checksum).where(VariantClustering.id == clustering_id)
+            )
+            if stored != checksum:
+                msg = (
+                    f"variant clustering {clustering_id} exists with checksum {stored}, "
+                    f"recomputed {checksum}"
+                )
+                raise RuntimeError(msg)
+            return clustering_id
+        copy_frame(
+            connection,
+            "variant_cluster_member",
+            _with_key(clustered.members, "clustering_id", clustering_id),
+        )
+        return clustering_id
+
+
 def _read_frame(
     reader: Connection, query: Select[*tuple[Any, ...]], schema: dict[str, pl.DataType]
 ) -> pl.DataFrame:
@@ -406,7 +565,11 @@ def _read_frame(
 COMPUTATIONS: dict[VariantKind, Computation] = {
     VariantKind.GROUPING: GroupingComputation(),
     VariantKind.COMPARISON: ComparisonComputation(),
+    VariantKind.CLUSTERING: ClusteringComputation(),
 }
+
+# A computation reports progress far more often than a lease needs renewing.
+_RENEWAL_SECONDS = 5.0
 
 
 def library_versions() -> dict[str, str]:
@@ -491,7 +654,7 @@ class VariantPipeline:
         clock.measure("retrieval_ms", started)
         self._heartbeat(job)
 
-        result = computation.compute(job, source, clock)
+        result = computation.compute(job, source, clock, self._throttled_heartbeat(job))
         started = time.perf_counter()
         problems = computation.check(job, source, result)
         clock.measure("verification_ms", started)
@@ -527,6 +690,20 @@ class VariantPipeline:
     def _heartbeat(self, job: ClaimedVariantJob) -> None:
         with self.engine.begin() as connection:
             self._renew(connection, job)
+
+    def _throttled_heartbeat(self, job: ClaimedVariantJob) -> Callable[[], None]:
+        """Renews the lease when some time has passed since the last renewal: every few seconds,
+        and well before a short lease runs out. A lost lease ends the computation."""
+        interval = min(_RENEWAL_SECONDS, self.settings.variants_lease_seconds / 4)
+        renewed = time.monotonic()
+
+        def progress() -> None:
+            nonlocal renewed
+            if time.monotonic() - renewed >= interval:
+                self._heartbeat(job)
+                renewed = time.monotonic()
+
+        return progress
 
     def _fail(self, job: ClaimedVariantJob, code: str, detail: str, log: Any) -> Outcome:
         with self.engine.begin() as connection:

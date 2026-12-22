@@ -1,4 +1,4 @@
-"""HTTP routes of the variant explorer (grouping, filters and comparisons)."""
+"""HTTP routes of the variant explorer (grouping, filters, comparisons, clusters)."""
 
 import uuid
 from dataclasses import dataclass
@@ -20,23 +20,33 @@ from pulse.modules.variants.jobs import VariantQueue
 from pulse.modules.variants.models import VariantJob as JobRow
 from pulse.modules.variants.models import VariantStatus
 from pulse.modules.variants.schemas import (
+    CLUSTER_GUARANTEE_RULES,
     FILTER_RULES,
     MAX_NAMES,
     MAX_TIME_LENGTH,
     ActivityName,
     CaseOutcome,
     Change,
+    LeftOutReason,
     Side,
     VariantActivity,
     VariantActivityPage,
     VariantCase,
     VariantCasePage,
+    VariantClustering,
+    VariantClusteringPage,
+    VariantClusteringSummary,
+    VariantClusterMember,
+    VariantClusterMemberPage,
+    VariantClusterPage,
     VariantComparison,
     VariantComparisonItem,
     VariantComparisonItemPage,
     VariantComparisonPage,
     VariantComparisonRequest,
     VariantComparisonSummary,
+    VariantDifference,
+    VariantExcludedPage,
     VariantGrouping,
     VariantGroupingPage,
     VariantGroupingSummary,
@@ -174,6 +184,17 @@ def _created_key(cursor: str | None, scope: str) -> tuple[datetime, uuid.UUID] |
         return moment.astimezone(UTC), uuid.UUID(last)
     except (ValueError, TypeError, AttributeError, OverflowError) as exc:
         raise InvalidCursorError("The cursor is not one this API issued.") from exc
+
+
+def _member_key(cursor: str | None, scope: str) -> tuple[int, int] | None:
+    """A cluster member's place: its distance, then its ranking position."""
+    if cursor is None:
+        return None
+    key = decode_cursor(cursor, 2, scope=scope)
+    for value in key:
+        if not isinstance(value, int) or isinstance(value, bool) or not 0 <= value <= INT32_MAX:
+            raise InvalidCursorError("The cursor is not one this API issued.")
+    return key[0], key[1]
 
 
 # --- requests and jobs ---------------------------------------------------------------------
@@ -590,3 +611,214 @@ async def list_comparison_cases(
         items=[VariantCase.of(row) for row in found],
         next_cursor=encode_cursor([after], scope=scope) if after is not None else None,
     )
+
+
+# --- clusters and differences (ADR-0042) ---------------------------------------------------
+
+ClusteringId = Annotated[uuid.UUID, Path()]
+MaxEdits = Annotated[
+    int,
+    Query(ge=1, le=3, description="The threshold: a member is at most this far from the first."),
+]
+
+
+@router.post(
+    "/variant-groupings/{grouping_id}/clusterings",
+    status_code=status.HTTP_202_ACCEPTED,
+    summary="Group near-identical variants of one grouping",
+    description=(
+        "Returns the job for this grouping and the configured budgets: a new one (202), one "
+        "already pending or running (202), or the completed one whose clustering already "
+        "exists (200). There is no body. Poll the job at `Location`. " + CLUSTER_GUARANTEE_RULES
+    ),
+    responses={
+        status.HTTP_200_OK: {"model": VariantJob, "description": "Already computed."},
+        status.HTTP_404_NOT_FOUND: NOT_FOUND,
+        status.HTTP_409_CONFLICT: {
+            "model": ProblemDetail,
+            "description": "A grouping of a version this code does not read "
+            "(`grouping-not-supported`): request the grouping again.",
+        },
+    },
+)
+async def request_clustering(
+    grouping_id: GroupingId,
+    response: Response,
+    session: Session,
+    settings: AppSettings,
+    queue: Queue,
+) -> VariantJob:
+    job, created = await service.request_clustering(session, settings, queue, grouping_id)
+    return _accepted(response, job, created)
+
+
+@router.get(
+    "/variant-groupings/{grouping_id}/clusterings",
+    summary="A grouping's clusterings, newest first",
+    responses={status.HTTP_404_NOT_FOUND: NOT_FOUND},
+)
+async def list_clusterings(
+    grouping_id: GroupingId,
+    session: Session,
+    settings: AppSettings,
+    cursor: Cursor = None,
+    limit: VariantLimit = 50,
+) -> VariantClusteringPage:
+    scope = cursor_scope("variant-clusterings/1", grouping_id)
+    found, after = await service.list_clusterings(
+        session,
+        grouping_id,
+        after=_created_key(cursor, scope),
+        limit=limit,
+        timeout_ms=settings.provenance_timeout_ms,
+    )
+    return VariantClusteringPage(
+        items=[VariantClusteringSummary.of(row) for row in found],
+        next_cursor=encode_cursor([after[0].isoformat(), str(after[1])], scope=scope)
+        if after is not None
+        else None,
+    )
+
+
+@router.get(
+    "/variant-clusterings/{clustering_id}",
+    summary="A clustering: budgets, scope, why there are no clusters, identity and checksum",
+    description=CLUSTER_GUARANTEE_RULES,
+    responses={status.HTTP_404_NOT_FOUND: NOT_FOUND},
+)
+async def get_clustering(
+    clustering_id: ClusteringId, session: Session, settings: AppSettings
+) -> VariantClustering:
+    found = await service.get_clustering(session, clustering_id, settings.provenance_timeout_ms)
+    return VariantClustering.detailed(found)
+
+
+@router.get(
+    "/variant-clusterings/{clustering_id}/clusters",
+    summary="The groups at one threshold, by the ranking position of their first variant",
+    description=CLUSTER_GUARANTEE_RULES,
+    responses={status.HTTP_404_NOT_FOUND: NOT_FOUND},
+)
+async def list_clusters(
+    clustering_id: ClusteringId,
+    session: Session,
+    settings: AppSettings,
+    max_edits: MaxEdits = 1,
+    cursor: Cursor = None,
+    limit: VariantLimit = 50,
+) -> VariantClusterPage:
+    scope = cursor_scope("variant-clusters/1", clustering_id, max_edits)
+    page = await service.list_clusters(
+        session,
+        clustering_id,
+        max_edits,
+        after=_int_key(cursor, scope),
+        limit=limit,
+        timeout_ms=settings.provenance_timeout_ms,
+    )
+    next_cursor = (
+        encode_cursor([page.next_position], scope=scope) if page.next_position is not None else None
+    )
+    return VariantClusterPage.of(page, max_edits, next_cursor)
+
+
+@router.get(
+    "/variant-clusterings/{clustering_id}/members",
+    summary="The variants of one group, by distance to its first variant, then position",
+    description=(
+        "`representative` is the number of the group's first variant, which is listed first, at "
+        "distance 0. A variant that represents no group at this threshold has an empty list. "
+        + CLUSTER_GUARANTEE_RULES
+    ),
+    responses={status.HTTP_404_NOT_FOUND: NOT_FOUND},
+)
+async def list_cluster_members(
+    clustering_id: ClusteringId,
+    session: Session,
+    settings: AppSettings,
+    representative: Annotated[int, Query(ge=1, le=INT32_MAX)],
+    max_edits: MaxEdits = 1,
+    cursor: Cursor = None,
+    limit: VariantLimit = 50,
+) -> VariantClusterMemberPage:
+    scope = cursor_scope("variant-cluster-members/1", clustering_id, max_edits, representative)
+    found, after = await service.list_cluster_members(
+        session,
+        clustering_id,
+        max_edits,
+        representative,
+        after=_member_key(cursor, scope),
+        limit=limit,
+        timeout_ms=settings.provenance_timeout_ms,
+    )
+    return VariantClusterMemberPage(
+        items=[VariantClusterMember.of(row) for row in found],
+        next_cursor=encode_cursor(list(after), scope=scope) if after is not None else None,
+    )
+
+
+@router.get(
+    "/variant-clusterings/{clustering_id}/excluded",
+    summary="The variants that a clustering left out for one reason",
+    description=(
+        "`too_long`: more steps than `max_steps`. `too_rare`: fewer cases than `min_cases`. "
+        "`alone`: the one variant that was left when there are no clusters."
+    ),
+    responses={status.HTTP_404_NOT_FOUND: NOT_FOUND},
+)
+async def list_left_out(
+    clustering_id: ClusteringId,
+    session: Session,
+    settings: AppSettings,
+    reason: LeftOutReason,
+    cursor: Cursor = None,
+    limit: VariantLimit = 50,
+) -> VariantExcludedPage:
+    scope = cursor_scope("variant-cluster-excluded/1", clustering_id, reason)
+    found, after = await service.list_left_out(
+        session,
+        clustering_id,
+        reason,
+        after=_int_key(cursor, scope),
+        limit=limit,
+        timeout_ms=settings.provenance_timeout_ms,
+    )
+    return VariantExcludedPage.of(
+        found, encode_cursor([after], scope=scope) if after is not None else None
+    )
+
+
+@router.get(
+    "/variant-groupings/{grouping_id}/variants/{number}/difference",
+    summary="The changes that turn one variant into another",
+    description=(
+        "From the variant `from` to the variant `{number}`: one shortest list of steps kept, "
+        "replaced, removed and added, always the same one. Computed on request and refused, "
+        "before it is computed, if either variant has more steps than the clustering budget."
+    ),
+    responses={
+        status.HTTP_404_NOT_FOUND: NOT_FOUND,
+        status.HTTP_422_UNPROCESSABLE_CONTENT: {
+            "model": ProblemDetail,
+            "description": "Too many steps (`difference-too-long`).",
+        },
+    },
+)
+async def get_difference(
+    grouping_id: GroupingId,
+    number: VariantNumber,
+    session: Session,
+    settings: AppSettings,
+    source: Annotated[
+        int, Query(alias="from", ge=1, le=INT32_MAX, description="The number of a variant.")
+    ],
+) -> VariantDifference:
+    found = await service.variant_difference(
+        session,
+        grouping_id,
+        source,
+        number,
+        max_steps=settings.variants_cluster_max_steps,
+        timeout_ms=settings.provenance_timeout_ms,
+    )
+    return VariantDifference.of(found)

@@ -155,6 +155,12 @@ class VariantJobInput(BaseModel):
 
     a: CaseFilterView | None = Field(default=None, description="A comparison's filter A.")
     b: CaseFilterView | None = Field(default=None, description="A comparison's filter B.")
+    max_variants: int | None = Field(
+        default=None, description="A clustering's budget of variants."
+    )
+    max_steps: int | None = Field(
+        default=None, description="A clustering's budget of steps in one variant."
+    )
 
 
 class VariantJob(BaseModel):
@@ -187,11 +193,7 @@ class VariantJob(BaseModel):
             dataset_id=job.dataset_id,
             grouping_id=job.grouping_id,
             outcome_id=service.outcome_id_of(job),
-            input=VariantJobInput(
-                a=CaseFilterView.stored(job.config["a"]), b=CaseFilterView.stored(job.config["b"])
-            )
-            if job.kind is VariantKind.COMPARISON
-            else None,
+            input=_job_input(job),
             algorithm=job.algorithm,
             algorithm_version=job.algorithm_version,
             attempts=job.attempts,
@@ -203,6 +205,17 @@ class VariantJob(BaseModel):
             started_at=job.started_at,
             finished_at=job.finished_at,
         )
+
+
+def _job_input(job: rows.VariantJob) -> VariantJobInput | None:
+    if job.kind is VariantKind.COMPARISON:
+        a, b = (CaseFilterView.stored(job.config[side]) for side in ("a", "b"))
+        return VariantJobInput(a=a, b=b)
+    if job.kind is VariantKind.CLUSTERING:
+        return VariantJobInput(
+            max_variants=job.config["max_variants"], max_steps=job.config["max_steps"]
+        )
+    return None
 
 
 # --- shared shapes -------------------------------------------------------------------------
@@ -629,3 +642,218 @@ class VariantComparisonItem(BaseModel):
 class VariantComparisonItemPage(BaseModel):
     items: list[VariantComparisonItem]
     next_cursor: str | None
+
+
+# --- clusters (ADR-0042) -------------------------------------------------------------------
+
+# The sentence of the interface specification on the guarantee, at the default threshold, and
+# what else a reader of the contract must not assume.
+CLUSTER_GUARANTEE = (
+    "Every variant is within 1 step of the first one of its group. Two others in a group can be "
+    "up to 2 steps apart."
+)
+CLUSTER_GUARANTEE_RULES = (
+    "The guarantee, at `max_edits` 1: "
+    + CLUSTER_GUARANTEE
+    + " At another threshold the two numbers are `max_edits` and `max_edits_between_members`. "
+    "A step is added, removed or replaced; two swapped steps count as two. Guaranteed: the "
+    "distance of each member to its representative, the first one of its group. Not "
+    "guaranteed: that two members are within `max_edits` of each other."
+)
+
+ClusteringUnavailable = Literal["too_few_variants", "too_many_distinct"]
+LeftOutReason = Literal["too_long", "too_rare", "alone"]
+
+
+class VariantScopeCount(BaseModel):
+    variants: int
+    cases: int
+
+
+class VariantClusteringScope(BaseModel):
+    """Every variant of the grouping, and every case of one, is in exactly one of these."""
+
+    taking_part: VariantScopeCount = Field(description="Variants that are grouped.")
+    too_long: VariantScopeCount = Field(description="Left out: more than `max_steps` steps.")
+    too_rare: VariantScopeCount = Field(
+        description="Left out: fewer than `min_cases` cases, to stay within `max_variants`."
+    )
+    alone: VariantScopeCount = Field(
+        description="Left out: the one variant that was left, with nothing to compare it with."
+    )
+
+
+class VariantClusteringSummary(BaseModel):
+    """One clustering of near-identical variants. Another budget is another clustering."""
+
+    id: uuid.UUID
+    grouping_id: uuid.UUID
+    max_variants: int = Field(description="The budget of variants that take part.")
+    max_steps: int = Field(description="The budget of steps in one variant.")
+    unavailable: ClusteringUnavailable | None = Field(
+        description="Why there are no clusters. Null when there are."
+    )
+    created_at: datetime
+
+    @classmethod
+    def of(cls, found: rows.VariantClustering) -> "VariantClusteringSummary":
+        return cls(**_clustering_summary(found))
+
+
+def _clustering_summary(found: rows.VariantClustering) -> dict[str, Any]:
+    return {
+        "id": found.id,
+        "grouping_id": found.grouping_id,
+        "max_variants": found.max_variants,
+        "max_steps": found.max_steps,
+        "unavailable": found.unavailable,
+        "created_at": found.created_at,
+    }
+
+
+class VariantClusteringPage(BaseModel):
+    items: list[VariantClusteringSummary]
+    next_cursor: str | None
+
+
+class VariantClustering(VariantClusteringSummary):
+    min_cases: int = Field(
+        description="Variants with fewer cases are left out as too rare. 1 leaves out none."
+    )
+    scope: VariantClusteringScope
+    algorithm: str
+    algorithm_version: str
+    current: bool = Field(description="Whether it comes from the version this code computes.")
+    checksum: str
+    library_versions: LibraryVersions
+
+    @classmethod
+    def detailed(cls, found: rows.VariantClustering) -> "VariantClustering":
+        return cls(
+            **_clustering_summary(found),
+            min_cases=found.min_cases,
+            scope=VariantClusteringScope.model_validate(found.scope),
+            algorithm=found.algorithm,
+            algorithm_version=found.algorithm_version,
+            current=service.current_clustering(found),
+            checksum=found.checksum,
+            library_versions=LibraryVersions.model_validate(found.library_versions),
+        )
+
+
+class VariantCluster(BaseModel):
+    """A representative and the variants within `max_edits` steps of it that joined it."""
+
+    representative: VariantRef = Field(description="The first one of the group in the ranking.")
+    variants: int = Field(description="Variants of the group, the representative included.")
+    cases: int = Field(description="Cases of those variants, of the whole grouping.")
+
+
+class VariantClusterPage(BaseModel):
+    __doc__ = "The groups at one threshold. " + CLUSTER_GUARANTEE_RULES
+
+    max_edits: int = Field(
+        description="The most steps between a member and its representative. Guaranteed."
+    )
+    max_edits_between_members: int = Field(
+        description="Two members of one group can be up to this many steps apart: twice "
+        "`max_edits`."
+    )
+    clusters: int = Field(description="Groups at this threshold, on all pages.")
+    items: list[VariantCluster]
+    next_cursor: str | None
+
+    @classmethod
+    def of(
+        cls, page: service.ClusterPage, max_edits: int, next_cursor: str | None
+    ) -> "VariantClusterPage":
+        return cls(
+            max_edits=max_edits,
+            max_edits_between_members=2 * max_edits,
+            clusters=page.clusters,
+            items=[
+                VariantCluster(
+                    representative=_ref(row.representative), variants=row.variants, cases=row.cases
+                )
+                for row in page.items
+            ],
+            next_cursor=next_cursor,
+        )
+
+
+class VariantClusterMember(BaseModel):
+    variant: VariantRef
+    representative: int = Field(description="The number of the group's representative.")
+    distance: int = Field(
+        description="Steps added, removed or replaced between this variant and the "
+        "representative; 0 for the representative itself. It says nothing about the distance "
+        "to another member."
+    )
+
+    @classmethod
+    def of(cls, row: service.ClusterMemberRow) -> "VariantClusterMember":
+        return cls(
+            variant=_ref(row.variant), representative=row.representative, distance=row.distance
+        )
+
+
+class VariantClusterMemberPage(BaseModel):
+    items: list[VariantClusterMember]
+    next_cursor: str | None
+
+
+class VariantExcludedPage(BaseModel):
+    """Variants that a clustering left out for one reason, by ranking position."""
+
+    items: list[VariantRef]
+    next_cursor: str | None
+
+    @classmethod
+    def of(
+        cls, found: list[service.RankedVariant], next_cursor: str | None
+    ) -> "VariantExcludedPage":
+        return cls(items=[_ref(variant) for variant in found], next_cursor=next_cursor)
+
+
+class VariantChange(BaseModel):
+    """One line of a difference. A side that does not have the step is null."""
+
+    op: Literal["keep", "replace", "remove", "add"]
+    from_step: int | None = Field(description="The place in `from`, from 1.")
+    from_activity: str | None
+    to_step: int | None = Field(description="The place in `to`, from 1.")
+    to_activity: str | None
+
+
+class VariantDifference(BaseModel):
+    """One shortest list of operations that turns `from` into `to`, always the same one."""
+
+    model_config = ConfigDict(populate_by_name=True)
+
+    from_: VariantRef = Field(alias="from")
+    to: VariantRef
+    distance: int = Field(description="Steps added, removed or replaced; `keep` does not count.")
+    changes: list[VariantChange] = Field(description="In order, the kept steps included.")
+
+    @classmethod
+    def of(cls, found: service.VariantDifference) -> "VariantDifference":
+        def name(number: int | None) -> str | None:
+            return None if number is None else found.names[number]
+
+        return cls.model_validate(
+            {
+                "from": _ref(found.source),
+                "to": _ref(found.target),
+                "distance": found.distance,
+                "changes": [
+                    VariantChange(
+                        op=change.op,
+                        from_step=change.from_step,
+                        from_activity=name(change.from_activity),
+                        to_step=change.to_step,
+                        to_activity=name(change.to_activity),
+                    )
+                    for change in found.changes
+                ],
+            }
+        )

@@ -1,9 +1,10 @@
 """Public interface of the variant explorer (ADR-0039, ADR-0040, ADR-0041).
 
-Requests and reads for the HTTP API: a dataset's grouping, and a comparison of two filters over
-it, are requested as jobs, computed by the worker, stored once, and read here. A filtered ranking
-and every case list behind a filter are derived per request, from the one outcome expression of
-``filters``. Every list is paged by a keyset in a total order, and every read runs under
+Requests and reads for the HTTP API: a dataset's grouping, a comparison of two filters over it
+and its clusters of near-identical variants are requested as jobs, computed by the worker, stored
+once, and read here. A filtered ranking and every case list behind a filter are derived per
+request, from the one outcome expression of ``filters``. So are the variants that a clustering
+left out, and the difference of two variants, which is computed in a worker thread. Every list is paged by a keyset in a total order, and every read runs under
 ``PULSE_PROVENANCE_TIMEOUT_MS`` (this transaction only). Events are reached only through the
 public service of Event Log Management; the engine never sees the database.
 """
@@ -19,10 +20,11 @@ from typing import Any
 import structlog
 from fastapi.concurrency import run_in_threadpool
 from psycopg.errors import QueryCanceled
-from sqlalchemy import ColumnElement, Select, and_, func, or_, select, text, true
+from sqlalchemy import ColumnElement, Select, and_, false, func, or_, select, text, true
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import aliased
 
 from pulse.config import Settings
 from pulse.errors import PulseError
@@ -34,8 +36,10 @@ from pulse.modules.variants.engine import (
     ALGORITHM_VERSION,
     CONFIG,
     SCHEMA_VERSION,
+    clustering,
     comparison,
 )
+from pulse.modules.variants.engine.clustering import Part
 from pulse.modules.variants.engine.comparison import (
     BORDERLINE,
     OUT,
@@ -43,8 +47,12 @@ from pulse.modules.variants.engine.comparison import (
     WITHOUT_STEPS,
     SideTotals,
 )
+from pulse.modules.variants.engine.distance import Change, difference
 from pulse.modules.variants.engine.filters import CaseFilter, InvalidCaseFilterError
 from pulse.modules.variants.identity import (
+    CLUSTERING_GROUPING_VERSIONS,
+    clustering_cache_key,
+    clustering_id_for,
     comparison_cache_key,
     comparison_id_for,
     grouping_cache_key,
@@ -54,6 +62,8 @@ from pulse.modules.variants.models import (
     Variant,
     VariantActivity,
     VariantCase,
+    VariantClusterMember,
+    VariantClustering,
     VariantComparison,
     VariantComparisonItem,
     VariantGrouping,
@@ -66,6 +76,20 @@ logger = structlog.get_logger("pulse.variants")
 
 __all__ = [
     "CaseSelection",
+    "ClusterMemberRow",
+    "ClusterPage",
+    "ClusterRow",
+    "DifferenceTooLongError",
+    "VariantClusteringNotFoundError",
+    "VariantDifference",
+    "current_clustering",
+    "get_clustering",
+    "list_clusterings",
+    "list_cluster_members",
+    "list_clusters",
+    "list_left_out",
+    "request_clustering",
+    "variant_difference",
     "ComparisonCaseSelection",
     "ComparisonDetail",
     "ComparisonItemRow",
@@ -139,6 +163,20 @@ class VariantComparisonNotFoundError(PulseError):
     code = "variant-comparison-not-found"
 
 
+class VariantClusteringNotFoundError(PulseError):
+    status = HTTPStatus.NOT_FOUND
+    title = "Variant clustering not found"
+    code = "variant-clustering-not-found"
+
+
+class DifferenceTooLongError(PulseError):
+    """The detail holds the limit, never a name."""
+
+    status = HTTPStatus.UNPROCESSABLE_ENTITY
+    title = "Variant too long to compare step by step"
+    code = "difference-too-long"
+
+
 class InvalidFilterError(PulseError):
     """The detail says which rule was broken, never what was submitted."""
 
@@ -185,7 +223,16 @@ def outcome_id_of(job: VariantJob) -> uuid.UUID | None:
         return grouping_id_for(job.cache_key)
     if job.kind is VariantKind.COMPARISON:
         return comparison_id_for(job.cache_key)
-    return None
+    return clustering_id_for(job.cache_key)
+
+
+def current_clustering(found: VariantClustering) -> bool:
+    """Whether the clustering comes from the version that this code computes."""
+    return (
+        found.algorithm == clustering.ALGORITHM
+        and found.algorithm_version == clustering.ALGORITHM_VERSION
+        and found.schema_version == clustering.SCHEMA_VERSION
+    )
 
 
 def current_comparison(found: VariantComparison) -> bool:
@@ -1121,3 +1168,304 @@ async def list_comparison_cases(
             query = query.where(VariantCase.variant_number == selection.variant)
         query = _by_dependence(query, selection.order_dependent)
         return await _case_page(session, query, after=after, limit=limit)
+
+
+# --- clusters and differences (ADR-0042) ----------------------------------------------------
+
+
+async def request_clustering(
+    session: AsyncSession, settings: Settings, queue: JobQueue, grouping_id: uuid.UUID
+) -> tuple[VariantJob, bool]:
+    """The live job for this grouping and the budgets of the settings; (job, created).
+
+    Another budget is another key: a new clustering beside the earlier one, which stays.
+    """
+    async with _bounded(session, settings.provenance_timeout_ms):
+        grouping = await _grouping(session, grouping_id)
+        if grouping.algorithm != ALGORITHM or (
+            grouping.algorithm_version not in CLUSTERING_GROUPING_VERSIONS
+        ):
+            raise GroupingNotSupportedError(
+                "This code does not read a grouping of this version; request the grouping again."
+            )
+    budgets = {
+        "max_variants": settings.variants_cluster_max_variants,
+        "max_steps": settings.variants_cluster_max_steps,
+    }
+    key = clustering_cache_key(grouping.id, grouping.checksum, **budgets)
+    values = {
+        "dataset_id": grouping.dataset_id,
+        "kind": VariantKind.CLUSTERING,
+        "grouping_id": grouping.id,
+        "dataset_fingerprint": grouping.dataset_fingerprint,
+        "algorithm": clustering.ALGORITHM,
+        "algorithm_version": clustering.ALGORITHM_VERSION,
+        "config": budgets,
+    }
+    await session.commit()  # the statement timeout of the reads ends with their transaction
+    return await _submit(session, queue, key, values)
+
+
+async def _clustering(session: AsyncSession, clustering_id: uuid.UUID) -> VariantClustering:
+    """The stored clustering, or 404. Call inside ``_bounded``."""
+    found = await session.get(VariantClustering, clustering_id)
+    if found is None:
+        raise VariantClusteringNotFoundError(f"No variant clustering with id {clustering_id}.")
+    return found
+
+
+async def list_clusterings(
+    session: AsyncSession,
+    grouping_id: uuid.UUID,
+    *,
+    after: tuple[datetime, uuid.UUID] | None,
+    limit: int,
+    timeout_ms: int | None,
+) -> tuple[Sequence[VariantClustering], tuple[datetime, uuid.UUID] | None]:
+    """A grouping's clusterings, newest first, then by ID: a total order."""
+    query = select(VariantClustering).where(VariantClustering.grouping_id == grouping_id)
+    if after is not None:
+        created, last = after
+        query = query.where(
+            (VariantClustering.created_at < created)
+            | ((VariantClustering.created_at == created) & (VariantClustering.id > last))
+        )
+    async with _bounded(session, timeout_ms):
+        await _grouping(session, grouping_id)
+        rows = (
+            await session.scalars(
+                query.order_by(VariantClustering.created_at.desc(), VariantClustering.id).limit(
+                    limit + 1
+                )
+            )
+        ).all()
+    page = rows[:limit]
+    if len(rows) > limit and page:
+        return page, (page[-1].created_at, page[-1].id)
+    return page, None
+
+
+async def get_clustering(
+    session: AsyncSession, clustering_id: uuid.UUID, timeout_ms: int | None
+) -> VariantClustering:
+    async with _bounded(session, timeout_ms):
+        return await _clustering(session, clustering_id)
+
+
+@dataclass(frozen=True)
+class ClusterRow:
+    representative: RankedVariant
+    variants: int  # the representative and its members
+    cases: int
+
+
+@dataclass(frozen=True)
+class ClusterPage:
+    clusters: int  # all of this threshold, not only of this page
+    items: list[ClusterRow]
+    next_position: int | None
+
+
+async def list_clusters(
+    session: AsyncSession,
+    clustering_id: uuid.UUID,
+    max_edits: int,
+    *,
+    after: int | None,
+    limit: int,
+    timeout_ms: int | None,
+) -> ClusterPage:
+    """The clusters of one threshold, by the ranking position of their representatives."""
+    member = VariantClusterMember
+    mine = and_(member.clustering_id == clustering_id, member.max_edits == max_edits)
+    async with _bounded(session, timeout_ms):
+        found = await _clustering(session, clustering_id)
+        total = await session.scalar(
+            select(func.count())
+            .select_from(member)
+            .where(mine, member.variant_number == member.representative)
+        )
+        joined, head = aliased(Variant), aliased(Variant)
+        query = (
+            select(
+                member.representative,
+                head.position,
+                func.count().label("variants"),
+                func.sum(joined.cases).label("cases"),
+            )
+            .join(
+                joined,
+                and_(
+                    joined.grouping_id == found.grouping_id, joined.number == member.variant_number
+                ),
+            )
+            .join(
+                head,
+                and_(head.grouping_id == found.grouping_id, head.number == member.representative),
+            )
+            .where(mine)
+            .group_by(member.representative, head.position)
+        )
+        if after is not None:
+            query = query.where(head.position > after)
+        rows = (await session.execute(query.order_by(head.position).limit(limit + 1))).all()
+        page = rows[:limit]
+        refs = await _refs(session, found.grouping_id, {row.representative for row in page})
+    return ClusterPage(
+        clusters=int(total or 0),
+        items=[
+            ClusterRow(refs[row.representative], int(row.variants), int(row.cases)) for row in page
+        ],
+        next_position=page[-1].position if len(rows) > limit and page else None,
+    )
+
+
+@dataclass(frozen=True)
+class ClusterMemberRow:
+    variant: RankedVariant
+    representative: int
+    distance: int
+
+
+async def list_cluster_members(
+    session: AsyncSession,
+    clustering_id: uuid.UUID,
+    max_edits: int,
+    representative: int,
+    *,
+    after: tuple[int, int] | None,
+    limit: int,
+    timeout_ms: int | None,
+) -> tuple[list[ClusterMemberRow], tuple[int, int] | None]:
+    """A cluster's variants, its representative first: by distance, then ranking position.
+
+    A variant that represents no cluster at this threshold has an empty list.
+    """
+    member = VariantClusterMember
+    async with _bounded(session, timeout_ms):
+        found = await _clustering(session, clustering_id)
+        await _variant_row(session, found.grouping_id, representative)
+        query = (
+            select(member.variant_number, member.distance, Variant.position)
+            .join(
+                Variant,
+                and_(
+                    Variant.grouping_id == found.grouping_id,
+                    Variant.number == member.variant_number,
+                ),
+            )
+            .where(
+                member.clustering_id == clustering_id,
+                member.max_edits == max_edits,
+                member.representative == representative,
+            )
+        )
+        if after is not None:
+            distance, position = after
+            query = query.where(
+                or_(
+                    member.distance > distance,
+                    and_(member.distance == distance, Variant.position > position),
+                )
+            )
+        rows = (
+            await session.execute(
+                query.order_by(member.distance, Variant.position).limit(limit + 1)
+            )
+        ).all()
+        page = rows[:limit]
+        refs = await _refs(session, found.grouping_id, {row.variant_number for row in page})
+    items = [
+        ClusterMemberRow(refs[row.variant_number], representative, row.distance) for row in page
+    ]
+    last = (page[-1].distance, page[-1].position) if len(rows) > limit and page else None
+    return items, last
+
+
+def _left_out_condition(found: VariantClustering, reason: Part) -> ColumnElement[bool]:
+    """Which variants of the grouping a clustering left out for one reason (ADR-0042). It is not
+    a table: it follows from the grouping, the budgets and ``min_cases``."""
+    short = Variant.step_count <= found.max_steps
+    if reason == "too_long":
+        return Variant.step_count > found.max_steps
+    if reason == "too_rare":
+        return and_(short, Variant.cases < found.min_cases)
+    # A variant is alone only when there are no clusters: it is the one that was left.
+    if found.unavailable is None:
+        return false()
+    return and_(short, Variant.cases >= found.min_cases)
+
+
+async def list_left_out(
+    session: AsyncSession,
+    clustering_id: uuid.UUID,
+    reason: Part,
+    *,
+    after: int | None,
+    limit: int,
+    timeout_ms: int | None,
+) -> tuple[list[RankedVariant], int | None]:
+    """The variants that a clustering left out for one reason, by ranking position."""
+    async with _bounded(session, timeout_ms):
+        found = await _clustering(session, clustering_id)
+        query = select(*_RANKED_COLUMNS).where(
+            Variant.grouping_id == found.grouping_id, _left_out_condition(found, reason)
+        )
+        if after is not None:
+            query = query.where(Variant.position > after)
+        rows = (await session.execute(query.order_by(Variant.position).limit(limit + 1))).all()
+        page = rows[:limit]
+        names = await _names(
+            session, found.grouping_id, {step for row in page for step in row.first_steps}
+        )
+    items = [_ranked(row, names) for row in page]
+    return items, (page[-1].position if len(rows) > limit and page else None)
+
+
+@dataclass(frozen=True)
+class VariantDifference:
+    source: RankedVariant
+    target: RankedVariant
+    distance: int
+    changes: list[Change]
+    names: dict[int, str]  # the names of every activity in the changes
+
+
+async def variant_difference(
+    session: AsyncSession,
+    grouping_id: uuid.UUID,
+    source: int,
+    target: int,
+    *,
+    max_steps: int,
+    timeout_ms: int | None,
+) -> VariantDifference:
+    """One shortest list of operations that turns variant ``source`` into ``target``.
+
+    Refused above the budget of steps before anything is computed: time and memory grow with the
+    product of the lengths. It is computed in a worker thread, after the reads' transaction.
+    """
+    async with _bounded(session, timeout_ms):
+        await _grouping(session, grouping_id)
+        rows = [await _variant_row(session, grouping_id, number) for number in (source, target)]
+        if any(row.step_count > max_steps for row in rows):
+            raise DifferenceTooLongError(
+                f"A variant has more than {max_steps} steps, the limit of a difference."
+            )
+        refs = await _refs(session, grouping_id, {source, target})
+        stored = await session.execute(
+            select(Variant.number, Variant.steps).where(
+                Variant.grouping_id == grouping_id, Variant.number.in_([source, target])
+            )
+        )
+        steps: dict[int, list[int]] = {row.number: row.steps for row in stored}
+        names = await _names(session, grouping_id, set(steps[source]) | set(steps[target]))
+    await session.commit()  # no transaction is held while computing
+    changes = await run_in_threadpool(difference, steps[source], steps[target])
+    return VariantDifference(
+        source=refs[source],
+        target=refs[target],
+        distance=sum(1 for change in changes if change.op != "keep"),
+        changes=changes,
+        names=names,
+    )

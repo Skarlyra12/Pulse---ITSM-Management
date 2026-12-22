@@ -19,6 +19,7 @@ from pulse.modules.variants.engine import (
     CONFIG,
     SCHEMA_VERSION,
     canonical_json,
+    clustering,
     comparison,
 )
 from pulse.modules.variants.engine.filters import CaseFilter
@@ -26,6 +27,11 @@ from pulse.modules.variants.engine.filters import CaseFilter
 # One namespace for each kind of computation, so that two kinds can never name one result.
 GROUPING_NAMESPACE = uuid.UUID("5b0e5f0a-7d3c-4c1e-9a64-2f8e1d7b3c90")
 COMPARISON_NAMESPACE = uuid.UUID("c3a91d47-2e68-4f0b-8b15-6d9f4a2c7e31")
+CLUSTERING_NAMESPACE = uuid.UUID("8e4f2b6a-1c95-4d37-a0b8-5f2d9c7e4a16")
+
+# The versions of ``variant-grouping`` that a clustering reads (ADR-0040). A new version of the
+# grouping is refused until it is declared here.
+CLUSTERING_GROUPING_VERSIONS = ("1.0.0",)
 
 
 def grouping_cache_key(dataset_fingerprint: str, algorithm_version: str = ALGORITHM_VERSION) -> str:
@@ -66,3 +72,23 @@ def comparison_cache_key(
 
 def comparison_id_for(key: str) -> uuid.UUID:
     return uuid.uuid5(COMPARISON_NAMESPACE, key)
+
+
+def clustering_cache_key(
+    grouping_id: uuid.UUID, grouping_checksum: str, max_variants: int, max_steps: int
+) -> str:
+    """Both budgets are part of the key: another budget is another clustering (ADR-0042)."""
+    content = {
+        "grouping_id": str(grouping_id),
+        "grouping_checksum": grouping_checksum,
+        "algorithm": clustering.ALGORITHM,
+        "algorithm_version": clustering.ALGORITHM_VERSION,
+        "schema_version": clustering.SCHEMA_VERSION,
+        "max_variants": max_variants,
+        "max_steps": max_steps,
+    }
+    return hashlib.sha256(canonical_json(content)).hexdigest()
+
+
+def clustering_id_for(key: str) -> uuid.UUID:
+    return uuid.uuid5(CLUSTERING_NAMESPACE, key)

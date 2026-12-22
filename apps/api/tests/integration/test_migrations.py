@@ -307,3 +307,91 @@ def test_lineage_is_backfilled_from_surviving_published_versions(
         engine.dispose()
     # The highest surviving version per name; staging datasets have no number yet.
     assert lineage == {"tickets": 3, "orders": 2}
+
+
+VARIANT_CLUSTERING_REVISION = "b7d3f9a2c6e1"
+CLUSTERING_TABLES = {"variant_clustering", "variant_cluster_member"}
+
+
+def _insert_a_comparison(engine: Engine) -> None:
+    """A stored comparison of the stored grouping, as migration 2 left it."""
+    comparison = uuid.uuid4()
+    with engine.begin() as connection:
+        connection.execute(
+            text(
+                """
+                INSERT INTO variant_comparison (id, grouping_id, cache_key, checksum, algorithm,
+                    algorithm_version, schema_version, filter_a, filter_b, max_steps,
+                    compared_steps, limit_reached, totals, library_versions)
+                SELECT :id, id, :key, :key, 'variant-comparison', '1.0.0', 1,
+                    CAST('{}' AS jsonb), CAST('{}' AS jsonb), 1, 0, false,
+                    CAST('{}' AS jsonb), CAST('{}' AS jsonb)
+                FROM variant_grouping
+                """
+            ),
+            {"id": comparison, "key": "7" * 64},
+        )
+        connection.execute(
+            text(
+                "INSERT INTO variant_comparison_item "
+                "VALUES (:id, 1, 1, 'common', 1, 1, 0, 0, NULL, false)"
+            ),
+            {"id": comparison},
+        )
+
+
+def _comparison_rows(engine: Engine) -> list[list[tuple[Any, ...]]]:
+    with engine.connect() as connection:
+        return [
+            [tuple(row) for row in connection.execute(text(f"SELECT * FROM {table}"))]  # noqa: S608
+            for table in sorted(COMPARISON_TABLES)
+        ]
+
+
+def _clustering_tables(engine: Engine) -> set[str]:
+    with engine.connect() as connection:
+        return set(inspect(connection).get_table_names()) & CLUSTERING_TABLES
+
+
+def test_the_clustering_migration_leaves_stored_results_alone_and_reverses(
+    empty_database_url: str,
+) -> None:
+    config = _alembic(empty_database_url)
+    command.upgrade(config, VARIANT_COMPARISON_REVISION)
+    engine = create_engine(empty_database_url)
+
+    def stored() -> tuple[Any, ...]:
+        everything = _existing_rows_and_columns(engine)
+        for table in CLUSTERING_TABLES:
+            everything["columns"].pop(table, None)
+        return everything, _grouping_rows(engine), _comparison_rows(engine)
+
+    try:
+        _insert_a_dataset_a_model_and_an_analytics_result(engine)
+        _insert_a_grouping(engine)
+        _insert_a_comparison(engine)
+        before = stored()
+        assert [len(rows) for rows in before[2]] == [1, 1]
+
+        command.upgrade(config, VARIANT_CLUSTERING_REVISION)
+
+        assert _clustering_tables(engine) == CLUSTERING_TABLES
+        assert _count(engine, FUNCTION) == 1  # the function of migration 1, used again
+        assert _count(engine, TRIGGERS) == 8
+        assert stored() == before
+
+        command.downgrade(config, VARIANT_COMPARISON_REVISION)
+
+        assert _clustering_tables(engine) == set()  # exactly what the revision created is gone
+        assert stored() == before
+        assert _count(engine, FUNCTION) == 1
+        assert _count(engine, TRIGGERS) == 6
+        assert _current_revision(empty_database_url) == {VARIANT_COMPARISON_REVISION}
+
+        command.upgrade(config, VARIANT_CLUSTERING_REVISION)
+
+        assert _clustering_tables(engine) == CLUSTERING_TABLES
+        assert stored() == before
+        assert _current_revision(empty_database_url) == {VARIANT_CLUSTERING_REVISION}
+    finally:
+        engine.dispose()
