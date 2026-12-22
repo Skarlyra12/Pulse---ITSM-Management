@@ -3,9 +3,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { everyActivity } from "@/components/variants/activities";
+import { GroupSimilar } from "@/components/variants/GroupSimilar";
 import { RankingView } from "@/components/variants/RankingView";
 import styles from "@/components/variants/variants.module.css";
-import { apiGet, type DatasetDetail, type VariantGrouping } from "@/lib/api";
+import { apiGet, type DatasetDetail, type VariantClusteringPage, type VariantGrouping } from "@/lib/api";
 import { count, counted } from "@/lib/format";
 import { casesHref, NO_FILTER, type Query, readFilter } from "@/lib/variants";
 
@@ -29,10 +30,14 @@ export default async function VariantsPage({
     return <p className={ui.summary}>The variants cannot be shown while the API is unavailable</p>;
   }
   const grouping = found.data;
-  const [dataset, activities] = await Promise.all([
+  const [dataset, activities, clusterings] = await Promise.all([
     apiGet<DatasetDetail>(`/api/v1/datasets/${grouping.dataset_id}`),
     everyActivity(id),
+    apiGet<VariantClusteringPage>(`/api/v1/variant-groupings/${encodeURIComponent(id)}/clusterings?limit=1`),
   ]);
+  // Anything but a list counts as not loaded, never as "none yet".
+  const grouped =
+    clusterings.kind === "ok" && Array.isArray(clusterings.data.items) ? clusterings.data.items : null;
   if (dataset.kind === "not_found") notFound();
   const datasetName = dataset.kind === "ok" ? `${dataset.data.name} v${dataset.data.version}` : "the dataset";
 
@@ -72,6 +77,7 @@ export default async function VariantsPage({
         <p>
           <Link href={`/variants/${id}/compare`}>Compare two filters</Link>
         </p>
+        <GroupSimilar groupingId={id} clusteringId={grouped?.[0]?.id ?? null} unknown={grouped === null} />
       </section>
 
       <section className={ui.section} aria-labelledby="counts-title">

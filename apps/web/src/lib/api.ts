@@ -49,6 +49,14 @@ export type CaseFilterView = Schemas["CaseFilterView"];
 export type VariantComparison = Schemas["VariantComparison"];
 export type VariantComparisonSummary = Schemas["VariantComparisonSummary"];
 export type VariantComparisonItem = Schemas["VariantComparisonItem"];
+export type VariantRef = Schemas["VariantRef"];
+export type VariantClustering = Schemas["VariantClustering"];
+export type VariantClusteringPage = Schemas["VariantClusteringPage"];
+export type VariantCluster = Schemas["VariantCluster"];
+export type VariantClusterPage = Schemas["VariantClusterPage"];
+export type VariantClusterMember = Schemas["VariantClusterMember"];
+export type VariantDifference = Schemas["VariantDifference"];
+export type VariantChange = Schemas["VariantChange"];
 
 export type ApiResult<T> =
   | { kind: "ok"; data: T }
