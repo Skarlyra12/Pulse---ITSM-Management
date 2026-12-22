@@ -4,9 +4,10 @@ Requests and reads for the HTTP API: a dataset's grouping, a comparison of two f
 and its clusters of near-identical variants are requested as jobs, computed by the worker, stored
 once, and read here. A filtered ranking and every case list behind a filter are derived per
 request, from the one outcome expression of ``filters``. So are the variants that a clustering
-left out, and the difference of two variants, which is computed in a worker thread. Every list is paged by a keyset in a total order, and every read runs under
-``PULSE_PROVENANCE_TIMEOUT_MS`` (this transaction only). Events are reached only through the
-public service of Event Log Management; the engine never sees the database.
+left out, and the difference of two variants, which is computed in a worker thread. Every list
+is paged by a keyset in a total order, and every read runs under ``PULSE_PROVENANCE_TIMEOUT_MS``
+(this transaction only). Events are reached only through the public service of Event Log
+Management; the engine never sees the database.
 """
 
 import uuid
@@ -62,8 +63,8 @@ from pulse.modules.variants.models import (
     Variant,
     VariantActivity,
     VariantCase,
-    VariantClusterMember,
     VariantClustering,
+    VariantClusterMember,
     VariantComparison,
     VariantComparisonItem,
     VariantGrouping,
@@ -79,21 +80,11 @@ __all__ = [
     "ClusterMemberRow",
     "ClusterPage",
     "ClusterRow",
-    "DifferenceTooLongError",
-    "VariantClusteringNotFoundError",
-    "VariantDifference",
-    "current_clustering",
-    "get_clustering",
-    "list_clusterings",
-    "list_cluster_members",
-    "list_clusters",
-    "list_left_out",
-    "request_clustering",
-    "variant_difference",
     "ComparisonCaseSelection",
     "ComparisonDetail",
     "ComparisonItemRow",
     "DatasetTooLargeError",
+    "DifferenceTooLongError",
     "GroupingDetail",
     "GroupingNotSupportedError",
     "InvalidFilterError",
@@ -105,28 +96,38 @@ __all__ = [
     "StepRow",
     "UnknownActivityError",
     "VariantCaseRow",
+    "VariantClusteringNotFoundError",
     "VariantComparisonNotFoundError",
     "VariantDetail",
+    "VariantDifference",
     "VariantGroupingNotFoundError",
     "VariantJobNotFoundError",
     "VariantNotFoundError",
     "current",
+    "current_clustering",
     "current_comparison",
+    "get_clustering",
     "get_comparison",
     "get_grouping",
     "get_job",
     "get_variant",
     "list_activities",
     "list_cases",
+    "list_cluster_members",
+    "list_clusterings",
+    "list_clusters",
     "list_comparison_cases",
     "list_comparison_items",
     "list_comparisons",
     "list_groupings",
+    "list_left_out",
     "outcome_id_of",
     "parse_filter",
     "ranking",
+    "request_clustering",
     "request_comparison",
     "request_grouping",
+    "variant_difference",
     "variant_steps",
 ]
 

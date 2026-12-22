@@ -46,6 +46,7 @@ from pulse.modules.variants.api import get_variants_queue
 from pulse.modules.variants.engine import ALGORITHM_VERSION, Grouping, canonical_json, group
 from pulse.modules.variants.engine import clustering as clustering_engine
 from pulse.modules.variants.engine import comparison as comparison_engine
+from pulse.modules.variants.engine.distance import difference as engine_difference
 from pulse.modules.variants.engine.filters import CaseFilter
 from pulse.modules.variants.identity import GROUPING_NAMESPACE, grouping_cache_key, grouping_id_for
 from pulse.modules.variants.jobs import JOBS, claim
@@ -53,8 +54,8 @@ from pulse.modules.variants.models import (
     Variant,
     VariantActivity,
     VariantCase,
-    VariantClusterMember,
     VariantClustering,
+    VariantClusterMember,
     VariantComparison,
     VariantComparisonItem,
     VariantGrouping,
@@ -1637,8 +1638,16 @@ def test_a_list_that_outlasts_the_provenance_timeout_is_a_problem(
     grouping_id = grouped(api, tiny)
     job = request(api, tiny).json()["id"]
     comparison_id = compared(api, grouping_id, {}, {})
+    clustering_id = clustered(ingestion_settings, variant_queue, grouping_id)
     since = {"from": "2026-01-01T00:00:00Z"}
+    one, members = {"clustering_id": clustering_id}, "variant_cluster_member"
     requests = [
+        (CLUSTERINGS, {"grouping_id": grouping_id}, {}, "variant_clustering"),
+        (CLUSTERING, one, {}, "variant_clustering"),
+        (CLUSTERS, one, {}, members),
+        (MEMBERS, one, {"representative": 1}, members),
+        (EXCLUDED, one, {"reason": "too_long"}, "variant"),
+        (DIFFERENCE, {"grouping_id": grouping_id, "number": 1}, {"from": 2}, "variant"),
         (RANKING, {"grouping_id": grouping_id}, since, "variant_case"),
         (CASES, {"grouping_id": grouping_id}, since, "variant_case"),
         (COMPARISONS, {"grouping_id": grouping_id}, {}, "variant_comparison"),
@@ -1667,6 +1676,7 @@ def test_a_list_that_outlasts_the_provenance_timeout_is_a_problem(
     both: dict[str, Any] = {"json": {"a": {}, "b": {}}}
     for table in ("variant_grouping", "variant_activity"):
         sent.append(("POST", COMPARISONS, {"grouping_id": grouping_id}, both, table))
+    sent.append(("POST", CLUSTERINGS, {"grouping_id": grouping_id}, {}, "variant_grouping"))
     try:
         with TestClient(app) as client:
             for method, template, values, arguments, table in sent:
@@ -2815,14 +2825,20 @@ def test_a_difference_is_computed_off_the_loop_up_to_the_budget_and_refused_abov
     )
     grouping_id = grouped(api, import_dataset(path, "long"))
     numbers = {
-        (v["variant"]["step_count"], get(api, STEPS, grouping_id=grouping_id,
-                                          number=v["variant"]["number"],
-                                          params={"limit": 500})["items"][-1]["activity"]):
-        v["variant"]["number"]
+        (
+            v["variant"]["step_count"],
+            get(
+                api,
+                STEPS,
+                grouping_id=grouping_id,
+                number=v["variant"]["number"],
+                params={"limit": 500},
+            )["items"][-1]["activity"],
+        ): v["variant"]["number"]
         for v in pages(api, RANKING, grouping_id=grouping_id)
     }
     plain, longer, replaced = numbers[200, "A"], numbers[201, "A"], numbers[200, "B"]
-    real = service.difference
+    real = engine_difference
     on_a_loop: list[bool] = []
 
     def watched(*args: Any) -> Any:
@@ -2834,9 +2850,7 @@ def test_a_difference_is_computed_off_the_loop_up_to_the_budget_and_refused_abov
         return real(*args)
 
     monkeypatch.setattr(service, "difference", watched)
-    found = get(
-        api, DIFFERENCE, grouping_id=grouping_id, number=replaced, params={"from": plain}
-    )
+    found = get(api, DIFFERENCE, grouping_id=grouping_id, number=replaced, params={"from": plain})
     assert (found["distance"], len(found["changes"])) == (1, 200)
     assert found["changes"][-1] == {
         "op": "replace",
@@ -2923,6 +2937,28 @@ def test_the_lease_is_renewed_during_a_computation_longer_than_it(
     job = _job(sync_engine, job_id)
     assert job is not None
     assert job.attempts == 1
+
+
+def test_the_lease_is_not_renewed_for_every_row(
+    ingestion_settings: Settings,
+    clusters_grouping: str,
+    sync_engine: Engine,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    job_id = _pending_clustering(ingestion_settings, clusters_grouping)
+    real = VariantPipeline._heartbeat
+    renewals: list[int] = []
+
+    def counted(self: VariantPipeline, job: Any) -> None:
+        renewals.append(1)
+        real(self, job)
+
+    monkeypatch.setattr(VariantPipeline, "_heartbeat", counted)
+
+    assert VariantPipeline(sync_engine, ingestion_settings).run(job_id) is Outcome.COMPLETED
+    # Seven rows in far less than the interval: only the start, the end of the read and the
+    # publication's eve renew.
+    assert len(renewals) == 3
 
 
 def test_a_lost_lease_ends_the_computation_and_stores_nothing(
@@ -3065,7 +3101,26 @@ def test_stored_clusterings_are_immutable_constrained_and_leave_with_the_dataset
     )
     params = {"representative": 1, "cursor": forged}
     refused(api, MEMBERS, 400, clustering_id=clustering_id, params=params)
-    refused(api, DIFFERENCE, 404, grouping_id=clusters_grouping, number=99, params={"from": 1})
+    for number, source in ((99, 1), (1, 99)):  # an unknown variant on either side
+        problem = refused(
+            api,
+            DIFFERENCE,
+            404,
+            grouping_id=clusters_grouping,
+            number=number,
+            params={"from": source},
+        )
+        assert problem["type"] == "urn:pulse:problem:variant-not-found"
+    itself = get(api, DIFFERENCE, grouping_id=clusters_grouping, number=1, params={"from": 1})
+    assert itself["distance"] == 0
+    assert {change["op"] for change in itself["changes"]} == {"keep"}
+    assert len(itself["changes"]) == itself["from"]["step_count"]
+    joined = sequences_of(api, clusters_grouping)["ABC"]["number"]  # a member at 1 edit
+    nobody = {"representative": joined, "max_edits": 1}
+    assert get(api, MEMBERS, clustering_id=clustering_id, params=nobody) == {
+        "items": [],
+        "next_cursor": None,
+    }
 
     demo = ingestion_settings.model_copy(update={"mode": Mode.DEMO, "docs_enabled": False})
     with api_with(demo, variant_queue) as demo_api:
@@ -3128,9 +3183,7 @@ def test_the_recorded_answers_of_clusters_are_what_the_api_gives(
         answer = get(api, EXCLUDED, clustering_id=left, params={"reason": reason})
         assert answer["items"], reason
         assert_recorded(f"excluded-{reason.replace('_', '-')}", answer)
-    assert_recorded(
-        "clustering-list", get(api, CLUSTERINGS, grouping_id=clusters_grouping)
-    )
+    assert_recorded("clustering-list", get(api, CLUSTERINGS, grouping_id=clusters_grouping))
     distinct = grouped(api, import_fixture(import_dataset, "all-distinct"))
     none = clustered(ingestion_settings, variant_queue, distinct, max_variants=2)
     assert_recorded("clustering-unavailable", get(api, CLUSTERING, clustering_id=none))
@@ -3143,4 +3196,19 @@ def test_the_recorded_answers_of_clusters_are_what_the_api_gives(
         params={"from": head},
     )
     assert_recorded("difference", difference)
+
+    # Answers of the ranking pages: nothing to note, order-dependent cases, and no variant.
+    plain = grouped(api, import_fixture(import_dataset, "ranking-and-ties"))
+    assert_recorded("grouping-plain", get(api, GROUPING, grouping_id=plain))
+    empty = get(api, RANKING, grouping_id=plain, params={"from": "2030-01-01T00:00:00Z"})
+    assert (empty["items"], empty["totals"]["selected"]) == ([], 0)
+    assert_recorded("ranking-empty", empty)
+    together = grouped(api, import_fixture(import_dataset, "same-instant"))
+    dependent = get(api, RANKING, grouping_id=together, params={"limit": 3})
+    first = dependent["items"][0]
+    assert first["order_dependent_cases"] > 0
+    assert_recorded("ranking-order-dependent", dependent)
+    one = get(api, ONE_VARIANT, grouping_id=together, number=first["variant"]["number"])
+    assert one["order_dependent_cases"] > 0
+    assert_recorded("variant-order-dependent", one)
     assert not DIFFERING, f"not the committed answers: {DIFFERING}; the new ones: {WRITTEN_HERE}"

@@ -49,6 +49,8 @@ def test_variant_settings_have_the_documented_defaults(make_settings: SettingsFa
         ("variants_comparison_max_steps", 0),
         ("variants_cluster_max_variants", 0),
         ("variants_cluster_max_steps", 0),
+        ("variants_cluster_max_variants", 10_001),
+        ("variants_cluster_max_steps", 1_001),
     ],
 )
 def test_variant_settings_are_bounded(
@@ -56,6 +58,13 @@ def test_variant_settings_are_bounded(
 ) -> None:
     with pytest.raises(ValidationError, match=name):
         make_settings(**{name: value})
+
+
+def test_the_largest_cluster_budgets_are_accepted(make_settings: SettingsFactory) -> None:
+    settings = make_settings(variants_cluster_max_variants=10_000, variants_cluster_max_steps=1_000)
+
+    assert settings.variants_cluster_max_variants == 10_000
+    assert settings.variants_cluster_max_steps == 1_000
 
 
 def test_variant_settings_are_read_from_prefixed_environment_variables(

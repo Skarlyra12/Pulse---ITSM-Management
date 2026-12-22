@@ -99,8 +99,11 @@ class Settings(BaseSettings):
     variants_comparison_max_steps: int = Field(default=5_000_000, ge=1)
     # The budgets of a clustering (ADR-0042): the variants that take part, and the steps of one
     # variant. Both are part of a clustering's identity. The second also bounds a difference.
-    variants_cluster_max_variants: int = Field(default=1_000, ge=1)
-    variants_cluster_max_steps: int = Field(default=200, ge=1)
+    # Both have a ceiling, so that a typo cannot start a computation that never ends: distances
+    # grow with the square of the variants, and a difference, which any visitor can ask for, with
+    # the square of the steps.
+    variants_cluster_max_variants: int = Field(default=1_000, ge=1, le=10_000)
+    variants_cluster_max_steps: int = Field(default=200, ge=1, le=1_000)
 
     @field_validator("database_url", mode="before")
     @classmethod

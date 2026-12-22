@@ -155,9 +155,7 @@ class VariantJobInput(BaseModel):
 
     a: CaseFilterView | None = Field(default=None, description="A comparison's filter A.")
     b: CaseFilterView | None = Field(default=None, description="A comparison's filter B.")
-    max_variants: int | None = Field(
-        default=None, description="A clustering's budget of variants."
-    )
+    max_variants: int | None = Field(default=None, description="A clustering's budget of variants.")
     max_steps: int | None = Field(
         default=None, description="A clustering's budget of steps in one variant."
     )
