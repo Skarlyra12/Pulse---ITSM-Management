@@ -44,11 +44,17 @@ async function audit(page: Page, name: string) {
   await page.setViewportSize({ width: 1440, height: 900 });
 }
 
-/** The keyboard alone: focus, then a key. */
+/** The keyboard alone: Tab until the control has the focus, then a key. */
 async function press(page: Page, target: Locator, key: "Enter" | "Space") {
-  await target.focus();
+  await expect(target).toBeVisible();
+  const focused = () => target.evaluate((element) => element === document.activeElement);
+  for (let presses = 0; presses < 300 && !(await focused()); presses++) await page.keyboard.press("Tab");
+  await expect(target, "reached with the Tab key").toBeFocused();
   await page.keyboard.press(key);
 }
+
+const ranking = (page: Page) => page.getByRole("region", { name: "Ranking", exact: true });
+const SELECTED = "3 of 4 cases selected, 1 borderline";
 
 test("find variants, filter them, open one, and follow it to a case and its events", async ({ page }) => {
   test.setTimeout(180_000);
@@ -67,12 +73,11 @@ test("find variants, filter them, open one, and follow it to a case and its even
   await expect(page).toHaveURL(/\/variants\/[0-9a-f-]{36}$/);
   groupingId = page.url().split("/").at(-1)!;
 
-  const ranking = page.getByRole("region", { name: "Ranking", exact: true });
-  await expect(ranking.getByRole("row")).toHaveCount(4);
-  await expect(ranking).toContainText("3 of 3 variants cover 80% of these cases");
-  await expect(ranking.getByRole("row").nth(1)).toContainText("50%");
-  await expect(ranking.getByRole("row").nth(1)).toContainText("Recorded as");
-  await expect(ranking.getByRole("row").nth(2)).toContainText("=2");
+  await expect(ranking(page).getByRole("row")).toHaveCount(4);
+  await expect(ranking(page)).toContainText("3 of 3 variants cover 80% of these cases");
+  await expect(ranking(page).getByRole("row").nth(1)).toContainText("50%");
+  await expect(ranking(page).getByRole("row").nth(1)).toContainText("Recorded as");
+  await expect(ranking(page).getByRole("row").nth(2)).toContainText("=2");
   await expect(page.getByRole("region", { name: "What counts" })).toContainText("1 case has different activities");
   await audit(page, "variants-ranking");
 
@@ -81,15 +86,16 @@ test("find variants, filter them, open one, and follow it to a case and its even
   const apply = page.getByRole("button", { name: "Apply the filter" });
   await press(page, apply, "Enter");
   await expect(page).toHaveURL(/starts_with=Register(\+|%20)incident/);
-  await expect(page.getByText(/cases selected/)).toHaveText("3 of 4 cases selected, 1 borderline");
+  await expect(ranking(page).getByRole("status")).toHaveText("Selected cases: 3, borderline: 1");
+  await expect(ranking(page)).toContainText(SELECTED);
   await expect(apply).toBeFocused();
-  await expect(ranking.getByRole("columnheader", { name: "Share of 3" })).toBeVisible();
+  await expect(ranking(page).getByRole("columnheader", { name: "Share of 3" })).toBeVisible();
   await audit(page, "variants-filtered");
 
   // A copied link opens the same view.
   const copy = await page.context().newPage();
   await copy.goto(page.url());
-  await expect(copy.getByText(/cases selected/)).toHaveText("3 of 4 cases selected, 1 borderline");
+  await expect(ranking(copy)).toContainText(SELECTED);
   await expect(copy.getByRole("group", { name: "First step" }).getByRole("checkbox", { name: "Register incident" })).toBeChecked();
   await copy.close();
 
@@ -105,10 +111,18 @@ test("find variants, filter them, open one, and follow it to a case and its even
   await expect(page.getByRole("link", { name: "Events of case INC-4" })).toBeVisible();
   await audit(page, "variants-one");
 
+  // The way back keeps the filter; clearing it leaves the focus on the ranking.
+  await press(page, page.getByRole("link", { name: "Back to the variants" }), "Enter");
+  await expect(ranking(page)).toContainText(SELECTED);
+  await press(page, page.getByRole("button", { name: "Clear the filter" }), "Enter");
+  await expect(page).toHaveURL(new RegExp(`/variants/${groupingId}$`));
+  await expect(page.getByRole("heading", { name: "Ranking", exact: true })).toBeFocused();
+
+  await press(page, page.getByRole("link", { name: "Variant 2" }), "Enter");
   await press(page, page.getByRole("link", { name: "Events of case INC-4" }), "Enter");
   await expect(page).toHaveURL(new RegExp(`/datasets/${datasetId}\\?case=INC-4`));
   await expect(page.getByRole("textbox", { name: "Case ID" })).toHaveValue("INC-4");
-  await expect(page.getByRole("region", { name: "Events" }).getByRole("row")).toHaveCount(6);
+  await expect(page.getByRole("region", { name: "Events", exact: true }).getByRole("row")).toHaveCount(6);
   await audit(page, "variants-case-events");
 });
 
@@ -118,15 +132,13 @@ test("an empty selection, an unreadable address and a finished job say what they
   expect(found.groupingId).toBe(groupingId);
 
   await page.goto(`/variants/${groupingId}?from=2030-01-01T00%3A00%3A00Z`);
-  await expect(page.getByText("No case is selected by this filter")).toBeVisible();
+  await expect(ranking(page).getByText("No case is selected by this filter", { exact: true })).toBeVisible();
   await audit(page, "variants-empty-selection");
-  await press(page, page.getByRole("button", { name: "Clear the filter" }), "Enter");
-  await expect(page).toHaveURL(new RegExp(`/variants/${groupingId}$`));
 
   await page.goto(`/variants/${groupingId}?from=tomorrow`);
-  const ranking = page.getByRole("region", { name: "Ranking", exact: true });
-  await expect(ranking.getByRole("alert")).toContainText("Correct From");
-  await expect(ranking.getByRole("table")).toHaveCount(0);
+  await expect(ranking(page).getByRole("alert")).toContainText("Correct From");
+  await expect(ranking(page).getByRole("table")).toHaveCount(0);
+  await expect(page.getByRole("textbox", { name: "From" })).toHaveAttribute("aria-invalid", "true");
   await audit(page, "variants-unreadable");
 
   await page.goto(`/variant-jobs/${found.jobId}`);
@@ -136,6 +148,36 @@ test("an empty selection, an unreadable address and a finished job say what they
   await page.goto(`/datasets/${datasetId}`);
   await expect(page.getByRole("link", { name: "3 variants" })).toBeVisible();
   await audit(page, "variants-dataset");
+});
+
+// The browser's own requests are answered with a refusal or a failure; the server is untouched.
+test("a refused request and a list that did not load are said, not shown as empty", async ({ page }) => {
+  const problem = (status: number, code: string, title: string, detail: string) => ({
+    status,
+    contentType: "application/problem+json",
+    body: JSON.stringify({ type: `urn:pulse:problem:${code}`, title, status, detail }),
+  });
+
+  await page.goto(`/datasets/${datasetId}`);
+  await page.route("**/api/v1/datasets/*/variants", (route) =>
+    route.fulfill(problem(422, "dataset-too-large", "Dataset exceeds the variants limit", "The limit is 5.")),
+  );
+  await press(page, page.getByRole("button", { name: "Find variants" }), "Enter");
+  await expect(page.getByText("The limit is 5.")).toBeVisible();
+  await audit(page, "variants-refused");
+
+  await page.route(/\/api\/v1\/variant-groupings\/[^/]+\/(variants|cases)\?/, (route) =>
+    route.fulfill(problem(503, "provenance-timeout", "Query timeout", "The query was stopped.")),
+  );
+  await page.goto(`/variants/${groupingId}`);
+  await expect(ranking(page).getByRole("button", { name: "Try again" })).toBeVisible();
+  await expect(ranking(page).getByRole("table")).toHaveCount(0);
+  await audit(page, "variants-ranking-failed");
+
+  await page.goto(`/variants/${groupingId}/cases`);
+  await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
+  await expect(page.getByText("No cases", { exact: true })).toHaveCount(0);
+  await audit(page, "variants-cases-failed");
 });
 
 test("after the dataset is deleted, its variants are not found", async ({ page, request }) => {
