@@ -3259,3 +3259,55 @@ def test_the_recorded_answers_of_clusters_are_what_the_api_gives(
     assert one["order_dependent_cases"] > 0
     assert_recorded("variant-order-dependent", one)
     assert not DIFFERING, f"not the committed answers: {DIFFERING}; the new ones: {WRITTEN_HERE}"
+
+
+def test_the_recorded_states_of_clusters_are_what_the_api_gives(
+    ingestion_settings: Settings,
+    api: ContractClient,
+    variant_queue: InlineVariantQueue,
+    clusters_grouping: str,
+    import_dataset: Callable[..., uuid.UUID],  # noqa: F811
+) -> None:
+    DIFFERING.clear()
+    clustering_id = clustered(ingestion_settings, variant_queue, clusters_grouping)
+    numbers = {
+        name: found["number"] for name, found in sequences_of(api, clusters_grouping).items()
+    }
+    answers: dict[str, Any] = {}
+    for edits in (2, 3):
+        params: dict[str, Any] = {"max_edits": edits}
+        answers[f"clusters-{edits}"] = get(
+            api, CLUSTERS, clustering_id=clustering_id, params=params
+        )
+        params["representative"] = numbers["ABCD"]
+        answers[f"cluster-members-{edits}"] = get(
+            api, MEMBERS, clustering_id=clustering_id, params=params
+        )
+    # One variant is short enough: nothing to group it with.
+    left = grouped(api, import_fixture(import_dataset, "one-left"))
+    alone = clustered(ingestion_settings, variant_queue, left, max_steps=1)
+    answers["clustering-too-few"] = get(api, CLUSTERING, clustering_id=alone)
+    answers["excluded-alone"] = get(api, EXCLUDED, clustering_id=alone, params={"reason": "alone"})
+    for state, joined in (("added", "ABCDD"), ("removed", "ABD"), ("removed-last", "ABC")):
+        answers[f"difference-{state}"] = get(
+            api,
+            DIFFERENCE,
+            grouping_id=clusters_grouping,
+            number=numbers[joined],
+            params={"from": numbers["ABCD"]},
+        )
+    for name, answer in answers.items():
+        assert_recorded(name, answer)
+
+    # Each file shows the state that it is named after. Members come by distance, then by rank.
+    for edits, distances in ((2, [0, 1, 1, 1, 2]), (3, [0, 1, 1, 1, 2, 2, 3])):
+        assert answers[f"clusters-{edits}"]["max_edits"] == edits
+        assert answers[f"clusters-{edits}"]["max_edits_between_members"] == 2 * edits
+        members = answers[f"cluster-members-{edits}"]["items"]
+        assert [member["distance"] for member in members] == distances
+    assert answers["clustering-too-few"]["unavailable"] == "too_few_variants"
+    assert answers["clustering-too-few"]["scope"]["alone"]["variants"] == 1
+    assert len(answers["excluded-alone"]["items"]) == 1
+    for state in ("added", "removed", "removed-last"):
+        assert answers[f"difference-{state}"]["distance"] == 1
+    assert not DIFFERING, f"not the committed answers: {DIFFERING}; the new ones: {WRITTEN_HERE}"

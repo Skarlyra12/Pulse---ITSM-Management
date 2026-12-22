@@ -1,0 +1,116 @@
+{
+  "items": [
+    {
+      "variant": {
+        "number": 2,
+        "position": 1,
+        "cases": 5,
+        "step_count": 4,
+        "first_steps": [
+          "A",
+          "B",
+          "C",
+          "D"
+        ]
+      },
+      "representative": 2,
+      "distance": 0
+    },
+    {
+      "variant": {
+        "number": 1,
+        "position": 3,
+        "cases": 3,
+        "step_count": 3,
+        "first_steps": [
+          "A",
+          "B",
+          "C"
+        ]
+      },
+      "representative": 2,
+      "distance": 1
+    },
+    {
+      "variant": {
+        "number": 3,
+        "position": 4,
+        "cases": 2,
+        "step_count": 5,
+        "first_steps": [
+          "A",
+          "B",
+          "C",
+          "D",
+          "D"
+        ]
+      },
+      "representative": 2,
+      "distance": 1
+    },
+    {
+      "variant": {
+        "number": 4,
+        "position": 6,
+        "cases": 1,
+        "step_count": 3,
+        "first_steps": [
+          "A",
+          "B",
+          "D"
+        ]
+      },
+      "representative": 2,
+      "distance": 1
+    },
+    {
+      "variant": {
+        "number": 5,
+        "position": 2,
+        "cases": 4,
+        "step_count": 4,
+        "first_steps": [
+          "A",
+          "C",
+          "B",
+          "D"
+        ]
+      },
+      "representative": 2,
+      "distance": 2
+    },
+    {
+      "variant": {
+        "number": 6,
+        "position": 7,
+        "cases": 1,
+        "step_count": 4,
+        "first_steps": [
+          "A",
+          "X",
+          "Y",
+          "D"
+        ]
+      },
+      "representative": 2,
+      "distance": 2
+    },
+    {
+      "variant": {
+        "number": 7,
+        "position": 5,
+        "cases": 2,
+        "step_count": 4,
+        "first_steps": [
+          "A",
+          "X",
+          "Y",
+          "Z"
+        ]
+      },
+      "representative": 2,
+      "distance": 3
+    }
+  ],
+  "next_cursor": null
+}

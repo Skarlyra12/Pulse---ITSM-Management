@@ -1,0 +1,40 @@
+{
+  "max_edits": 2,
+  "max_edits_between_members": 4,
+  "clusters": 2,
+  "items": [
+    {
+      "representative": {
+        "number": 2,
+        "position": 1,
+        "cases": 5,
+        "step_count": 4,
+        "first_steps": [
+          "A",
+          "B",
+          "C",
+          "D"
+        ]
+      },
+      "variants": 5,
+      "cases": 15
+    },
+    {
+      "representative": {
+        "number": 7,
+        "position": 5,
+        "cases": 2,
+        "step_count": 4,
+        "first_steps": [
+          "A",
+          "X",
+          "Y",
+          "Z"
+        ]
+      },
+      "variants": 2,
+      "cases": 3
+    }
+  ],
+  "next_cursor": null
+}

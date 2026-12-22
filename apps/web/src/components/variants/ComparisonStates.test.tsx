@@ -85,13 +85,14 @@ describe("a comparison with one side empty", () => {
       "No variant is only in B.",
       "5 variants, with 6 cases, are only in A.",
       "No variant is recorded in both.",
-      "B selects no case, so a variant of A is only in A, and that says nothing about a change.",
+      "B selects no case, so nothing here is called new or disappeared.",
     ]);
     cleanup();
     await table(as(empty), emptyItems);
     render(<ComparisonNotes comparison={as(empty)} />);
     expect(classOf("Variant 6")).toBe("only in A");
     expect(screen.getByRole("link", { name: "Only in A 5" })).toBeTruthy();
+    // Nothing but the table and the notes is on the page here: neither word is used.
     expect(document.body.textContent).not.toMatch(/\bnew\b|disappeared/i);
     // No shares, so no difference and no bars.
     expect(screen.queryByRole("columnheader", { name: "B minus A" })).toBeNull();
@@ -147,12 +148,15 @@ describe("a comparison that does not read as a change", () => {
 });
 
 describe("the sentences for each combination of totals", () => {
-  type Counts = Partial<Record<"a" | "b" | "both" | "open" | "unsure", number>> & {
+  type Counts = Partial<Record<"a" | "b" | "both" | "open" | "unchecked" | "unsure", number>> & {
     selected?: [number, number];
     reads?: boolean;
   };
   /** Totals with these numbers of variants; each variant has one case on each of its sides. */
-  function totals({ a = 0, b = 0, both = 0, open = 0, unsure: u = 0, selected = [9, 9], reads = true }: Counts) {
+  function totals(counts: Counts) {
+    const { a = 0, b = 0, both = 0, open = 0, unchecked = 0, unsure: u = 0, selected = [9, 9], reads = true } = counts;
+    // Variants that are not decided sit on the side that selects cases.
+    const undecided: [number, number] = selected[1] === 0 ? [1, 0] : [0, 1];
     const row = (change: string, variants: number, sides: [number, number]) => ({
       change,
       variants,
@@ -168,8 +172,8 @@ describe("the sentences for each combination of totals", () => {
         row("common", both + u, [1, 1]),
         row("only_in_a", a, [1, 0]),
         row("only_in_b", b, [0, 1]),
-        row("undetermined", open, [0, 1]),
-        row("not_checked", 0, [0, 0]),
+        row("undetermined", open, undecided),
+        row("not_checked", unchecked, undecided),
       ],
       common_unsure: { variants: u, a_cases: u, b_cases: u },
     });
@@ -216,7 +220,30 @@ describe("the sentences for each combination of totals", () => {
         "1 variant, with 1 case, is only in B.",
         "No variant is only in A.",
         "No variant is recorded in both.",
-        "A selects no case, so a variant of B is only in B, and that says nothing about a change.",
+        "A selects no case, so nothing here is called new or disappeared.",
+      ],
+    ],
+    [
+      // B can hold borderline cases, which keep a variant of A undetermined.
+      "B empty with undetermined variants",
+      { open: 2, selected: [9, 0] },
+      [
+        "No variant can be called only in B.",
+        "No variant can be called only in A.",
+        "No variant is recorded in both.",
+        `For 2 variants, with 2 cases, ${cannot} they cannot be called only in A or only in B.`,
+        "B selects no case, so nothing here is called new or disappeared.",
+      ],
+    ],
+    [
+      "B empty with only unchecked variants open",
+      { a: 1, unchecked: 2, selected: [9, 0] },
+      [
+        "No variant can be called only in B.",
+        "1 variant, with 1 case, is only in A.",
+        "No variant is recorded in both.",
+        "2 more, with 2 cases, were not checked, so they cannot be called only in A or only in B.",
+        "B selects no case, so nothing here is called new or disappeared.",
       ],
     ],
     [
@@ -250,6 +277,15 @@ describe("the rows and the address", () => {
       expect(screen.getByRole("status").textContent).toBe("In both, certain or not: 2 variants"),
     );
     expect(document.querySelector("[aria-current]")).toBeNull();
+  });
+});
+
+describe("a share under 0.1 percent", () => {
+  it("reads so in the table", async () => {
+    // No recording has 1,000 cases: only A's denominator is raised, the rows are recorded.
+    await table(as({ ...recorded, totals_a: { ...recorded.totals_a, selected: 3000 } }), items);
+    // Variant 4 has 1 case of A: 1 of 3,000 is 0.033%.
+    expect(within(rowOf("Variant 4")).getAllByRole("cell")[1]!.textContent).toBe("A1 case<0.1% of 3,000");
   });
 });
 

@@ -1,0 +1,24 @@
+{
+  "max_edits": 3,
+  "max_edits_between_members": 6,
+  "clusters": 1,
+  "items": [
+    {
+      "representative": {
+        "number": 2,
+        "position": 1,
+        "cases": 5,
+        "step_count": 4,
+        "first_steps": [
+          "A",
+          "B",
+          "C",
+          "D"
+        ]
+      },
+      "variants": 7,
+      "cases": 18
+    }
+  ],
+  "next_cursor": null
+}

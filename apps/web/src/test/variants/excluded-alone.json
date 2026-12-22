@@ -1,0 +1,14 @@
+{
+  "items": [
+    {
+      "number": 4,
+      "position": 4,
+      "cases": 1,
+      "step_count": 1,
+      "first_steps": [
+        "X"
+      ]
+    }
+  ],
+  "next_cursor": null
+}
