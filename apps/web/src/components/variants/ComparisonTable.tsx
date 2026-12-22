@@ -213,14 +213,20 @@ function Row({
 
   const side = (name: "a" | "b", cases: number, dependent: number, selected: number) => (
     <td role="cell" className={ui.numeric}>
-      <span className={styles.label}>
-        {name.toUpperCase()}, of {count(selected)}
-      </span>
+      <span className={styles.label}>{name.toUpperCase()}</span>
       <Link href={comparisonCasesHref(id, name, { variant: number })}>{count(cases)}</Link>{" "}
       {cases === 1 ? "case" : "cases"}
-      {shares ? <span className={styles.under}>{variantShare(cases, selected)}</span> : null}
-      {dependent > 0 ? (
+      {/* Where the header row is hidden, the denominator follows what it divides. */}
+      {shares ? (
         <span className={styles.under}>
+          {variantShare(cases, selected)}
+          <span className={styles.of}> of {count(selected)}</span>
+        </span>
+      ) : (
+        <span className={styles.of}> of {count(selected)}</span>
+      )}
+      {dependent > 0 ? (
+        <span className={`${styles.under} ${styles.dependent}`}>
           <Link href={comparisonCasesHref(id, name, { variant: number, order_dependent: "true" })}>
             {count(dependent)} order-dependent
           </Link>
@@ -245,7 +251,7 @@ function Row({
           />
         </span>
       </th>
-      <td role="cell" className={other ? styles.couldBe : undefined}>
+      <td role="cell" className={other ? `${styles.classCell} ${styles.couldBe}` : styles.classCell}>
         {classWords(item.change, item.unsure, mayReadAsChange(comparison))}
         {other && other.number === number ? (
           <span className={styles.could}>
@@ -272,7 +278,7 @@ function Row({
       {side("a", item.a_cases, item.a_order_dependent, a.selected)}
       {side("b", item.b_cases, item.b_order_dependent, b.selected)}
       {shares ? (
-        <td role="cell" className={ui.numeric}>
+        <td role="cell" className={`${ui.numeric} ${styles.diffCell}`}>
           <span className={styles.label}>B minus A</span>
           {shareDifference(item.a_cases, a.selected, item.b_cases, b.selected)}
           <span className={styles.under}>{caseDifference(item.a_cases, item.b_cases)}</span>

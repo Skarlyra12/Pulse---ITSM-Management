@@ -18,55 +18,50 @@ export function ComparisonTotals({ comparison }: { comparison: VariantComparison
     </td>
   );
   return (
-    <ScrollTable label="Cases of both sides">
-      <table className={`${ui.table} ${styles.totals}`}>
-        <thead>
-          <tr>
-            <th scope="col">Cases</th>
-            <th scope="col" className={ui.numeric}>
-              A
-            </th>
-            <th scope="col" className={ui.numeric}>
-              B
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <th scope="row">Selected</th>
-            {cell(a.selected, "a")}
-            {cell(b.selected, "b")}
-          </tr>
-          <tr>
-            <th scope="row">Borderline</th>
-            {cell(a.borderline, "borderline_a")}
-            {cell(b.borderline, "borderline_b")}
-          </tr>
-          <tr>
-            <th scope="row">Without a completed activity</th>
-            {cell(a.without_steps, "without_steps_a")}
-            {cell(b.without_steps, "without_steps_b")}
-          </tr>
-          <tr>
-            <th scope="row">Order-dependent, of the selected</th>
-            {cell(a.order_dependent, "a", { order_dependent: "true" })}
-            {cell(b.order_dependent, "b", { order_dependent: "true" })}
-          </tr>
-          <tr>
-            <th scope="row">Selected on both sides</th>
-            <td className={ui.numeric} colSpan={2}>
-              <Link href={comparisonCasesHref(id, "both")}>{count(comparison.both)}</Link>
-            </td>
-          </tr>
-          <tr>
-            <th scope="row">Selected on neither side</th>
-            <td className={ui.numeric} colSpan={2}>
-              <Link href={comparisonCasesHref(id, "neither")}>{count(comparison.neither)}</Link>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </ScrollTable>
+    <>
+      <ScrollTable label="Cases of both sides">
+        <table className={`${ui.table} ${styles.totals}`}>
+          <thead>
+            <tr>
+              <th scope="col">Cases</th>
+              <th scope="col" className={ui.numeric}>
+                A
+              </th>
+              <th scope="col" className={ui.numeric}>
+                B
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">Selected</th>
+              {cell(a.selected, "a")}
+              {cell(b.selected, "b")}
+            </tr>
+            <tr>
+              <th scope="row">Borderline</th>
+              {cell(a.borderline, "borderline_a")}
+              {cell(b.borderline, "borderline_b")}
+            </tr>
+            <tr>
+              <th scope="row">Without a completed activity</th>
+              {cell(a.without_steps, "without_steps_a")}
+              {cell(b.without_steps, "without_steps_b")}
+            </tr>
+            <tr>
+              <th scope="row">Order-dependent, of the selected</th>
+              {cell(a.order_dependent, "a", { order_dependent: "true" })}
+              {cell(b.order_dependent, "b", { order_dependent: "true" })}
+            </tr>
+          </tbody>
+        </table>
+      </ScrollTable>
+      <p>
+        <Link href={comparisonCasesHref(id, "both")}>{count(comparison.both)}</Link>{" "}
+        {comparison.both === 1 ? "case is" : "cases are"} selected on both sides,{" "}
+        <Link href={comparisonCasesHref(id, "neither")}>{count(comparison.neither)}</Link> on neither
+      </p>
+    </>
   );
 }
 

@@ -136,9 +136,13 @@ export function timeFromField(text: string): string | null {
   return readableTime(value) ? value : null;
 }
 
-/** A boundary as it is applied: with its microseconds when it has any. */
+/**
+ * A boundary as it is applied: with its microseconds when it has any, and a midnight as its
+ * date alone. The spaces do not break, so that a date and its time stay on one line.
+ */
 function boundary(value: string): string {
-  return `${timeToField(value).replace(/\.0+$/, "")} UTC`;
+  const time = timeToField(value).replace(/\.0+$/, "").replace(/ 00:00:00$/, "");
+  return `${time} UTC`.replaceAll(" ", "\u00a0");
 }
 
 /** A filter in words, for the head of a list. */

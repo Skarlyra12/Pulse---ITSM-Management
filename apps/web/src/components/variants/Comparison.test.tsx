@@ -64,6 +64,9 @@ describe("both sides", () => {
       ["0", "side=both"],
       ["3", "side=neither"],
     ]);
+    // Both and neither belong to no side: they are a line below the table, not rows of it.
+    expect(within(screen.getByRole("table")).queryByText(/both|neither/)).toBeNull();
+    expect(screen.getByText(/on neither/).textContent).toBe("0 cases are selected on both sides, 3 on neither");
   });
 
   it("shows only the notes that apply", () => {
@@ -88,9 +91,10 @@ describe("the table", () => {
 
     const cells = (name: string) => within(rowOf(name)).getAllByRole("cell").map((cell) => cell.textContent);
     // 2 of 3 and 1 of 5: 20 - 66.67 = -46.7 points.
-    expect(cells("Variant 3")).toEqual(["in both", "A, of 32 cases66.7%", "B, of 51 case20%", "B minus A−46.7 pp−1 case"]);
-    expect(cells("Variant 6")).toEqual(["new", "A, of 30 cases0%", "B, of 52 cases40%", "B minus A+40 pp+2 cases"]);
-    expect(cells("Variant 4")).toEqual(["disappeared", "A, of 31 case33.3%", "B, of 50 cases0%", "B minus A−33.3 pp−1 case"]);
+    // At narrow widths the denominator follows the share; the header says it when wide.
+    expect(cells("Variant 3")).toEqual(["in both", "A2 cases66.7% of 3", "B1 case20% of 5", "B minus A−46.7 pp−1 case"]);
+    expect(cells("Variant 6")).toEqual(["new", "A0 cases0% of 3", "B2 cases40% of 5", "B minus A+40 pp+2 cases"]);
+    expect(cells("Variant 4")).toEqual(["disappeared", "A1 case33.3% of 3", "B0 cases0% of 5", "B minus A−33.3 pp−1 case"]);
     const links = within(rowOf("Variant 3")).getAllByRole("link", { name: /^[0-9]+$/ });
     expect(links.map((l) => l.getAttribute("href"))).toEqual([
       `/variant-comparisons/${ID}/cases?side=a&variant=3`,

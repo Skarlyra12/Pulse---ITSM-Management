@@ -97,9 +97,10 @@ describe("the stored comparisons", () => {
     render(<ComparisonList groupingId="g" />);
     const link = await screen.findByRole("link");
     expect(link.getAttribute("href")).toBe(`/variant-comparisons/${list.items[0]!.id}`);
+    // A midnight is its date alone, held to "UTC" by a space that does not break.
     expect(link.textContent).toBe(
-      "Cases that started at or after 2026-03-02 00:00:00 UTC and before 2026-03-03 00:00:00 UTC, with last step Close, " +
-        "against cases that started at or after 2026-03-03 00:00:00 UTC and before 2026-03-04 00:00:00 UTC, with last step Close",
+      "Cases that started at or after 2026-03-02\u00a0UTC and before 2026-03-03\u00a0UTC, with last step Close, " +
+        "against cases that started at or after 2026-03-03\u00a0UTC and before 2026-03-04\u00a0UTC, with last step Close",
     );
   });
 
