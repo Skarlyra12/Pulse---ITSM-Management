@@ -1,0 +1,98 @@
+{
+  "items": [
+    {
+      "place": 1,
+      "variant": {
+        "number": 3,
+        "position": 1,
+        "cases": 3,
+        "step_count": 3,
+        "first_steps": [
+          "Register",
+          "Categorise",
+          "Close"
+        ]
+      },
+      "change": "common",
+      "a_cases": 2,
+      "b_cases": 1,
+      "a_order_dependent": 0,
+      "b_order_dependent": 0,
+      "unsure": false,
+      "could_be": null
+    },
+    {
+      "place": 2,
+      "variant": {
+        "number": 6,
+        "position": 2,
+        "cases": 2,
+        "step_count": 3,
+        "first_steps": [
+          "Register",
+          "Escalate",
+          "Close"
+        ]
+      },
+      "change": "only_in_b",
+      "a_cases": 0,
+      "b_cases": 2,
+      "a_order_dependent": 0,
+      "b_order_dependent": 0,
+      "unsure": false,
+      "could_be": null
+    },
+    {
+      "place": 3,
+      "variant": {
+        "number": 4,
+        "position": 5,
+        "cases": 1,
+        "step_count": 2,
+        "first_steps": [
+          "Register",
+          "Close"
+        ]
+      },
+      "change": "only_in_a",
+      "a_cases": 1,
+      "b_cases": 0,
+      "a_order_dependent": 0,
+      "b_order_dependent": 0,
+      "unsure": false,
+      "could_be": null
+    },
+    {
+      "place": 4,
+      "variant": {
+        "number": 1,
+        "position": 3,
+        "cases": 1,
+        "step_count": 3,
+        "first_steps": [
+          "Categorise",
+          "Register",
+          "Close"
+        ]
+      },
+      "change": "undetermined",
+      "a_cases": 0,
+      "b_cases": 1,
+      "a_order_dependent": 0,
+      "b_order_dependent": 1,
+      "unsure": false,
+      "could_be": {
+        "number": 3,
+        "position": 1,
+        "cases": 3,
+        "step_count": 3,
+        "first_steps": [
+          "Register",
+          "Categorise",
+          "Close"
+        ]
+      }
+    }
+  ],
+  "next_cursor": "<cursor>"
+}

@@ -1,0 +1,97 @@
+{
+  "id": "00000000-0000-4000-8000-000000000000",
+  "grouping_id": "00000000-0000-4000-8000-000000000000",
+  "a": {
+    "period": {
+      "from": "2026-03-02T00:00:00Z",
+      "to": "2026-03-03T00:00:00Z"
+    },
+    "starts_with": null,
+    "ends_with": [
+      "Close"
+    ],
+    "version": 1
+  },
+  "b": {
+    "period": {
+      "from": "2026-03-03T00:00:00Z",
+      "to": "2026-03-04T00:00:00Z"
+    },
+    "starts_with": null,
+    "ends_with": [
+      "Close"
+    ],
+    "version": 1
+  },
+  "created_at": "2026-01-01T00:00:00Z",
+  "totals_a": {
+    "selected": 3,
+    "borderline": 1,
+    "without_steps": 0,
+    "out": 7,
+    "order_dependent": 0
+  },
+  "totals_b": {
+    "selected": 5,
+    "borderline": 0,
+    "without_steps": 0,
+    "out": 6,
+    "order_dependent": 1
+  },
+  "both": 0,
+  "neither": 3,
+  "classes": [
+    {
+      "change": "common",
+      "variants": 1,
+      "a_cases": 2,
+      "b_cases": 1
+    },
+    {
+      "change": "only_in_a",
+      "variants": 1,
+      "a_cases": 1,
+      "b_cases": 0
+    },
+    {
+      "change": "only_in_b",
+      "variants": 1,
+      "a_cases": 0,
+      "b_cases": 2
+    },
+    {
+      "change": "undetermined",
+      "variants": 2,
+      "a_cases": 0,
+      "b_cases": 2
+    },
+    {
+      "change": "not_checked",
+      "variants": 0,
+      "a_cases": 0,
+      "b_cases": 0
+    }
+  ],
+  "common_unsure": {
+    "variants": 0,
+    "a_cases": 0,
+    "b_cases": 0
+  },
+  "reads_as_change": true,
+  "largest_share": {
+    "cases": 2,
+    "selected": 3
+  },
+  "max_steps": 5000000,
+  "compared_steps": 6,
+  "limit_reached": false,
+  "algorithm": "variant-comparison",
+  "algorithm_version": "1.0.0",
+  "current": true,
+  "checksum": "7eaa45a10c59052dbcd53927c950b833062c84b551a1b10677fec533b3a42fae",
+  "library_versions": {
+    "pulse": "0.0.0",
+    "python": "3.12.0",
+    "polars": "0.0.0"
+  }
+}
