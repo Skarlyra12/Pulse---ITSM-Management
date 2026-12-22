@@ -2,6 +2,9 @@ import path from "node:path";
 
 import { expect, test } from "@playwright/test";
 
+import { API_URL } from "../playwright.config";
+import { removeDataset } from "../support/models";
+
 const REPOSITORY = path.resolve(__dirname, "../../..");
 const TINY_CSV = path.join(REPOSITORY, "datasets/synthetic/itsm-tiny/events.csv");
 const MALFORMED_CSV = path.join(REPOSITORY, "apps/api/tests/fixtures/negative/malformed.csv");
@@ -9,6 +12,20 @@ const ONBOARDING_XES = path.join(REPOSITORY, "datasets/synthetic/onboarding-smal
 
 // One import at a time: each test creates and removes its own data.
 test.describe.configure({ mode: "serial" });
+
+// Datasets that a test names for itself are removed through the API after it, pass or fail
+// (TB-16): a failed assertion must not leave one on the stack.
+const cleanup: string[] = [];
+
+test.afterEach(async ({ request }) => {
+  const names = cleanup.splice(0);
+  if (names.length === 0) return;
+  const listed = await request.get(`${API_URL}/api/v1/datasets`);
+  const datasets = (await listed.json()) as { id: string; name: string }[];
+  for (const dataset of datasets.filter((d) => names.includes(d.name))) {
+    await removeDataset(request, dataset.id);
+  }
+});
 
 test("import a CSV through the UI, explore its events, then delete it", async ({ page }) => {
   const name = `e2e-tiny-${Date.now()}`;
@@ -88,6 +105,7 @@ test("another site cannot make the browser upload through the proxy", async ({ r
 
 test("an XES import works through the UI", async ({ page }) => {
   const name = `e2e-xes-${Date.now()}`;
+  cleanup.push(name);
   await page.goto("/import");
   await page.getByLabel("Event log (CSV, JSON or XES)").setInputFiles(ONBOARDING_XES);
   await expect(page.getByText(/^XES · /)).toBeVisible();
@@ -100,6 +118,27 @@ test("an XES import works through the UI", async ({ page }) => {
   await expect(report.getByText("Accepted events", { exact: true }).locator("..")).toContainText(
     "812",
   );
+});
+
+test("at a narrow width the events table scrolls and the keyboard can reach it (TB-20)", async ({
+  page,
+}) => {
+  const name = `e2e-narrow-${Date.now()}`;
+  cleanup.push(name);
+  await page.goto("/import");
+  await page.getByLabel("Event log (CSV, JSON or XES)").setInputFiles(TINY_CSV);
+  await expect(page.getByRole("heading", { name: "3 · Field mapping" })).toBeVisible();
+  await page.getByLabel("Dataset name").fill(name);
+  await page.getByRole("button", { name: "Start import" }).click();
+  await expect(page.getByTestId("job-state")).toHaveText("Completed", { timeout: 30_000 });
+  await page.getByRole("link", { name: "Explore events" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText(name);
+
+  await page.setViewportSize({ width: 320, height: 800 });
+  const rows = page.getByRole("region", { name: "Event rows" });
+  await expect(rows).toHaveAttribute("tabindex", "0");
+  await rows.focus();
+  await expect(rows).toBeFocused();
 });
 
 test("a malformed dataset address is a not-found page, not an outage", async ({ page }) => {

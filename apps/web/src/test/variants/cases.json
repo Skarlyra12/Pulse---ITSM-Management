@@ -1,0 +1,41 @@
+{
+  "items": [
+    {
+      "case_id": "L1",
+      "variant_number": 3,
+      "started_at": "2026-03-02T09:00:00Z",
+      "ended_at": "2026-03-02T10:00:00Z",
+      "other_events": 1,
+      "order_dependent": false,
+      "outcome": null
+    },
+    {
+      "case_id": "L3",
+      "variant_number": 4,
+      "started_at": "2026-03-02T09:00:00Z",
+      "ended_at": "2026-03-02T10:00:00Z",
+      "other_events": 1,
+      "order_dependent": false,
+      "outcome": null
+    },
+    {
+      "case_id": "L4",
+      "variant_number": 1,
+      "started_at": "2026-03-02T09:00:00Z",
+      "ended_at": "2026-03-02T10:00:00Z",
+      "other_events": 1,
+      "order_dependent": false,
+      "outcome": null
+    },
+    {
+      "case_id": "L5",
+      "variant_number": 2,
+      "started_at": "2026-03-02T09:00:00Z",
+      "ended_at": "2026-03-02T09:30:00Z",
+      "other_events": 2,
+      "order_dependent": false,
+      "outcome": null
+    }
+  ],
+  "next_cursor": "<cursor>"
+}

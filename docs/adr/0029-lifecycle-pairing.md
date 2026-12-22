@@ -99,6 +99,9 @@ qualifications. Backlog entries are in the [technical backlog](../engineering/te
 
 - Its same-instant order (a start before its own complete) governs. ADR-0028's
   completeness check is aligned with it under TB-02, mandatory before Phase 05.
+  *Done on 2026-12-21* by
+  [ADR-0038](0038-completeness-tie-at-last-instant-follows-lifecycle-pairing.md), which reads
+  this record's pairing and does not change it.
 - Tests do not yet assert the earlier event a waiting time cites
   (`previous_event_id`), and the property test leaves waiting times and ambiguity
   reasons out of the comparison with the reference implementation (TB-12).

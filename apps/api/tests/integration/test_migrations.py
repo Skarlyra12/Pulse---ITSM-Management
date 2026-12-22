@@ -1,10 +1,11 @@
 import uuid
 from pathlib import Path
+from typing import Any
 
 import pytest
 from alembic import command
 from alembic.config import Config
-from sqlalchemy import create_engine, inspect, text
+from sqlalchemy import Engine, create_engine, inspect, text
 
 from pulse.health import expected_schema_heads
 
@@ -56,6 +57,215 @@ def test_full_downgrade_and_re_upgrade_round_trip(empty_database_url: str) -> No
     assert _current_revision(empty_database_url) == set(expected_schema_heads())
 
 
+VARIANT_GROUPING_REVISION = "c4e7a19d5b38"
+ANALYTICS_REVISION = "aea8ee9ab06e"
+VARIANT_TABLES = {"variant_job", "variant_grouping", "variant_activity", "variant", "variant_case"}
+EXISTING_ROWS = {
+    "dataset": "SELECT * FROM dataset ORDER BY id",
+    "process_model": "SELECT * FROM process_model ORDER BY id",
+    "analytics_result": "SELECT * FROM analytics_result ORDER BY id",
+}
+FUNCTION = "SELECT count(*) FROM pg_proc WHERE proname = 'pulse_reject_variant_update'"
+TRIGGERS = "SELECT count(*) FROM pg_trigger WHERE tgname LIKE 'variant%immutable'"
+
+
+def _insert_a_dataset_a_model_and_an_analytics_result(engine: Engine) -> None:
+    """The rows that the variant migration must leave exactly as they are."""
+    dataset, model, result = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+    with engine.begin() as connection:
+        connection.execute(
+            text(
+                """
+                INSERT INTO dataset (id, name, version, state, source_filename, source_format,
+                    source_sha256, source_bytes, ingestion_settings, parser_version, event_count,
+                    case_count, activity_count, published_at)
+                VALUES (:id, 'tickets', 1, 'published', 'e.csv', 'csv', :sha, 1, '{}', 'test',
+                    9, 3, 2, now())
+                """
+            ),
+            {"id": dataset, "sha": "0" * 64},
+        )
+        connection.execute(
+            text(
+                """
+                INSERT INTO process_model (id, dataset_id, cache_key, dataset_fingerprint,
+                    algorithm, algorithm_version, schema_version, config, events, cases,
+                    activities, transitions, checksum)
+                VALUES (:id, :dataset, :key, :sha, 'dfg', '1.0.0', 1, CAST('{}' AS jsonb), 9, 3,
+                    2, 1, :sha)
+                """
+            ),
+            {"id": model, "dataset": dataset, "key": "1" * 64, "sha": "2" * 64},
+        )
+        connection.execute(
+            text(
+                """
+                INSERT INTO analytics_result (id, dataset_id, model_id, cache_key,
+                    dataset_fingerprint, model_checksum, algorithm, algorithm_version,
+                    schema_version, config, summary, case_throughput, observed_span, checksum)
+                VALUES (:id, :dataset, :model, :key, :sha, :sha, 'performance', '1.0.0', 1,
+                    CAST('{"a": 1}' AS jsonb), CAST('{"b": [1, 2]}' AS jsonb),
+                    CAST('{}' AS jsonb), CAST('{}' AS jsonb), :sha)
+                """
+            ),
+            {"id": result, "dataset": dataset, "model": model, "key": "3" * 64, "sha": "4" * 64},
+        )
+
+
+def _existing_rows_and_columns(engine: Engine) -> dict[str, Any]:
+    """Every row of the three tables, and every column of every table that is not a variant's."""
+    with engine.connect() as connection:
+        rows = {
+            table: [tuple(row) for row in connection.execute(text(query))]
+            for table, query in EXISTING_ROWS.items()
+        }
+        inspector = inspect(connection)
+        columns = {
+            table: [
+                (column["name"], str(column["type"]), column["nullable"])
+                for column in inspector.get_columns(table)
+            ]
+            for table in sorted(inspector.get_table_names())
+            if table not in VARIANT_TABLES
+        }
+    return {"rows": rows, "columns": columns}
+
+
+def _variant_tables(engine: Engine) -> set[str]:
+    with engine.connect() as connection:
+        return set(inspect(connection).get_table_names()) & VARIANT_TABLES
+
+
+def _count(engine: Engine, query: str) -> int:
+    with engine.connect() as connection:
+        return int(connection.execute(text(query)).scalar_one())
+
+
+def test_the_variant_migration_leaves_existing_data_alone_and_reverses(
+    empty_database_url: str,
+) -> None:
+    config = _alembic(empty_database_url)
+    command.upgrade(config, ANALYTICS_REVISION)
+    engine = create_engine(empty_database_url)
+    try:
+        _insert_a_dataset_a_model_and_an_analytics_result(engine)
+        before = _existing_rows_and_columns(engine)
+        assert [len(rows) for rows in before["rows"].values()] == [1, 1, 1]
+        assert _variant_tables(engine) == set()
+
+        command.upgrade(config, VARIANT_GROUPING_REVISION)
+
+        assert _variant_tables(engine) == VARIANT_TABLES
+        assert _existing_rows_and_columns(engine) == before  # additive: nothing else changed
+        assert _count(engine, FUNCTION) == 1
+        assert _count(engine, TRIGGERS) == 4
+
+        command.downgrade(config, ANALYTICS_REVISION)
+
+        assert _variant_tables(engine) == set()  # exactly what the revision created is gone
+        assert _existing_rows_and_columns(engine) == before
+        assert _count(engine, FUNCTION) == 0
+        assert _count(engine, TRIGGERS) == 0
+        assert _current_revision(empty_database_url) == {ANALYTICS_REVISION}
+
+        command.upgrade(config, VARIANT_GROUPING_REVISION)
+
+        assert _variant_tables(engine) == VARIANT_TABLES
+        assert _existing_rows_and_columns(engine) == before
+        assert _current_revision(empty_database_url) == {VARIANT_GROUPING_REVISION}
+    finally:
+        engine.dispose()
+
+
+VARIANT_COMPARISON_REVISION = "8d2f6b1e4a90"
+COMPARISON_TABLES = {"variant_comparison", "variant_comparison_item"}
+GROUPING_ROWS = {
+    table: f"SELECT * FROM {table} ORDER BY 1, 2"  # noqa: S608  # a fixed set of table names
+    for table in sorted(VARIANT_TABLES)
+}
+
+
+def _insert_a_grouping(engine: Engine) -> None:
+    """A stored grouping of one variant with one case, as migration 1 left it."""
+    grouping = uuid.uuid4()
+    with engine.begin() as connection:
+        connection.execute(
+            text(
+                """
+                INSERT INTO variant_grouping (id, dataset_id, cache_key, dataset_fingerprint,
+                    checksum, algorithm, algorithm_version, schema_version, config, events,
+                    steps, other_events, cases, cases_with_steps, cases_with_other_events,
+                    order_dependent_cases, variants, activities, library_versions)
+                SELECT :id, id, :key, :sha, :sha, 'variant-grouping', '1.0.0', 1,
+                    CAST('{}' AS jsonb), 1, 1, CAST('{}' AS jsonb), 1, 1, 0, 0, 1, 1,
+                    CAST('{}' AS jsonb)
+                FROM dataset
+                """
+            ),
+            {"id": grouping, "key": "5" * 64, "sha": "6" * 64},
+        )
+        for statement in (
+            "INSERT INTO variant_activity VALUES (:id, 1, 'Open', 1, 0)",
+            "INSERT INTO variant VALUES (:id, 1, 1, 1, false, 1, 0, 1, 1, 1, ARRAY[1])",
+            "INSERT INTO variant_case VALUES (:id, 'C-1', 1, 0, 0, 0, NULL)",
+            "INSERT INTO variant_job (id, dataset_id, kind, status, cache_key, "
+            "dataset_fingerprint, algorithm, algorithm_version, config, attempts) "
+            "SELECT :id, dataset_id, 'grouping', 'completed', cache_key, dataset_fingerprint, "
+            "algorithm, algorithm_version, config, 1 FROM variant_grouping WHERE id = :id",
+        ):
+            connection.execute(text(statement), {"id": grouping})
+
+
+def _grouping_rows(engine: Engine) -> dict[str, list[tuple[Any, ...]]]:
+    with engine.connect() as connection:
+        return {
+            table: [tuple(row) for row in connection.execute(text(query))]
+            for table, query in GROUPING_ROWS.items()
+        }
+
+
+def _comparison_tables(engine: Engine) -> set[str]:
+    with engine.connect() as connection:
+        return set(inspect(connection).get_table_names()) & COMPARISON_TABLES
+
+
+def test_the_comparison_migration_leaves_a_stored_grouping_alone_and_reverses(
+    empty_database_url: str,
+) -> None:
+    config = _alembic(empty_database_url)
+    command.upgrade(config, VARIANT_GROUPING_REVISION)
+    engine = create_engine(empty_database_url)
+    try:
+        _insert_a_dataset_a_model_and_an_analytics_result(engine)
+        _insert_a_grouping(engine)
+        before = (_existing_rows_and_columns(engine), _grouping_rows(engine))
+        assert [len(rows) for rows in before[1].values()] == [1, 1, 1, 1, 1]
+
+        command.upgrade(config, VARIANT_COMPARISON_REVISION)
+
+        assert _comparison_tables(engine) == COMPARISON_TABLES
+        assert _count(engine, FUNCTION) == 1  # the function of migration 1, used again
+        assert _count(engine, TRIGGERS) == 6
+        assert _grouping_rows(engine) == before[1]
+        assert _existing_rows_and_columns(engine)["rows"] == before[0]["rows"]
+
+        command.downgrade(config, VARIANT_GROUPING_REVISION)
+
+        assert _comparison_tables(engine) == set()  # exactly what the revision created is gone
+        assert (_existing_rows_and_columns(engine), _grouping_rows(engine)) == before
+        assert _count(engine, FUNCTION) == 1
+        assert _count(engine, TRIGGERS) == 4
+        assert _current_revision(empty_database_url) == {VARIANT_GROUPING_REVISION}
+
+        command.upgrade(config, VARIANT_COMPARISON_REVISION)
+
+        assert _comparison_tables(engine) == COMPARISON_TABLES
+        assert _grouping_rows(engine) == before[1]
+        assert _current_revision(empty_database_url) == {VARIANT_COMPARISON_REVISION}
+    finally:
+        engine.dispose()
+
+
 def test_lineage_is_backfilled_from_surviving_published_versions(
     empty_database_url: str,
 ) -> None:
@@ -97,3 +307,91 @@ def test_lineage_is_backfilled_from_surviving_published_versions(
         engine.dispose()
     # The highest surviving version per name; staging datasets have no number yet.
     assert lineage == {"tickets": 3, "orders": 2}
+
+
+VARIANT_CLUSTERING_REVISION = "b7d3f9a2c6e1"
+CLUSTERING_TABLES = {"variant_clustering", "variant_cluster_member"}
+
+
+def _insert_a_comparison(engine: Engine) -> None:
+    """A stored comparison of the stored grouping, as migration 2 left it."""
+    comparison = uuid.uuid4()
+    with engine.begin() as connection:
+        connection.execute(
+            text(
+                """
+                INSERT INTO variant_comparison (id, grouping_id, cache_key, checksum, algorithm,
+                    algorithm_version, schema_version, filter_a, filter_b, max_steps,
+                    compared_steps, limit_reached, totals, library_versions)
+                SELECT :id, id, :key, :key, 'variant-comparison', '1.0.0', 1,
+                    CAST('{}' AS jsonb), CAST('{}' AS jsonb), 1, 0, false,
+                    CAST('{}' AS jsonb), CAST('{}' AS jsonb)
+                FROM variant_grouping
+                """
+            ),
+            {"id": comparison, "key": "7" * 64},
+        )
+        connection.execute(
+            text(
+                "INSERT INTO variant_comparison_item "
+                "VALUES (:id, 1, 1, 'common', 1, 1, 0, 0, NULL, false)"
+            ),
+            {"id": comparison},
+        )
+
+
+def _comparison_rows(engine: Engine) -> list[list[tuple[Any, ...]]]:
+    with engine.connect() as connection:
+        return [
+            [tuple(row) for row in connection.execute(text(f"SELECT * FROM {table}"))]  # noqa: S608
+            for table in sorted(COMPARISON_TABLES)
+        ]
+
+
+def _clustering_tables(engine: Engine) -> set[str]:
+    with engine.connect() as connection:
+        return set(inspect(connection).get_table_names()) & CLUSTERING_TABLES
+
+
+def test_the_clustering_migration_leaves_stored_results_alone_and_reverses(
+    empty_database_url: str,
+) -> None:
+    config = _alembic(empty_database_url)
+    command.upgrade(config, VARIANT_COMPARISON_REVISION)
+    engine = create_engine(empty_database_url)
+
+    def stored() -> tuple[Any, ...]:
+        everything = _existing_rows_and_columns(engine)
+        for table in CLUSTERING_TABLES:
+            everything["columns"].pop(table, None)
+        return everything, _grouping_rows(engine), _comparison_rows(engine)
+
+    try:
+        _insert_a_dataset_a_model_and_an_analytics_result(engine)
+        _insert_a_grouping(engine)
+        _insert_a_comparison(engine)
+        before = stored()
+        assert [len(rows) for rows in before[2]] == [1, 1]
+
+        command.upgrade(config, VARIANT_CLUSTERING_REVISION)
+
+        assert _clustering_tables(engine) == CLUSTERING_TABLES
+        assert _count(engine, FUNCTION) == 1  # the function of migration 1, used again
+        assert _count(engine, TRIGGERS) == 8
+        assert stored() == before
+
+        command.downgrade(config, VARIANT_COMPARISON_REVISION)
+
+        assert _clustering_tables(engine) == set()  # exactly what the revision created is gone
+        assert stored() == before
+        assert _count(engine, FUNCTION) == 1
+        assert _count(engine, TRIGGERS) == 6
+        assert _current_revision(empty_database_url) == {VARIANT_COMPARISON_REVISION}
+
+        command.upgrade(config, VARIANT_CLUSTERING_REVISION)
+
+        assert _clustering_tables(engine) == CLUSTERING_TABLES
+        assert stored() == before
+        assert _current_revision(empty_database_url) == {VARIANT_CLUSTERING_REVISION}
+    finally:
+        engine.dispose()

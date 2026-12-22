@@ -2,6 +2,7 @@
 
 import { type FormEvent, useEffect, useId, useState } from "react";
 
+import { ScrollTable } from "@/components/ScrollTable";
 import type { Schemas } from "@/lib/api";
 import { ApiProblem, callApi } from "@/lib/client";
 import { instant } from "@/lib/format";
@@ -22,10 +23,10 @@ function attributesText(attributes: EventRecord["attributes"]): string {
     .join("  ");
 }
 
-export function EventsTable({ datasetId }: { datasetId: string }) {
+export function EventsTable({ datasetId, initialCase = "" }: { datasetId: string; initialCase?: string }) {
   const filterId = useId();
-  const [caseFilter, setCaseFilter] = useState("");
-  const [query, setQuery] = useState<Query>({ caseId: "", after: null });
+  const [caseFilter, setCaseFilter] = useState(initialCase);
+  const [query, setQuery] = useState<Query>({ caseId: initialCase, after: null });
   const [loaded, setLoaded] = useState<Loaded>({ query: null, events: [], next: null, error: null });
   const loading = loaded.query !== query;
 
@@ -89,7 +90,7 @@ export function EventsTable({ datasetId }: { datasetId: string }) {
           <p>{error}</p>
         </div>
       ) : null}
-      <div className={ui.tableWrap}>
+      <ScrollTable label="Event rows">
         <table className={ui.table} aria-busy={loading}>
           <thead>
             <tr>
@@ -118,7 +119,7 @@ export function EventsTable({ datasetId }: { datasetId: string }) {
             ))}
           </tbody>
         </table>
-      </div>
+      </ScrollTable>
       {!loading && events.length === 0 && !error ? (
         <p className={ui.summary}>No events match</p>
       ) : null}

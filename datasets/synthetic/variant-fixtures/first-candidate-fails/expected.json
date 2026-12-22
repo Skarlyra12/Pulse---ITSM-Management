@@ -1,0 +1,147 @@
+{
+ "description": "A form whose first candidate does not fit and whose second does: both checks are charged.",
+ "compatible": [
+  [
+   "A1",
+   "B2"
+  ],
+  [
+   "B1",
+   "B2"
+  ]
+ ],
+ "comparisons": [
+  {
+   "a": {
+    "period": {
+     "from": "2026-03-02T00:00:00Z",
+     "to": "2026-03-03T00:00:00Z"
+    }
+   },
+   "b": {
+    "period": {
+     "from": "2026-03-03T00:00:00Z",
+     "to": "2026-03-04T00:00:00Z"
+    }
+   },
+   "max_steps": 12,
+   "selected": [
+    1,
+    2
+   ],
+   "borderline": [
+    0,
+    0
+   ],
+   "without_steps": [
+    0,
+    0
+   ],
+   "order_dependent": [
+    0,
+    2
+   ],
+   "both": 0,
+   "neither": 0,
+   "limit_reached": false,
+   "items": [
+    {
+     "number": 3,
+     "change": "undetermined",
+     "a": 1,
+     "b": 0,
+     "a_order_dependent": 0,
+     "b_order_dependent": 0,
+     "could_be": 1,
+     "unsure": false
+    },
+    {
+     "number": 1,
+     "change": "undetermined",
+     "a": 0,
+     "b": 1,
+     "a_order_dependent": 0,
+     "b_order_dependent": 1,
+     "could_be": 3,
+     "unsure": false
+    },
+    {
+     "number": 2,
+     "change": "only_in_b",
+     "a": 0,
+     "b": 1,
+     "a_order_dependent": 0,
+     "b_order_dependent": 1,
+     "could_be": null,
+     "unsure": false
+    }
+   ]
+  },
+  {
+   "a": {
+    "period": {
+     "from": "2026-03-02T00:00:00Z",
+     "to": "2026-03-03T00:00:00Z"
+    }
+   },
+   "b": {
+    "period": {
+     "from": "2026-03-03T00:00:00Z",
+     "to": "2026-03-04T00:00:00Z"
+    }
+   },
+   "max_steps": 9,
+   "selected": [
+    1,
+    2
+   ],
+   "borderline": [
+    0,
+    0
+   ],
+   "without_steps": [
+    0,
+    0
+   ],
+   "order_dependent": [
+    0,
+    2
+   ],
+   "both": 0,
+   "neither": 0,
+   "limit_reached": true,
+   "items": [
+    {
+     "number": 3,
+     "change": "not_checked",
+     "a": 1,
+     "b": 0,
+     "a_order_dependent": 0,
+     "b_order_dependent": 0,
+     "could_be": null,
+     "unsure": false
+    },
+    {
+     "number": 1,
+     "change": "undetermined",
+     "a": 0,
+     "b": 1,
+     "a_order_dependent": 0,
+     "b_order_dependent": 1,
+     "could_be": 3,
+     "unsure": false
+    },
+    {
+     "number": 2,
+     "change": "only_in_b",
+     "a": 0,
+     "b": 1,
+     "a_order_dependent": 0,
+     "b_order_dependent": 1,
+     "could_be": null,
+     "unsure": false
+    }
+   ]
+  }
+ ]
+}

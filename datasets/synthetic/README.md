@@ -27,6 +27,7 @@ extraction horizon, giving right-censored cases whose truth is known.
 | --- | --- | --- |
 | [`dfg-fixtures/`](dfg-fixtures/README.md) | Directly-follows graphs calculated by hand (Phase 02) | Written by hand |
 | [`analytics-fixtures/`](analytics-fixtures/README.md) | Temporal metrics calculated by hand (Phase 04) | Written by hand |
+| [`variant-fixtures/`](variant-fixtures/README.md) | Variant groupings, comparisons and clusters calculated by hand (Phase 05) | Written by hand |
 
 Larger tiers (benchmarks) are generated on demand into the git-ignored
 `datasets/generated/`; see `scripts/benchmark_ingestion.py`.

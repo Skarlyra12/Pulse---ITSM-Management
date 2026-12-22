@@ -220,6 +220,45 @@ forbidden_modules = [
 ]
 
 [[tool.importlinter.contracts]]
+name = "The variants engine is pure computation: no database, HTTP, queue or other module"
+type = "forbidden"
+source_modules = ["pulse.modules.variants.engine"]
+forbidden_modules = [
+    "sqlalchemy", "fastapi", "starlette", "celery", "psycopg", "redis", "pydantic",
+    "structlog", "httpx", "numpy",
+    "pulse.config", "pulse.database", "pulse.leasing", "pulse.errors", "pulse.pagination",
+    "pulse.observability", "pulse.http_limits", "pulse.write_guard", "pulse.dependencies",
+    "pulse.health", "pulse.main", "pulse.worker", "pulse.synthetic",
+    "pulse.modules.event_logs", "pulse.modules.ingestion", "pulse.modules.discovery",
+    "pulse.modules.analytics",
+    "pulse.modules.variants.models", "pulse.modules.variants.service",
+    "pulse.modules.variants.api", "pulse.modules.variants.pipeline",
+    "pulse.modules.variants.tasks", "pulse.modules.variants.jobs",
+    "pulse.modules.variants.identity", "pulse.modules.variants.schemas",
+    "pulse.modules.variants.filters",
+]
+
+[[tool.importlinter.contracts]]
+name = "No other domain module depends on the variant explorer"
+type = "forbidden"
+source_modules = [
+    "pulse.modules.event_logs", "pulse.modules.ingestion", "pulse.modules.discovery",
+    "pulse.modules.analytics",
+]
+forbidden_modules = ["pulse.modules.variants"]
+
+[[tool.importlinter.contracts]]
+name = "The variant explorer reaches Event Log Management only through its public interface, and no other module"
+type = "forbidden"
+source_modules = ["pulse.modules.variants"]
+forbidden_modules = [
+    "pulse.modules.ingestion", "pulse.modules.discovery", "pulse.modules.analytics",
+    "pulse.modules.event_logs.models", "pulse.modules.event_logs.api",
+    "pulse.modules.event_logs.schemas",
+]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
 name = "Data Ingestion reaches Event Log Management only through its public interface"
 type = "forbidden"
 source_modules = ["pulse.modules.ingestion"]

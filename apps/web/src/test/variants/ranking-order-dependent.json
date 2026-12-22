@@ -1,0 +1,74 @@
+{
+  "filter": {
+    "period": null,
+    "starts_with": null,
+    "ends_with": null,
+    "version": 1
+  },
+  "totals": {
+    "selected": 7,
+    "borderline": 0,
+    "without_steps": 0,
+    "out": 0,
+    "order_dependent": 3
+  },
+  "variants": 5,
+  "variants_for_80_percent": 4,
+  "items": [
+    {
+      "variant": {
+        "number": 1,
+        "position": 1,
+        "cases": 2,
+        "step_count": 3,
+        "first_steps": [
+          "Categorise",
+          "Register",
+          "Close"
+        ]
+      },
+      "position": 1,
+      "rank": 1,
+      "tied": true,
+      "cases": 2,
+      "order_dependent_cases": 1
+    },
+    {
+      "variant": {
+        "number": 4,
+        "position": 2,
+        "cases": 2,
+        "step_count": 3,
+        "first_steps": [
+          "Register",
+          "Categorise",
+          "Close"
+        ]
+      },
+      "position": 2,
+      "rank": 1,
+      "tied": true,
+      "cases": 2,
+      "order_dependent_cases": 1
+    },
+    {
+      "variant": {
+        "number": 2,
+        "position": 3,
+        "cases": 1,
+        "step_count": 3,
+        "first_steps": [
+          "Close",
+          "Register",
+          "Categorise"
+        ]
+      },
+      "position": 3,
+      "rank": 3,
+      "tied": true,
+      "cases": 1,
+      "order_dependent_cases": 1
+    }
+  ],
+  "next_cursor": "<cursor>"
+}

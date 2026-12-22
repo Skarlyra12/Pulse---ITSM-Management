@@ -1,0 +1,866 @@
+{
+ "description": "Two adjoining days: common, new, disappeared, undetermined in both directions, a borderline case that explains a variant, and the limit on checks.",
+ "grouping": {
+  "events": 30,
+  "steps": 30,
+  "other_events": {},
+  "cases": 11,
+  "cases_with_steps": 11,
+  "cases_with_other_events": 0,
+  "order_dependent": 3,
+  "activities": [
+   "Categorise",
+   "Close",
+   "Escalate",
+   "Notify",
+   "Pack",
+   "Register",
+   "Ship"
+  ],
+  "never_a_step": [],
+  "variants": [
+   {
+    "steps": [
+     "Register",
+     "Categorise",
+     "Close"
+    ],
+    "number": 3,
+    "position": 1,
+    "rank": 1,
+    "tied": false,
+    "cases": [
+     "A1",
+     "A2",
+     "B2"
+    ],
+    "order_dependent": 0
+   },
+   {
+    "steps": [
+     "Register",
+     "Escalate",
+     "Close"
+    ],
+    "number": 6,
+    "position": 2,
+    "rank": 2,
+    "tied": false,
+    "cases": [
+     "B4",
+     "B6"
+    ],
+    "order_dependent": 0
+   },
+   {
+    "steps": [
+     "Categorise",
+     "Register",
+     "Close"
+    ],
+    "number": 1,
+    "position": 3,
+    "rank": 3,
+    "tied": true,
+    "cases": [
+     "B1"
+    ],
+    "order_dependent": 1
+   },
+   {
+    "steps": [
+     "Pack",
+     "Ship"
+    ],
+    "number": 2,
+    "position": 4,
+    "rank": 3,
+    "tied": true,
+    "cases": [
+     "A3"
+    ],
+    "order_dependent": 1
+   },
+   {
+    "steps": [
+     "Register",
+     "Close"
+    ],
+    "number": 4,
+    "position": 5,
+    "rank": 3,
+    "tied": true,
+    "cases": [
+     "A4"
+    ],
+    "order_dependent": 0
+   },
+   {
+    "steps": [
+     "Register",
+     "Close",
+     "Notify"
+    ],
+    "number": 5,
+    "position": 6,
+    "rank": 3,
+    "tied": true,
+    "cases": [
+     "A5"
+    ],
+    "order_dependent": 1
+   },
+   {
+    "steps": [
+     "Register",
+     "Notify",
+     "Close"
+    ],
+    "number": 7,
+    "position": 7,
+    "rank": 3,
+    "tied": true,
+    "cases": [
+     "B5"
+    ],
+    "order_dependent": 0
+   },
+   {
+    "steps": [
+     "Ship",
+     "Pack"
+    ],
+    "number": 8,
+    "position": 8,
+    "rank": 3,
+    "tied": true,
+    "cases": [
+     "B3"
+    ],
+    "order_dependent": 0
+   }
+  ]
+ },
+ "comparisons": [
+  {
+   "a": {
+    "period": {
+     "from": "2026-03-02T00:00:00Z",
+     "to": "2026-03-03T00:00:00Z"
+    }
+   },
+   "b": {
+    "period": {
+     "from": "2026-03-03T00:00:00Z",
+     "to": "2026-03-04T00:00:00Z"
+    }
+   },
+   "max_steps": 5000000,
+   "selected": [
+    5,
+    6
+   ],
+   "borderline": [
+    0,
+    0
+   ],
+   "without_steps": [
+    0,
+    0
+   ],
+   "order_dependent": [
+    2,
+    1
+   ],
+   "both": 0,
+   "neither": 0,
+   "limit_reached": false,
+   "reads_as_change": true,
+   "common_unsure": {
+    "variants": 0,
+    "a_cases": 0,
+    "b_cases": 0
+   },
+   "items": [
+    {
+     "number": 6,
+     "change": "only_in_b",
+     "a": 0,
+     "b": 2,
+     "a_order_dependent": 0,
+     "b_order_dependent": 0,
+     "could_be": null,
+     "unsure": false
+    },
+    {
+     "number": 3,
+     "change": "common",
+     "a": 2,
+     "b": 1,
+     "a_order_dependent": 0,
+     "b_order_dependent": 0,
+     "could_be": null,
+     "unsure": false
+    },
+    {
+     "number": 2,
+     "change": "undetermined",
+     "a": 1,
+     "b": 0,
+     "a_order_dependent": 1,
+     "b_order_dependent": 0,
+     "could_be": 8,
+     "unsure": false
+    },
+    {
+     "number": 4,
+     "change": "only_in_a",
+     "a": 1,
+     "b": 0,
+     "a_order_dependent": 0,
+     "b_order_dependent": 0,
+     "could_be": null,
+     "unsure": false
+    },
+    {
+     "number": 5,
+     "change": "undetermined",
+     "a": 1,
+     "b": 0,
+     "a_order_dependent": 1,
+     "b_order_dependent": 0,
+     "could_be": 7,
+     "unsure": false
+    },
+    {
+     "number": 1,
+     "change": "undetermined",
+     "a": 0,
+     "b": 1,
+     "a_order_dependent": 0,
+     "b_order_dependent": 1,
+     "could_be": 3,
+     "unsure": false
+    },
+    {
+     "number": 7,
+     "change": "undetermined",
+     "a": 0,
+     "b": 1,
+     "a_order_dependent": 0,
+     "b_order_dependent": 0,
+     "could_be": 5,
+     "unsure": false
+    },
+    {
+     "number": 8,
+     "change": "undetermined",
+     "a": 0,
+     "b": 1,
+     "a_order_dependent": 0,
+     "b_order_dependent": 0,
+     "could_be": 2,
+     "unsure": false
+    }
+   ]
+  },
+  {
+   "a": {
+    "period": {
+     "from": "2026-03-02T00:00:00Z",
+     "to": "2026-03-03T00:00:00Z"
+    },
+    "ends_with": [
+     "Close"
+    ]
+   },
+   "b": {
+    "period": {
+     "from": "2026-03-03T00:00:00Z",
+     "to": "2026-03-04T00:00:00Z"
+    },
+    "ends_with": [
+     "Close"
+    ]
+   },
+   "max_steps": 5000000,
+   "selected": [
+    3,
+    5
+   ],
+   "borderline": [
+    1,
+    0
+   ],
+   "without_steps": [
+    0,
+    0
+   ],
+   "order_dependent": [
+    0,
+    1
+   ],
+   "both": 0,
+   "neither": 3,
+   "limit_reached": false,
+   "reads_as_change": true,
+   "common_unsure": {
+    "variants": 0,
+    "a_cases": 0,
+    "b_cases": 0
+   },
+   "items": [
+    {
+     "number": 3,
+     "change": "common",
+     "a": 2,
+     "b": 1,
+     "a_order_dependent": 0,
+     "b_order_dependent": 0,
+     "could_be": null,
+     "unsure": false
+    },
+    {
+     "number": 6,
+     "change": "only_in_b",
+     "a": 0,
+     "b": 2,
+     "a_order_dependent": 0,
+     "b_order_dependent": 0,
+     "could_be": null,
+     "unsure": false
+    },
+    {
+     "number": 4,
+     "change": "only_in_a",
+     "a": 1,
+     "b": 0,
+     "a_order_dependent": 0,
+     "b_order_dependent": 0,
+     "could_be": null,
+     "unsure": false
+    },
+    {
+     "number": 1,
+     "change": "undetermined",
+     "a": 0,
+     "b": 1,
+     "a_order_dependent": 0,
+     "b_order_dependent": 1,
+     "could_be": 3,
+     "unsure": false
+    },
+    {
+     "number": 7,
+     "change": "undetermined",
+     "a": 0,
+     "b": 1,
+     "a_order_dependent": 0,
+     "b_order_dependent": 0,
+     "could_be": 5,
+     "unsure": false
+    }
+   ]
+  },
+  {
+   "a": {
+    "period": {
+     "from": "2026-03-02T00:00:00Z",
+     "to": "2026-03-03T00:00:00Z"
+    }
+   },
+   "b": {
+    "period": {
+     "from": "2026-03-03T00:00:00Z",
+     "to": "2026-03-04T00:00:00Z"
+    }
+   },
+   "max_steps": 3,
+   "selected": [
+    5,
+    6
+   ],
+   "borderline": [
+    0,
+    0
+   ],
+   "without_steps": [
+    0,
+    0
+   ],
+   "order_dependent": [
+    2,
+    1
+   ],
+   "both": 0,
+   "neither": 0,
+   "limit_reached": true,
+   "items": [
+    {
+     "number": 6,
+     "change": "only_in_b",
+     "a": 0,
+     "b": 2,
+     "a_order_dependent": 0,
+     "b_order_dependent": 0,
+     "could_be": null,
+     "unsure": false
+    },
+    {
+     "number": 3,
+     "change": "common",
+     "a": 2,
+     "b": 1,
+     "a_order_dependent": 0,
+     "b_order_dependent": 0,
+     "could_be": null,
+     "unsure": false
+    },
+    {
+     "number": 2,
+     "change": "not_checked",
+     "a": 1,
+     "b": 0,
+     "a_order_dependent": 1,
+     "b_order_dependent": 0,
+     "could_be": null,
+     "unsure": false
+    },
+    {
+     "number": 4,
+     "change": "only_in_a",
+     "a": 1,
+     "b": 0,
+     "a_order_dependent": 0,
+     "b_order_dependent": 0,
+     "could_be": null,
+     "unsure": false
+    },
+    {
+     "number": 5,
+     "change": "not_checked",
+     "a": 1,
+     "b": 0,
+     "a_order_dependent": 1,
+     "b_order_dependent": 0,
+     "could_be": null,
+     "unsure": false
+    },
+    {
+     "number": 1,
+     "change": "undetermined",
+     "a": 0,
+     "b": 1,
+     "a_order_dependent": 0,
+     "b_order_dependent": 1,
+     "could_be": 3,
+     "unsure": false
+    },
+    {
+     "number": 7,
+     "change": "not_checked",
+     "a": 0,
+     "b": 1,
+     "a_order_dependent": 0,
+     "b_order_dependent": 0,
+     "could_be": null,
+     "unsure": false
+    },
+    {
+     "number": 8,
+     "change": "not_checked",
+     "a": 0,
+     "b": 1,
+     "a_order_dependent": 0,
+     "b_order_dependent": 0,
+     "could_be": null,
+     "unsure": false
+    }
+   ]
+  },
+  {
+   "a": {
+    "period": {
+     "from": "2026-03-02T00:00:00Z",
+     "to": "2026-03-03T00:00:00Z"
+    }
+   },
+   "b": {
+    "starts_with": [
+     "Register"
+    ]
+   },
+   "max_steps": 5000000,
+   "selected": [
+    5,
+    8
+   ],
+   "borderline": [
+    0,
+    1
+   ],
+   "without_steps": [
+    0,
+    0
+   ],
+   "order_dependent": [
+    2,
+    1
+   ],
+   "both": 4,
+   "neither": 2,
+   "limit_reached": false,
+   "reads_as_change": false,
+   "common_unsure": {
+    "variants": 0,
+    "a_cases": 0,
+    "b_cases": 0
+   },
+   "items": [
+    {
+     "number": 6,
+     "change": "only_in_b",
+     "a": 0,
+     "b": 2,
+     "a_order_dependent": 0,
+     "b_order_dependent": 0,
+     "could_be": null,
+     "unsure": false
+    },
+    {
+     "number": 2,
+     "change": "only_in_a",
+     "a": 1,
+     "b": 0,
+     "a_order_dependent": 1,
+     "b_order_dependent": 0,
+     "could_be": null,
+     "unsure": false
+    },
+    {
+     "number": 7,
+     "change": "undetermined",
+     "a": 0,
+     "b": 1,
+     "a_order_dependent": 0,
+     "b_order_dependent": 0,
+     "could_be": 5,
+     "unsure": false
+    },
+    {
+     "number": 4,
+     "change": "common",
+     "a": 1,
+     "b": 1,
+     "a_order_dependent": 0,
+     "b_order_dependent": 0,
+     "could_be": null,
+     "unsure": false
+    },
+    {
+     "number": 5,
+     "change": "common",
+     "a": 1,
+     "b": 1,
+     "a_order_dependent": 1,
+     "b_order_dependent": 1,
+     "could_be": null,
+     "unsure": false
+    },
+    {
+     "number": 3,
+     "change": "common",
+     "a": 2,
+     "b": 3,
+     "a_order_dependent": 0,
+     "b_order_dependent": 0,
+     "could_be": null,
+     "unsure": false
+    }
+   ]
+  },
+  {
+   "a": {
+    "period": {
+     "from": "2026-03-02T00:00:00Z",
+     "to": "2026-03-03T00:00:00Z"
+    }
+   },
+   "b": {
+    "period": {
+     "from": "2026-03-02T00:00:00Z",
+     "to": "2026-03-03T00:00:00Z"
+    },
+    "ends_with": [
+     "Close"
+    ]
+   },
+   "max_steps": 5000000,
+   "selected": [
+    5,
+    3
+   ],
+   "borderline": [
+    0,
+    1
+   ],
+   "without_steps": [
+    0,
+    0
+   ],
+   "order_dependent": [
+    2,
+    0
+   ],
+   "both": 3,
+   "neither": 6,
+   "limit_reached": false,
+   "items": [
+    {
+     "number": 3,
+     "change": "common",
+     "a": 2,
+     "b": 2,
+     "a_order_dependent": 0,
+     "b_order_dependent": 0,
+     "could_be": null,
+     "unsure": false
+    },
+    {
+     "number": 2,
+     "change": "only_in_a",
+     "a": 1,
+     "b": 0,
+     "a_order_dependent": 1,
+     "b_order_dependent": 0,
+     "could_be": null,
+     "unsure": false
+    },
+    {
+     "number": 5,
+     "change": "undetermined",
+     "a": 1,
+     "b": 0,
+     "a_order_dependent": 1,
+     "b_order_dependent": 0,
+     "could_be": 5,
+     "unsure": false
+    },
+    {
+     "number": 4,
+     "change": "common",
+     "a": 1,
+     "b": 1,
+     "a_order_dependent": 0,
+     "b_order_dependent": 0,
+     "could_be": null,
+     "unsure": false
+    }
+   ],
+   "reads_as_change": false,
+   "common_unsure": {
+    "variants": 0,
+    "a_cases": 0,
+    "b_cases": 0
+   }
+  },
+  {
+   "a": {
+    "period": {
+     "from": "2026-03-03T00:00:00Z",
+     "to": "2026-03-04T00:00:00Z"
+    }
+   },
+   "b": {
+    "period": {
+     "from": "2026-03-04T00:00:00Z",
+     "to": "2026-03-05T00:00:00Z"
+    }
+   },
+   "max_steps": 5000000,
+   "selected": [
+    6,
+    0
+   ],
+   "borderline": [
+    0,
+    0
+   ],
+   "without_steps": [
+    0,
+    0
+   ],
+   "order_dependent": [
+    1,
+    0
+   ],
+   "both": 0,
+   "neither": 5,
+   "limit_reached": false,
+   "reads_as_change": true,
+   "common_unsure": {
+    "variants": 0,
+    "a_cases": 0,
+    "b_cases": 0
+   },
+   "items": [
+    {
+     "number": 3,
+     "change": "only_in_a",
+     "a": 1,
+     "b": 0,
+     "a_order_dependent": 0,
+     "b_order_dependent": 0,
+     "could_be": null,
+     "unsure": false
+    },
+    {
+     "number": 6,
+     "change": "only_in_a",
+     "a": 2,
+     "b": 0,
+     "a_order_dependent": 0,
+     "b_order_dependent": 0,
+     "could_be": null,
+     "unsure": false
+    },
+    {
+     "number": 1,
+     "change": "only_in_a",
+     "a": 1,
+     "b": 0,
+     "a_order_dependent": 1,
+     "b_order_dependent": 0,
+     "could_be": null,
+     "unsure": false
+    },
+    {
+     "number": 7,
+     "change": "only_in_a",
+     "a": 1,
+     "b": 0,
+     "a_order_dependent": 0,
+     "b_order_dependent": 0,
+     "could_be": null,
+     "unsure": false
+    },
+    {
+     "number": 8,
+     "change": "only_in_a",
+     "a": 1,
+     "b": 0,
+     "a_order_dependent": 0,
+     "b_order_dependent": 0,
+     "could_be": null,
+     "unsure": false
+    }
+   ]
+  },
+  {
+   "a": {
+    "period": {
+     "from": "2026-03-02T00:00:00Z",
+     "to": "2026-03-03T00:00:00Z"
+    },
+    "ends_with": [
+     "Ship",
+     "Pack"
+    ]
+   },
+   "b": {
+    "period": {
+     "from": "2026-03-03T00:00:00Z",
+     "to": "2026-03-04T00:00:00Z"
+    }
+   },
+   "max_steps": 5000000,
+   "selected": [
+    1,
+    6
+   ],
+   "borderline": [
+    0,
+    0
+   ],
+   "without_steps": [
+    0,
+    0
+   ],
+   "order_dependent": [
+    1,
+    1
+   ],
+   "both": 0,
+   "neither": 4,
+   "limit_reached": false,
+   "reads_as_change": false,
+   "common_unsure": {
+    "variants": 0,
+    "a_cases": 0,
+    "b_cases": 0
+   },
+   "items": [
+    {
+     "number": 2,
+     "change": "undetermined",
+     "a": 1,
+     "b": 0,
+     "a_order_dependent": 1,
+     "b_order_dependent": 0,
+     "could_be": 8,
+     "unsure": false
+    },
+    {
+     "number": 6,
+     "change": "only_in_b",
+     "a": 0,
+     "b": 2,
+     "a_order_dependent": 0,
+     "b_order_dependent": 0,
+     "could_be": null,
+     "unsure": false
+    },
+    {
+     "number": 3,
+     "change": "only_in_b",
+     "a": 0,
+     "b": 1,
+     "a_order_dependent": 0,
+     "b_order_dependent": 0,
+     "could_be": null,
+     "unsure": false
+    },
+    {
+     "number": 1,
+     "change": "only_in_b",
+     "a": 0,
+     "b": 1,
+     "a_order_dependent": 0,
+     "b_order_dependent": 1,
+     "could_be": null,
+     "unsure": false
+    },
+    {
+     "number": 7,
+     "change": "only_in_b",
+     "a": 0,
+     "b": 1,
+     "a_order_dependent": 0,
+     "b_order_dependent": 0,
+     "could_be": null,
+     "unsure": false
+    },
+    {
+     "number": 8,
+     "change": "undetermined",
+     "a": 0,
+     "b": 1,
+     "a_order_dependent": 0,
+     "b_order_dependent": 0,
+     "could_be": 2,
+     "unsure": false
+    }
+   ]
+  }
+ ]
+}

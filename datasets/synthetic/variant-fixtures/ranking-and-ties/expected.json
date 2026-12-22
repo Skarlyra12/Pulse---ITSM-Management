@@ -1,0 +1,109 @@
+{
+ "description": "Ranking, ties, prefixes and byte order, in a log without lifecycle values.",
+ "grouping": {
+  "events": 19,
+  "steps": 19,
+  "other_events": {},
+  "cases": 10,
+  "cases_with_steps": 10,
+  "cases_with_other_events": 0,
+  "order_dependent": 0,
+  "activities": [
+   "A",
+   "B",
+   "C",
+   "Z",
+   "a",
+   "Ä"
+  ],
+  "never_a_step": [],
+  "variants": [
+   {
+    "steps": [
+     "A",
+     "C"
+    ],
+    "number": 3,
+    "position": 1,
+    "rank": 1,
+    "tied": false,
+    "cases": [
+     "R01",
+     "R02",
+     "R03"
+    ],
+    "order_dependent": 0
+   },
+   {
+    "steps": [
+     "A",
+     "B"
+    ],
+    "number": 1,
+    "position": 2,
+    "rank": 2,
+    "tied": true,
+    "cases": [
+     "R06",
+     "R07"
+    ],
+    "order_dependent": 0
+   },
+   {
+    "steps": [
+     "A",
+     "B",
+     "C"
+    ],
+    "number": 2,
+    "position": 3,
+    "rank": 2,
+    "tied": true,
+    "cases": [
+     "R04",
+     "R05"
+    ],
+    "order_dependent": 0
+   },
+   {
+    "steps": [
+     "Z"
+    ],
+    "number": 4,
+    "position": 4,
+    "rank": 4,
+    "tied": true,
+    "cases": [
+     "R10"
+    ],
+    "order_dependent": 0
+   },
+   {
+    "steps": [
+     "a"
+    ],
+    "number": 5,
+    "position": 5,
+    "rank": 4,
+    "tied": true,
+    "cases": [
+     "R09"
+    ],
+    "order_dependent": 0
+   },
+   {
+    "steps": [
+     "Ä"
+    ],
+    "number": 6,
+    "position": 6,
+    "rank": 4,
+    "tied": true,
+    "cases": [
+     "R08"
+    ],
+    "order_dependent": 0
+   }
+  ]
+ }
+}

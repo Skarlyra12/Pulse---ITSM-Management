@@ -47,6 +47,10 @@ start a new record.
 | [0036](0036-agents-run-on-existing-subscriptions-only.md) | Agents run on the owner's existing subscriptions only | Proposed |
 | [0037](0037-adaptive-orchestration-and-engineering-retrieval.md) | Adaptive orchestration and engineering retrieval | Accepted |
 | [0038](0038-completeness-tie-at-last-instant-follows-lifecycle-pairing.md) | The completeness check at a case's last instant follows lifecycle pairing | Accepted (Phase 04.1, G3); amends 0028 |
+| [0039](0039-variant-semantics-completed-activities-in-source-order.md) | A variant is the sequence of a case's completed activities, in source order | Proposed (Phase 05, G1) |
+| [0040](0040-variant-results-three-stored-computations.md) | Variant results are three stored computations, each with its own identity | Proposed (Phase 05, G1) |
+| [0041](0041-case-filters-and-stored-variant-comparisons.md) | Case filters are versioned definitions, and a comparison calls nothing new that an unrecorded order could explain | Proposed (Phase 05, G1) |
+| [0042](0042-variant-clusters-around-representatives.md) | Near-identical variants are grouped around a representative, by edit distance | Proposed (Phase 05, G1) |
 
 ADRs 0001–0013 were reviewed at the Phase 00 architectural review (2026-12-14). All were
 accepted; 0011 with a restriction on rolling deployments; 0004 after revision to

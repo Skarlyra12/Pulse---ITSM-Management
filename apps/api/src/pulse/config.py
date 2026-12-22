@@ -89,6 +89,21 @@ class Settings(BaseSettings):
     analytics_max_events: int = Field(default=1_000_000, ge=1)
     analytics_lease_seconds: int = Field(default=600, ge=5)
     analytics_max_attempts: int = Field(default=3, ge=1, le=10)
+    # --- Process variants (ADR-0040). Like the analytics limit, this one only refuses: it is
+    # not part of a result's identity. It stands once the benchmark has confirmed it.
+    variants_max_events: int = Field(default=1_000_000, ge=1)
+    variants_lease_seconds: int = Field(default=600, ge=5)
+    variants_max_attempts: int = Field(default=3, ge=1, le=10)
+    # Compared steps of one comparison (ADR-0041). Unlike the event limit it can change a result
+    # (some variants stay unchecked), so it is part of a comparison's identity.
+    variants_comparison_max_steps: int = Field(default=5_000_000, ge=1)
+    # The budgets of a clustering (ADR-0042): the variants that take part, and the steps of one
+    # variant. Both are part of a clustering's identity. The second also bounds a difference.
+    # Both have a ceiling, so that a typo cannot start a computation that never ends: distances
+    # grow with the square of the variants, and a difference, which any visitor can ask for, with
+    # the square of the steps.
+    variants_cluster_max_variants: int = Field(default=1_000, ge=1, le=10_000)
+    variants_cluster_max_steps: int = Field(default=200, ge=1, le=1_000)
 
     @field_validator("database_url", mode="before")
     @classmethod

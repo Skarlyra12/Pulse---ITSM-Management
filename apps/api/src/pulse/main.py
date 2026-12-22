@@ -23,6 +23,7 @@ from pulse.modules.discovery.api import router as discovery_router
 from pulse.modules.event_logs.api import router as datasets_router
 from pulse.modules.ingestion.api import router as ingestion_router
 from pulse.modules.ingestion.service import PREVIEW_MAX_BYTES
+from pulse.modules.variants.api import router as variants_router
 from pulse.observability import RequestContextMiddleware, configure_logging
 from pulse.write_guard import WriteGuardMiddleware
 
@@ -96,5 +97,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(ingestion_router)
     app.include_router(discovery_router)
     app.include_router(analytics_router)
+    app.include_router(variants_router)
     document_problem_responses(app)
     return app

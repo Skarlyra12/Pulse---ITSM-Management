@@ -11,12 +11,13 @@ Every figure Pulse reports is computed deterministically from source events and 
 traced back to them. There are no generative models in the engine and no placeholder
 metrics ([ADR-0012](docs/adr/0012-deterministic-traceable-analytics.md)).
 
-> **Status: Phase 04 (performance and bottleneck analysis) and its hardening phase, 04.1, are
-> accepted; Phase 05 (process variants) is next and has not started.** Pulse imports CSV, JSON and XES
+> **Status: Phases 00 to 04.1 are accepted. Phase 05 (process variants) is built and waits for its
+> architectural acceptance.** Pulse imports CSV, JSON and XES
 > event logs with a traceable quality report, discovers directly-follows graphs natively,
 > and draws them in an interactive explorer. It now measures time: elapsed time between
 > events, case throughput under a declared completion policy, processing and waiting time
-> where start events support them, rework, and transitions ranked by where cases waited.
+> where start events support them, rework, and transitions ranked by where cases waited. It also
+> groups cases into variants, compares two periods, and brings similar variants together.
 > Durations, transitions, bottleneck rankings and case spans open onto the cases,
 > executions or event pairs they were computed from; some data-quality and lifecycle
 > counts on a result page do not drill down yet
@@ -75,6 +76,20 @@ graph**. The explorer draws the model; filter it by how often activities and tra
 were observed, select any element to see its counts, and follow a count to the events
 behind it. Views over 300 activities or 1,500 transitions are refused with a filter that
 fits ([ADR-0025](docs/adr/0025-rendering-budgets-and-degradation.md)).
+
+### Find the variants of a process
+
+On a dataset's page, choose **Find variants**. Pulse lists the different sequences of completed
+activities that the cases followed, most frequent first. From there:
+
+- filter by period, or by first or last step;
+- compare two periods or filters, and see which variants are new, gone or in both;
+- group similar variants: each is at most one, two or three steps away from the most frequent
+  one of its group, and the difference is shown step by step.
+
+The counts open onto their cases, and each case onto its events. Where the log does not record the order
+of simultaneous events, Pulse says so and calls a variant undetermined instead of new
+([ADR-0041](docs/adr/0041-case-filters-and-stored-variant-comparisons.md)).
 
 Stop with `docker compose down`. Add `-v` to also delete the database and upload volumes.
 

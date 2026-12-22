@@ -1,0 +1,91 @@
+{
+ "description": "What is a step: bare events, matched, unmatched, overlapping and interrupted lifecycles, and activities that never complete.",
+ "grouping": {
+  "events": 23,
+  "steps": 11,
+  "other_events": {
+   "ate_abort": 1,
+   "autoskip": 1,
+   "resume": 1,
+   "schedule": 1,
+   "start": 6,
+   "suspend": 1,
+   "unknown": 1
+  },
+  "cases": 9,
+  "cases_with_steps": 7,
+  "cases_with_other_events": 7,
+  "order_dependent": 0,
+  "activities": [
+   "Check",
+   "Pack",
+   "Ship"
+  ],
+  "never_a_step": [
+   "Pack"
+  ],
+  "without_steps": [
+   "L7",
+   "L9"
+  ],
+  "variants": [
+   {
+    "steps": [
+     "Check"
+    ],
+    "number": 1,
+    "position": 1,
+    "rank": 1,
+    "tied": true,
+    "cases": [
+     "L4",
+     "L6"
+    ],
+    "order_dependent": 0
+   },
+   {
+    "steps": [
+     "Check",
+     "Check"
+    ],
+    "number": 2,
+    "position": 2,
+    "rank": 1,
+    "tied": true,
+    "cases": [
+     "L5",
+     "L8"
+    ],
+    "order_dependent": 0
+   },
+   {
+    "steps": [
+     "Check",
+     "Ship"
+    ],
+    "number": 3,
+    "position": 3,
+    "rank": 1,
+    "tied": true,
+    "cases": [
+     "L1",
+     "L2"
+    ],
+    "order_dependent": 0
+   },
+   {
+    "steps": [
+     "Ship"
+    ],
+    "number": 4,
+    "position": 4,
+    "rank": 4,
+    "tied": false,
+    "cases": [
+     "L3"
+    ],
+    "order_dependent": 0
+   }
+  ]
+ }
+}
