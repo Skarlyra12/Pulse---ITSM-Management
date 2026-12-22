@@ -239,6 +239,22 @@
   overflow-wrap: anywhere;
 }
 
+/* An opened group stands in from the groups, and only the group's own rule closes it. */
+.opened {
+  min-width: 0;
+  padding-left: var(--space-6);
+}
+
+.members > li:last-child {
+  border-bottom: 0;
+}
+
+@media (max-width: 640px) {
+  .opened {
+    padding-left: var(--space-4);
+  }
+}
+
 .group h3 {
   font-size: 15px;
   font-weight: 600;

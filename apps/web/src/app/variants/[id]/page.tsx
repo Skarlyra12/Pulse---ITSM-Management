@@ -85,7 +85,8 @@ export default async function VariantsPage({
           groupingId={id}
           clusteringId={current ? newestId : null}
           earlierId={current === false ? newestId : null}
-          unknown={grouped === null || (newestId !== null && current === null)}
+          uncheckedId={current === null ? newestId : null}
+          unknown={grouped === null}
         />
       </section>
 

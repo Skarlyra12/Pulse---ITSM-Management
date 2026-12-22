@@ -346,7 +346,7 @@ test("group similar variants, change the threshold, open a difference and a memb
   await audit(page, "variants-similar-unreadable");
 });
 
-test("after the dataset is deleted, its variants are not found",async ({ page, request }) => {
+test("after the dataset is deleted, its variants are not found", async ({ page, request }) => {
   await removeDataset(request, datasetId);
   datasetId = "";
   const response = await page.goto(`/variants/${groupingId}`);
