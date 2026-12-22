@@ -3284,6 +3284,7 @@
           "variants"
         ],
         "summary": "The ranking: variants by cases, most first",
+        "description": "Without a filter, every case with a step. With `from`, `to`, `starts_with` or `ends_with`, only the selected cases count: they are ranked per request, and the answer repeats the normalised filter with the totals of all four outcomes.",
         "operationId": "ranking_api_v1_variant_groupings__grouping_id__variants_get",
         "parameters": [
           {
@@ -3324,6 +3325,90 @@
               "default": 50,
               "title": "Limit"
             }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 64
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Cases that start at or after this time. Once. A time is RFC 3339 with an offset from UTC. Refused: a time without an offset, with more than six fractional digits, or that does not exist, such as second 60, 24:00, or a year outside 1 to 9999 in UTC; a `from` that is not before `to`; more than 50 activity names in one list; and a name that is not an activity with a step in the grouping, refused with the number of such names.",
+              "title": "From"
+            },
+            "description": "Cases that start at or after this time. Once. A time is RFC 3339 with an offset from UTC. Refused: a time without an offset, with more than six fractional digits, or that does not exist, such as second 60, 24:00, or a year outside 1 to 9999 in UTC; a `from` that is not before `to`; more than 50 activity names in one list; and a name that is not an activity with a step in the grouping, refused with the number of such names."
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 64
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Cases that start before this time. Once.",
+              "title": "To"
+            },
+            "description": "Cases that start before this time. Once."
+          },
+          {
+            "name": "starts_with",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "maxLength": 4096
+                  },
+                  "maxItems": 50
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The first step. Repeated, once per name.",
+              "title": "Starts With"
+            },
+            "description": "The first step. Repeated, once per name."
+          },
+          {
+            "name": "ends_with",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "maxLength": 4096
+                  },
+                  "maxItems": 50
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The last step. Repeated, once per name.",
+              "title": "Ends With"
+            },
+            "description": "The last step. Repeated, once per name."
           }
         ],
         "responses": {
@@ -3359,6 +3444,16 @@
           },
           "404": {
             "description": "No such resource.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A filter that is refused (`invalid-case-filter`, `unknown-activity`). A time is RFC 3339 with an offset from UTC. Refused: a time without an offset, with more than six fractional digits, or that does not exist, such as second 60, 24:00, or a year outside 1 to 9999 in UTC; a `from` that is not before `to`; more than 50 activity names in one list; and a name that is not an activity with a step in the grouping, refused with the number of such names.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -3557,7 +3652,7 @@
           "variants"
         ],
         "summary": "The cases behind a number of a grouping, by case ID",
-        "description": "The parameters combine with *and*. `variant` lists a variant's cases, `order_dependent` the cases whose steps of two activities share an instant, `without_steps` the cases that have no step, and `with_other_events` those with events that are not steps. Each count of the grouping equals the list behind it. The events of a case come from `GET /datasets/{id}/events?case_id=`.",
+        "description": "The parameters combine with *and*. `variant` lists a variant's cases, `order_dependent` the cases whose steps of two activities share an instant, `without_steps` the cases that have no step, and `with_other_events` those with events that are not steps. Each count of the grouping equals the list behind it. With a filter (`from`, `to`, `starts_with`, `ends_with`) every case has its `outcome`, and `outcome` lists the cases of one; a filtered ranking's row is its variant's cases with `outcome=selected`. The events of a case come from `GET /datasets/{id}/events?case_id=`.",
         "operationId": "list_cases_api_v1_variant_groupings__grouping_id__cases_get",
         "parameters": [
           {
@@ -3569,6 +3664,30 @@
               "format": "uuid",
               "title": "Grouping Id"
             }
+          },
+          {
+            "name": "outcome",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "selected",
+                    "borderline",
+                    "without_steps",
+                    "out"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Needs a filter.",
+              "title": "Outcome"
+            },
+            "description": "Needs a filter."
           },
           {
             "name": "cursor",
@@ -3663,6 +3782,637 @@
                 }
               ],
               "title": "With Other Events"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 64
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Cases that start at or after this time. Once. A time is RFC 3339 with an offset from UTC. Refused: a time without an offset, with more than six fractional digits, or that does not exist, such as second 60, 24:00, or a year outside 1 to 9999 in UTC; a `from` that is not before `to`; more than 50 activity names in one list; and a name that is not an activity with a step in the grouping, refused with the number of such names.",
+              "title": "From"
+            },
+            "description": "Cases that start at or after this time. Once. A time is RFC 3339 with an offset from UTC. Refused: a time without an offset, with more than six fractional digits, or that does not exist, such as second 60, 24:00, or a year outside 1 to 9999 in UTC; a `from` that is not before `to`; more than 50 activity names in one list; and a name that is not an activity with a step in the grouping, refused with the number of such names."
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 64
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Cases that start before this time. Once.",
+              "title": "To"
+            },
+            "description": "Cases that start before this time. Once."
+          },
+          {
+            "name": "starts_with",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "maxLength": 4096
+                  },
+                  "maxItems": 50
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The first step. Repeated, once per name.",
+              "title": "Starts With"
+            },
+            "description": "The first step. Repeated, once per name."
+          },
+          {
+            "name": "ends_with",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "maxLength": 4096
+                  },
+                  "maxItems": 50
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The last step. Repeated, once per name.",
+              "title": "Ends With"
+            },
+            "description": "The last step. Repeated, once per name."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VariantCasePage"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such resource.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A filter that is refused (`invalid-case-filter`, `unknown-activity`). A time is RFC 3339 with an offset from UTC. Refused: a time without an offset, with more than six fractional digits, or that does not exist, such as second 60, 24:00, or a year outside 1 to 9999 in UTC; a `from` that is not before `to`; more than 50 activity names in one list; and a name that is not an activity with a step in the grouping, refused with the number of such names.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/variant-groupings/{grouping_id}/comparisons": {
+      "post": {
+        "tags": [
+          "variants"
+        ],
+        "summary": "Compare two filters over one grouping",
+        "description": "Returns the job for these two filters: a new one (202), one already pending or running (202), or the completed one whose comparison already exists (200). Two spellings of one filter share one result. Poll the job at `Location`. A time is RFC 3339 with an offset from UTC. Refused: a time without an offset, with more than six fractional digits, or that does not exist, such as second 60, 24:00, or a year outside 1 to 9999 in UTC; a `from` that is not before `to`; more than 50 activity names in one list; and a name that is not an activity with a step in the grouping, refused with the number of such names.",
+        "operationId": "request_comparison_api_v1_variant_groupings__grouping_id__comparisons_post",
+        "parameters": [
+          {
+            "name": "grouping_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Grouping Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VariantComparisonRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VariantJob"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Already computed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VariantJob"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such resource.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A grouping of a version this code does not read (`grouping-not-supported`): request the grouping again.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A filter that is refused (`invalid-case-filter`, `unknown-activity`). A time is RFC 3339 with an offset from UTC. Refused: a time without an offset, with more than six fractional digits, or that does not exist, such as second 60, 24:00, or a year outside 1 to 9999 in UTC; a `from` that is not before `to`; more than 50 activity names in one list; and a name that is not an activity with a step in the grouping, refused with the number of such names.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "variants"
+        ],
+        "summary": "A grouping's comparisons with both definitions, newest first",
+        "operationId": "list_comparisons_api_v1_variant_groupings__grouping_id__comparisons_get",
+        "parameters": [
+          {
+            "name": "grouping_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Grouping Id"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 8192
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VariantComparisonPage"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such resource.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/variant-comparisons/{comparison_id}": {
+      "get": {
+        "tags": [
+          "variants"
+        ],
+        "summary": "A comparison: definitions, totals, classes, limit, identity and checksum",
+        "operationId": "get_comparison_api_v1_variant_comparisons__comparison_id__get",
+        "parameters": [
+          {
+            "name": "comparison_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Comparison Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VariantComparison"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such resource.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/variant-comparisons/{comparison_id}/variants": {
+      "get": {
+        "tags": [
+          "variants"
+        ],
+        "summary": "The variants of a comparison, in display order",
+        "description": "Every variant with a selected case on either side, largest difference in share first. `change` lists one class, and `unsure` the common variants that may be common through unrecorded order alone, or the others.",
+        "operationId": "list_comparison_items_api_v1_variant_comparisons__comparison_id__variants_get",
+        "parameters": [
+          {
+            "name": "comparison_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Comparison Id"
+            }
+          },
+          {
+            "name": "change",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "common",
+                    "only_in_a",
+                    "only_in_b",
+                    "undetermined",
+                    "not_checked"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Change"
+            }
+          },
+          {
+            "name": "unsure",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Unsure"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 8192
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VariantComparisonItemPage"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such resource.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/variant-comparisons/{comparison_id}/cases": {
+      "get": {
+        "tags": [
+          "variants"
+        ],
+        "summary": "The cases behind a number of a comparison, by case ID",
+        "description": "`side` is `a` or `b` for the selected cases of one filter, `both`, `neither`, or an outcome of one filter, such as `borderline_a`. `variant` and `order_dependent` narrow it. Each count of the comparison equals the list behind it.",
+        "operationId": "list_comparison_cases_api_v1_variant_comparisons__comparison_id__cases_get",
+        "parameters": [
+          {
+            "name": "comparison_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Comparison Id"
+            }
+          },
+          {
+            "name": "side",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "enum": [
+                "a",
+                "b",
+                "both",
+                "neither",
+                "borderline_a",
+                "borderline_b",
+                "without_steps_a",
+                "without_steps_b",
+                "out_a",
+                "out_b"
+              ],
+              "type": "string",
+              "title": "Side"
+            }
+          },
+          {
+            "name": "variant",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 2147483647,
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Variant"
+            }
+          },
+          {
+            "name": "order_dependent",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Order Dependent"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 8192
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1,
+              "default": 100,
+              "title": "Limit"
             }
           }
         ],
@@ -4620,6 +5370,60 @@
           "count"
         ],
         "title": "CaseCountView"
+      },
+      "CaseFilterInput": {
+        "properties": {
+          "period": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PeriodInput"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "starts_with": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "maxLength": 4096
+                },
+                "type": "array",
+                "maxItems": 50,
+                "minItems": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Starts With",
+            "description": "The case's first step is one of these."
+          },
+          "ends_with": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "maxLength": 4096
+                },
+                "type": "array",
+                "maxItems": 50,
+                "minItems": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ends With",
+            "description": "The case's last step is one of these."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "CaseFilterInput",
+        "description": "A case has to satisfy every part that is given (ADR-0041)."
       },
       "CaseFilterView": {
         "properties": {
@@ -6063,6 +6867,25 @@
         ],
         "title": "JobStatus"
       },
+      "LargestShare": {
+        "properties": {
+          "cases": {
+            "type": "integer",
+            "title": "Cases"
+          },
+          "selected": {
+            "type": "integer",
+            "title": "Selected"
+          }
+        },
+        "type": "object",
+        "required": [
+          "cases",
+          "selected"
+        ],
+        "title": "LargestShare",
+        "description": "One variant's cases of one side over that side's selected cases."
+      },
       "LibraryVersions": {
         "properties": {
           "pulse": {
@@ -6496,6 +7319,40 @@
           "resource"
         ],
         "title": "PairEventView"
+      },
+      "PeriodInput": {
+        "properties": {
+          "from": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "From",
+            "description": "Inclusive."
+          },
+          "to": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "To",
+            "description": "Exclusive."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "PeriodInput",
+        "description": "Cases that start in `[from, to)`. Either end may be open."
       },
       "PeriodView": {
         "properties": {
@@ -7764,6 +8621,24 @@
             "type": "boolean",
             "title": "Order Dependent",
             "description": "Steps of two activities share an instant, so another order would give another sequence."
+          },
+          "outcome": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "selected",
+                  "borderline",
+                  "without_steps",
+                  "out"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outcome",
+            "description": "The case under the filter. Null when no filter is given."
           }
         },
         "type": "object",
@@ -7804,6 +8679,344 @@
           "next_cursor"
         ],
         "title": "VariantCasePage"
+      },
+      "VariantClassTotals": {
+        "properties": {
+          "change": {
+            "type": "string",
+            "enum": [
+              "common",
+              "only_in_a",
+              "only_in_b",
+              "undetermined",
+              "not_checked"
+            ],
+            "title": "Change"
+          },
+          "variants": {
+            "type": "integer",
+            "title": "Variants"
+          },
+          "a_cases": {
+            "type": "integer",
+            "title": "A Cases"
+          },
+          "b_cases": {
+            "type": "integer",
+            "title": "B Cases"
+          }
+        },
+        "type": "object",
+        "required": [
+          "change",
+          "variants",
+          "a_cases",
+          "b_cases"
+        ],
+        "title": "VariantClassTotals",
+        "description": "The variants of one class, and their selected cases on each side."
+      },
+      "VariantComparison": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "grouping_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Grouping Id"
+          },
+          "a": {
+            "$ref": "#/components/schemas/CaseFilterView"
+          },
+          "b": {
+            "$ref": "#/components/schemas/CaseFilterView"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "totals_a": {
+            "$ref": "#/components/schemas/SideTotals"
+          },
+          "totals_b": {
+            "$ref": "#/components/schemas/SideTotals"
+          },
+          "both": {
+            "type": "integer",
+            "title": "Both",
+            "description": "Cases selected on both sides."
+          },
+          "neither": {
+            "type": "integer",
+            "title": "Neither",
+            "description": "Cases selected on neither side."
+          },
+          "classes": {
+            "items": {
+              "$ref": "#/components/schemas/VariantClassTotals"
+            },
+            "type": "array",
+            "title": "Classes",
+            "description": "Every class, also an empty one."
+          },
+          "common_unsure": {
+            "$ref": "#/components/schemas/VariantUnsureTotals"
+          },
+          "reads_as_change": {
+            "type": "boolean",
+            "title": "Reads As Change",
+            "description": "Whether \"only in B\" may be called new, and \"only in A\" disappeared."
+          },
+          "largest_share": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LargestShare"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The largest share of any row on either side, for one scale of the bars. Null when there is no row."
+          },
+          "max_steps": {
+            "type": "integer",
+            "title": "Max Steps",
+            "description": "The limit on compared steps."
+          },
+          "compared_steps": {
+            "type": "integer",
+            "title": "Compared Steps"
+          },
+          "limit_reached": {
+            "type": "boolean",
+            "title": "Limit Reached",
+            "description": "A check was left out because of the limit."
+          },
+          "algorithm": {
+            "type": "string",
+            "title": "Algorithm"
+          },
+          "algorithm_version": {
+            "type": "string",
+            "title": "Algorithm Version"
+          },
+          "current": {
+            "type": "boolean",
+            "title": "Current",
+            "description": "Whether it comes from the version this code computes."
+          },
+          "checksum": {
+            "type": "string",
+            "title": "Checksum"
+          },
+          "library_versions": {
+            "$ref": "#/components/schemas/LibraryVersions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "grouping_id",
+          "a",
+          "b",
+          "created_at",
+          "totals_a",
+          "totals_b",
+          "both",
+          "neither",
+          "classes",
+          "common_unsure",
+          "reads_as_change",
+          "largest_share",
+          "max_steps",
+          "compared_steps",
+          "limit_reached",
+          "algorithm",
+          "algorithm_version",
+          "current",
+          "checksum",
+          "library_versions"
+        ],
+        "title": "VariantComparison"
+      },
+      "VariantComparisonItem": {
+        "properties": {
+          "place": {
+            "type": "integer",
+            "title": "Place",
+            "description": "The place in the display order."
+          },
+          "variant": {
+            "$ref": "#/components/schemas/VariantRef"
+          },
+          "change": {
+            "type": "string",
+            "enum": [
+              "common",
+              "only_in_a",
+              "only_in_b",
+              "undetermined",
+              "not_checked"
+            ],
+            "title": "Change"
+          },
+          "a_cases": {
+            "type": "integer",
+            "title": "A Cases"
+          },
+          "b_cases": {
+            "type": "integer",
+            "title": "B Cases"
+          },
+          "a_order_dependent": {
+            "type": "integer",
+            "title": "A Order Dependent"
+          },
+          "b_order_dependent": {
+            "type": "integer",
+            "title": "B Order Dependent"
+          },
+          "unsure": {
+            "type": "boolean",
+            "title": "Unsure",
+            "description": "Common through unrecorded order alone, possibly."
+          },
+          "could_be": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VariantRef"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "For `undetermined`: a variant of the other side that it could be."
+          }
+        },
+        "type": "object",
+        "required": [
+          "place",
+          "variant",
+          "change",
+          "a_cases",
+          "b_cases",
+          "a_order_dependent",
+          "b_order_dependent",
+          "unsure",
+          "could_be"
+        ],
+        "title": "VariantComparisonItem"
+      },
+      "VariantComparisonItemPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/VariantComparisonItem"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "VariantComparisonItemPage"
+      },
+      "VariantComparisonPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/VariantComparisonSummary"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "VariantComparisonPage"
+      },
+      "VariantComparisonRequest": {
+        "properties": {
+          "a": {
+            "$ref": "#/components/schemas/CaseFilterInput"
+          },
+          "b": {
+            "$ref": "#/components/schemas/CaseFilterInput"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "a",
+          "b"
+        ],
+        "title": "VariantComparisonRequest"
+      },
+      "VariantComparisonSummary": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "grouping_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Grouping Id"
+          },
+          "a": {
+            "$ref": "#/components/schemas/CaseFilterView"
+          },
+          "b": {
+            "$ref": "#/components/schemas/CaseFilterView"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "grouping_id",
+          "a",
+          "b",
+          "created_at"
+        ],
+        "title": "VariantComparisonSummary"
       },
       "VariantGrouping": {
         "properties": {
@@ -8191,7 +9404,30 @@
         "title": "VariantJobError"
       },
       "VariantJobInput": {
-        "properties": {},
+        "properties": {
+          "a": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CaseFilterView"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A comparison's filter A."
+          },
+          "b": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CaseFilterView"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A comparison's filter B."
+          }
+        },
         "type": "object",
         "title": "VariantJobInput",
         "description": "What a comparison or a clustering was asked for. A grouping has no input: it is null."
@@ -8426,6 +9662,30 @@
           "next_cursor"
         ],
         "title": "VariantStepPage"
+      },
+      "VariantUnsureTotals": {
+        "properties": {
+          "variants": {
+            "type": "integer",
+            "title": "Variants"
+          },
+          "a_cases": {
+            "type": "integer",
+            "title": "A Cases"
+          },
+          "b_cases": {
+            "type": "integer",
+            "title": "B Cases"
+          }
+        },
+        "type": "object",
+        "required": [
+          "variants",
+          "a_cases",
+          "b_cases"
+        ],
+        "title": "VariantUnsureTotals",
+        "description": "The part of `common` that may rest on the recorded order alone."
       },
       "ViewActivity": {
         "properties": {

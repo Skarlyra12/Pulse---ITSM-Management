@@ -7,11 +7,13 @@ Expected values come from the hand-calculated fixtures in ``datasets/synthetic/v
 
 import asyncio
 import base64
+import csv
 import json
 import threading
 import uuid
 from collections import Counter
 from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
@@ -40,19 +42,27 @@ from pulse.modules.event_logs.service import read_trace_events
 from pulse.modules.variants import pipeline as variants_pipeline
 from pulse.modules.variants import service, tasks
 from pulse.modules.variants.api import get_variants_queue
-from pulse.modules.variants.engine import ALGORITHM_VERSION, Grouping, group
+from pulse.modules.variants.engine import ALGORITHM_VERSION, Grouping, canonical_json, group
+from pulse.modules.variants.engine import comparison as comparison_engine
+from pulse.modules.variants.engine.filters import CaseFilter
 from pulse.modules.variants.identity import GROUPING_NAMESPACE, grouping_cache_key, grouping_id_for
 from pulse.modules.variants.jobs import JOBS, claim
 from pulse.modules.variants.models import (
     Variant,
     VariantActivity,
     VariantCase,
+    VariantComparison,
+    VariantComparisonItem,
     VariantGrouping,
     VariantJob,
     VariantKind,
     VariantStatus,
 )
-from pulse.modules.variants.pipeline import GroupingComputation, VariantPipeline
+from pulse.modules.variants.pipeline import (
+    ComparisonComputation,
+    GroupingComputation,
+    VariantPipeline,
+)
 from pulse.modules.variants.schemas import utc
 from pulse.pagination import cursor_scope, encode_cursor
 
@@ -72,6 +82,10 @@ RANKING = GROUPING + "/variants"
 ONE_VARIANT = GROUPING + "/variants/{number}"
 STEPS = ONE_VARIANT + "/steps"
 CASES = GROUPING + "/cases"
+COMPARISONS = GROUPING + "/comparisons"
+COMPARISON = "/api/v1/variant-comparisons/{comparison_id}"
+ITEMS = COMPARISON + "/variants"
+COMPARED_CASES = COMPARISON + "/cases"
 
 
 class InlineVariantQueue:
@@ -1065,7 +1079,7 @@ def test_a_job_for_another_algorithm_version_fails_explicitly(
     assert _stored(sync_engine) == NOTHING
 
 
-@pytest.mark.parametrize("kind", [VariantKind.COMPARISON, VariantKind.CLUSTERING])
+@pytest.mark.parametrize("kind", [VariantKind.CLUSTERING])
 def test_a_kind_of_job_that_this_worker_does_not_run_fails_explicitly(
     ingestion_settings: Settings, tiny: uuid.UUID, sync_engine: Engine, kind: VariantKind
 ) -> None:
@@ -1467,12 +1481,26 @@ def test_a_forged_cursor_is_a_bad_request_and_never_a_server_error(
     tiny: uuid.UUID,
 ) -> None:
     grouping_id = grouped(api, tiny)
+    comparison_id = compared(api, grouping_id, {}, {})
     two_to_31 = 2**31
-    scopes = {
-        RANKING: cursor_scope("variant-ranking/1", grouping_id),
-        ACTIVITIES: cursor_scope("variant-activities/1", grouping_id),
-        CASES: cursor_scope("variant-cases/1", grouping_id, None, None, None, None),
+    grouping, comparison = {"grouping_id": grouping_id}, {"comparison_id": comparison_id}
+    lists: dict[str, tuple[dict[str, str], dict[str, str], str]] = {
+        RANKING: (grouping, {}, cursor_scope("variant-ranking/1", grouping_id)),
+        ACTIVITIES: (grouping, {}, cursor_scope("variant-activities/1", grouping_id)),
+        CASES: (grouping, {}, cursor_scope("variant-cases/1", grouping_id, None, None, None, None)),
+        ITEMS: (
+            comparison,
+            {},
+            cursor_scope("variant-comparison-items/1", comparison_id, None, None),
+        ),
+        COMPARED_CASES: (
+            comparison,
+            {"side": "a"},
+            cursor_scope("variant-comparison-cases/1", comparison_id, "a", None, None),
+        ),
     }
+    # A lone surrogate is valid JSON and no text that a database can be asked about.
+    surrogate = "a\ud800b"
     forged: list[tuple[str, list[Any]]] = [
         (RANKING, ["x"]),
         (RANKING, [True]),
@@ -1487,21 +1515,23 @@ def test_a_forged_cursor_is_a_bad_request_and_never_a_server_error(
         (CASES, [None]),
         (CASES, ["a\x00b"]),
         (CASES, ["a", "b"]),
+        (CASES, [surrogate]),
+        (ITEMS, ["1"]),
+        (ITEMS, [-1]),
+        (ITEMS, [two_to_31]),
+        (ITEMS, [surrogate]),
+        (COMPARED_CASES, [7]),
+        (COMPARED_CASES, ["a\x00b"]),
+        (COMPARED_CASES, [surrogate]),
     ]
     for template, key in forged:
-        problem = refused(
-            api,
-            template,
-            400,
-            grouping_id=grouping_id,
-            params={"cursor": _forged(*key, scope=scopes[template])},
-        )
+        values, params, scope = lists[template]
+        cursor = _forged(*key, scope=scope)
+        problem = refused(api, template, 400, params={**params, "cursor": cursor}, **values)
         assert problem["type"] == "urn:pulse:problem:invalid-cursor", (template, key)
     for garbage in ("not-a-cursor", "e30", "W10", base64.urlsafe_b64encode(b"[[[[").decode()):
-        for template in (RANKING, ACTIVITIES, CASES):
-            problem = refused(
-                api, template, 400, grouping_id=grouping_id, params={"cursor": garbage}
-            )
+        for template, (values, params, _) in lists.items():
+            problem = refused(api, template, 400, params={**params, "cursor": garbage}, **values)
             assert problem["type"] == "urn:pulse:problem:invalid-cursor"
 
     # The groupings list: a time without an offset, text that is no time, a bad ID.
@@ -1596,7 +1626,15 @@ def test_a_list_that_outlasts_the_provenance_timeout_is_a_problem(
 ) -> None:
     grouping_id = grouped(api, tiny)
     job = request(api, tiny).json()["id"]
+    comparison_id = compared(api, grouping_id, {}, {})
+    since = {"from": "2026-01-01T00:00:00Z"}
     requests = [
+        (RANKING, {"grouping_id": grouping_id}, since, "variant_case"),
+        (CASES, {"grouping_id": grouping_id}, since, "variant_case"),
+        (COMPARISONS, {"grouping_id": grouping_id}, {}, "variant_comparison"),
+        (COMPARISON, {"comparison_id": comparison_id}, {}, "variant_comparison"),
+        (ITEMS, {"comparison_id": comparison_id}, {}, "variant_comparison_item"),
+        (COMPARED_CASES, {"comparison_id": comparison_id}, {"side": "a"}, "variant_case"),
         (JOB, {"job_id": job}, {}, "variant_job"),
         (DATASET_VARIANTS, {"dataset_id": tiny}, {}, "variant_grouping"),
         (GROUPING, {"grouping_id": grouping_id}, {}, "variant_grouping"),
@@ -1611,14 +1649,22 @@ def test_a_list_that_outlasts_the_provenance_timeout_is_a_problem(
     app = create_app(quick)
     app.dependency_overrides[get_variants_queue] = lambda: variant_queue
     engine = create_sync_engine(ingestion_settings)
+    sent: list[tuple[str, str, dict[str, Any], dict[str, Any], str]] = [
+        ("GET", template, values, {"params": params}, table)
+        for template, values, params, table in requests
+    ]
+    # A request for a comparison reads the grouping and its activity names before it writes.
+    both: dict[str, Any] = {"json": {"a": {}, "b": {}}}
+    for table in ("variant_grouping", "variant_activity"):
+        sent.append(("POST", COMPARISONS, {"grouping_id": grouping_id}, both, table))
     try:
         with TestClient(app) as client:
-            for template, values, params, table in requests:
+            for method, template, values, arguments, table in sent:
                 answers: list[Any] = []
                 url = template.format(**values)
                 call = threading.Thread(
-                    target=lambda a=answers, t=template, u=url, p=params: a.append(
-                        ContractClient(client).call("GET", t, u, params=p)
+                    target=lambda a=answers, m=method, t=template, u=url, k=arguments: a.append(
+                        ContractClient(client).call(m, t, u, **k)
                     )
                 )
                 with engine.begin() as blocker:
@@ -1628,7 +1674,7 @@ def test_a_list_that_outlasts_the_provenance_timeout_is_a_problem(
                     call.join(3)  # an unbounded query is still waiting here
                 call.join()  # ... and is released when the lock is
                 (response,) = answers
-                assert response.status_code == 503, (url, params, response.status_code)
+                assert response.status_code == 503, (method, url, table, response.status_code)
                 assert response.json()["type"] == "urn:pulse:problem:provenance-timeout"
                 assert "stopped after 100 ms" in response.json()["detail"]
     finally:
@@ -1643,6 +1689,7 @@ def test_demo_mode_refuses_requests_and_serves_what_was_prepared(
     variant_queue: InlineVariantQueue,
 ) -> None:
     grouping_id = grouped(api, tiny)
+    comparison_id = compared(api, grouping_id, {}, {})
     demo = ingestion_settings.model_copy(update={"mode": Mode.DEMO, "docs_enabled": False})
     app = create_app(demo)
     app.dependency_overrides[get_variants_queue] = lambda: variant_queue
@@ -1653,6 +1700,12 @@ def test_demo_mode_refuses_requests_and_serves_what_was_prepared(
         assert refusal.status_code == 403
         assert refusal.json()["type"] == "urn:pulse:problem:demo-read-only"
         assert refusal.json()["detail"]
+        refusal = demo_api.client.post(
+            COMPARISONS.format(grouping_id=grouping_id), json={"a": {}, "b": {}}
+        )
+        assert refusal.status_code == 403
+        assert refusal.json()["type"] == "urn:pulse:problem:demo-read-only"
+        assert get(demo_api, COMPARISON, comparison_id=comparison_id)["id"] == comparison_id
         # Visitors read what was prepared.
         assert get(demo_api, GROUPING, grouping_id=grouping_id)["id"] == grouping_id
         assert get(demo_api, RANKING, grouping_id=grouping_id)["items"]
@@ -1725,12 +1778,827 @@ def test_the_new_paths_are_documented_and_nothing_else_is_asked_for(api: Contrac
         "/api/v1/variant-groupings/{grouping_id}/variants/{number}": ["get"],
         "/api/v1/variant-groupings/{grouping_id}/variants/{number}/steps": ["get"],
         "/api/v1/variant-groupings/{grouping_id}/cases": ["get"],
+        "/api/v1/variant-groupings/{grouping_id}/comparisons": ["get", "post"],
+        "/api/v1/variant-comparisons/{comparison_id}": ["get"],
+        "/api/v1/variant-comparisons/{comparison_id}/variants": ["get"],
+        "/api/v1/variant-comparisons/{comparison_id}/cases": ["get"],
     }
     post = paths["/api/v1/datasets/{dataset_id}/variants"]["post"]
     assert "requestBody" not in post  # there is one configuration
+    post = paths["/api/v1/variant-groupings/{grouping_id}/comparisons"]["post"]
+    for refused_time in ("second 60", "24:00", "1 to 9999", "six fractional"):
+        assert refused_time in post["description"]
 
 
 def test_times_are_exact_to_the_microsecond() -> None:
     assert utc(0) == datetime(1970, 1, 1, tzinfo=UTC)
     assert utc(1_772_323_200_000_001) == datetime(2026, 3, 1, 0, 0, 0, 1, tzinfo=UTC)
     assert utc(-1) == datetime(1969, 12, 31, 23, 59, 59, 999999, tzinfo=UTC)
+
+
+# --- filters and comparisons (ADR-0041) ----------------------------------------------------
+
+
+@contextmanager
+def api_with(settings: Settings, queue: InlineVariantQueue) -> Iterator[ContractClient]:
+    app = create_app(settings)
+    app.dependency_overrides[get_variants_queue] = lambda: queue
+    with TestClient(app) as client:
+        yield ContractClient(client)
+
+
+def request_compare(api: ContractClient, grouping_id: str, a: Any, b: Any) -> Any:
+    url = COMPARISONS.format(grouping_id=grouping_id)
+    return api.call("POST", COMPARISONS, url, json={"a": a, "b": b})
+
+
+def compared(api: ContractClient, grouping_id: str, a: Any, b: Any) -> str:
+    """The ID of a comparison, requested and computed."""
+    response = request_compare(api, grouping_id, a, b)
+    assert response.status_code in (200, 202), response.text
+    job = response.json()
+    assert job["status"] == "completed", job
+    return str(job["outcome_id"])
+
+
+def in_address(given: dict[str, Any]) -> dict[str, Any]:
+    """A filter of a request body as the query parameters of a ``GET``."""
+    rest = {name: value for name, value in given.items() if name != "period"}
+    return {**(given.get("period") or {}), **rest}
+
+
+def reconcile_filtered(api: ContractClient, grouping_id: str, given: dict[str, Any]) -> None:
+    """Every number of a filtered ranking against the list behind it."""
+    params = in_address(given)
+    whole = {
+        i["variant"]["number"]: i
+        for i in pages(api, RANKING, grouping_id=grouping_id, params={"limit": 100})
+    }
+    first = get(api, RANKING, grouping_id=grouping_id, params={**params, "limit": 1})
+    items = pages(api, RANKING, grouping_id=grouping_id, params={**params, "limit": 7})
+    totals = first["totals"]
+    selected = totals["selected"]
+
+    def listed(**more: Any) -> list[Any]:
+        query = {**params, **more, "limit": 500}
+        return pages(api, CASES, grouping_id=grouping_id, params=query)
+
+    everything = listed()
+    assert Counter(c["outcome"] for c in everything) == Counter(
+        {
+            outcome: totals[outcome]
+            for outcome in ("selected", "borderline", "without_steps", "out")
+            if totals[outcome]
+        }
+    )
+    for outcome in ("selected", "borderline", "without_steps", "out"):
+        assert listed(outcome=outcome) == [c for c in everything if c["outcome"] == outcome]
+    assert len(listed(outcome="selected", order_dependent=True)) == totals["order_dependent"]
+    assert sum(i["cases"] for i in items) == selected
+    assert sum(i["order_dependent_cases"] for i in items) == totals["order_dependent"]
+    assert len(items) == first["variants"]
+    assert [i["position"] for i in items] == list(range(1, len(items) + 1))
+    order = [(-i["cases"], i["variant"]["number"]) for i in items]
+    assert order == sorted(order)
+    covered, needed = 0, 0
+    for item in items:
+        assert item["rank"] == 1 + sum(other["cases"] > item["cases"] for other in items)
+        assert item["tied"] == (sum(o["cases"] == item["cases"] for o in items) > 1)
+        # The reference to the variant keeps the places of the whole grouping.
+        assert item["variant"] == whole[item["variant"]["number"]]["variant"]
+        of_row = listed(variant=item["variant"]["number"], outcome="selected")
+        assert len(of_row) == item["cases"]
+        assert sum(c["order_dependent"] for c in of_row) == item["order_dependent_cases"]
+        if covered * 100 < selected * 80:
+            covered, needed = covered + item["cases"], needed + 1
+    assert first["variants_for_80_percent"] == needed
+
+
+def reconcile_comparison(api: ContractClient, comparison_id: str) -> dict[str, Any]:
+    """Every number of a comparison against the list behind it (G1-8)."""
+    found = get(api, COMPARISON, comparison_id=comparison_id)
+    items = pages(api, ITEMS, comparison_id=comparison_id, params={"limit": 100})
+    assert [i["place"] for i in items] == list(range(1, len(items) + 1))
+
+    def listed(side: str, **more: Any) -> list[Any]:
+        params = {"side": side, **more, "limit": 500}
+        cases = pages(api, COMPARED_CASES, comparison_id=comparison_id, params=params)
+        ids = [c["case_id"] for c in cases]
+        assert ids == byte_sorted(ids)
+        return cases
+
+    selected: dict[str, list[Any]] = {}
+    for side in ("a", "b"):
+        totals = found[f"totals_{side}"]
+        selected[side] = listed(side)
+        assert len(selected[side]) == totals["selected"]
+        assert totals["selected"] == sum(i[f"{side}_cases"] for i in items)
+        assert totals["selected"] == sum(c[f"{side}_cases"] for c in found["classes"])
+        assert len(listed(side, order_dependent=True)) == totals["order_dependent"]
+        assert totals["order_dependent"] == sum(i[f"{side}_order_dependent"] for i in items)
+        for outcome in ("borderline", "without_steps", "out"):
+            assert len(listed(f"{outcome}_{side}")) == totals[outcome]
+    ids_a, ids_b = ({c["case_id"] for c in selected[side]} for side in ("a", "b"))
+    assert [c["case_id"] for c in listed("both")] == byte_sorted(list(ids_a & ids_b))
+    assert found["both"] == len(ids_a & ids_b)
+    assert len(listed("neither")) == found["neither"]
+    cases_a = sum(found["totals_a"][k] for k in ("selected", "borderline", "without_steps", "out"))
+    assert cases_a == len(ids_a | ids_b) + found["neither"]
+
+    for item in items:
+        number = item["variant"]["number"]
+        for side in ("a", "b"):
+            of_row = listed(side, variant=number)
+            assert of_row == [c for c in selected[side] if c["variant_number"] == number]
+            assert len(of_row) == item[f"{side}_cases"]
+            # A side without a case of the variant has nothing for this to narrow.
+            dependent = listed(side, variant=number, order_dependent=True) if of_row else []
+            assert len(dependent) == item[f"{side}_order_dependent"]
+        assert (item["could_be"] is not None) == (item["change"] == "undetermined")
+
+    def totals_of(rows: list[Any]) -> dict[str, int]:
+        return {
+            "variants": len(rows),
+            "a_cases": sum(i["a_cases"] for i in rows),
+            "b_cases": sum(i["b_cases"] for i in rows),
+        }
+
+    assert [c["change"] for c in found["classes"]] == list(comparison_engine.CHANGES)
+    for totals in found["classes"]:
+        of_class = [i for i in items if i["change"] == totals["change"]]
+        assert totals == {"change": totals["change"], **totals_of(of_class)}
+        params = {"change": totals["change"], "limit": 100}
+        assert pages(api, ITEMS, comparison_id=comparison_id, params=params) == of_class
+    unsure = pages(api, ITEMS, comparison_id=comparison_id, params={"unsure": True, "limit": 100})
+    certain = pages(
+        api,
+        ITEMS,
+        comparison_id=comparison_id,
+        params={"change": "common", "unsure": False, "limit": 100},
+    )
+    assert found["common_unsure"] == totals_of(unsure)
+    common = [i for i in items if i["change"] == "common"]
+    assert sorted(i["place"] for i in unsure + certain) == [i["place"] for i in common]
+
+    # The largest share, worked out again: whole numbers, the first row and side A among equals.
+    largest: tuple[int, int] | None = None
+    for item in items:
+        for side in ("a", "b"):
+            total = found[f"totals_{side}"]["selected"]
+            cases = item[f"{side}_cases"]
+            if total and (largest is None or cases * largest[1] > largest[0] * total):
+                largest = (cases, total)
+    assert found["largest_share"] == (
+        None if largest is None else {"cases": largest[0], "selected": largest[1]}
+    )
+    return {"comparison": found, "items": items}
+
+
+COMPARED = [
+    name
+    for name in EXPECTED
+    if "comparisons" in json.loads((FIXTURES / name / "expected.json").read_text())
+]
+
+
+def test_every_comparison_of_the_fixtures_is_served_as_worked_out_by_hand(
+    ingestion_settings: Settings,
+    api: ContractClient,
+    import_dataset: Callable[..., uuid.UUID],  # noqa: F811
+    variant_queue: InlineVariantQueue,
+) -> None:
+    assert COMPARED == [
+        "common-by-order",
+        "comparisons",
+        "could-be-several",
+        "first-candidate-fails",
+        "one-order-one-form",
+        "two-candidates",
+        "undetermined-per-case",
+    ]
+    wanted: dict[int, list[tuple[str, str, dict[str, Any]]]] = {}
+    for name in COMPARED:
+        grouping_id = grouped(api, import_fixture(import_dataset, name))
+        expected = json.loads((FIXTURES / name / "expected.json").read_text())
+        for want in expected["comparisons"]:
+            wanted.setdefault(want["max_steps"], []).append((name, grouping_id, want))
+
+    for max_steps, cases in wanted.items():
+        # The limit is a setting, and part of a result's identity.
+        settings = ingestion_settings.model_copy(
+            update={"variants_comparison_max_steps": max_steps}
+        )
+        with api_with(settings, variant_queue) as client:
+            reconciled: set[str] = set()
+            for name, grouping_id, want in cases:
+                comparison_id = compared(client, grouping_id, want["a"], want["b"])
+                # Every number against its list costs some forty requests, so it is done for
+                # one comparison per limit of two fixtures; the others are read and compared.
+                if name in reconciled or name not in ("common-by-order", "comparisons"):
+                    seen = {
+                        "comparison": get(client, COMPARISON, comparison_id=comparison_id),
+                        "items": pages(client, ITEMS, comparison_id=comparison_id),
+                    }
+                else:
+                    reconciled.add(name)
+                    seen = reconcile_comparison(client, comparison_id)
+                found, where = seen["comparison"], (name, max_steps, want["a"], want["b"])
+                totals = (found["totals_a"], found["totals_b"])
+                for member in ("selected", "borderline", "without_steps", "order_dependent"):
+                    assert [side[member] for side in totals] == want[member], (where, member)
+                for member in ("both", "neither", "limit_reached"):
+                    assert found[member] == want[member], (where, member)
+                for member in ("reads_as_change", "common_unsure"):
+                    assert found[member] == want.get(member, found[member]), (where, member)
+                assert found["max_steps"] == max_steps
+                assert found["compared_steps"] <= max_steps
+                assert [
+                    {
+                        "number": i["variant"]["number"],
+                        "change": i["change"],
+                        "a": i["a_cases"],
+                        "b": i["b_cases"],
+                        "a_order_dependent": i["a_order_dependent"],
+                        "b_order_dependent": i["b_order_dependent"],
+                        "could_be": i["could_be"] and i["could_be"]["number"],
+                        "unsure": i["unsure"],
+                    }
+                    for i in seen["items"]
+                ] == want["items"], where
+
+
+def test_the_filter_fixture_gives_the_outcomes_worked_out_by_hand(
+    api: ContractClient,
+    import_dataset: Callable[..., uuid.UUID],  # noqa: F811
+    sync_engine: Engine,
+) -> None:
+    grouping_id = grouped(api, import_fixture(import_dataset, "filters"))
+    wanted = json.loads((FIXTURES / "filters" / "expected.json").read_text())["filters"]
+    for want in wanted:
+        given, params = want["given"], in_address(want["given"])
+        ranking = get(api, RANKING, grouping_id=grouping_id, params=params)
+        for outcome in ("selected", "borderline", "without_steps", "out"):
+            listed = pages(
+                api, CASES, grouping_id=grouping_id, params={**params, "outcome": outcome}
+            )
+            assert [c["case_id"] for c in listed] == want[outcome], (given, outcome)
+            assert ranking["totals"][outcome] == len(want[outcome]), (given, outcome)
+        reconcile_filtered(api, grouping_id, given)
+
+        # The stored form of the same filter is the canonical one of the fixture.
+        comparison_id = compared(api, grouping_id, given, {})
+        with Session(sync_engine) as session:
+            stored = session.get(VariantComparison, uuid.UUID(comparison_id))
+            assert stored is not None
+            assert canonical_json(stored.filter_a).decode() == want["canonical"]
+        view = get(api, COMPARISON, comparison_id=comparison_id)["a"]
+        assert view == ranking["filter"]
+        canonical = json.loads(want["canonical"])
+        assert (view["starts_with"], view["ends_with"], view["version"]) == (
+            canonical["starts_with"],
+            canonical["ends_with"],
+            1,
+        )
+        ends = canonical["period"] and [
+            None if end is None else utc(end)
+            for end in (canonical["period"]["from_us"], canonical["period"]["to_us"])
+        ]
+        assert ends == (
+            view["period"]
+            and [
+                None if end is None else datetime.fromisoformat(end)
+                for end in (view["period"]["from"], view["period"]["to"])
+            ]
+        )
+
+
+def test_periods_are_exact_to_the_microsecond_and_two_spellings_share_one_result(
+    api: ContractClient,
+    import_dataset: Callable[..., uuid.UUID],  # noqa: F811
+    variant_queue: InlineVariantQueue,
+) -> None:
+    grouping_id = grouped(api, import_fixture(import_dataset, "filters"))
+
+    def selected(**params: str) -> list[str]:
+        query = {**params, "outcome": "selected"}
+        return [c["case_id"] for c in pages(api, CASES, grouping_id=grouping_id, params=query)]
+
+    # F3 starts a microsecond before the day, and F1 exactly at its beginning.
+    midnight, before = "2026-03-02T00:00:00Z", "2026-03-01T23:59:59.999999Z"
+    after_midnight = "2026-03-02T00:00:00.000001Z"
+    assert selected(to=before) == []
+    assert selected(to=midnight) == ["F3"]
+    assert selected(to=after_midnight) == ["F1", "F3"]
+    assert "F3" not in selected(**{"from": midnight})
+    assert {"F1", "F3"} <= set(selected(**{"from": before}))
+    assert "F1" not in selected(**{"from": after_midnight})
+    # An offset names the same instant, on either side of UTC.
+    for spelled in ("2026-03-02T01:00:00+01:00", "2026-03-01T19:00:00-05:00"):
+        assert selected(**{"from": spelled}) == selected(**{"from": midnight})
+
+    one = request_compare(
+        api,
+        grouping_id,
+        {
+            "period": {"from": "2026-03-02T01:00:00+01:00", "to": "2026-03-03T00:00:00Z"},
+            "ends_with": ["Close", "Archive", "Close"],
+        },
+        {},
+    )
+    other = request_compare(
+        api,
+        grouping_id,
+        {
+            "ends_with": ["Archive", "Close"],
+            "period": {"to": "2026-03-02T19:00:00-05:00", "from": "2026-03-02t00:00:00.000000z"},
+        },
+        {"period": {"from": None, "to": None}, "starts_with": None},
+    )
+    assert (one.status_code, other.status_code) == (202, 200)
+    assert other.json() == one.json()
+    assert len(variant_queue.sent) == 2  # the grouping, and one comparison
+    listed = pages(api, COMPARISONS, grouping_id=grouping_id, params={"limit": 1})
+    assert [c["id"] for c in listed] == [one.json()["outcome_id"]]
+    assert listed[0]["a"] == one.json()["input"]["a"]
+    later = compared(
+        api,
+        grouping_id,
+        {"period": {"from": after_midnight}, "ends_with": ["Archive", "Close"]},
+        {},
+    )
+    assert later != one.json()["outcome_id"]
+    newest_first = pages(api, COMPARISONS, grouping_id=grouping_id, params={"limit": 1})
+    assert [c["id"] for c in newest_first] == [later, one.json()["outcome_id"]]
+
+
+def test_a_filtered_ranking_is_the_one_worked_out_by_hand_and_its_cursors_are_its_own(
+    api: ContractClient,
+    import_dataset: Callable[..., uuid.UUID],  # noqa: F811
+) -> None:
+    grouping_id = grouped(api, import_fixture(import_dataset, "comparisons"))
+    day = {"from": "2026-03-02T00:00:00Z", "to": "2026-03-03T00:00:00Z"}
+
+    ranking = get(api, RANKING, grouping_id=grouping_id, params=day)
+
+    # A1 to A5 start on that day: two follow variant 3, and one each follows 2, 4 and 5.
+    assert ranking["totals"] == {
+        "selected": 5,
+        "borderline": 0,
+        "without_steps": 0,
+        "out": 6,
+        "order_dependent": 2,
+    }
+    assert [
+        (
+            i["variant"]["number"],
+            i["variant"]["position"],
+            i["variant"]["cases"],
+            i["position"],
+            i["rank"],
+            i["tied"],
+            i["cases"],
+            i["order_dependent_cases"],
+        )
+        for i in ranking["items"]
+    ] == [
+        (3, 1, 3, 1, 1, False, 2, 0),
+        (2, 4, 1, 2, 2, True, 1, 1),
+        (4, 5, 1, 3, 2, True, 1, 0),
+        (5, 6, 1, 4, 2, True, 1, 1),
+    ]
+    assert (ranking["variants"], ranking["variants_for_80_percent"]) == (4, 3)
+    assert ranking["filter"] == {
+        "period": {"from": day["from"], "to": day["to"]},
+        "starts_with": None,
+        "ends_with": None,
+        "version": 1,
+    }
+    paged = pages(api, RANKING, grouping_id=grouping_id, params={**day, "limit": 1})
+    assert paged == ranking["items"]
+    nothing = get(api, RANKING, grouping_id=grouping_id, params={"from": "2030-01-01T00:00:00Z"})
+    assert (nothing["items"], nothing["variants"], nothing["variants_for_80_percent"]) == ([], 0, 0)
+    assert (nothing["totals"]["selected"], nothing["totals"]["out"]) == (0, 11)
+
+    a = compared(api, grouping_id, {"period": day}, {})
+    filtered = get(api, RANKING, grouping_id=grouping_id, params={**day, "limit": 1})
+    unfiltered = get(api, RANKING, grouping_id=grouping_id, params={"limit": 1})
+    cases = get(api, CASES, grouping_id=grouping_id, params={**day, "limit": 1})
+    items = get(api, ITEMS, comparison_id=a, params={"limit": 1})
+    side = get(api, COMPARED_CASES, comparison_id=a, params={"side": "a", "limit": 1})
+    wrong: list[tuple[str, dict[str, Any], dict[str, Any], dict[str, Any]]] = [
+        (RANKING, {"grouping_id": grouping_id}, {}, filtered),
+        (RANKING, {"grouping_id": grouping_id}, day, unfiltered),
+        (RANKING, {"grouping_id": grouping_id}, {"from": day["from"]}, filtered),
+        (CASES, {"grouping_id": grouping_id}, {}, cases),
+        (CASES, {"grouping_id": grouping_id}, {**day, "outcome": "out"}, cases),
+        (ITEMS, {"comparison_id": a}, {"change": "common"}, items),
+        (ITEMS, {"comparison_id": a}, {"unsure": False}, items),
+        (COMPARED_CASES, {"comparison_id": a}, {"side": "b"}, side),
+    ]
+    for template, values, params, page in wrong:
+        query = {**params, "cursor": page["next_cursor"]}
+        problem = refused(api, template, 400, params=query, **values)
+        assert problem["type"] == "urn:pulse:problem:cursor-mismatch", (template, params)
+
+
+def coarse_log(tmp_path: Path, clock: str) -> Path:
+    """``itsm-small`` as a system with a coarser clock would have exported it."""
+    # How many characters of "2026-01-05T08:02:54+00:00" the clock records; the rest is zero.
+    kept = {"second": 19, "hour": 13, "date": 10}[clock]
+    with (SYNTHETIC / "itsm-small" / "events.csv").open(newline="", encoding="utf-8") as source:
+        events = list(csv.DictReader(source))
+    path = tmp_path / f"{clock}.csv"
+    with path.open("w", newline="", encoding="utf-8") as target:
+        writer = csv.DictWriter(target, fieldnames=list(events[0]))
+        writer.writeheader()
+        for event in events:
+            moment = event["timestamp"]
+            zeroed = "0000-00-00T00:00:00"[kept:]
+            writer.writerow({**event, "timestamp": moment[:kept] + zeroed + moment[19:]})
+    return path
+
+
+def test_every_count_of_a_comparison_equals_its_list_with_coarse_clocks(
+    api: ContractClient,
+    import_dataset: Callable[..., uuid.UUID],  # noqa: F811
+    tmp_path: Path,
+) -> None:
+    """G1-8: classes add up to the selected cases, and certain and unsure common variants to all
+    common ones, with times to the second, by the hour and with dates only."""
+    ends = ["Close", "Resolve"]
+    split = "2026-01-06T00:00:00Z"
+    first = {"period": {"to": split}, "ends_with": ends}
+    second = {"period": {"from": split}, "ends_with": ends}
+    order_dependent, unsure = {}, {}
+    for clock in ("second", "hour", "date"):
+        path = coarse_log(tmp_path, clock)
+        grouping_id = grouped(api, import_dataset(path, clock, LIFECYCLE_MAPPING))
+        seen = reconcile_comparison(api, compared(api, grouping_id, first, second))
+        found = seen["comparison"]
+        assert found["reads_as_change"] is True
+        assert found["totals_a"]["selected"] > 0
+        assert found["totals_b"]["selected"] > 0
+        order_dependent[clock] = get(api, GROUPING, grouping_id=grouping_id)[
+            "order_dependent_cases"
+        ]
+        unsure[clock] = found["common_unsure"]["variants"]
+    reconcile_filtered(api, grouping_id, first)  # with dates only, where the most is borderline
+    assert order_dependent["second"] < order_dependent["date"]
+    assert unsure["date"] > 0  # common through order alone, kept apart
+
+
+def _copy_of_the_grouping(engine: Engine, grouping_id: str, version: str) -> str:
+    """The same grouping stored again as another version would, with every case a day later."""
+    copy = str(uuid.uuid4())
+    statements = (
+        "INSERT INTO variant_grouping (id, dataset_id, cache_key, dataset_fingerprint, checksum, "
+        "algorithm, algorithm_version, schema_version, config, events, steps, other_events, "
+        "cases, cases_with_steps, cases_with_other_events, order_dependent_cases, variants, "
+        "activities, library_versions) "
+        "SELECT CAST(:copy AS uuid), dataset_id, :key, dataset_fingerprint, checksum, algorithm, "
+        ":version, schema_version, config, events, steps, other_events, cases, cases_with_steps, "
+        "cases_with_other_events, order_dependent_cases, variants, activities, library_versions "
+        "FROM variant_grouping WHERE id = :id",
+        "INSERT INTO variant_activity SELECT CAST(:copy AS uuid), number, activity, steps, "
+        "other_events FROM variant_activity WHERE grouping_id = :id",
+        "INSERT INTO variant SELECT CAST(:copy AS uuid), number, position, rank, tied, cases, "
+        "order_dependent_cases, step_count, first_activity, last_activity, steps "
+        "FROM variant WHERE grouping_id = :id",
+        "INSERT INTO variant_case SELECT CAST(:copy AS uuid), case_id, variant_number, "
+        "started_us + 86400000000, ended_us + 86400000000, other_events, instants "
+        "FROM variant_case WHERE grouping_id = :id",
+    )
+    values = {"copy": copy, "id": grouping_id, "version": version, "key": version.ljust(64, "0")}
+    with engine.begin() as connection:
+        for statement in statements:
+            connection.execute(text(statement), values)
+    return copy
+
+
+def _all_of(api: ContractClient, comparison_id: str) -> dict[str, Any]:
+    return {
+        "comparison": get(api, COMPARISON, comparison_id=comparison_id),
+        "items": pages(api, ITEMS, comparison_id=comparison_id),
+        "cases": {
+            side: pages(api, COMPARED_CASES, comparison_id=comparison_id, params={"side": side})
+            for side in ("a", "b", "both", "neither", "borderline_a", "out_b")
+        },
+    }
+
+
+def test_a_stored_comparison_opens_unchanged_beside_newer_versions(
+    api: ContractClient,
+    import_dataset: Callable[..., uuid.UUID],  # noqa: F811
+    sync_engine: Engine,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """AC-4: a second grouping version and a second comparison version are stored beside it."""
+    dataset = import_fixture(import_dataset, "comparisons")
+    grouping_id = grouped(api, dataset)
+    a = {"period": {"to": "2026-03-03T00:00:00Z"}, "ends_with": ["Close"]}
+    b = {"period": {"from": "2026-03-03T00:00:00Z"}}
+    old = compared(api, grouping_id, a, b)
+    before = _all_of(api, old)
+
+    newer = _copy_of_the_grouping(sync_engine, grouping_id, "2.0.0")
+    refusal = request_compare(api, newer, a, b)
+    assert refusal.status_code == 409
+    assert refusal.json()["type"] == "urn:pulse:problem:grouping-not-supported"
+    assert _all_of(api, old) == before
+
+    monkeypatch.setattr(comparison_engine, "ALGORITHM_VERSION", "2.0.0")
+    monkeypatch.setattr(ComparisonComputation, "algorithm_version", "2.0.0")
+    new = compared(api, grouping_id, a, b)
+
+    assert new != old
+    after = _all_of(api, old)
+    assert after["comparison"].pop("current") is False  # no longer what this code computes
+    assert before["comparison"].pop("current") is True
+    assert after == before
+    listed = get(api, COMPARISONS, grouping_id=grouping_id)["items"]
+    assert [c["id"] for c in listed] == [new, old]
+    assert get(api, COMPARISON, comparison_id=new)["algorithm_version"] == "2.0.0"
+
+
+def test_a_refused_filter_names_a_rule_or_a_count_and_never_what_was_submitted(
+    api: ContractClient,
+    import_dataset: Callable[..., uuid.UUID],  # noqa: F811
+) -> None:
+    grouping_id = grouped(api, import_fixture(import_dataset, "filters"))
+    good = "2026-03-02T00:00:00Z"
+    periods = [
+        {"from": good, "to": good},
+        {"from": "2026-03-03T00:00:00Z", "to": good},
+        {"from": "2026-03-02T00:00:00"},
+        {"from": "2026-03-02T00:00:00.0000001Z"},
+        {"to": "2026-03-02T00:00:60Z"},
+        {"to": "2026-03-02T24:00:00Z"},
+        {"from": "0001-01-01T00:00:00+01:00"},
+        {"to": "9999-12-31T23:59:59-01:00"},
+        {"from": "secret-value"},
+    ]
+    for period in periods:
+        for problem in (
+            refused(api, RANKING, 422, grouping_id=grouping_id, params=period),
+            refused(api, CASES, 422, grouping_id=grouping_id, params=period),
+            request_compare(api, grouping_id, {}, {"period": period}).json(),
+        ):
+            assert problem["type"] == "urn:pulse:problem:invalid-case-filter", period
+            assert not any(value in problem["detail"] for value in period.values())
+    for twice in ({"from": [good, good]}, {"to": [good, good]}):
+        problem = refused(api, RANKING, 422, grouping_id=grouping_id, params=twice)
+        assert problem["type"] == "urn:pulse:problem:invalid-case-filter"
+    problem = refused(api, CASES, 422, grouping_id=grouping_id, params={"outcome": "out"})
+    assert problem["type"] == "urn:pulse:problem:invalid-case-filter"
+
+    # "Wait" is in the log and never completes; the others are not in it at all.
+    names = ["secret-one", "Wait", "Open", "secret\x00two"]
+    for problem in (
+        refused(api, RANKING, 422, grouping_id=grouping_id, params={"starts_with": names}),
+        refused(api, CASES, 422, grouping_id=grouping_id, params={"ends_with": names}),
+        request_compare(api, grouping_id, {"starts_with": names}, {"ends_with": names}).json(),
+    ):
+        assert problem["type"] == "urn:pulse:problem:unknown-activity"
+        assert problem["detail"].startswith("3 of the activity names")
+        assert "secret" not in json.dumps(problem)
+
+    too_many = [f"secret-{number}" for number in range(51)]
+    for filled in ({"starts_with": too_many}, {"ends_with": too_many}):
+        problem = refused(api, RANKING, 422, grouping_id=grouping_id, params=filled)
+        assert "secret" not in json.dumps(problem)
+    bodies: tuple[dict[str, object], ...] = (
+        {"starts_with": too_many},
+        {"starts_with": []},
+        {"ends_with": ["x" * 4097]},
+        {"secret_part": 1},
+        {"period": {"from": good, "until": good}},
+    )
+    for body in bodies:
+        response = request_compare(api, grouping_id, body, {})
+        assert response.status_code == 422, body
+        assert "secret-0" not in response.text
+    url = COMPARISONS.format(grouping_id=grouping_id)
+    assert api.call("POST", COMPARISONS, url, json={"a": {}}).status_code == 422
+
+    nothing = uuid.uuid4()
+    assert request_compare(api, str(nothing), {}, {}).status_code == 404
+    refused(api, COMPARISONS, 404, grouping_id=nothing)
+    comparison_id = compared(api, grouping_id, {}, {})
+    for template, values, params, kind in (
+        (COMPARISON, {"comparison_id": nothing}, {}, "variant-comparison-not-found"),
+        (ITEMS, {"comparison_id": nothing}, {}, "variant-comparison-not-found"),
+        (COMPARED_CASES, {"comparison_id": nothing}, {"side": "a"}, "variant-comparison-not-found"),
+        (
+            COMPARED_CASES,
+            {"comparison_id": comparison_id},
+            {"side": "a", "variant": 99},
+            "variant-not-found",
+        ),
+    ):
+        problem = refused(api, template, 404, params=params, **values)
+        assert problem["type"] == f"urn:pulse:problem:{kind}"
+    refused(api, COMPARED_CASES, 422, comparison_id=comparison_id)  # a side is required
+
+
+def _pending_comparison(settings: Settings, grouping_id: str, last: str = "Close") -> uuid.UUID:
+    """A comparison job that nothing has run; B keeps the cases that end with ``last``."""
+
+    async def run() -> uuid.UUID:
+        engine = create_async_engine(settings)
+        try:
+            async with create_sessionmaker(engine)() as session:
+                job, _ = await service.request_comparison(
+                    session,
+                    settings,
+                    RecordingQueue(),
+                    uuid.UUID(grouping_id),
+                    CaseFilter(),
+                    CaseFilter(ends_with=(last,)),
+                )
+                return job.id
+        finally:
+            await engine.dispose()
+
+    return asyncio.run(run())
+
+
+def _comparisons_stored(engine: Engine) -> tuple[int, int]:
+    with Session(engine) as session:
+        comparisons, items = (
+            int(session.scalar(select(func.count()).select_from(table)) or 0)
+            for table in (VariantComparison, VariantComparisonItem)
+        )
+    return comparisons, items
+
+
+def test_a_comparison_job_that_cannot_run_or_must_not_be_stored_fails_with_a_stable_code(
+    ingestion_settings: Settings,
+    api: ContractClient,
+    tiny: uuid.UUID,
+    sync_engine: Engine,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    grouping_id = grouped(api, tiny)
+    older = _copy_of_the_grouping(sync_engine, grouping_id, "0.9.0")
+
+    def outcome_of(**changes: Any) -> tuple[Outcome, str | None]:
+        job_id = _pending_comparison(ingestion_settings, grouping_id)
+        if changes:
+            with sync_engine.begin() as connection:
+                connection.execute(
+                    update(VariantJob).where(VariantJob.id == job_id).values(**changes)
+                )
+        outcome = VariantPipeline(sync_engine, ingestion_settings).run(job_id)
+        job = _job(sync_engine, job_id)
+        assert job is not None
+        return outcome, job.error_code
+
+    other_limit = {"a": CaseFilter().canonical(), "b": CaseFilter().canonical(), "max_steps": 7}
+    for changes, code in (
+        ({"grouping_id": uuid.UUID(older)}, "algorithm_version_mismatch"),
+        ({"grouping_id": uuid.uuid4()}, "grouping_not_found"),
+        ({"config": other_limit}, "grouping_changed"),
+        ({"algorithm_version": "0.9.0"}, "algorithm_version_mismatch"),
+    ):
+        assert outcome_of(**changes) == (Outcome.FAILED, code), changes
+    assert _comparisons_stored(sync_engine) == (0, 0)
+
+    real = comparison_engine.compare
+
+    def corrupted(*args: Any) -> Any:
+        result = real(*args)
+        return replace(result, items=result.items.slice(1))
+
+    with monkeypatch.context() as patch:
+        patch.setattr(comparison_engine, "compare", corrupted)
+        assert outcome_of() == (Outcome.FAILED, "invariant_violation")
+    assert _comparisons_stored(sync_engine) == (0, 0)
+
+    assert outcome_of() == (Outcome.COMPLETED, None)
+    stored = _comparisons_stored(sync_engine)
+    # The same inputs computed again, as by code that gave another answer: nothing is replaced.
+    with sync_engine.begin() as connection:
+        connection.execute(update(VariantJob).values(status=VariantStatus.FAILED))
+    with monkeypatch.context() as patch:
+        patch.setattr(ComparisonComputation, "checksum", lambda self, result: "0" * 64)
+        assert outcome_of() == (Outcome.FAILED, "internal_error")
+    assert _comparisons_stored(sync_engine) == stored
+
+
+def test_a_deletion_takes_comparisons_along_and_one_during_the_job_stores_nothing(
+    ingestion_settings: Settings,
+    api: ContractClient,
+    tiny: uuid.UUID,
+    sync_engine: Engine,
+    monkeypatch: pytest.MonkeyPatch,
+    import_dataset: Callable[..., uuid.UUID],  # noqa: F811
+) -> None:
+    compared(api, grouped(api, tiny), {}, {})
+    other = import_fixture(import_dataset, "ranking-and-ties")
+    job_id = _pending_comparison(ingestion_settings, grouped(api, other), last="C")
+    real = comparison_engine.compare
+
+    def deleting(*args: Any) -> Any:
+        _delete_dataset(sync_engine, other)
+        return real(*args)
+
+    monkeypatch.setattr(comparison_engine, "compare", deleting)
+    # The job went with its dataset: the next renewal finds no row, and nothing is stored.
+    assert VariantPipeline(sync_engine, ingestion_settings).run(job_id) is Outcome.SKIPPED
+    assert _job(sync_engine, job_id) is None
+    assert _comparisons_stored(sync_engine)[0] == 1
+
+    _delete_dataset(sync_engine, tiny)
+
+    assert _comparisons_stored(sync_engine) == (0, 0)
+    with Session(sync_engine) as session:
+        assert session.scalar(select(func.count()).select_from(VariantJob)) == 0
+
+
+def test_stored_comparisons_are_immutable_and_their_constraints_refuse_wrong_rows(
+    api: ContractClient, tiny: uuid.UUID, sync_engine: Engine
+) -> None:
+    compared(api, grouped(api, tiny), {}, {})
+    stored = _comparisons_stored(sync_engine)
+    for statement in (
+        "UPDATE variant_comparison SET checksum = 'x'",
+        "UPDATE variant_comparison_item SET a_cases = a_cases",
+    ):
+        with pytest.raises(DBAPIError, match="immutable"), sync_engine.begin() as connection:
+            connection.execute(text(statement))
+
+    insert = text(
+        "INSERT INTO variant_comparison_item SELECT id, CAST(:place AS integer), "
+        "CAST(:number AS integer), CAST(:change AS text), 1, 1, 0, 0, "
+        "CAST(:could_be AS integer), CAST(:unsure AS boolean) FROM variant_comparison"
+    )
+    good = {"place": 100, "number": 100, "change": "common", "could_be": None, "unsure": True}
+    for wrong, constraint in (
+        ({"change": "new", "unsure": False}, "ck_variant_comparison_item_change"),
+        ({"could_be": 1}, "ck_variant_comparison_item_could_be"),
+        ({"change": "undetermined", "unsure": False}, "ck_variant_comparison_item_could_be"),
+        ({"change": "only_in_a"}, "ck_variant_comparison_item_unsure"),
+        ({"number": 1}, "uq_variant_comparison_item_variant"),
+        ({"place": 1}, "pk_variant_comparison_item"),
+    ):
+        with pytest.raises(IntegrityError, match=constraint), sync_engine.begin() as connection:
+            connection.execute(insert, {**good, **wrong})
+    copy = text(
+        "INSERT INTO variant_comparison SELECT gen_random_uuid(), grouping_id, cache_key, "
+        "checksum, algorithm, algorithm_version, schema_version, filter_a, filter_b, max_steps, "
+        "compared_steps, limit_reached, totals, library_versions, created_at "
+        "FROM variant_comparison"
+    )
+    with (
+        pytest.raises(IntegrityError, match="uq_variant_comparison_cache_key"),
+        sync_engine.begin() as connection,
+    ):
+        connection.execute(copy)
+    assert _comparisons_stored(sync_engine) == stored
+    with sync_engine.begin() as connection:  # what the constraints allow
+        connection.execute(insert, good)
+    assert _comparisons_stored(sync_engine) == (stored[0], stored[1] + 1)
+
+
+def test_the_recorded_answers_of_comparisons_are_what_the_api_gives(
+    api: ContractClient,
+    import_dataset: Callable[..., uuid.UUID],  # noqa: F811
+) -> None:
+    DIFFERING.clear()
+    grouping_id = grouped(api, import_fixture(import_dataset, "comparisons"))
+    a = {
+        "period": {"from": "2026-03-02T00:00:00Z", "to": "2026-03-03T00:00:00Z"},
+        "ends_with": ["Close"],
+    }
+    b = {
+        "period": {"from": "2026-03-03T00:00:00Z", "to": "2026-03-04T00:00:00Z"},
+        "ends_with": ["Close"],
+    }
+    job = request_compare(api, grouping_id, a, b).json()
+    comparison_id = job["outcome_id"]
+    ranking = get(api, RANKING, grouping_id=grouping_id, params={**in_address(a), "limit": 1})
+    cases = get(
+        api,
+        CASES,
+        grouping_id=grouping_id,
+        params={**in_address(a), "outcome": "borderline"},
+    )
+
+    assert_recorded("comparison-job", get(api, JOB, job_id=job["id"]))
+    assert_recorded("comparison-list", get(api, COMPARISONS, grouping_id=grouping_id))
+    assert_recorded("comparison", get(api, COMPARISON, comparison_id=comparison_id))
+    assert_recorded(
+        "comparison-items", get(api, ITEMS, comparison_id=comparison_id, params={"limit": 4})
+    )
+    assert_recorded(
+        "comparison-cases",
+        get(
+            api,
+            COMPARED_CASES,
+            comparison_id=comparison_id,
+            params={"side": "neither", "limit": 2},
+        ),
+    )
+    assert_recorded("ranking-filtered", ranking)
+    assert_recorded("cases-filtered", cases)
+    assert not DIFFERING, f"not the committed answers: {DIFFERING}; the new ones: {WRITTEN_HERE}"

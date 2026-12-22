@@ -8,12 +8,14 @@ typed: no member of an answer is a free-form dictionary.
 
 import uuid
 from datetime import UTC, datetime, timedelta
-from typing import Any
+from typing import Annotated, Any, Literal, cast
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 from pulse.modules.variants import models as rows
 from pulse.modules.variants import service
+from pulse.modules.variants.engine import comparison
+from pulse.modules.variants.engine.filters import CaseFilter, reads_as_change
 from pulse.modules.variants.models import VariantKind, VariantStatus
 
 EPOCH = datetime(1970, 1, 1, tzinfo=UTC)
@@ -22,6 +24,108 @@ EPOCH = datetime(1970, 1, 1, tzinfo=UTC)
 def utc(microseconds: int) -> datetime:
     """Exact: no floating point between the stored integer and the datetime."""
     return EPOCH + timedelta(microseconds=microseconds)
+
+
+# --- filters -------------------------------------------------------------------------------
+
+MAX_NAMES = 50
+MAX_NAME_LENGTH = 4096
+MAX_TIME_LENGTH = 64
+ActivityName = Annotated[str, StringConstraints(max_length=MAX_NAME_LENGTH)]
+Change = Literal["common", "only_in_a", "only_in_b", "undetermined", "not_checked"]
+CaseOutcome = Literal["selected", "borderline", "without_steps", "out"]
+Side = Literal[
+    "a",
+    "b",
+    "both",
+    "neither",
+    "borderline_a",
+    "borderline_b",
+    "without_steps_a",
+    "without_steps_b",
+    "out_a",
+    "out_b",
+]
+
+# What a filter refuses, for the descriptions of every place that takes one.
+FILTER_RULES = (
+    "A time is RFC 3339 with an offset from UTC. Refused: a time without an offset, with more "
+    "than six fractional digits, or that does not exist, such as second 60, 24:00, or a year "
+    "outside 1 to 9999 in UTC; a `from` that is not before `to`; more than 50 activity names "
+    "in one list; and a name that is not an activity with a step in the grouping, refused with "
+    "the number of such names."
+)
+
+
+class PeriodInput(BaseModel):
+    """Cases that start in `[from, to)`. Either end may be open."""
+
+    model_config = ConfigDict(extra="forbid", populate_by_name=True)
+
+    from_: str | None = Field(
+        default=None, alias="from", max_length=MAX_TIME_LENGTH, description="Inclusive."
+    )
+    to: str | None = Field(default=None, max_length=MAX_TIME_LENGTH, description="Exclusive.")
+
+
+class CaseFilterInput(BaseModel):
+    """A case has to satisfy every part that is given (ADR-0041)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    period: PeriodInput | None = None
+    starts_with: list[ActivityName] | None = Field(
+        default=None,
+        min_length=1,
+        max_length=MAX_NAMES,
+        description="The case's first step is one of these.",
+    )
+    ends_with: list[ActivityName] | None = Field(
+        default=None,
+        min_length=1,
+        max_length=MAX_NAMES,
+        description="The case's last step is one of these.",
+    )
+
+
+class PeriodView(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    from_: datetime | None = Field(alias="from", description="Inclusive, ISO 8601 UTC.")
+    to: datetime | None = Field(description="Exclusive, ISO 8601 UTC.")
+
+
+class CaseFilterView(BaseModel):
+    """The normalised filter (ADR-0041): what a ranking or a list was answered for."""
+
+    period: PeriodView | None = Field(description="Null when the period is open at both ends.")
+    starts_with: list[str] | None = Field(description="Null when there is no such condition.")
+    ends_with: list[str] | None = Field(description="Null when there is no such condition.")
+    version: int = Field(description="The version of the filter's meaning.")
+
+    @classmethod
+    def of(cls, case_filter: CaseFilter | None) -> "CaseFilterView":
+        """None stands for no condition at all."""
+        found = case_filter or CaseFilter()
+        start, end = found.from_us, found.to_us
+        period = None
+        if start is not None or end is not None:
+            period = PeriodView.model_validate(
+                {
+                    "from": None if start is None else utc(start),
+                    "to": None if end is None else utc(end),
+                }
+            )
+        return cls(
+            period=period,
+            starts_with=None if found.starts_with is None else list(found.starts_with),
+            ends_with=None if found.ends_with is None else list(found.ends_with),
+            version=found.canonical()["version"],
+        )
+
+    @classmethod
+    def stored(cls, canonical: dict[str, Any]) -> "CaseFilterView":
+        return cls.of(CaseFilter.from_canonical(canonical))
 
 
 # --- jobs ----------------------------------------------------------------------------------
@@ -48,6 +152,9 @@ class VariantJobTimings(BaseModel):
 
 class VariantJobInput(BaseModel):
     """What a comparison or a clustering was asked for. A grouping has no input: it is null."""
+
+    a: CaseFilterView | None = Field(default=None, description="A comparison's filter A.")
+    b: CaseFilterView | None = Field(default=None, description="A comparison's filter B.")
 
 
 class VariantJob(BaseModel):
@@ -79,8 +186,12 @@ class VariantJob(BaseModel):
             status=job.status,
             dataset_id=job.dataset_id,
             grouping_id=job.grouping_id,
-            outcome_id=service.grouping_id_of(job),
-            input=None,
+            outcome_id=service.outcome_id_of(job),
+            input=VariantJobInput(
+                a=CaseFilterView.stored(job.config["a"]), b=CaseFilterView.stored(job.config["b"])
+            )
+            if job.kind is VariantKind.COMPARISON
+            else None,
             algorithm=job.algorithm,
             algorithm_version=job.algorithm_version,
             attempts=job.attempts,
@@ -112,22 +223,6 @@ class VariantRef(BaseModel):
     first_steps: list[str] = Field(description="Up to 30 activity names; the steps are paged.")
 
 
-class PeriodView(BaseModel):
-    model_config = ConfigDict(populate_by_name=True)
-
-    from_: datetime | None = Field(alias="from", description="Inclusive, ISO 8601 UTC.")
-    to: datetime | None = Field(description="Exclusive, ISO 8601 UTC.")
-
-
-class CaseFilterView(BaseModel):
-    """The normalised filter (ADR-0041): what a ranking or a list was answered for."""
-
-    period: PeriodView | None = Field(description="Null when the period is open at both ends.")
-    starts_with: list[str] | None = Field(description="Null when there is no such condition.")
-    ends_with: list[str] | None = Field(description="Null when there is no such condition.")
-    version: int = Field(description="The version of the filter's meaning.")
-
-
 class SideTotals(BaseModel):
     """Every case is in exactly one of the first four counts (ADR-0041)."""
 
@@ -136,6 +231,10 @@ class SideTotals(BaseModel):
     without_steps: int
     out: int
     order_dependent: int = Field(description="Of the selected cases.")
+
+    @classmethod
+    def of(cls, totals: comparison.SideTotals) -> "SideTotals":
+        return cls(**totals.canonical())
 
 
 # --- groupings -----------------------------------------------------------------------------
@@ -290,21 +389,14 @@ class VariantRankingPage(BaseModel):
 
     @classmethod
     def of(cls, page: service.RankingPage, next_cursor: str | None) -> "VariantRankingPage":
-        grouping = page.grouping
         return cls(
-            filter=CaseFilterView(period=None, starts_with=None, ends_with=None, version=1),
-            totals=SideTotals(
-                selected=grouping.cases_with_steps,
-                borderline=0,
-                without_steps=grouping.cases - grouping.cases_with_steps,
-                out=0,
-                order_dependent=grouping.order_dependent_cases,
-            ),
-            variants=grouping.variants,
+            filter=CaseFilterView.of(page.filter),
+            totals=SideTotals.of(page.totals),
+            variants=page.variants,
             variants_for_80_percent=page.variants_for_80_percent,
             items=[
                 RankedVariant(
-                    variant=_ref(item),
+                    variant=_ref(item.variant),
                     position=item.position,
                     rank=item.rank,
                     tied=item.tied,
@@ -365,6 +457,9 @@ class VariantCase(BaseModel):
         description="Steps of two activities share an instant, so another order would give "
         "another sequence."
     )
+    outcome: CaseOutcome | None = Field(
+        default=None, description="The case under the filter. Null when no filter is given."
+    )
 
     @classmethod
     def of(cls, row: service.VariantCaseRow) -> "VariantCase":
@@ -375,9 +470,162 @@ class VariantCase(BaseModel):
             ended_at=utc(row.ended_us),
             other_events=row.other_events,
             order_dependent=row.order_dependent,
+            outcome=cast("CaseOutcome | None", row.outcome),
         )
 
 
 class VariantCasePage(BaseModel):
     items: list[VariantCase]
+    next_cursor: str | None
+
+
+# --- comparisons ---------------------------------------------------------------------------
+
+
+class VariantComparisonRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    a: CaseFilterInput
+    b: CaseFilterInput
+
+
+class VariantComparisonSummary(BaseModel):
+    id: uuid.UUID
+    grouping_id: uuid.UUID
+    a: CaseFilterView
+    b: CaseFilterView
+    created_at: datetime
+
+    @classmethod
+    def of(cls, found: rows.VariantComparison) -> "VariantComparisonSummary":
+        return cls(**_comparison_summary(found))
+
+
+def _comparison_summary(found: rows.VariantComparison) -> dict[str, Any]:
+    return {
+        "id": found.id,
+        "grouping_id": found.grouping_id,
+        "a": CaseFilterView.stored(found.filter_a),
+        "b": CaseFilterView.stored(found.filter_b),
+        "created_at": found.created_at,
+    }
+
+
+class VariantComparisonPage(BaseModel):
+    items: list[VariantComparisonSummary]
+    next_cursor: str | None
+
+
+class VariantClassTotals(BaseModel):
+    """The variants of one class, and their selected cases on each side."""
+
+    change: Change
+    variants: int
+    a_cases: int
+    b_cases: int
+
+
+class VariantUnsureTotals(BaseModel):
+    """The part of `common` that may rest on the recorded order alone."""
+
+    variants: int
+    a_cases: int
+    b_cases: int
+
+
+class LargestShare(BaseModel):
+    """One variant's cases of one side over that side's selected cases."""
+
+    cases: int
+    selected: int
+
+
+class VariantComparison(VariantComparisonSummary):
+    totals_a: SideTotals
+    totals_b: SideTotals
+    both: int = Field(description="Cases selected on both sides.")
+    neither: int = Field(description="Cases selected on neither side.")
+    classes: list[VariantClassTotals] = Field(description="Every class, also an empty one.")
+    common_unsure: VariantUnsureTotals
+    reads_as_change: bool = Field(
+        description='Whether "only in B" may be called new, and "only in A" disappeared.'
+    )
+    largest_share: LargestShare | None = Field(
+        description="The largest share of any row on either side, for one scale of the bars. "
+        "Null when there is no row."
+    )
+    max_steps: int = Field(description="The limit on compared steps.")
+    compared_steps: int
+    limit_reached: bool = Field(description="A check was left out because of the limit.")
+    algorithm: str
+    algorithm_version: str
+    current: bool = Field(description="Whether it comes from the version this code computes.")
+    checksum: str
+    library_versions: LibraryVersions
+
+    @classmethod
+    def detailed(cls, detail: service.ComparisonDetail) -> "VariantComparison":
+        found = detail.comparison
+        totals = found.totals
+        largest = detail.largest_share
+        return cls(
+            **_comparison_summary(found),
+            totals_a=SideTotals.model_validate(totals["a"]),
+            totals_b=SideTotals.model_validate(totals["b"]),
+            both=totals["both"],
+            neither=totals["neither"],
+            classes=[
+                VariantClassTotals.model_validate({"change": change, **totals["classes"][change]})
+                for change in comparison.CHANGES
+            ],
+            common_unsure=VariantUnsureTotals.model_validate(totals["common_unsure"]),
+            reads_as_change=reads_as_change(
+                CaseFilter.from_canonical(found.filter_a),
+                CaseFilter.from_canonical(found.filter_b),
+            ),
+            largest_share=None
+            if largest is None
+            else LargestShare(cases=largest.cases, selected=largest.selected),
+            max_steps=found.max_steps,
+            compared_steps=found.compared_steps,
+            limit_reached=found.limit_reached,
+            algorithm=found.algorithm,
+            algorithm_version=found.algorithm_version,
+            current=service.current_comparison(found),
+            checksum=found.checksum,
+            library_versions=LibraryVersions.model_validate(found.library_versions),
+        )
+
+
+class VariantComparisonItem(BaseModel):
+    place: int = Field(description="The place in the display order.")
+    variant: VariantRef
+    change: Change
+    a_cases: int
+    b_cases: int
+    a_order_dependent: int
+    b_order_dependent: int
+    unsure: bool = Field(description="Common through unrecorded order alone, possibly.")
+    could_be: VariantRef | None = Field(
+        description="For `undetermined`: a variant of the other side that it could be."
+    )
+
+    @classmethod
+    def of(cls, row: service.ComparisonItemRow) -> "VariantComparisonItem":
+        item = row.item
+        return cls(
+            place=item.place,
+            variant=_ref(row.variant),
+            change=cast("Change", item.change),
+            a_cases=item.a_cases,
+            b_cases=item.b_cases,
+            a_order_dependent=item.a_order_dependent,
+            b_order_dependent=item.b_order_dependent,
+            unsure=item.unsure,
+            could_be=None if row.could_be is None else _ref(row.could_be),
+        )
+
+
+class VariantComparisonItemPage(BaseModel):
+    items: list[VariantComparisonItem]
     next_cursor: str | None

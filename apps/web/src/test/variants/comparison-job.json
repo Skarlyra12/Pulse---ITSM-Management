@@ -1,0 +1,47 @@
+{
+  "id": "00000000-0000-4000-8000-000000000000",
+  "kind": "comparison",
+  "status": "completed",
+  "dataset_id": "00000000-0000-4000-8000-000000000000",
+  "grouping_id": "00000000-0000-4000-8000-000000000000",
+  "outcome_id": "00000000-0000-4000-8000-000000000000",
+  "input": {
+    "a": {
+      "period": {
+        "from": "2026-03-02T00:00:00Z",
+        "to": "2026-03-03T00:00:00Z"
+      },
+      "starts_with": null,
+      "ends_with": [
+        "Close"
+      ],
+      "version": 1
+    },
+    "b": {
+      "period": {
+        "from": "2026-03-03T00:00:00Z",
+        "to": "2026-03-04T00:00:00Z"
+      },
+      "starts_with": null,
+      "ends_with": [
+        "Close"
+      ],
+      "version": 1
+    }
+  },
+  "algorithm": "variant-comparison",
+  "algorithm_version": "1.0.0",
+  "attempts": 1,
+  "error": null,
+  "timings": {
+    "retrieval_ms": 1,
+    "computation_ms": 1,
+    "verification_ms": 1,
+    "serialization_ms": 1,
+    "persistence_ms": 1,
+    "end_to_end_ms": 1
+  },
+  "created_at": "2026-01-01T00:00:00Z",
+  "started_at": "2026-01-01T00:00:00Z",
+  "finished_at": "2026-01-01T00:00:00Z"
+}

@@ -716,7 +716,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The ranking: variants by cases, most first */
+        /**
+         * The ranking: variants by cases, most first
+         * @description Without a filter, every case with a step. With `from`, `to`, `starts_with` or `ends_with`, only the selected cases count: they are ranked per request, and the answer repeats the normalised filter with the totals of all four outcomes.
+         */
         get: operations["ranking_api_v1_variant_groupings__grouping_id__variants_get"];
         put?: never;
         post?: never;
@@ -769,9 +772,87 @@ export interface paths {
         };
         /**
          * The cases behind a number of a grouping, by case ID
-         * @description The parameters combine with *and*. `variant` lists a variant's cases, `order_dependent` the cases whose steps of two activities share an instant, `without_steps` the cases that have no step, and `with_other_events` those with events that are not steps. Each count of the grouping equals the list behind it. The events of a case come from `GET /datasets/{id}/events?case_id=`.
+         * @description The parameters combine with *and*. `variant` lists a variant's cases, `order_dependent` the cases whose steps of two activities share an instant, `without_steps` the cases that have no step, and `with_other_events` those with events that are not steps. Each count of the grouping equals the list behind it. With a filter (`from`, `to`, `starts_with`, `ends_with`) every case has its `outcome`, and `outcome` lists the cases of one; a filtered ranking's row is its variant's cases with `outcome=selected`. The events of a case come from `GET /datasets/{id}/events?case_id=`.
          */
         get: operations["list_cases_api_v1_variant_groupings__grouping_id__cases_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/variant-groupings/{grouping_id}/comparisons": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A grouping's comparisons with both definitions, newest first */
+        get: operations["list_comparisons_api_v1_variant_groupings__grouping_id__comparisons_get"];
+        put?: never;
+        /**
+         * Compare two filters over one grouping
+         * @description Returns the job for these two filters: a new one (202), one already pending or running (202), or the completed one whose comparison already exists (200). Two spellings of one filter share one result. Poll the job at `Location`. A time is RFC 3339 with an offset from UTC. Refused: a time without an offset, with more than six fractional digits, or that does not exist, such as second 60, 24:00, or a year outside 1 to 9999 in UTC; a `from` that is not before `to`; more than 50 activity names in one list; and a name that is not an activity with a step in the grouping, refused with the number of such names.
+         */
+        post: operations["request_comparison_api_v1_variant_groupings__grouping_id__comparisons_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/variant-comparisons/{comparison_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A comparison: definitions, totals, classes, limit, identity and checksum */
+        get: operations["get_comparison_api_v1_variant_comparisons__comparison_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/variant-comparisons/{comparison_id}/variants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The variants of a comparison, in display order
+         * @description Every variant with a selected case on either side, largest difference in share first. `change` lists one class, and `unsure` the common variants that may be common through unrecorded order alone, or the others.
+         */
+        get: operations["list_comparison_items_api_v1_variant_comparisons__comparison_id__variants_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/variant-comparisons/{comparison_id}/cases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The cases behind a number of a comparison, by case ID
+         * @description `side` is `a` or `b` for the selected cases of one filter, `both`, `neither`, or an outcome of one filter, such as `borderline_a`. `variant` and `order_dependent` narrow it. Each count of the comparison equals the list behind it.
+         */
+        get: operations["list_comparison_cases_api_v1_variant_comparisons__comparison_id__cases_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1234,6 +1315,23 @@ export interface components {
              * @description Matching events (activity) or pairs (transition) in the case.
              */
             count: number;
+        };
+        /**
+         * CaseFilterInput
+         * @description A case has to satisfy every part that is given (ADR-0041).
+         */
+        CaseFilterInput: {
+            period?: components["schemas"]["PeriodInput"] | null;
+            /**
+             * Starts With
+             * @description The case's first step is one of these.
+             */
+            starts_with?: string[] | null;
+            /**
+             * Ends With
+             * @description The case's last step is one of these.
+             */
+            ends_with?: string[] | null;
         };
         /**
          * CaseFilterView
@@ -1845,6 +1943,16 @@ export interface components {
          */
         JobStatus: "pending" | "validating" | "processing" | "completed" | "failed";
         /**
+         * LargestShare
+         * @description One variant's cases of one side over that side's selected cases.
+         */
+        LargestShare: {
+            /** Cases */
+            cases: number;
+            /** Selected */
+            selected: number;
+        };
+        /**
          * LibraryVersions
          * @description What computed the result. Stored beside it; in neither its key nor its checksum.
          */
@@ -2066,6 +2174,22 @@ export interface components {
             source_sequence: number;
             /** Resource */
             resource: string | null;
+        };
+        /**
+         * PeriodInput
+         * @description Cases that start in `[from, to)`. Either end may be open.
+         */
+        PeriodInput: {
+            /**
+             * From
+             * @description Inclusive.
+             */
+            from?: string | null;
+            /**
+             * To
+             * @description Exclusive.
+             */
+            to?: string | null;
         };
         /** PeriodView */
         PeriodView: {
@@ -2684,6 +2808,11 @@ export interface components {
              * @description Steps of two activities share an instant, so another order would give another sequence.
              */
             order_dependent: boolean;
+            /**
+             * Outcome
+             * @description The case under the filter. Null when no filter is given.
+             */
+            outcome?: ("selected" | "borderline" | "without_steps" | "out") | null;
         };
         /** VariantCasePage */
         VariantCasePage: {
@@ -2691,6 +2820,160 @@ export interface components {
             items: components["schemas"]["VariantCase"][];
             /** Next Cursor */
             next_cursor: string | null;
+        };
+        /**
+         * VariantClassTotals
+         * @description The variants of one class, and their selected cases on each side.
+         */
+        VariantClassTotals: {
+            /**
+             * Change
+             * @enum {string}
+             */
+            change: "common" | "only_in_a" | "only_in_b" | "undetermined" | "not_checked";
+            /** Variants */
+            variants: number;
+            /** A Cases */
+            a_cases: number;
+            /** B Cases */
+            b_cases: number;
+        };
+        /** VariantComparison */
+        VariantComparison: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Grouping Id
+             * Format: uuid
+             */
+            grouping_id: string;
+            a: components["schemas"]["CaseFilterView"];
+            b: components["schemas"]["CaseFilterView"];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            totals_a: components["schemas"]["SideTotals"];
+            totals_b: components["schemas"]["SideTotals"];
+            /**
+             * Both
+             * @description Cases selected on both sides.
+             */
+            both: number;
+            /**
+             * Neither
+             * @description Cases selected on neither side.
+             */
+            neither: number;
+            /**
+             * Classes
+             * @description Every class, also an empty one.
+             */
+            classes: components["schemas"]["VariantClassTotals"][];
+            common_unsure: components["schemas"]["VariantUnsureTotals"];
+            /**
+             * Reads As Change
+             * @description Whether "only in B" may be called new, and "only in A" disappeared.
+             */
+            reads_as_change: boolean;
+            /** @description The largest share of any row on either side, for one scale of the bars. Null when there is no row. */
+            largest_share: components["schemas"]["LargestShare"] | null;
+            /**
+             * Max Steps
+             * @description The limit on compared steps.
+             */
+            max_steps: number;
+            /** Compared Steps */
+            compared_steps: number;
+            /**
+             * Limit Reached
+             * @description A check was left out because of the limit.
+             */
+            limit_reached: boolean;
+            /** Algorithm */
+            algorithm: string;
+            /** Algorithm Version */
+            algorithm_version: string;
+            /**
+             * Current
+             * @description Whether it comes from the version this code computes.
+             */
+            current: boolean;
+            /** Checksum */
+            checksum: string;
+            library_versions: components["schemas"]["LibraryVersions"];
+        };
+        /** VariantComparisonItem */
+        VariantComparisonItem: {
+            /**
+             * Place
+             * @description The place in the display order.
+             */
+            place: number;
+            variant: components["schemas"]["VariantRef"];
+            /**
+             * Change
+             * @enum {string}
+             */
+            change: "common" | "only_in_a" | "only_in_b" | "undetermined" | "not_checked";
+            /** A Cases */
+            a_cases: number;
+            /** B Cases */
+            b_cases: number;
+            /** A Order Dependent */
+            a_order_dependent: number;
+            /** B Order Dependent */
+            b_order_dependent: number;
+            /**
+             * Unsure
+             * @description Common through unrecorded order alone, possibly.
+             */
+            unsure: boolean;
+            /** @description For `undetermined`: a variant of the other side that it could be. */
+            could_be: components["schemas"]["VariantRef"] | null;
+        };
+        /** VariantComparisonItemPage */
+        VariantComparisonItemPage: {
+            /** Items */
+            items: components["schemas"]["VariantComparisonItem"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /** VariantComparisonPage */
+        VariantComparisonPage: {
+            /** Items */
+            items: components["schemas"]["VariantComparisonSummary"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /** VariantComparisonRequest */
+        VariantComparisonRequest: {
+            a: components["schemas"]["CaseFilterInput"];
+            b: components["schemas"]["CaseFilterInput"];
+        };
+        /** VariantComparisonSummary */
+        VariantComparisonSummary: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Grouping Id
+             * Format: uuid
+             */
+            grouping_id: string;
+            a: components["schemas"]["CaseFilterView"];
+            b: components["schemas"]["CaseFilterView"];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
         };
         /** VariantGrouping */
         VariantGrouping: {
@@ -2872,7 +3155,12 @@ export interface components {
          * VariantJobInput
          * @description What a comparison or a clustering was asked for. A grouping has no input: it is null.
          */
-        VariantJobInput: Record<string, never>;
+        VariantJobInput: {
+            /** @description A comparison's filter A. */
+            a?: components["schemas"]["CaseFilterView"] | null;
+            /** @description A comparison's filter B. */
+            b?: components["schemas"]["CaseFilterView"] | null;
+        };
         /**
          * VariantJobTimings
          * @description Milliseconds per stage of the attempt that completed. Execution metadata: never part of
@@ -2972,6 +3260,18 @@ export interface components {
             items: components["schemas"]["VariantStep"][];
             /** Next Cursor */
             next_cursor: string | null;
+        };
+        /**
+         * VariantUnsureTotals
+         * @description The part of `common` that may rest on the recorded order alone.
+         */
+        VariantUnsureTotals: {
+            /** Variants */
+            variants: number;
+            /** A Cases */
+            a_cases: number;
+            /** B Cases */
+            b_cases: number;
         };
         /** ViewActivity */
         ViewActivity: {
@@ -5055,6 +5355,14 @@ export interface operations {
             query?: {
                 cursor?: string | null;
                 limit?: number;
+                /** @description Cases that start at or after this time. Once. A time is RFC 3339 with an offset from UTC. Refused: a time without an offset, with more than six fractional digits, or that does not exist, such as second 60, 24:00, or a year outside 1 to 9999 in UTC; a `from` that is not before `to`; more than 50 activity names in one list; and a name that is not an activity with a step in the grouping, refused with the number of such names. */
+                from?: string | null;
+                /** @description Cases that start before this time. Once. */
+                to?: string | null;
+                /** @description The first step. Repeated, once per name. */
+                starts_with?: string[] | null;
+                /** @description The last step. Repeated, once per name. */
+                ends_with?: string[] | null;
             };
             header?: never;
             path: {
@@ -5075,6 +5383,15 @@ export interface operations {
             };
             /** @description No such resource. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description A filter that is refused (`invalid-case-filter`, `unknown-activity`). A time is RFC 3339 with an offset from UTC. Refused: a time without an offset, with more than six fractional digits, or that does not exist, such as second 60, 24:00, or a year outside 1 to 9999 in UTC; a `from` that is not before `to`; more than 50 activity names in one list; and a name that is not an activity with a step in the grouping, refused with the number of such names. */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5210,16 +5527,325 @@ export interface operations {
     list_cases_api_v1_variant_groupings__grouping_id__cases_get: {
         parameters: {
             query?: {
+                /** @description Needs a filter. */
+                outcome?: ("selected" | "borderline" | "without_steps" | "out") | null;
                 cursor?: string | null;
                 limit?: number;
                 variant?: number | null;
                 order_dependent?: boolean | null;
                 without_steps?: boolean | null;
                 with_other_events?: boolean | null;
+                /** @description Cases that start at or after this time. Once. A time is RFC 3339 with an offset from UTC. Refused: a time without an offset, with more than six fractional digits, or that does not exist, such as second 60, 24:00, or a year outside 1 to 9999 in UTC; a `from` that is not before `to`; more than 50 activity names in one list; and a name that is not an activity with a step in the grouping, refused with the number of such names. */
+                from?: string | null;
+                /** @description Cases that start before this time. Once. */
+                to?: string | null;
+                /** @description The first step. Repeated, once per name. */
+                starts_with?: string[] | null;
+                /** @description The last step. Repeated, once per name. */
+                ends_with?: string[] | null;
             };
             header?: never;
             path: {
                 grouping_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VariantCasePage"];
+                };
+            };
+            /** @description No such resource. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description A filter that is refused (`invalid-case-filter`, `unknown-activity`). A time is RFC 3339 with an offset from UTC. Refused: a time without an offset, with more than six fractional digits, or that does not exist, such as second 60, 24:00, or a year outside 1 to 9999 in UTC; a `from` that is not before `to`; more than 50 activity names in one list; and a name that is not an activity with a step in the grouping, refused with the number of such names. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Client error, as RFC 9457 problem details */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Server error, as RFC 9457 problem details */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    list_comparisons_api_v1_variant_groupings__grouping_id__comparisons_get: {
+        parameters: {
+            query?: {
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                grouping_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VariantComparisonPage"];
+                };
+            };
+            /** @description No such resource. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Client error, as RFC 9457 problem details */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Server error, as RFC 9457 problem details */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    request_comparison_api_v1_variant_groupings__grouping_id__comparisons_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                grouping_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VariantComparisonRequest"];
+            };
+        };
+        responses: {
+            /** @description Already computed. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VariantJob"];
+                };
+            };
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VariantJob"];
+                };
+            };
+            /** @description No such resource. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description A grouping of a version this code does not read (`grouping-not-supported`): request the grouping again. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description A filter that is refused (`invalid-case-filter`, `unknown-activity`). A time is RFC 3339 with an offset from UTC. Refused: a time without an offset, with more than six fractional digits, or that does not exist, such as second 60, 24:00, or a year outside 1 to 9999 in UTC; a `from` that is not before `to`; more than 50 activity names in one list; and a name that is not an activity with a step in the grouping, refused with the number of such names. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Client error, as RFC 9457 problem details */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Server error, as RFC 9457 problem details */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    get_comparison_api_v1_variant_comparisons__comparison_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                comparison_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VariantComparison"];
+                };
+            };
+            /** @description No such resource. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Client error, as RFC 9457 problem details */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Server error, as RFC 9457 problem details */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    list_comparison_items_api_v1_variant_comparisons__comparison_id__variants_get: {
+        parameters: {
+            query?: {
+                change?: ("common" | "only_in_a" | "only_in_b" | "undetermined" | "not_checked") | null;
+                unsure?: boolean | null;
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                comparison_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VariantComparisonItemPage"];
+                };
+            };
+            /** @description No such resource. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Client error, as RFC 9457 problem details */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Server error, as RFC 9457 problem details */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    list_comparison_cases_api_v1_variant_comparisons__comparison_id__cases_get: {
+        parameters: {
+            query: {
+                side: "a" | "b" | "both" | "neither" | "borderline_a" | "borderline_b" | "without_steps_a" | "without_steps_b" | "out_a" | "out_b";
+                variant?: number | null;
+                order_dependent?: boolean | null;
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                comparison_id: string;
             };
             cookie?: never;
         };

@@ -177,6 +177,95 @@ def test_the_variant_migration_leaves_existing_data_alone_and_reverses(
         engine.dispose()
 
 
+VARIANT_COMPARISON_REVISION = "8d2f6b1e4a90"
+COMPARISON_TABLES = {"variant_comparison", "variant_comparison_item"}
+GROUPING_ROWS = {
+    table: f"SELECT * FROM {table} ORDER BY 1, 2"  # noqa: S608  # a fixed set of table names
+    for table in sorted(VARIANT_TABLES)
+}
+
+
+def _insert_a_grouping(engine: Engine) -> None:
+    """A stored grouping of one variant with one case, as migration 1 left it."""
+    grouping = uuid.uuid4()
+    with engine.begin() as connection:
+        connection.execute(
+            text(
+                """
+                INSERT INTO variant_grouping (id, dataset_id, cache_key, dataset_fingerprint,
+                    checksum, algorithm, algorithm_version, schema_version, config, events,
+                    steps, other_events, cases, cases_with_steps, cases_with_other_events,
+                    order_dependent_cases, variants, activities, library_versions)
+                SELECT :id, id, :key, :sha, :sha, 'variant-grouping', '1.0.0', 1,
+                    CAST('{}' AS jsonb), 1, 1, CAST('{}' AS jsonb), 1, 1, 0, 0, 1, 1,
+                    CAST('{}' AS jsonb)
+                FROM dataset
+                """
+            ),
+            {"id": grouping, "key": "5" * 64, "sha": "6" * 64},
+        )
+        for statement in (
+            "INSERT INTO variant_activity VALUES (:id, 1, 'Open', 1, 0)",
+            "INSERT INTO variant VALUES (:id, 1, 1, 1, false, 1, 0, 1, 1, 1, ARRAY[1])",
+            "INSERT INTO variant_case VALUES (:id, 'C-1', 1, 0, 0, 0, NULL)",
+            "INSERT INTO variant_job (id, dataset_id, kind, status, cache_key, "
+            "dataset_fingerprint, algorithm, algorithm_version, config, attempts) "
+            "SELECT :id, dataset_id, 'grouping', 'completed', cache_key, dataset_fingerprint, "
+            "algorithm, algorithm_version, config, 1 FROM variant_grouping WHERE id = :id",
+        ):
+            connection.execute(text(statement), {"id": grouping})
+
+
+def _grouping_rows(engine: Engine) -> dict[str, list[tuple[Any, ...]]]:
+    with engine.connect() as connection:
+        return {
+            table: [tuple(row) for row in connection.execute(text(query))]
+            for table, query in GROUPING_ROWS.items()
+        }
+
+
+def _comparison_tables(engine: Engine) -> set[str]:
+    with engine.connect() as connection:
+        return set(inspect(connection).get_table_names()) & COMPARISON_TABLES
+
+
+def test_the_comparison_migration_leaves_a_stored_grouping_alone_and_reverses(
+    empty_database_url: str,
+) -> None:
+    config = _alembic(empty_database_url)
+    command.upgrade(config, VARIANT_GROUPING_REVISION)
+    engine = create_engine(empty_database_url)
+    try:
+        _insert_a_dataset_a_model_and_an_analytics_result(engine)
+        _insert_a_grouping(engine)
+        before = (_existing_rows_and_columns(engine), _grouping_rows(engine))
+        assert [len(rows) for rows in before[1].values()] == [1, 1, 1, 1, 1]
+
+        command.upgrade(config, VARIANT_COMPARISON_REVISION)
+
+        assert _comparison_tables(engine) == COMPARISON_TABLES
+        assert _count(engine, FUNCTION) == 1  # the function of migration 1, used again
+        assert _count(engine, TRIGGERS) == 6
+        assert _grouping_rows(engine) == before[1]
+        assert _existing_rows_and_columns(engine)["rows"] == before[0]["rows"]
+
+        command.downgrade(config, VARIANT_GROUPING_REVISION)
+
+        assert _comparison_tables(engine) == set()  # exactly what the revision created is gone
+        assert (_existing_rows_and_columns(engine), _grouping_rows(engine)) == before
+        assert _count(engine, FUNCTION) == 1
+        assert _count(engine, TRIGGERS) == 4
+        assert _current_revision(empty_database_url) == {VARIANT_GROUPING_REVISION}
+
+        command.upgrade(config, VARIANT_COMPARISON_REVISION)
+
+        assert _comparison_tables(engine) == COMPARISON_TABLES
+        assert _grouping_rows(engine) == before[1]
+        assert _current_revision(empty_database_url) == {VARIANT_COMPARISON_REVISION}
+    finally:
+        engine.dispose()
+
+
 def test_lineage_is_backfilled_from_surviving_published_versions(
     empty_database_url: str,
 ) -> None:

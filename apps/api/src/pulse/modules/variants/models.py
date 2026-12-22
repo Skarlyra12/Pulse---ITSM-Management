@@ -12,6 +12,12 @@ Migration 1 (``variant_grouping``) adds five tables:
   - ``variant``: each distinct sequence, its counts and its place in the ranking;
   - ``variant_case``: the assignment of every case to its variant, with the case's start and end.
 
+Migration 2 (``variant_comparison``) adds two tables, immutable in the same way:
+
+* ``variant_comparison``: one result, with both filters in their canonical form;
+* ``variant_comparison_item``: each variant with a selected case on either side, in display
+  order. It names a variant by number, without a foreign key (ADR-0040).
+
 Whole numbers name activities and variants inside one grouping, so a sequence costs four bytes
 a step. Times are whole microseconds since the Unix epoch, UTC (``*_us``). Text that is sorted or
 compared has collation ``"C"``, which is UTF-8 byte order.
@@ -25,6 +31,7 @@ from typing import Any
 from sqlalchemy import (
     BigInteger,
     Boolean,
+    CheckConstraint,
     DateTime,
     Enum,
     ForeignKey,
@@ -195,4 +202,58 @@ class VariantCase(Base):
             ondelete="CASCADE",
         ),
         Index("ix_variant_case_variant", "grouping_id", "variant_number", "case_id"),
+    )
+
+
+class VariantComparison(Base):
+    __tablename__ = "variant_comparison"
+
+    # uuid5 of the cache key: the same inputs always name the same result.
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True)
+    grouping_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("variant_grouping.id", ondelete="CASCADE")
+    )
+    cache_key: Mapped[str] = mapped_column(String(64), unique=True)
+    checksum: Mapped[str] = mapped_column(String(64))  # SHA-256 of the canonical result
+    algorithm: Mapped[str] = mapped_column(String(32))
+    algorithm_version: Mapped[str] = mapped_column(String(32))
+    schema_version: Mapped[int] = mapped_column(Integer)
+    filter_a: Mapped[dict[str, Any]] = mapped_column(JSONB)  # canonical (ADR-0041)
+    filter_b: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    max_steps: Mapped[int] = mapped_column(BigInteger)
+    compared_steps: Mapped[int] = mapped_column(BigInteger)
+    limit_reached: Mapped[bool] = mapped_column(Boolean)
+    totals: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    library_versions: Mapped[dict[str, Any]] = mapped_column(JSONB)  # not in the checksum
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    __table_args__ = (
+        Index("ix_variant_comparison_grouping_created", "grouping_id", "created_at", "id"),
+    )
+
+
+class VariantComparisonItem(Base):
+    __tablename__ = "variant_comparison_item"
+
+    comparison_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("variant_comparison.id", ondelete="CASCADE"), primary_key=True
+    )
+    place: Mapped[int] = mapped_column(Integer, primary_key=True)  # display order, from 1
+    variant_number: Mapped[int] = mapped_column(Integer)  # no foreign key (ADR-0040)
+    change: Mapped[str] = mapped_column(String(16))
+    a_cases: Mapped[int] = mapped_column(Integer)
+    b_cases: Mapped[int] = mapped_column(Integer)
+    a_order_dependent: Mapped[int] = mapped_column(Integer)
+    b_order_dependent: Mapped[int] = mapped_column(Integer)
+    could_be: Mapped[int | None] = mapped_column(Integer)  # set exactly when undetermined
+    unsure: Mapped[bool] = mapped_column(Boolean)  # only a common variant can be
+
+    __table_args__ = (
+        CheckConstraint(
+            "change IN ('common', 'only_in_a', 'only_in_b', 'undetermined', 'not_checked')",
+            name="change",
+        ),
+        CheckConstraint("(could_be IS NOT NULL) = (change = 'undetermined')", name="could_be"),
+        CheckConstraint("NOT unsure OR change = 'common'", name="unsure"),
+        Index("uq_variant_comparison_item_variant", "comparison_id", "variant_number", unique=True),
     )

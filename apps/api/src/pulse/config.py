@@ -94,6 +94,9 @@ class Settings(BaseSettings):
     variants_max_events: int = Field(default=1_000_000, ge=1)
     variants_lease_seconds: int = Field(default=600, ge=5)
     variants_max_attempts: int = Field(default=3, ge=1, le=10)
+    # Compared steps of one comparison (ADR-0041). Unlike the event limit it can change a result
+    # (some variants stay unchecked), so it is part of a comparison's identity.
+    variants_comparison_max_steps: int = Field(default=5_000_000, ge=1)
 
     @field_validator("database_url", mode="before")
     @classmethod

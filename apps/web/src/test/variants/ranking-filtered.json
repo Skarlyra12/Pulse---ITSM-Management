@@ -1,0 +1,43 @@
+{
+  "filter": {
+    "period": {
+      "from": "2026-03-02T00:00:00Z",
+      "to": "2026-03-03T00:00:00Z"
+    },
+    "starts_with": null,
+    "ends_with": [
+      "Close"
+    ],
+    "version": 1
+  },
+  "totals": {
+    "selected": 3,
+    "borderline": 1,
+    "without_steps": 0,
+    "out": 7,
+    "order_dependent": 0
+  },
+  "variants": 2,
+  "variants_for_80_percent": 2,
+  "items": [
+    {
+      "variant": {
+        "number": 3,
+        "position": 1,
+        "cases": 3,
+        "step_count": 3,
+        "first_steps": [
+          "Register",
+          "Categorise",
+          "Close"
+        ]
+      },
+      "position": 1,
+      "rank": 1,
+      "tied": false,
+      "cases": 2,
+      "order_dependent_cases": 0
+    }
+  ],
+  "next_cursor": "<cursor>"
+}
