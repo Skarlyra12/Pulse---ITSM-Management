@@ -438,7 +438,7 @@ def test_the_order_bound_holds_against_every_true_order() -> None:
                     count = rng.randrange(1, min(len(known), 2) + 1)
                     given[key] = rng.sample(known, count)
             sides.append(given)
-        result = compare(g, *sides, UNLIMITED)
+        result = compare(g, sides[0], sides[1], UNLIMITED)
         worst = check_true_orders(g, tuple(sides), result)
         totals = (result["totals_a"], result["totals_b"])
         needs_borderline += any(
