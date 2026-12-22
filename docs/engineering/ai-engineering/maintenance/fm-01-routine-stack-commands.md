@@ -111,3 +111,66 @@ The checker's tests cover the rules. The rest is a recorded manual validation in
 | D-1 | Go ahead with this design | Yes |
 | D-2 | Read-only by session setting and a fixed query, or a database role of its own that can only read | The session setting. A role is stronger, but it adds a role to the local cluster and a second credential |
 | D-3 | Protect `compose.yaml` and the Dockerfiles, at the price of one prompt when a phase changes them | Yes. Without it, point 3 of section 4 is open |
+
+## Implementation notes
+
+Written with the implementation (branch `maintenance/fm-01-routine-stack-commands`). The scripts and the Makefile targets exist; **no
+permission, sandbox or checker rule has changed, and nothing here has run against Docker yet.** The owner runs
+`sh scripts/stack/validate.sh` in a terminal of their own before any command is enabled.
+
+**What exists**
+
+| Target | Script | Notes |
+| --- | --- | --- |
+| `make app-refresh` | `scripts/stack/app-refresh.sh` | Exit 3: schema versions differ, nothing started. Exit 4: the version changed during the restart |
+| `make app-stop` | `scripts/stack/app-stop.sh` | `stop` of the four services only |
+| `make db-report` | `scripts/stack/db-report.sh`, `db-report.sql` | Runs as the role `pulse_report` |
+| `make db-report-role` | `scripts/stack/db-report-role.sh`, `db-report-role.sql` | One-time setup. A sixth target, not one of the five: it changes roles, so it keeps asking |
+| `make migration-rehearsal` | `scripts/stack/migration-rehearsal.sh`, `migration_rehearsal.py` | |
+| `make bench-variants` | `scripts/stack/bench-variants.sh` | |
+| (none) | `scripts/stack/validate.sh` | Positive and negative checks; log in `dist/fm01/validation.log` |
+
+Every script sources `scripts/stack/lib.sh`: it moves to the repository root, unsets `COMPOSE_FILE`, `COMPOSE_PROJECT_NAME`,
+`COMPOSE_PROFILES`, `COMPOSE_ENV_FILES`, `COMPOSE_PATH_SEPARATOR`, `DOCKER_HOST` and `DOCKER_CONTEXT`, and reaches Compose only through
+`docker compose -p pulse -f compose.yaml`. A script given an argument exits with 2 before it calls Docker (the rehearsal accepts
+`--from REVISION`, which only `validate.sh` uses). `apps/api/tests/unit/test_stack_commands.py` holds these properties as text checks.
+
+**Decisions taken in the task**
+
+- **D-2: the role, not the session setting** (the owner's requirement). `pulse_report` has no password, so it can log in only inside
+  the PostgreSQL container (local socket and loopback are trusted by the image; every other address needs a password). It may read
+  `alembic_version`, `dataset.id` and `event.event_id`: enough for `count(*)`, not enough to read a dataset or an event. Its sessions
+  are read-only by default with a 10 s statement timeout, and the report adds a read-only transaction.
+- **Rehearsal data are inline synthetic rows, not the committed logs** (section 3 said "the committed synthetic logs"). Loading a
+  log needs the ingestion code of the head, which may not fit the schema at the starting revision. The program inserts a few invented
+  rows per table with plain SQL, each in a savepoint, and prints which tables had rows and which were compared empty and why.
+- **"Unchanged" is strict.** After an upgrade every table that existed before must have the same columns, constraints, indexes, row
+  count and row checksum. A migration that adds a column to an existing table therefore fails the rehearsal by design; the output
+  names the table and what changed. Whether such a change should pass with a note is a decision for the owner.
+- **The benchmark runs from a copy.** `benchmark_variants.py` writes its generated logs and staged uploads below its own repository
+  root (`datasets/generated/`), not only to `--out`. With the repository mounted read-only that fails. The script copies the two
+  benchmark programs and `alembic.ini` to `dist/bench/work/` and runs them there, so the mount stays read-only and everything written
+  lands in `dist/bench/` (several hundred MB of generated logs, reused by the next run). The clean fix is an option in the benchmark
+  for its working folder; that file was outside this task.
+- **One invocation** covers the seven grouping logs and the nine `t12:` logs: without `--only` the script runs the grouping logs
+  alone, so all sixteen are named. A unit test compares the list with `DATASETS` and `T12_LOGS`.
+
+**Open points of section 7**
+
+- Loading old-schema data: settled as above.
+- `--no-deps` with health checks: still **not tried**. `validate.sh` check (d) is the first run.
+- Whether an exact excluded command also excludes a longer one: **not measured** here; it belongs to the permission change.
+
+**Limits the reviewer should know**
+
+- Compose still reads the repository's `.env` for variable substitution (database name, user, ports). The project name and the
+  Compose file cannot be changed from there, because both are given on the command line.
+- `lib.sh` does not unset `DOCKER_CONFIG`, `DOCKER_TLS_VERIFY`, `DOCKER_CERT_PATH` or `BUILDKIT_*`. A caller who can set the
+  environment of the command can still point the Docker client at other plugins. The exact permission rule (no variable prefix)
+  is what closes this, not the script.
+- `make app-refresh X=1`, `make -f other` or `make SHELL=...` are not stopped by the Makefile; only the exact rule stops them.
+- `pulse_report` can connect to every database of the cluster and read what `PUBLIC` may read (the catalogs). It can create
+  temporary tables in its own session if it switches the read-only default off. It cannot write to a table of Pulse.
+- The benchmark creates and drops its own `pulse_bench_*` databases as the cluster's owner, from inside `benchmark_variants.py`.
+- `validate.sh` restarts the four services, resets the report role and creates and removes one rehearsal database. It does not
+  run the benchmark.
