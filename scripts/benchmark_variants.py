@@ -343,7 +343,7 @@ def _peak_rss_mib() -> float:
     is the import of the log, so it cannot be used. ``VmHWM`` belongs to the program that runs
     now: it starts again when the subprocess does.
     """
-    if sys.platform == "darwin":
+    if platform.system() == "Darwin":  # asked at run time: mypy would skip the other branch
         return resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 2**20  # bytes on macOS
     status = Path("/proc/self/status").read_text(encoding="ascii")
     found = re.search(r"^VmHWM:\s+(\d+) kB$", status, re.MULTILINE)
