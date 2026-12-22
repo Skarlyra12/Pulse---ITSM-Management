@@ -183,7 +183,7 @@
 
 .bars {
   display: grid;
-  gap: 2px;
+  gap: var(--space-1);
   width: 160px;
   margin: var(--space-1) 0 0 auto;
 }
