@@ -9,7 +9,10 @@ export function ListFailure({
   loading,
   onRetry,
   announce = true,
+  retryName,
 }: {
+  /** The button's accessible name, where several can be on one page. It starts with "Try again". */
+  retryName?: string;
   what: string;
   error: string;
   loading: boolean;
@@ -23,7 +26,7 @@ export function ListFailure({
         {what} could not be loaded: {error}
       </p>
       <p>
-        <button type="button" className={ui.button} disabled={loading} onClick={onRetry}>
+        <button type="button" className={ui.button} disabled={loading} aria-label={retryName} onClick={onRetry}>
           Try again
         </button>
       </p>

@@ -280,7 +280,73 @@ test("compare two periods, narrow to a class, open a side's cases, and reopen th
   await audit(page, "variants-comparison-unreadable");
 });
 
-test("after the dataset is deleted, its variants are not found", async ({ page, request }) => {
+// Variant 2 is the most frequent. Variants 1 and 3 are each two added steps from it, so at 1 step
+// nothing is grouped and at 2 steps all three are.
+test("group similar variants, change the threshold, open a difference and a member", async ({ page }) => {
+  test.setTimeout(180_000);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(`/variants/${groupingId}`);
+  await press(page, page.getByRole("button", { name: "Group similar variants" }), "Enter");
+  await page.waitForURL(/\/variant-(clusterings|jobs)\//);
+  if (page.url().includes("/variant-jobs/")) {
+    const open = page.getByRole("link", { name: "Open the result" });
+    await expect(open).toBeVisible({ timeout: 120_000 });
+    await press(page, open, "Enter");
+  }
+  await expect(page).toHaveURL(/\/variant-clusterings\/[0-9a-f-]{36}$/);
+  const clusteringUrl = page.url();
+
+  const guarantee = (steps: string, apart: string) =>
+    page.getByText(
+      `Every variant is within ${steps} of the first one of its group. Two others in a group can be up to ${apart} apart.`,
+    );
+  await expect(guarantee("1 step", "2 steps")).toBeInViewport();
+  await expect(page.getByRole("list", { name: "Variants that take part" })).toHaveText("All 3 variants take part");
+  const groups = page.getByRole("list", { name: "Groups" });
+  await expect(groups.getByText("No other variant is in this group")).toHaveCount(3);
+  await audit(page, "variants-similar-1");
+
+  const two = page.getByRole("link", { name: "2 steps", exact: true });
+  await press(page, two, "Enter");
+  await expect(page).toHaveURL(`${clusteringUrl}?max_edits=2`);
+  await expect(guarantee("2 steps", "4 steps")).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "1 group at 2 steps" })).toBeVisible();
+  await expect(two).toBeFocused();
+
+  const show = page.getByRole("button", { name: "Show the 3 variants in the group of variant 2" });
+  await press(page, show, "Enter");
+  await expect(page.getByRole("list", { name: "Changes of variant 1" })).toHaveText(
+    "adds Reassign, then Reassign after step 3",
+  );
+  await expect(page.getByRole("list", { name: "Changes of variant 3" })).toHaveText(
+    "adds Reopen, then Resolve after step 4",
+  );
+  await audit(page, "variants-similar-2-open");
+
+  // Guarantee and scope are visible without a click at the narrowest width too.
+  await page.setViewportSize({ width: 320, height: 900 });
+  await page.goto(`${clusteringUrl}?max_edits=2`);
+  await expect(guarantee("2 steps", "4 steps")).toBeVisible();
+  await expect(page.getByText("All 3 variants take part")).toBeVisible();
+  await page.setViewportSize({ width: 1440, height: 900 });
+
+  await press(page, show, "Enter");
+  const members = page.getByRole("list", { name: "Variants in the group of variant 2" });
+  await press(page, members.getByRole("link", { name: "Variant 1", exact: true }), "Enter");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Variant 1");
+
+  // Grouped now: the ranking links to the result.
+  await page.goto(`/variants/${groupingId}`);
+  await press(page, page.getByRole("link", { name: "Similar variants" }), "Enter");
+  await expect(page).toHaveURL(clusteringUrl);
+
+  await page.goto(`${clusteringUrl}?max_edits=9`);
+  await expect(page.getByRole("alert").filter({ hasText: "Correct the number of steps" })).toBeVisible();
+  await expect(groups).toHaveCount(0);
+  await audit(page, "variants-similar-unreadable");
+});
+
+test("after the dataset is deleted, its variants are not found",async ({ page, request }) => {
   await removeDataset(request, datasetId);
   datasetId = "";
   const response = await page.goto(`/variants/${groupingId}`);
