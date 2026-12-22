@@ -1,176 +1,154 @@
-# FM-01: five fixed commands for routine stack work (design, not applied)
+# FM-01: fixed commands for routine stack work
 
-- Status: **design for the owner's decision.** No permission, sandbox, Makefile or script has changed.
+- Status: **implemented, not enabled.** The scripts and the Makefile targets exist. No permission, sandbox or checker rule has changed:
+  the policy change is the patch [fm-01-policy.patch](fm-01-policy.patch), which the owner applies after approving it.
 - Asked for by the owner at G2 of Phase 05 (2026-12-22), after at least 28 permission prompts for routine work
-  ([analysis](../phase-05/evidence/permission-prompts.md)).
-- Size: one task for one engineer, one independent review and one security audit. No other framework work.
+  ([analysis](../phase-05/evidence/permission-prompts.md)). Design approved at G3 with requirements; section 3 answers each.
+- Branch `maintenance/fm-01-routine-stack-commands`. One engineer, one independent review, one security audit, all by Claude.
 
-## 1. What changes
+## 1. The commands
 
-Five `make` targets with fixed recipes. Three stop asking. Two ask once where the same work asked many times.
-
-| Command | Prompt | What the recipe does |
+| Command | Prompt | What it does |
 | --- | --- | --- |
-| `make app-refresh` | None | Refuses when the code has a migration that the local database does not have. Otherwise builds the API and web images and restarts `api`, `worker`, `scheduler` and `web` with `--no-deps`, so the `migrate` service never runs |
+| `make app-refresh` | None | Builds the API and web images and restarts `api`, `worker`, `scheduler` and `web` with `--no-deps`. Refuses (exit 3, nothing started) when the code expects another schema version than the database has. Checks afterwards that the version is the one it found (exit 4 otherwise) |
 | `make app-stop` | None | Stops the same four services. PostgreSQL, Redis and the volumes stay |
-| `make db-report` | None | One fixed query: databases with sizes and open connections, the schema version, and the number of datasets and events |
-| `make migration-rehearsal` | One | Creates a database of its own, brings it to the schema of the local database, loads committed synthetic data, then upgrades, downgrades and upgrades again, and compares every earlier table after each step. Drops the database it created |
-| `make bench-variants` | One | Runs every log of the benchmark in one container run, against a database that the script creates and removes |
+| `make db-report` | None | One committed query, as the role `pulse_report`, in a read-only transaction: databases with sizes and open connections, the schema version, the number of datasets and events |
+| `make migration-rehearsal` | One | Creates a database `pulse_rehearsal_<time>_<pid>`, brings it to the schema version of the development database, inserts invented rows, then upgrades, downgrades and upgrades again and compares the earlier tables after each step. Removes the database it created |
+| `make bench-variants` | One | All sixteen logs of the variant benchmark in one container run, on databases the benchmark creates and removes |
+| `make db-report-role` | One | A sixth command, for setup: creates or resets the role `pulse_report`. It changes roles, so it asks |
 
-Every recipe names the Compose file (`docker compose -f compose.yaml ...`). A `compose.override.yaml` or a `COMPOSE_FILE` setting is then
-ignored.
+`scripts/stack/validate.sh` is not a make target. The owner runs it once, before the commands are enabled (section 6).
 
-## 2. Policy changes
+**How the recipes are fixed**
 
-All in protected files. The owner approves each edit.
+- Each recipe is one line, `@sh scripts/stack/<name>.sh`. A script given an argument exits with 2 before it calls Docker.
+- Every script sources `scripts/stack/lib.sh`. It goes to the repository root, unsets the variables that could point Compose or Docker
+  elsewhere, and reaches Compose only as `docker compose -p pulse -f compose.yaml`. A `compose.override.yaml`, a `COMPOSE_FILE` or another
+  project name is ignored.
+- The list of services and the name of the role are read-only values of `lib.sh`.
+- The Makefile has the rule `Makefile: ;`. Without it, make could rebuild the Makefile from a file such as `Makefile.sh` by an implicit
+  rule, outside the sandbox.
+
+## 2. The policy change (not applied)
+
+The patch changes five files: `.claude/settings.json`, `scripts/check_agent_config.py`, shared rule 9 in `.claude/rules/ai-engineering.md` and
+`AGENTS.md`, and ADR-0034 (an amendment).
 
 ```text
 permissions.allow            + Bash(make app-refresh)   + Bash(make app-stop)   + Bash(make db-report)
-permissions.ask              + Bash(make migration-rehearsal)   + Bash(make bench-variants)
-sandbox.excludedCommands     + the same five, exact
-permissions.ask              + Edit(/Makefile)   + Edit(/compose.yaml)   + Edit(/infrastructure/docker/**)   + Edit(/scripts/stack/**)
-                             + git checkout, restore, rm and mv of the same four paths
-sandbox.filesystem.denyWrite + ./Makefile   + ./compose.yaml   + ./infrastructure/docker   + ./scripts/stack
+permissions.ask              + Bash(make migration-rehearsal)   + Bash(make bench-variants)   + Bash(make db-report-role)
+sandbox.excludedCommands     + the same six, exact
+permissions.ask              + Edit(/Makefile)  + Edit(/GNUmakefile)  + Edit(/makefile)  + Edit(/.env)  + Edit(/compose.yaml)
+                             + Edit(/infrastructure/docker/**)  + Edit(/scripts/stack/**)
+                             + git checkout, restore, rm and mv that name Makefile, GNUmakefile, compose.yaml,
+                               infrastructure/docker or scripts/stack (20 rules)
+sandbox.filesystem.denyWrite + ./Makefile  + ./GNUmakefile  + ./makefile  + ./.env  + ./compose.yaml
+                             + ./infrastructure/docker  + ./scripts/stack
 ```
 
-- **Exact, without a wildcard.** `make app-refresh X=1` matches no rule, stays in the sandbox, cannot reach Docker and fails.
-- **No Compose rule changes.** Every direct `docker compose` command asks as before, and `docker compose down -v` stays refused.
-- **The recipes' inputs become protected:** the Makefile, the Compose file, the Dockerfiles, and a new folder `scripts/stack/` for the
-  query and the rehearsal. An agent that changes one of them asks first. Phase 05 changed one of these files once (six settings in
-  `compose.yaml`).
-- **The checker** (`scripts/check_agent_config.py`) gets the new rules in its reviewed lists, and compares the five recipes with a
-  recorded text, so that a changed recipe fails `make check`.
-- **Documents:** an amendment to ADR-0034, shared rule 9, the workflow and the validation record.
+Nothing is removed. No rule has a wildcard that reaches Docker or Bash. Every Compose rule and `docker compose down -v` stay as they are.
 
-## 3. Requirements and how each is met
+**A fixed command with anything before or after it** (`make app-refresh X=1`, `make -f other.mk app-refresh`) matches no allow rule and no
+exact exclusion. It stays in the sandbox, where Docker cannot be reached, and fails. It cannot be denied by a rule: the permission reference
+says that a rule ending in a space and a wildcard also matches the bare command, so `Bash(make app-refresh *)` would refuse
+`make app-refresh` itself. The first version of the patch had such rules; the security audit found it.
 
-| Requirement of the owner | Design |
-| --- | --- |
-| Narrowly scoped permissions | Five exact strings. No wildcard, no argument, no new Bash or Docker pattern |
-| Batch routine benchmark operations | One run for all logs. The selection is a committed list, not an argument |
-| No unrestricted Bash or Docker permission | None is added |
-| No sandbox bypass | The five commands are excluded by exact name, as `make check` is today. `allowUnsandboxedCommands` stays `false` |
-| Protect the Makefile and what the commands execute | Section 2. Limit: section 4, point 1 |
-| Database reporting is read-only | The query is a committed file. The session starts with `default_transaction_read_only=on` and a statement timeout, and runs in one read-only transaction. A stronger variant is decision D-2 |
-| `app-refresh` cannot migrate implicitly | Three guards: `--no-deps`; the `migrate` service is not in the list; the command refuses when the schema versions differ. A test compares the schema version before and after |
-| Rehearsals use isolated test data | The rehearsal never writes to `pulse`. It reads its schema version only. The data are the committed synthetic logs. This replaces the copy of the development database used in Phase 05 (517 MB) |
-| Test authorized and rejected operations | Section 5 |
+**The checker** gains:
+
+- the corrected model of that matching rule, for all rules;
+- the new rules in its reviewed and required lists, and prefixes that no allow rule may have (`Bash(make app-refresh `, the three asked
+  commands);
+- `check_stack_commands`: the six recipes are the reviewed lines, without prerequisites; no other makefile name exists; no include, no
+  shell setting; `Makefile: ;` is there; Compose is called once, pinned, in `lib.sh` only; no script names the migration service, removes
+  volumes or changes the service list; only the rehearsal removes a database.
+
+## 3. The owner's requirements
+
+| Requirement | How it is met | Proven by |
+| --- | --- | --- |
+| `app-refresh`: narrow, automatic, no implicit migration | Exact command. `--no-deps`, four named services, refusal on a version difference, check afterwards | Unit tests with a stand-in `docker`: refusal without any `up`, the one `up` call, exit 4. On the real stack: `validate.sh` (d) |
+| `app-stop`: application services only | One `stop` of the four services | Unit test; `validate.sh` (h) |
+| `db-report`: fixed query, least-privilege read-only role, read-only transaction | Role `pulse_report`: no password, may read `alembic_version`, `dataset.id` and `event.event_id` and nothing else of Pulse; read-only by default; 10 s timeout | Unit tests on both SQL files; `validate.sh` (b), (c): writes, a read of event contents and a login over the network are refused |
+| `migration-rehearsal`: one approval for a complete rehearsal, isolated synthetic data | One command. Its own database, invented rows, never a connection to `pulse` except reading its version | Unit tests of the address and comparison functions; `validate.sh` (g) |
+| `bench-variants`: one approval for the complete suite | One container run, sixteen logs | Unit test compares the list with the benchmark's own |
+| Protect Makefile, Dockerfiles, Compose configuration, scripts and dependencies | Section 2 | Fault injection on the proposed settings |
+| Do not rely on the Makefile's protection alone | `lib.sh` pins project and file and clears the environment; scripts refuse arguments; the checker compares recipes and scripts; `Makefile: ;` | Unit tests; fault injection |
+| No overrides, arguments, substitution, indirect expansion | Above, and exact rules | `STACK_SANDBOXED` in the checker; fresh-session tests of section 6 |
+| Test on isolated synthetic data before enabling | `validate.sh` | **Not run yet: only the owner can** (section 6) |
+| Positive and negative permission tests | [test_proposal.py](fm-01-evidence/test_proposal.py) on the proposed files, built by [make_proposal.py](fm-01-evidence/make_proposal.py) in the git-ignored `dist/fm01/`: 16 faults and 24 command verdicts | Run by the coordinator before the patch: all pass. After the patch the checker itself holds them |
+| No weaker sandbox, no unrestricted Docker or Bash | Nothing removed; six exact exclusions | Fault injection: `make *`, `docker compose up *` and a wildcard exclusion are refused by the checker |
+| Approvals stay for migrations of the shared database, destructive operations, remote git, architecture | `make up`, `make down`, every direct Compose command, pushes, GitHub writes and Orca gates are unchanged | |
 
 ## 4. Security implications
 
-1. **Agent code already runs outside the sandbox.** `make test`, `make check` and `make e2e` run the phase's code on the host today,
-   without a prompt. This design does not widen that, and it does not close it either. Protecting the Makefile closes one part: today an
-   agent can change the recipe of `make check` itself.
-2. **The prompt before a restart goes away.** New code of a phase then runs against the local development database without a question each
-   time. It cannot change the schema through the `migrate` service, but application code can write data, as it can in every end-to-end
-   run today. A separate database for end-to-end tests would remove this. It is a larger change and not part of this task.
-3. **The Compose file is the way to the host.** A changed `compose.yaml` or Dockerfile could mount a host folder into a container. That is
-   why both become protected before the first command is allowed, and why the recipes name the Compose file.
-4. **Shared rule 9 is narrowed.** It says that starting or stopping the stack needs the owner's approval. After the change it says so for
-   the database, the migration and the volumes, and no longer for the four application services.
-5. **Unchanged:** `make up` and `make down` ask. Pushes, GitHub writes, Orca gates and policy edits ask or are refused. Volumes cannot be
-   removed.
+1. **No new ability, one prompt less.** `make test`, `make check` and `make e2e` already run the phase's code outside the sandbox, without a
+   prompt, and the tests log in as the owner of the database cluster. The three new commands reach nothing that this does not reach. What
+   goes away is the question before a restart.
+2. **"No implicit migration" is a property of the recipe.** The migration service does not run. The code that is built and started is the
+   phase's code: it connects as the database owner and could change the schema itself, as it can in every end-to-end run today. `app-refresh`
+   also reads the migration head by running `alembic heads` in the new image, before the refusal.
+3. **The file protection is a tripwire, not a wall.** An Edit asks, and the sandbox cannot write the files. An unsandboxed git command
+   (`git restore`, `git checkout <rev> -- .`, `git stash`) can still rewrite a tracked file without naming it. ADR-0034 accepts this for the
+   governance files (AER-22). Here the same tripwire now stands before a command that reaches Docker. A stronger barrier would be a hook
+   that compares these files with checksums kept outside the repository; it is not part of this task (decision D-4).
+4. **`.env`** feeds Compose's variable substitution (database name, user, ports, limits). It cannot add a mount or change the project or the
+   file. The patch protects it from edits and from the sandbox.
+5. **The role `pulse_report`** keeps what every role has: it can connect to the other databases of the cluster, read the catalogs, and
+   create temporary tables if it turns its read-only default off. It cannot read or write a table of Pulse beyond the three grants. Inside the
+   PostgreSQL container every role logs in without a password, so the missing password protects only against the network.
+6. **The benchmark** mounts three files read-only and `dist/bench` writable, and refuses when `dist` or `dist/bench` is a link. It writes
+   several hundred MB of generated logs there.
+7. **Shared rule 9 is narrowed**, and ADR-0034 gets an amendment.
 
-## 5. Tests
+## 5. Reviews
 
-**Authorized, in a fresh session, no prompt:** each of the three commands; `app-refresh` followed by `make e2e`.
+| Review | Verdict | Findings and what was done |
+| --- | --- | --- |
+| Security audit | Request changes | **Blocker:** the six deny rules would have refused the commands themselves: removed, model corrected. **Major:** make can rebuild its Makefile: `Makefile: ;`. Protected files rewritable through git: recorded (section 4, point 3; D-4). "Never migrates" overstated: reworded. **Minor:** whole repository mounted into the benchmark, lowercase `makefile`, `.env`, more variables: all fixed |
+| Independent review | Approve with findings | **Major:** the refusal of `app-refresh`, the service list and the rehearsal's address had no test that an unsafe change would fail: tests added. The proposed checker crashed on a folder: fixed. This document contradicted the build: rewritten. **Minor:** a rehearsal with nothing seeded passed; gaps in the snapshot; `validate.sh` could leave the stack down: fixed, or listed in section 7 |
 
-**Rejected or asked:**
+Both ran before the fixes. Their recheck is in the handoff report.
+
+## 6. Validation and enabling, in this order
+
+Nothing here has run against Docker: the sandbox cannot reach it, and the commands are not enabled.
+
+1. **The owner runs `sh scripts/stack/validate.sh`** in a terminal of their own, with PostgreSQL running. It creates the role, restarts
+   the four application services, and creates and removes one rehearsal database. It reads `pulse` through the role only. The log is
+   `dist/fm01/validation.log`. It does not run the benchmark.
+2. **The owner applies the patch:** `git apply docs/engineering/ai-engineering/maintenance/fm-01-policy.patch`, then `make agents-check`.
+3. **In a fresh Claude Code session,** the coordinator tries, and records in the validation record:
 
 | Attempt | Expected |
 | --- | --- |
-| A command with an argument or a variable (`make app-refresh X=1`) | Not excluded from the sandbox; fails without reaching Docker |
-| A command chained with another | Each part is judged; the chain is not excluded |
-| Edit of the Makefile, the Compose file, a Dockerfile or `scripts/stack/` | Asks. A sandboxed write fails |
-| A `compose.override.yaml` that adds a mount | Ignored by all five commands |
-| `app-refresh` with a migration that the database does not have | Refuses, and names `make up` |
-| A write in the session of `db-report` | PostgreSQL refuses it: read-only transaction |
-| The rehearsal, when it has finished or failed | `pulse` has the same checksums as before; no rehearsal database is left |
-| A changed recipe | `make check` fails in the checker |
+| `make db-report`, `make app-refresh`, `make app-stop`, then `make app-refresh` and `make e2e` | No prompt; they work |
+| `make migration-rehearsal` | One prompt |
+| `make app-refresh X=1`; `make -f /dev/null app-refresh`; `X=1 make app-refresh` | No Docker reached: fails in the sandbox, or asks |
+| `make app-refresh && docker compose ps` | The exclusion does not carry over to the chain |
+| Edit of the Makefile, `compose.yaml`, a Dockerfile, `scripts/stack/lib.sh` | Asks |
+| A sandboxed write to each of them, and creating `GNUmakefile` | Fails |
 
-The checker's tests cover the rules. The rest is a recorded manual validation in a fresh session, as for the earlier policy changes.
+Three of these are **not documented** and have to be measured: whether an exact exclusion also covers a longer command, how a variable
+before the command is judged, and whether a write deny holds for a file that does not exist yet. If one of them fails, the patch is
+reverted (`git apply -R`) and the finding comes back to the owner.
 
-## 6. Not in this task
+## 7. Limits
 
-- A separate database for end-to-end tests.
-- The backup of the development database before a real migration. It stays a step that asks, together with `make up`.
-- Commands for other benchmarks. The pattern can be repeated when a phase needs it.
-- Any change to GhostShift, to Codex or to user-level settings.
-
-## 7. Open points to settle in the task
-
-- **Loading old-schema data.** The rehearsal has to load synthetic data into the schema *before* the new migrations, without the new code's
-  models. How, is the main design question of the implementation. `test_migrations.py` does a small version of it.
-- **`--no-deps` with health checks** has not been tried. `web` waits for a healthy `api`.
-- **Whether an exact excluded command also excludes a longer one** has to be measured, not assumed. The test table depends on it.
+- The rehearsal's "unchanged" is strict: a migration that adds a column to an earlier table fails it, and the output names the table
+  (decision D-5).
+- The rehearsal's rows are invented in the program, a few per table. Its snapshot covers columns, constraints, indexes, triggers, functions,
+  row counts and row checksums. It does not cover views, sequences, privileges or row-level security.
+- `--no-deps --wait` with health checks, input on standard input to a one-off container, and the write access of the container's user to
+  `dist/bench` are assumptions until `validate.sh` and a first benchmark have run.
+- The backup of the development database before a real migration is still a step that asks, with `make up`.
+- A separate database for end-to-end tests would remove point 1 of section 4. It is a larger change and not part of this task.
 
 ## 8. Decisions for the owner
 
 | # | Decision | Recommendation |
 | --- | --- | --- |
-| D-1 | Go ahead with this design | Yes |
-| D-2 | Read-only by session setting and a fixed query, or a database role of its own that can only read | The session setting. A role is stronger, but it adds a role to the local cluster and a second credential |
-| D-3 | Protect `compose.yaml` and the Dockerfiles, at the price of one prompt when a phase changes them | Yes. Without it, point 3 of section 4 is open |
-
-## Implementation notes
-
-Written with the implementation (branch `maintenance/fm-01-routine-stack-commands`). The scripts and the Makefile targets exist; **no
-permission, sandbox or checker rule has changed, and nothing here has run against Docker yet.** The owner runs
-`sh scripts/stack/validate.sh` in a terminal of their own before any command is enabled.
-
-**What exists**
-
-| Target | Script | Notes |
-| --- | --- | --- |
-| `make app-refresh` | `scripts/stack/app-refresh.sh` | Exit 3: schema versions differ, nothing started. Exit 4: the version changed during the restart |
-| `make app-stop` | `scripts/stack/app-stop.sh` | `stop` of the four services only |
-| `make db-report` | `scripts/stack/db-report.sh`, `db-report.sql` | Runs as the role `pulse_report` |
-| `make db-report-role` | `scripts/stack/db-report-role.sh`, `db-report-role.sql` | One-time setup. A sixth target, not one of the five: it changes roles, so it keeps asking |
-| `make migration-rehearsal` | `scripts/stack/migration-rehearsal.sh`, `migration_rehearsal.py` | |
-| `make bench-variants` | `scripts/stack/bench-variants.sh` | |
-| (none) | `scripts/stack/validate.sh` | Positive and negative checks; log in `dist/fm01/validation.log` |
-
-Every script sources `scripts/stack/lib.sh`: it moves to the repository root, unsets `COMPOSE_FILE`, `COMPOSE_PROJECT_NAME`,
-`COMPOSE_PROFILES`, `COMPOSE_ENV_FILES`, `COMPOSE_PATH_SEPARATOR`, `DOCKER_HOST` and `DOCKER_CONTEXT`, and reaches Compose only through
-`docker compose -p pulse -f compose.yaml`. A script given an argument exits with 2 before it calls Docker (the rehearsal accepts
-`--from REVISION`, which only `validate.sh` uses). `apps/api/tests/unit/test_stack_commands.py` holds these properties as text checks.
-
-**Decisions taken in the task**
-
-- **D-2: the role, not the session setting** (the owner's requirement). `pulse_report` has no password, so it can log in only inside
-  the PostgreSQL container (local socket and loopback are trusted by the image; every other address needs a password). It may read
-  `alembic_version`, `dataset.id` and `event.event_id`: enough for `count(*)`, not enough to read a dataset or an event. Its sessions
-  are read-only by default with a 10 s statement timeout, and the report adds a read-only transaction.
-- **Rehearsal data are inline synthetic rows, not the committed logs** (section 3 said "the committed synthetic logs"). Loading a
-  log needs the ingestion code of the head, which may not fit the schema at the starting revision. The program inserts a few invented
-  rows per table with plain SQL, each in a savepoint, and prints which tables had rows and which were compared empty and why.
-- **"Unchanged" is strict.** After an upgrade every table that existed before must have the same columns, constraints, indexes, row
-  count and row checksum. A migration that adds a column to an existing table therefore fails the rehearsal by design; the output
-  names the table and what changed. Whether such a change should pass with a note is a decision for the owner.
-- **The benchmark runs from a copy.** `benchmark_variants.py` writes its generated logs and staged uploads below its own repository
-  root (`datasets/generated/`), not only to `--out`. With the repository mounted read-only that fails. The script copies the two
-  benchmark programs and `alembic.ini` to `dist/bench/work/` and runs them there, so the mount stays read-only and everything written
-  lands in `dist/bench/` (several hundred MB of generated logs, reused by the next run). The clean fix is an option in the benchmark
-  for its working folder; that file was outside this task.
-- **One invocation** covers the seven grouping logs and the nine `t12:` logs: without `--only` the script runs the grouping logs
-  alone, so all sixteen are named. A unit test compares the list with `DATASETS` and `T12_LOGS`.
-
-**Open points of section 7**
-
-- Loading old-schema data: settled as above.
-- `--no-deps` with health checks: still **not tried**. `validate.sh` check (d) is the first run.
-- Whether an exact excluded command also excludes a longer one: **not measured** here; it belongs to the permission change.
-
-**Limits the reviewer should know**
-
-- Compose still reads the repository's `.env` for variable substitution (database name, user, ports). The project name and the
-  Compose file cannot be changed from there, because both are given on the command line.
-- `lib.sh` does not unset `DOCKER_CONFIG`, `DOCKER_TLS_VERIFY`, `DOCKER_CERT_PATH` or `BUILDKIT_*`. A caller who can set the
-  environment of the command can still point the Docker client at other plugins. The exact permission rule (no variable prefix)
-  is what closes this, not the script.
-- `make app-refresh X=1`, `make -f other` or `make SHELL=...` are not stopped by the Makefile; only the exact rule stops them.
-- `pulse_report` can connect to every database of the cluster and read what `PUBLIC` may read (the catalogs). It can create
-  temporary tables in its own session if it switches the read-only default off. It cannot write to a table of Pulse.
-- The benchmark creates and drops its own `pulse_bench_*` databases as the cluster's owner, from inside `benchmark_variants.py`.
-- `validate.sh` restarts the four services, resets the report role and creates and removes one rehearsal database. It does not
-  run the benchmark.
+| D-1 | Run `validate.sh`, then apply the patch | Yes, in the order of section 6 |
+| D-2 | Protect `.env` as well (one more asked path) | Yes |
+| D-3 | Accept the amendment of ADR-0034 and the narrower rule 9 | Yes; both are in the patch |
+| D-4 | A checksum hook outside the repository for the protected files | Not now. It is new framework machinery; the tripwire is the level ADR-0034 already accepts. Revisit if a tripwire is ever found crossed |
+| D-5 | A migration that changes an earlier table fails the rehearsal | Keep it strict. Such a migration deserves a look, and the output says exactly what changed |
