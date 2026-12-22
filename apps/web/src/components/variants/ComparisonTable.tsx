@@ -14,6 +14,7 @@ import {
   type ClassChoice,
   classWords,
   comparisonCasesHref,
+  mayReadAsChange,
   shareDifference,
   variantShare,
   withQuery,
@@ -31,7 +32,7 @@ const SHOWN_STEPS = 12;
 
 /** The narrowings of the table, each with its number of variants. */
 function choices(comparison: VariantComparison) {
-  const change = comparison.reads_as_change;
+  const change = mayReadAsChange(comparison);
   const unsure = comparison.common_unsure.variants;
   const of = (kind: Parameters<typeof classTotals>[1]) => classTotals(comparison, kind).variants;
   const all = comparison.classes.reduce((sum, item) => sum + item.variants, 0);
@@ -50,6 +51,18 @@ function choices(comparison: VariantComparison) {
 const same = (a: ClassChoice, b: ClassChoice) => classParams(a).toString() === classParams(b).toString();
 
 const sentence = (words: string) => `${words.charAt(0).toUpperCase()}${words.slice(1)}`;
+
+/** What is announced for a list: its link, or what an address can ask for without one. */
+function summaryOf(comparison: VariantComparison, choice: ClassChoice): string {
+  const known = choices(comparison);
+  const current = known.find((item) => same(item.choice, choice));
+  if (current) return `${sentence(current.words)}: ${counted(current.variants, "variant")}`;
+  if (choice.change === "common") {
+    return `In both, certain or not: ${counted(classTotals(comparison, "common").variants, "variant")}`;
+  }
+  const rest = known[0]!.variants - comparison.common_unsure.variants;
+  return `All but the unsure ones: ${counted(rest, "variant")}`;
+}
 
 /** The rows of a comparison, all or of one class. The address holds the class. */
 export function ComparisonTable({
@@ -90,7 +103,7 @@ export function ComparisonTable({
         key={path}
         path={path}
         comparison={comparison}
-        summary={current ? `${sentence(current.words)}: ${counted(current.variants, "variant")}` : ""}
+        summary={summaryOf(comparison, choice)}
         onStatus={setStatus}
       />
     </>
@@ -200,7 +213,9 @@ function Row({
 
   const side = (name: "a" | "b", cases: number, dependent: number, selected: number) => (
     <td role="cell" className={ui.numeric}>
-      <span className={styles.label}>{name.toUpperCase()}</span>
+      <span className={styles.label}>
+        {name.toUpperCase()}, of {count(selected)}
+      </span>
       <Link href={comparisonCasesHref(id, name, { variant: number })}>{count(cases)}</Link>{" "}
       {cases === 1 ? "case" : "cases"}
       {shares ? <span className={styles.under}>{variantShare(cases, selected)}</span> : null}
@@ -228,30 +243,32 @@ function Row({
             hidden={steps - shown.length}
             moreHref={href}
           />
-          {other && other.number === number ? (
-            <span className={styles.recorded}>
-              Could be this variant in both: the other side has it only in borderline cases
-            </span>
-          ) : other ? (
-            <>
-              <span className={styles.recorded}>
-                Could be{" "}
-                <Link href={`/variants/${groupingId}/variants/${other.number}`}>
-                  Variant {count(other.number)}
-                </Link>
-                , recorded as
-              </span>
-              <TraceLine
-                label={`Steps of variant ${other.number}, which variant ${number} could be`}
-                steps={other.first_steps.slice(0, SHOWN_STEPS)}
-                hidden={other.step_count - Math.min(other.first_steps.length, SHOWN_STEPS)}
-                moreHref={`/variants/${groupingId}/variants/${other.number}`}
-              />
-            </>
-          ) : null}
         </span>
       </th>
-      <td role="cell">{classWords(item.change, item.unsure, comparison.reads_as_change)}</td>
+      <td role="cell" className={other ? styles.couldBe : undefined}>
+        {classWords(item.change, item.unsure, mayReadAsChange(comparison))}
+        {other && other.number === number ? (
+          <span className={styles.could}>
+            Could be this variant itself: the other side has it only in borderline cases
+          </span>
+        ) : other ? (
+          <span className={styles.could}>
+            <span className={styles.recorded}>
+              Could be{" "}
+              <Link href={`/variants/${groupingId}/variants/${other.number}`}>
+                Variant {count(other.number)}
+              </Link>
+              , recorded as
+            </span>
+            <TraceLine
+              label={`Steps of variant ${other.number}, which variant ${number} could be`}
+              steps={other.first_steps.slice(0, SHOWN_STEPS)}
+              hidden={other.step_count - Math.min(other.first_steps.length, SHOWN_STEPS)}
+              moreHref={`/variants/${groupingId}/variants/${other.number}`}
+            />
+          </span>
+        ) : null}
+      </td>
       {side("a", item.a_cases, item.a_order_dependent, a.selected)}
       {side("b", item.b_cases, item.b_order_dependent, b.selected)}
       {shares ? (

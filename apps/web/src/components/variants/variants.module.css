@@ -188,9 +188,8 @@
   margin: var(--space-1) 0 0 auto;
 }
 
-.bars svg {
+.bars > svg {
   display: block;
-  overflow: visible;
 }
 
 .barA {
@@ -200,7 +199,18 @@
 .barB {
   fill: var(--rule-input);
   stroke: var(--ink);
-  stroke-width: 1;
+  /* Half of it is cut off: 1 px shows. */
+  stroke-width: 2;
+}
+
+.couldBe {
+  min-width: 24ch;
+}
+
+.could {
+  display: grid;
+  gap: var(--space-1);
+  margin-top: var(--space-1);
 }
 
 /* ---- The ranking at narrow widths: the trace line takes the width, figures follow. */
@@ -249,7 +259,8 @@
   }
 
   /* A comparison's figures wrap, and its bars take the width. */
-  .comparison tbody tr > td:last-child {
+  .comparison tbody tr > td:last-child,
+  .comparison tbody tr > .couldBe {
     flex: 1 0 100%;
   }
 

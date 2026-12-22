@@ -21,6 +21,13 @@ export function ShareBars({
 }) {
   const width = (cases: number, selected: number) =>
     `${((cases * largest.selected) / (selected * largest.cases)) * 100}%`;
+  // Each bar is a viewport of its own, which cuts the outline at its edges: the outline
+  // then adds nothing to the 6 px of height or to the width.
+  const bar = (tone: string | undefined, size: string) => (
+    <svg height="6" width={size}>
+      <rect className={tone} height="100%" width="100%" />
+    </svg>
+  );
   return (
     <span className={styles.bars} aria-hidden="true">
       {(
@@ -32,9 +39,9 @@ export function ShareBars({
         <svg key={side} data-side={side} height="6" width="100%">
           {cases > 0 ? (
             <>
-              <rect className={tone} height="6" width={width(cases, selected)} />
+              {bar(tone, width(cases, selected))}
               {/* A share above zero is at least 1 px wide. */}
-              <rect className={tone} height="6" width="1" />
+              {bar(tone, "1")}
             </>
           ) : null}
         </svg>

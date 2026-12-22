@@ -210,7 +210,24 @@ export function readClass(query: Query): { choice: ClassChoice; unreadable: stri
     if (query.unsure === "true" || query.unsure === "false") choice.unsure = query.unsure === "true";
     else unreadable.push("unsure");
   }
+  // One spelling for each list. Only common variants can be unsure.
+  if (choice.change && choice.change !== "common") {
+    if (choice.unsure) unreadable.push("unsure");
+    delete choice.unsure;
+  } else if (choice.change && choice.unsure) delete choice.change;
   return { choice, unreadable };
+}
+
+/**
+ * Whether the words new and disappeared may be used. A side without a selected case would
+ * make every variant of the other side one of them for that reason alone (G1-8).
+ */
+export function mayReadAsChange(comparison: {
+  reads_as_change: boolean;
+  totals_a: { selected: number };
+  totals_b: { selected: number };
+}): boolean {
+  return comparison.reads_as_change && comparison.totals_a.selected > 0 && comparison.totals_b.selected > 0;
 }
 
 /** A class in words. "New" and "disappeared" only where the comparison reads as a change. */

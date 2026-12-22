@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ScrollTable } from "@/components/ScrollTable";
 import type { VariantComparison } from "@/lib/api";
 import { count, counted } from "@/lib/format";
-import { comparisonCasesHref, type Side } from "@/lib/variants";
+import { comparisonCasesHref, mayReadAsChange, type Side } from "@/lib/variants";
 
 import ui from "../../app/ui.module.css";
 import { classTotals } from "./ComparisonSentences";
@@ -75,7 +75,7 @@ export function ComparisonNotes({ comparison }: { comparison: VariantComparison 
   const { id, totals_a: a, totals_b: b } = comparison;
   const undetermined = classTotals(comparison, "undetermined").variants;
   const unchecked = classTotals(comparison, "not_checked").variants;
-  const unfinished = comparison.reads_as_change && !comparison.a.ends_with && !comparison.b.ends_with;
+  const unfinished = mayReadAsChange(comparison) && !comparison.a.ends_with && !comparison.b.ends_with;
   const ordered = a.order_dependent + b.order_dependent > 0;
   if (!ordered && !undetermined && !unchecked && !comparison.limit_reached && !unfinished) return null;
   return (

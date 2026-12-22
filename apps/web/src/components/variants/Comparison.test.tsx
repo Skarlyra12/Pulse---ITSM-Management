@@ -34,9 +34,11 @@ describe("the sentences", () => {
       "1 variant occurs in both.",
       "For 2 more, with 2 cases, the order of events at one instant is not recorded, so they cannot be called new or disappeared.",
     ]);
-    expect(screen.getByRole("link", { name: "2 cases" }).getAttribute("href")).toBe(
+    // Two cases are new, and two are undetermined: each count opens the rows of its class.
+    expect(screen.getAllByRole("link", { name: "2 cases" }).map((l) => l.getAttribute("href"))).toEqual([
       `/variant-comparisons/${ID}?change=only_in_b#variants`,
-    );
+      `/variant-comparisons/${ID}?change=undetermined#variants`,
+    ]);
     // New, gone and in both each open their rows.
     expect(screen.getAllByRole("link", { name: "1 variant" }).map((l) => l.getAttribute("href")!.split("?")[1])).toEqual([
       "change=only_in_b#variants",
@@ -86,9 +88,9 @@ describe("the table", () => {
 
     const cells = (name: string) => within(rowOf(name)).getAllByRole("cell").map((cell) => cell.textContent);
     // 2 of 3 and 1 of 5: 20 - 66.67 = -46.7 points.
-    expect(cells("Variant 3")).toEqual(["in both", "A2 cases66.7%", "B1 case20%", "B minus A−46.7 pp−1 case"]);
-    expect(cells("Variant 6")).toEqual(["new", "A0 cases0%", "B2 cases40%", "B minus A+40 pp+2 cases"]);
-    expect(cells("Variant 4")).toEqual(["disappeared", "A1 case33.3%", "B0 cases0%", "B minus A−33.3 pp−1 case"]);
+    expect(cells("Variant 3")).toEqual(["in both", "A, of 32 cases66.7%", "B, of 51 case20%", "B minus A−46.7 pp−1 case"]);
+    expect(cells("Variant 6")).toEqual(["new", "A, of 30 cases0%", "B, of 52 cases40%", "B minus A+40 pp+2 cases"]);
+    expect(cells("Variant 4")).toEqual(["disappeared", "A, of 31 case33.3%", "B, of 50 cases0%", "B minus A−33.3 pp−1 case"]);
     const links = within(rowOf("Variant 3")).getAllByRole("link", { name: /^[0-9]+$/ });
     expect(links.map((l) => l.getAttribute("href"))).toEqual([
       `/variant-comparisons/${ID}/cases?side=a&variant=3`,
@@ -102,7 +104,10 @@ describe("the table", () => {
     render(<ComparisonTable comparison={comparison} choice={{}} />);
     await screen.findByRole("table");
     const row = within(rowOf("Variant 1"));
-    expect(row.getAllByRole("cell")[0]!.textContent).toBe("undetermined");
+    const classCell = row.getAllByRole("cell")[0]!;
+    expect(classCell.textContent).toMatch(/^undeterminedCould be Variant 3, recorded as/);
+    // The could-be line is in the class cell: the row header names only the row's own variant.
+    expect(row.getByRole("rowheader").textContent).not.toContain("Could be");
     // One order-dependent case of B: the line reads as recorded, and the case opens.
     expect(row.getByText("Recorded as")).toBeTruthy();
     expect(row.getByRole("link", { name: "1 order-dependent" }).getAttribute("href")).toBe(
@@ -123,7 +128,9 @@ describe("the table", () => {
     render(<ComparisonTable comparison={comparison} choice={{}} />);
     await screen.findByRole("table");
     const widths = (name: string) =>
-      [...rowOf(name).querySelectorAll("svg")].map((svg) => svg.querySelector("rect")?.getAttribute("width") ?? null);
+      [...rowOf(name).querySelectorAll("svg[data-side]")].map(
+        (svg) => svg.querySelector("svg")?.getAttribute("width") ?? null,
+      );
     // The largest share is 2 of 3. Row 3: 2/3 fills, 1/5 is 0.2/0.6667 = 30%.
     expect(widths("Variant 3")[0]).toBe("100%");
     expect(parseFloat(widths("Variant 3")[1]!)).toBeCloseTo(30, 10);

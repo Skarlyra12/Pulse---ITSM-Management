@@ -8,6 +8,7 @@ import {
   describeCases,
   describeFilter,
   filterParams,
+  mayReadAsChange,
   NO_FILTER,
   ordinal,
   readClass,
@@ -74,6 +75,21 @@ describe("comparisons", () => {
     });
     expect(readClass({ change: ["common", "common"], unsure: "yes" }).unreadable).toEqual(["change", "unsure"]);
     expect(comparisonCasesHref("c", "a", { variant: 3 })).toBe("/variant-comparisons/c/cases?side=a&variant=3");
+  });
+
+  it("has one spelling for each list, and refuses a contradiction", () => {
+    expect(readClass({ change: "common", unsure: "true" })).toEqual({ choice: { unsure: true }, unreadable: [] });
+    expect(readClass({ change: "only_in_b", unsure: "false" })).toEqual({
+      choice: { change: "only_in_b" },
+      unreadable: [],
+    });
+    expect(readClass({ change: "only_in_b", unsure: "true" }).unreadable).toEqual(["unsure"]);
+  });
+
+  it("does not read as a change when a side selects no case", () => {
+    const of = (a: number, b: number, reads = true) =>
+      mayReadAsChange({ reads_as_change: reads, totals_a: { selected: a }, totals_b: { selected: b } });
+    expect([of(1, 1), of(0, 1), of(1, 0), of(1, 1, false)]).toEqual([true, false, false, false]);
   });
 });
 

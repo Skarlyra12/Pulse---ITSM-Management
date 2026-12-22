@@ -63,6 +63,22 @@ describe("the comparison form", () => {
     expect(callApi).not.toHaveBeenCalled();
   });
 
+  it.each<[string, Error, string]>([
+    [
+      "a refusal",
+      new ApiProblem(422, "Invalid filter", "1 activity is unknown", "urn:pulse:problem:unknown-activity", "r"),
+      "Invalid filter: 1 activity is unknown",
+    ],
+    ["a network error", new TypeError("fetch failed"), "The request could not be sent."],
+  ])("says %s and can be sent again", async (_name, failure, words) => {
+    vi.mocked(callApi).mockRejectedValue(failure);
+    form();
+    await userEvent.click(compare());
+    expect((await screen.findByRole("alert")).textContent).toBe(words);
+    expect(compare().hasAttribute("disabled")).toBe(false);
+    expect(push).not.toHaveBeenCalled();
+  });
+
   it("says a demo refuses, next to the button", async () => {
     vi.mocked(callApi).mockRejectedValue(
       new ApiProblem(403, "Read-only demo", undefined, "urn:pulse:problem:demo-read-only", "r"),

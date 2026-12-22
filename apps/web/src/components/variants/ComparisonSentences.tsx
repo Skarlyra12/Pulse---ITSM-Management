@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 
 import type { VariantComparison } from "@/lib/api";
 import { count, counted } from "@/lib/format";
-import { type Change, classParams, type ClassChoice } from "@/lib/variants";
+import { type Change, classParams, type ClassChoice, mayReadAsChange } from "@/lib/variants";
 
 import ui from "../../app/ui.module.css";
 import styles from "./variants.module.css";
@@ -26,7 +26,8 @@ export function classHref(comparisonId: string, choice: ClassChoice): string {
  * "none can be called" (ADR-0041).
  */
 export function ComparisonSentences({ comparison }: { comparison: VariantComparison }) {
-  const { id, totals_a: a, totals_b: b, reads_as_change: change, common_unsure: unsure } = comparison;
+  const { id, totals_a: a, totals_b: b, common_unsure: unsure } = comparison;
+  const change = mayReadAsChange(comparison);
   const common = classTotals(comparison, "common");
   const onlyA = classTotals(comparison, "only_in_a");
   const onlyB = classTotals(comparison, "only_in_b");
@@ -63,12 +64,16 @@ export function ComparisonSentences({ comparison }: { comparison: VariantCompari
     );
   };
 
-  const cannot = change ? "they cannot be called new or disappeared" : "they cannot be called only in A or only in B";
+  const cannot = (variants: number) =>
+    `${variants === 1 ? "it" : "they"} cannot be called ${change ? "new or disappeared" : "only in A or only in B"}`;
+  // "More" only where a variant was counted in an earlier sentence.
+  const before = onlyB.variants + onlyA.variants + common.variants;
+  const some = (variants: number, earlier: number) =>
+    earlier > 0 ? `${count(variants)} more` : counted(variants, "variant");
+  const empty = a.selected === 0 ? "A" : b.selected === 0 ? "B" : null;
 
   return (
     <div className={styles.answer}>
-      {a.selected === 0 ? <p>A selects no case.</p> : null}
-      {b.selected === 0 ? <p>B selects no case.</p> : null}
       <p>{oneSided("only_in_b", onlyB.variants, onlyB.b_cases)}</p>
       <p>{oneSided("only_in_a", onlyA.variants, onlyA.a_cases)}</p>
       {certain > 0 ? (
@@ -85,26 +90,32 @@ export function ComparisonSentences({ comparison }: { comparison: VariantCompari
             { unsure: true },
             certain > 0 ? `${count(unsure.variants)} more` : counted(unsure.variants, "variant"),
           )}{" "}
-          {unsure.variants === 1 ? "was" : "were"} recorded in both, with {counted(unsure.a_cases, "case")} in
-          A and {counted(unsure.b_cases, "case")} in B, but another order of simultaneous events could put{" "}
-          {unsure.variants === 1 ? "it" : "them"} on one side only.
+          {unsure.variants === 1 ? "was" : "were"} recorded in both, with{" "}
+          {link({ unsure: true }, counted(unsure.a_cases, "case"))} in A and{" "}
+          {link({ unsure: true }, counted(unsure.b_cases, "case"))} in B, but another order of simultaneous
+          events could put {unsure.variants === 1 ? "it" : "them"} on one side only.
         </p>
       ) : null}
       {undetermined.variants > 0 ? (
         <p>
-          For {link({ change: "undetermined" }, `${count(undetermined.variants)} more`)}, with{" "}
-          {counted(undetermined.a_cases + undetermined.b_cases, "case")}, the order of events at one instant
-          is not recorded, so {cannot}.
+          For {link({ change: "undetermined" }, some(undetermined.variants, before))}, with{" "}
+          {link({ change: "undetermined" }, counted(undetermined.a_cases + undetermined.b_cases, "case"))},
+          the order of events at one instant is not recorded, so {cannot(undetermined.variants)}.
         </p>
       ) : null}
       {unchecked.variants > 0 ? (
         <p>
-          {link({ change: "not_checked" }, `${count(unchecked.variants)} more`)}, with{" "}
-          {counted(unchecked.a_cases + unchecked.b_cases, "case")},{" "}
-          {unchecked.variants === 1 ? "was" : "were"} not checked, so {cannot}.
+          {link({ change: "not_checked" }, some(unchecked.variants, before + undetermined.variants))}, with{" "}
+          {link({ change: "not_checked" }, counted(unchecked.a_cases + unchecked.b_cases, "case"))},{" "}
+          {unchecked.variants === 1 ? "was" : "were"} not checked, so {cannot(unchecked.variants)}.
         </p>
       ) : null}
-      {!change ? (
+      {empty ? (
+        <p className={ui.body}>
+          {empty} selects no case, so a variant of {empty === "A" ? "B" : "A"} is only in{" "}
+          {empty === "A" ? "B" : "A"}, and that says nothing about a change.
+        </p>
+      ) : !change ? (
         <p className={ui.body}>
           Nothing here is called new or disappeared. That needs two periods, A ending no later than B begins,
           with the same first and last steps.
