@@ -1,16 +1,81 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  caseDifference,
   casesHref,
+  classWords,
+  comparisonCasesHref,
+  describeCases,
   describeFilter,
   filterParams,
   NO_FILTER,
   ordinal,
+  readClass,
   readFilter,
+  shareDifference,
   timeFromField,
   timeToField,
+  toCaseFilter,
+  toFilterInput,
   variantShare,
 } from "./variants";
+
+describe("comparisons", () => {
+  it("leaves unset conditions out of a request and reads a stored definition back", () => {
+    expect(toFilterInput(NO_FILTER)).toEqual({});
+    expect(toFilterInput({ ...NO_FILTER, to: "2026-03-03T00:00:00Z", ends_with: ["Close"] })).toEqual({
+      period: { from: null, to: "2026-03-03T00:00:00Z" },
+      ends_with: ["Close"],
+    });
+    expect(toCaseFilter({ period: null, starts_with: null, ends_with: ["Close"], version: 1 })).toEqual({
+      ...NO_FILTER,
+      ends_with: ["Close"],
+    });
+  });
+
+  it("describes a definition in words", () => {
+    expect(describeCases(NO_FILTER)).toBe("all cases");
+    expect(
+      describeCases({ from: "2026-03-02T00:00:00Z", to: "2026-03-03T00:00:00Z", starts_with: ["R"], ends_with: ["C", "D"] }),
+    ).toBe(
+      "cases that started at or after 2026-03-02 00:00:00 UTC and before 2026-03-03 00:00:00 UTC, with first step R, with last step C or D",
+    );
+  });
+
+  it("says new and disappeared only where the comparison reads as a change", () => {
+    expect(classWords("only_in_b", false, true)).toBe("new");
+    expect(classWords("only_in_a", false, true)).toBe("disappeared");
+    expect(classWords("only_in_b", false, false)).toBe("only in B");
+    expect(classWords("only_in_a", false, false)).toBe("only in A");
+    for (const reads of [true, false]) {
+      expect(classWords("undetermined", false, reads)).toBe("undetermined");
+      expect(classWords("not_checked", false, reads)).toBe("not checked");
+      expect(classWords("common", true, reads)).toBe("in both, if the order is right");
+      expect(classWords("common", false, reads)).toBe("in both");
+    }
+  });
+
+  it("works the difference out from the four counts", () => {
+    // 1/5 - 2/3 = -7/15 = -46.67 points.
+    expect(shareDifference(2, 3, 1, 5)).toBe("−46.7 pp");
+    expect(shareDifference(0, 3, 2, 5)).toBe("+40 pp");
+    expect(shareDifference(1, 2, 2, 4)).toBe("0 pp");
+    // 1/3000 - 1/3001 is about 0.000011 points.
+    expect(shareDifference(1, 3001, 1, 3000)).toBe("+<0.1 pp");
+    expect(caseDifference(2, 1)).toBe("−1 case");
+    expect(caseDifference(0, 2)).toBe("+2 cases");
+    expect(caseDifference(1, 1)).toBe("0 cases");
+  });
+
+  it("reads the class of an address, and names what it cannot read", () => {
+    expect(readClass({ change: "common", unsure: "false" })).toEqual({
+      choice: { change: "common", unsure: false },
+      unreadable: [],
+    });
+    expect(readClass({ change: ["common", "common"], unsure: "yes" }).unreadable).toEqual(["change", "unsure"]);
+    expect(comparisonCasesHref("c", "a", { variant: 3 })).toBe("/variant-comparisons/c/cases?side=a&variant=3");
+  });
+});
 
 describe("the filter in the address", () => {
   it("reads what it writes, with repeated names and an offset", () => {

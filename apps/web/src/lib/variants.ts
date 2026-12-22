@@ -1,6 +1,7 @@
 /** The filter of a variant page as it is written in the address (ADR-0041), and its numbers. */
 
-import { share } from "./format";
+import type { CaseFilterInput, CaseFilterView, VariantComparisonItem } from "./api";
+import { count, counted, share } from "./format";
 
 export type CaseFilter = {
   from: string | null;
@@ -148,6 +149,126 @@ export function describeFilter(filter: CaseFilter): string {
   if (filter.starts_with.length) parts.push(`first step ${filter.starts_with.join(" or ")}`);
   if (filter.ends_with.length) parts.push(`last step ${filter.ends_with.join(" or ")}`);
   return parts.join(", ");
+}
+
+// --- comparisons ----------------------------------------------------------------------------
+
+/** A stored definition, as a filter of the pages. */
+export function toCaseFilter(view: CaseFilterView): CaseFilter {
+  return {
+    from: view.period?.from ?? null,
+    to: view.period?.to ?? null,
+    starts_with: view.starts_with ?? [],
+    ends_with: view.ends_with ?? [],
+  };
+}
+
+/** The request body of one side: a condition that is not set is left out. */
+export function toFilterInput(filter: CaseFilter): CaseFilterInput {
+  const input: CaseFilterInput = {};
+  if (filter.from || filter.to) input.period = { from: filter.from, to: filter.to };
+  if (filter.starts_with.length) input.starts_with = filter.starts_with;
+  if (filter.ends_with.length) input.ends_with = filter.ends_with;
+  return input;
+}
+
+/** The cases a definition selects, in words that follow a noun: "all cases", "cases that …". */
+export function describeCases(filter: CaseFilter): string {
+  const times: string[] = [];
+  if (filter.from) times.push(`at or after ${boundary(filter.from)}`);
+  if (filter.to) times.push(`before ${boundary(filter.to)}`);
+  const parts: string[] = [];
+  if (times.length) parts.push(`that started ${times.join(" and ")}`);
+  if (filter.starts_with.length) parts.push(`with first step ${filter.starts_with.join(" or ")}`);
+  if (filter.ends_with.length) parts.push(`with last step ${filter.ends_with.join(" or ")}`);
+  return parts.length ? `cases ${parts.join(", ")}` : "all cases";
+}
+
+export const CHANGES = ["common", "only_in_a", "only_in_b", "undetermined", "not_checked"] as const;
+export type Change = VariantComparisonItem["change"];
+
+/** The rows of one class, or of the common variants that are certain or unsure. */
+export type ClassChoice = { change?: Change; unsure?: boolean };
+
+export function classParams({ change, unsure }: ClassChoice): URLSearchParams {
+  const params = new URLSearchParams();
+  if (change) params.set("change", change);
+  if (unsure !== undefined) params.set("unsure", String(unsure));
+  return params;
+}
+
+/** The class narrowing of an address, or the parameters that cannot be read. */
+export function readClass(query: Query): { choice: ClassChoice; unreadable: string[] } {
+  const choice: ClassChoice = {};
+  const unreadable: string[] = [];
+  if (query.change !== undefined) {
+    const known = CHANGES.find((item) => item === query.change);
+    if (known) choice.change = known;
+    else unreadable.push("change");
+  }
+  if (query.unsure !== undefined) {
+    if (query.unsure === "true" || query.unsure === "false") choice.unsure = query.unsure === "true";
+    else unreadable.push("unsure");
+  }
+  return { choice, unreadable };
+}
+
+/** A class in words. "New" and "disappeared" only where the comparison reads as a change. */
+export function classWords(change: Change, unsure: boolean, readsAsChange: boolean): string {
+  switch (change) {
+    case "common":
+      return unsure ? "in both, if the order is right" : "in both";
+    case "only_in_a":
+      return readsAsChange ? "disappeared" : "only in A";
+    case "only_in_b":
+      return readsAsChange ? "new" : "only in B";
+    case "undetermined":
+      return "undetermined";
+    case "not_checked":
+      return "not checked";
+  }
+}
+
+/** The change of share from A to B in percentage points, from the four counts. */
+export function shareDifference(aCases: number, a: number, bCases: number, b: number): string {
+  const difference = bCases * a - aCases * b;
+  if (difference === 0) return "0 pp";
+  const sign = difference > 0 ? "+" : "−";
+  const tenths = Math.round((Math.abs(difference) * 1000) / (a * b));
+  if (tenths === 0) return `${sign}<0.1 pp`;
+  return `${sign}${tenths % 10 === 0 ? tenths / 10 : (tenths / 10).toFixed(1)} pp`;
+}
+
+export function caseDifference(aCases: number, bCases: number): string {
+  const difference = bCases - aCases;
+  if (difference === 0) return counted(0, "case");
+  const sign = difference > 0 ? "+" : "−";
+  return `${sign}${count(Math.abs(difference))} ${Math.abs(difference) === 1 ? "case" : "cases"}`;
+}
+
+export const SIDES = [
+  "a",
+  "b",
+  "both",
+  "neither",
+  "borderline_a",
+  "borderline_b",
+  "without_steps_a",
+  "without_steps_b",
+  "out_a",
+  "out_b",
+] as const;
+export type Side = (typeof SIDES)[number];
+
+/** The cases of one side of a comparison, narrowed by variant or order. */
+export function comparisonCasesHref(
+  comparisonId: string,
+  side: Side,
+  narrow: Record<string, string | number> = {},
+): string {
+  const params = new URLSearchParams({ side });
+  for (const [name, value] of Object.entries(narrow)) params.set(name, String(value));
+  return `/variant-comparisons/${comparisonId}/cases?${params}`;
 }
 
 /** A share on the variant pages: one that rounds to 0% but is not zero reads "<0.1%". */
