@@ -1,0 +1,30 @@
+{
+  "id": "00000000-0000-4000-8000-000000000000",
+  "dataset_id": "00000000-0000-4000-8000-000000000000",
+  "algorithm": "variant-grouping",
+  "algorithm_version": "1.0.0",
+  "current": true,
+  "variants": 6,
+  "cases": 10,
+  "cases_with_steps": 10,
+  "created_at": "2026-01-01T00:00:00Z",
+  "schema_version": 1,
+  "config": {
+    "step_rule": "completed",
+    "same_instant": "source_order"
+  },
+  "events": 19,
+  "steps": 19,
+  "other_events": [],
+  "cases_with_other_events": 0,
+  "order_dependent_cases": 0,
+  "activities": 6,
+  "activities_never_completed": 0,
+  "dataset_fingerprint": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+  "checksum": "c3e243aa762396f7591ab585a5d7e410b5f0b046e418303e1c6f526d1c2e5aef",
+  "library_versions": {
+    "pulse": "0.0.0",
+    "python": "3.12.0",
+    "polars": "0.0.0"
+  }
+}
