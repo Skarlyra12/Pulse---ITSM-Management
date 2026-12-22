@@ -82,8 +82,10 @@ There is no script for this in the repository: the checks were made by hand with
 | # | What | Cause |
 | --- | --- | --- |
 | 1 | The G1 decision | Planned governance gate |
+| 2 | Permission prompts for routine commands: **at least 28, probably many more** | Rules that ask for every Compose command, and habits of the coordinator. Causes and a proposal: [permission-prompts.md](permission-prompts.md) |
+| 3 | The owner's correction on autonomy, 2026-12-22 | The prompts of line 2, which the coordinator had not counted |
 
-No other question went to the owner between G1 and G2. Workers' questions (recorded answers for T13, T14 and T15, contract
+No other question went to the owner in the conversation between G1 and G2. Workers' questions (recorded answers for T13, T14 and T15, contract
 details for T3, whether a test may change a recorded count: no) were answered by the coordinator. The exception for one Orca gate
 was not used, because no such gate existed.
 

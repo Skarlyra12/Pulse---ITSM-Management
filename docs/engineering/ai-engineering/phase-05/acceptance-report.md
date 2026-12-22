@@ -68,7 +68,7 @@ All eleven are met. The [gate table](evidence/gate-table.md) names the test of e
 | G1-6 Models | Opus for the three engines and the final review, Sonnet for the other tasks |
 | G1-7 Safeguards for the local database | Backup made and restored, migrations tried up and down on the copy, your data unchanged ([record](evidence/orchestration.md)). No volume was removed |
 | G1-8 Common variants | Certain and unsure ones are two numbers, with the cases of each side. Totals and denominators are tested, also with coarse clocks and events at the same instant |
-| G1-9 Benchmarks | Run through the project's API container. You did not have to run anything |
+| G1-9 Benchmarks | Run through the project's API container. You did not have to run anything, but each run asked for your permission |
 | G1-10 Codebase map | Updated for `61b0cd8` |
 
 ## 5. The correction of ADR-0041 (findings R-1 and R-2)
@@ -145,6 +145,8 @@ states have no such audit, because the running stack does not reach them on dema
 3. **Push the branch and open the pull request**, then merge it with a merge commit. The secret-scan exceptions of Phase 04.1 name commits, so
    the history must not be squashed or rebased.
 4. **Confirm the backlog entries** TB-22 to TB-27 and their gates.
+5. **Decide on fewer permission prompts** for later phases: three exact commands that no longer ask, and two that ask once instead of
+   many times ([analysis and proposal](evidence/permission-prompts.md)). Nothing of it is applied.
 
 TB-13, the fourth copy of the job code, is due **before Phase 06**, as you decided at G0. Phase 06 has not started.
 
@@ -158,6 +160,7 @@ TB-13, the fourth copy of the job code, is due **before Phase 06**, as you decid
 | Long case IDs in cursors, in all modules | TB-23 |
 | A comparison has to finish within its lease; it does not renew it | The slowest measured takes 4.74 s; the lease is 600 s. TB-25 |
 | Slow gates | TB-27 |
+| Many permission prompts for routine work, which invite approval without reading | Section 9, point 5 |
 | A database migrated by this phase does not work with older code | The three migrations can be reversed; that removes only the results of this phase |
 | No CI since the billing lock | EX-1 |
 
