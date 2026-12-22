@@ -39,6 +39,19 @@ describe("the cases page", () => {
     );
   });
 
+  it("links each case's variant, keeping the filter", async () => {
+    serve();
+    vi.mocked(callApi).mockResolvedValue({ ...cases, next_cursor: null });
+    await renderPage({ ends_with: "Ship" });
+    expect(await screen.findByRole("columnheader", { name: "Variant" })).toBeTruthy();
+    // The variants of the cases L1, L3, L4 and L5.
+    const hrefs = screen
+      .getAllByRole("link")
+      .map((link) => link.getAttribute("href")!)
+      .filter((href) => href.startsWith("/variants/g/variants/"));
+    expect(hrefs).toEqual([3, 4, 1, 2].map((number) => `/variants/g/variants/${number}?ends_with=Ship`));
+  });
+
   it.each([
     [{ variant: "first" }, "variant"],
     [{ outcome: "selected" }, "outcome"],

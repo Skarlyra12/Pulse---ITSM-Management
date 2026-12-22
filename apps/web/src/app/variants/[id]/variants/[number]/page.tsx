@@ -81,7 +81,9 @@ export default async function VariantPage({
       </section>
 
       <section className={ui.section} aria-labelledby="steps-title">
-        <h2 id="steps-title">{variant.order_dependent_cases > 0 ? "Recorded as" : "Steps"}</h2>
+        <div className={ui.sectionHead}>
+          <h2 id="steps-title">{variant.order_dependent_cases > 0 ? "Recorded as" : "Steps"}</h2>
+        </div>
         {variant.order_dependent_cases > 0 ? (
           <p className={ui.body}>
             <Link href={casesHref(id, NO_FILTER, { variant: variant.number, order_dependent: "true" })}>
@@ -96,7 +98,9 @@ export default async function VariantPage({
 
       {variant.repeated.length > 0 ? (
         <section className={ui.section} aria-labelledby="repeated-title">
-          <h2 id="repeated-title">Activities that repeat</h2>
+          <div className={ui.sectionHead}>
+            <h2 id="repeated-title">Activities that repeat</h2>
+          </div>
           <ul className={styles.lines}>
             {variant.repeated.map((item) => (
               <li key={item.activity}>
@@ -108,13 +112,15 @@ export default async function VariantPage({
       ) : null}
 
       <section className={ui.section} aria-labelledby="cases-title">
-        <h2 id="cases-title">Cases</h2>
+        <div className={ui.sectionHead}>
+          <h2 id="cases-title">Cases</h2>
+        </div>
         <CaseTable
           key={casesPath}
           path={casesPath}
           datasetId={grouping.data.dataset_id}
           groupingId={id}
-          filter={filter}
+          variantColumn={false}
         />
       </section>
     </div>

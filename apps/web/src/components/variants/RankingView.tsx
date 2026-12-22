@@ -32,7 +32,9 @@ export function RankingView({
   return (
     <>
       <section className={ui.section} aria-labelledby="filter-title">
-        <h2 id="filter-title">Filter</h2>
+        <div className={ui.sectionHead}>
+          <h2 id="filter-title">Filter</h2>
+        </div>
         <FilterForm
           filter={filter}
           unreadable={unreadable}
@@ -42,9 +44,11 @@ export function RankingView({
         />
       </section>
       <section className={ui.section} aria-labelledby="ranking-title">
-        <h2 id="ranking-title" ref={heading} tabIndex={-1}>
-          Ranking
-        </h2>
+        <div className={ui.sectionHead}>
+          <h2 id="ranking-title" ref={heading} tabIndex={-1}>
+            Ranking
+          </h2>
+        </div>
         <p role="status" className={ui.visuallyHidden}>
           {unreadable.length > 0 ? "" : status}
         </p>

@@ -72,7 +72,9 @@ export default async function VariantsPage({
       </section>
 
       <section className={ui.section} aria-labelledby="counts-title">
-        <h2 id="counts-title">What counts</h2>
+        <div className={ui.sectionHead}>
+          <h2 id="counts-title">What counts</h2>
+        </div>
         <p className={ui.body}>A step is a completed activity, in the order of the source file</p>
         <ul className={styles.lines}>
           {otherEvents > 0 ? (

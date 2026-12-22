@@ -54,7 +54,9 @@ async function press(page: Page, target: Locator, key: "Enter" | "Space") {
 }
 
 const ranking = (page: Page) => page.getByRole("region", { name: "Ranking", exact: true });
-const SELECTED = "3 of 4 cases selected, 1 borderline";
+const summary = (page: Page, step: string) => page.locator("summary", { hasText: `${step}: ` });
+const stepList = (page: Page, step: string) => page.locator("details").filter({ has: summary(page, step) });
+const SELECTED ="3 of 4 cases selected, 1 borderline";
 
 test("find variants, filter them, open one, and follow it to a case and its events", async ({ page }) => {
   test.setTimeout(180_000);
@@ -79,10 +81,18 @@ test("find variants, filter them, open one, and follow it to a case and its even
   await expect(ranking(page).getByRole("row").nth(1)).toContainText("Recorded as");
   await expect(ranking(page).getByRole("row").nth(2)).toContainText("=2");
   await expect(page.getByRole("region", { name: "What counts" })).toContainText("1 case has different activities");
+  // The step lists are closed, so that the ranking is near the top; audited closed, then open.
+  await expect(stepList(page, "First step")).not.toHaveAttribute("open");
+  await expect(stepList(page, "Last step")).not.toHaveAttribute("open");
   await audit(page, "variants-ranking");
+  await press(page, summary(page, "First step"), "Enter");
+  await press(page, summary(page, "Last step"), "Enter");
+  await expect(stepList(page, "Last step")).toHaveAttribute("open");
+  await audit(page, "variants-ranking-steps-open");
 
   const first = page.getByRole("group", { name: "First step" }).getByRole("checkbox", { name: "Register incident" });
   await press(page, first, "Space");
+  await expect(summary(page, "First step")).toHaveText("First step: Register incident");
   const apply = page.getByRole("button", { name: "Apply the filter" });
   await press(page, apply, "Enter");
   await expect(page).toHaveURL(/starts_with=Register(\+|%20)incident/);
@@ -96,6 +106,8 @@ test("find variants, filter them, open one, and follow it to a case and its even
   const copy = await page.context().newPage();
   await copy.goto(page.url());
   await expect(ranking(copy)).toContainText(SELECTED);
+  await expect(summary(copy, "First step")).toHaveText("First step: Register incident");
+  await summary(copy, "First step").click();
   await expect(copy.getByRole("group", { name: "First step" }).getByRole("checkbox", { name: "Register incident" })).toBeChecked();
   await copy.close();
 
