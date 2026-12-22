@@ -155,7 +155,8 @@ def _text_key(cursor: str | None, scope: str) -> str | None:
     if cursor is None:
         return None
     (value,) = decode_cursor(cursor, 1, scope=scope)
-    if not isinstance(value, str):
+    # A lone surrogate is valid JSON and cannot be encoded for the database.
+    if not isinstance(value, str) or any("\ud800" <= character <= "\udfff" for character in value):
         raise InvalidCursorError("The cursor is not one this API issued.")
     return value
 

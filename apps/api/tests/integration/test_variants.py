@@ -1481,12 +1481,26 @@ def test_a_forged_cursor_is_a_bad_request_and_never_a_server_error(
     tiny: uuid.UUID,
 ) -> None:
     grouping_id = grouped(api, tiny)
+    comparison_id = compared(api, grouping_id, {}, {})
     two_to_31 = 2**31
-    scopes = {
-        RANKING: cursor_scope("variant-ranking/1", grouping_id),
-        ACTIVITIES: cursor_scope("variant-activities/1", grouping_id),
-        CASES: cursor_scope("variant-cases/1", grouping_id, None, None, None, None),
+    grouping, comparison = {"grouping_id": grouping_id}, {"comparison_id": comparison_id}
+    lists: dict[str, tuple[dict[str, str], dict[str, str], str]] = {
+        RANKING: (grouping, {}, cursor_scope("variant-ranking/1", grouping_id)),
+        ACTIVITIES: (grouping, {}, cursor_scope("variant-activities/1", grouping_id)),
+        CASES: (grouping, {}, cursor_scope("variant-cases/1", grouping_id, None, None, None, None)),
+        ITEMS: (
+            comparison,
+            {},
+            cursor_scope("variant-comparison-items/1", comparison_id, None, None),
+        ),
+        COMPARED_CASES: (
+            comparison,
+            {"side": "a"},
+            cursor_scope("variant-comparison-cases/1", comparison_id, "a", None, None),
+        ),
     }
+    # A lone surrogate is valid JSON and no text that a database can be asked about.
+    surrogate = "a\ud800b"
     forged: list[tuple[str, list[Any]]] = [
         (RANKING, ["x"]),
         (RANKING, [True]),
@@ -1501,21 +1515,23 @@ def test_a_forged_cursor_is_a_bad_request_and_never_a_server_error(
         (CASES, [None]),
         (CASES, ["a\x00b"]),
         (CASES, ["a", "b"]),
+        (CASES, [surrogate]),
+        (ITEMS, ["1"]),
+        (ITEMS, [-1]),
+        (ITEMS, [two_to_31]),
+        (ITEMS, [surrogate]),
+        (COMPARED_CASES, [7]),
+        (COMPARED_CASES, ["a\x00b"]),
+        (COMPARED_CASES, [surrogate]),
     ]
     for template, key in forged:
-        problem = refused(
-            api,
-            template,
-            400,
-            grouping_id=grouping_id,
-            params={"cursor": _forged(*key, scope=scopes[template])},
-        )
+        values, params, scope = lists[template]
+        cursor = _forged(*key, scope=scope)
+        problem = refused(api, template, 400, params={**params, "cursor": cursor}, **values)
         assert problem["type"] == "urn:pulse:problem:invalid-cursor", (template, key)
     for garbage in ("not-a-cursor", "e30", "W10", base64.urlsafe_b64encode(b"[[[[").decode()):
-        for template in (RANKING, ACTIVITIES, CASES):
-            problem = refused(
-                api, template, 400, grouping_id=grouping_id, params={"cursor": garbage}
-            )
+        for template, (values, params, _) in lists.items():
+            problem = refused(api, template, 400, params={**params, "cursor": garbage}, **values)
             assert problem["type"] == "urn:pulse:problem:invalid-cursor"
 
     # The groupings list: a time without an offset, text that is no time, a bad ID.
@@ -1633,14 +1649,22 @@ def test_a_list_that_outlasts_the_provenance_timeout_is_a_problem(
     app = create_app(quick)
     app.dependency_overrides[get_variants_queue] = lambda: variant_queue
     engine = create_sync_engine(ingestion_settings)
+    sent: list[tuple[str, str, dict[str, Any], dict[str, Any], str]] = [
+        ("GET", template, values, {"params": params}, table)
+        for template, values, params, table in requests
+    ]
+    # A request for a comparison reads the grouping and its activity names before it writes.
+    both: dict[str, Any] = {"json": {"a": {}, "b": {}}}
+    for table in ("variant_grouping", "variant_activity"):
+        sent.append(("POST", COMPARISONS, {"grouping_id": grouping_id}, both, table))
     try:
         with TestClient(app) as client:
-            for template, values, params, table in requests:
+            for method, template, values, arguments, table in sent:
                 answers: list[Any] = []
                 url = template.format(**values)
                 call = threading.Thread(
-                    target=lambda a=answers, t=template, u=url, p=params: a.append(
-                        ContractClient(client).call("GET", t, u, params=p)
+                    target=lambda a=answers, m=method, t=template, u=url, k=arguments: a.append(
+                        ContractClient(client).call(m, t, u, **k)
                     )
                 )
                 with engine.begin() as blocker:
@@ -1650,7 +1674,7 @@ def test_a_list_that_outlasts_the_provenance_timeout_is_a_problem(
                     call.join(3)  # an unbounded query is still waiting here
                 call.join()  # ... and is released when the lock is
                 (response,) = answers
-                assert response.status_code == 503, (url, params, response.status_code)
+                assert response.status_code == 503, (method, url, table, response.status_code)
                 assert response.json()["type"] == "urn:pulse:problem:provenance-timeout"
                 assert "stopped after 100 ms" in response.json()["detail"]
     finally:
@@ -1964,10 +1988,19 @@ def test_every_comparison_of_the_fixtures_is_served_as_worked_out_by_hand(
             update={"variants_comparison_max_steps": max_steps}
         )
         with api_with(settings, variant_queue) as client:
+            reconciled: set[str] = set()
             for name, grouping_id, want in cases:
-                seen = reconcile_comparison(
-                    client, compared(client, grouping_id, want["a"], want["b"])
-                )
+                comparison_id = compared(client, grouping_id, want["a"], want["b"])
+                # Every number against its list costs some fifty requests, so it is done for
+                # one comparison of each fixture and limit; the others are read and compared.
+                if name in reconciled:
+                    seen = {
+                        "comparison": get(client, COMPARISON, comparison_id=comparison_id),
+                        "items": pages(client, ITEMS, comparison_id=comparison_id),
+                    }
+                else:
+                    reconciled.add(name)
+                    seen = reconcile_comparison(client, comparison_id)
                 found, where = seen["comparison"], (name, max_steps, want["a"], want["b"])
                 totals = (found["totals_a"], found["totals_b"])
                 for member in ("selected", "borderline", "without_steps", "order_dependent"):

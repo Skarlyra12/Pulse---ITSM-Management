@@ -253,34 +253,28 @@ async def request_comparison(
 
     Two spellings of one filter have one canonical form, so they share the job and the result.
     """
-    grouping = await _grouping(session, grouping_id)
-    if grouping.algorithm != ALGORITHM or (
-        grouping.algorithm_version not in comparison.GROUPING_VERSIONS
-    ):
-        raise GroupingNotSupportedError(
-            "This code does not read a grouping of this version; request the grouping again."
-        )
-    await _resolved(session, grouping_id, filter_a, filter_b)
+    async with _bounded(session, settings.provenance_timeout_ms):
+        grouping = await _grouping(session, grouping_id)
+        if grouping.algorithm != ALGORITHM or (
+            grouping.algorithm_version not in comparison.GROUPING_VERSIONS
+        ):
+            raise GroupingNotSupportedError(
+                "This code does not read a grouping of this version; request the grouping again."
+            )
+        await _resolved(session, grouping_id, filter_a, filter_b)
     max_steps = settings.variants_comparison_max_steps
     key = comparison_cache_key(grouping.id, grouping.checksum, filter_a, filter_b, max_steps)
-    return await _submit(
-        session,
-        queue,
-        key,
-        {
-            "dataset_id": grouping.dataset_id,
-            "kind": VariantKind.COMPARISON,
-            "grouping_id": grouping.id,
-            "dataset_fingerprint": grouping.dataset_fingerprint,
-            "algorithm": comparison.ALGORITHM,
-            "algorithm_version": comparison.ALGORITHM_VERSION,
-            "config": {
-                "a": filter_a.canonical(),
-                "b": filter_b.canonical(),
-                "max_steps": max_steps,
-            },
-        },
-    )
+    values = {
+        "dataset_id": grouping.dataset_id,
+        "kind": VariantKind.COMPARISON,
+        "grouping_id": grouping.id,
+        "dataset_fingerprint": grouping.dataset_fingerprint,
+        "algorithm": comparison.ALGORITHM,
+        "algorithm_version": comparison.ALGORITHM_VERSION,
+        "config": {"a": filter_a.canonical(), "b": filter_b.canonical(), "max_steps": max_steps},
+    }
+    await session.commit()  # the statement timeout of the reads ends with their transaction
+    return await _submit(session, queue, key, values)
 
 
 async def _submit(
