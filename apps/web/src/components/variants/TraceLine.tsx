@@ -25,13 +25,15 @@ export function TraceLine({
 }) {
   const occurred = new Map<string, number>();
   return (
-    <ol className={styles.trace} aria-label={label}>
+    // Safari drops the list role of a list without markers: it is said again.
+    <ol className={styles.trace} role="list" aria-label={label}>
       {steps.map((activity, index) => {
         const times = (occurred.get(activity) ?? 0) + 1;
         occurred.set(activity, times);
         return (
           <li key={index}>
             {activity}
+            {times > 1 ? " " : null}
             {times > 1 ? (
               <span className={styles.times}>
                 <span aria-hidden="true">({times})</span>

@@ -12,7 +12,7 @@ describe("the trace line", () => {
     const steps = ranking.items[1]!.variant.first_steps; // Check, Check
     render(<TraceLine label="Steps of variant 2" steps={steps} />);
     const items = within(screen.getByRole("list", { name: "Steps of variant 2" })).getAllByRole("listitem");
-    expect(items.map((item) => item.textContent)).toEqual(["Check", "Check(2)2nd time"]);
+    expect(items.map((item) => item.textContent)).toEqual(["Check", "Check (2)2nd time"]);
     expect(screen.getByText("(2)").getAttribute("aria-hidden")).toBe("true");
   });
 

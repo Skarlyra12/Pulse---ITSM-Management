@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   casesHref,
+  describeFilter,
   filterParams,
   NO_FILTER,
   ordinal,
@@ -57,6 +58,19 @@ describe("times in the form", () => {
     expect(timeFromField("soon")).toBeNull();
     expect(timeToField("2026-03-02T09:05:07.000001Z")).toBe("2026-03-02 09:05:07.000001");
     expect(timeToField("2026-03-02T01:00:00+01:00")).toBe("2026-03-02 00:00:00");
+  });
+});
+
+describe("a filter in words", () => {
+  it("shows the boundary that is applied, with microseconds only when there are any", () => {
+    const words = describeFilter({
+      ...NO_FILTER,
+      from: "2026-03-02T09:00:00.000001Z",
+      to: "2026-03-03T01:00:00.000+01:00",
+    });
+    expect(words).toBe(
+      "started at or after 2026-03-02 09:00:00.000001 UTC, started before 2026-03-03 00:00:00 UTC",
+    );
   });
 });
 

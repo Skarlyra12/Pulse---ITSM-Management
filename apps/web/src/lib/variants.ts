@@ -1,6 +1,6 @@
 /** The filter of a variant page as it is written in the address (ADR-0041), and its numbers. */
 
-import { instant, share } from "./format";
+import { share } from "./format";
 
 export type CaseFilter = {
   from: string | null;
@@ -135,11 +135,16 @@ export function timeFromField(text: string): string | null {
   return readableTime(value) ? value : null;
 }
 
+/** A boundary as it is applied: with its microseconds when it has any. */
+function boundary(value: string): string {
+  return `${timeToField(value).replace(/\.0+$/, "")} UTC`;
+}
+
 /** A filter in words, for the head of a list. */
 export function describeFilter(filter: CaseFilter): string {
   const parts: string[] = [];
-  if (filter.from) parts.push(`started at or after ${instant(filter.from)}`);
-  if (filter.to) parts.push(`started before ${instant(filter.to)}`);
+  if (filter.from) parts.push(`started at or after ${boundary(filter.from)}`);
+  if (filter.to) parts.push(`started before ${boundary(filter.to)}`);
   if (filter.starts_with.length) parts.push(`first step ${filter.starts_with.join(" or ")}`);
   if (filter.ends_with.length) parts.push(`last step ${filter.ends_with.join(" or ")}`);
   return parts.join(", ");
