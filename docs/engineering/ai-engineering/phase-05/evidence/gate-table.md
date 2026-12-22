@@ -16,7 +16,7 @@ or lockfile. The gates below ran on `2f20fa2` unless another commit is named. Da
 | Migrations | `test_migrations.py`, in `make check`, on throwaway databases | `2f20fa2` | passed | no drift from the models; full downgrade and upgrade; the variant migration keeps existing data and reverses |
 | Earlier phases | the whole suites, in `make check` | `2f20fa2` | passed | no existing assertion changed |
 | End to end | `make e2e` (coordinator) | `1cd8871` | passed (exit 0), reported by the coordinator | 40 passed, axe clean |
-| **End to end, final commit** | `make e2e` (coordinator) | *to be filled* | **pending** | *Includes the new test `what was left out is said with its numbers...`, which has never run.* |
+| End to end, with T17's tests | `make e2e` (coordinator) | `242b9a8`, the merge of T17 | passed (exit 0) | `41 passed (24.0s)`, axe clean; includes the new test `what was left out is said with its numbers...` |
 | make check, earlier | coordinator | `81fbbba` | passed (exit 0), reported by the coordinator | API 1,136, web 359, contracts 14 |
 | Web build | `npm run build` | | not run by T17 | built by `make e2e` |
 | Secret scan | coordinator | | **not run by T17** | no scanner in a worktree (task rules, point 9) |
@@ -36,7 +36,7 @@ API tests are in `apps/api/tests/`, web tests in `apps/web/src/components/varian
 | AC-8 Clusters keep their guarantee, scope adds up | `test_variants_clustering.py::test_random_groupings_follow_the_record`, `test_variants_clusters_reference.py`, `reconcile_clustering` | passed |
 | AC-9 Limits refuse or state their scope | `...::test_the_event_limit_is_refused_at_the_request_and_in_the_worker`, `::test_where_the_limit_is_reached`, `::test_one_variant_more_than_a_thousand_leaves_the_rare_one_out`, `::test_a_thousand_and_one_variants_with_equal_counts_are_too_many`, `::test_a_difference_is_computed_off_the_loop_up_to_the_budget_and_refused_above_it` | passed |
 | AC-10 Nothing says all pairs of a cluster are within the threshold | `...::test_the_contract_states_the_guarantee_and_claims_no_more`; `SimilarVariants.test.tsx` (words that would claim more; members twice the threshold apart) | passed |
-| AC-11 Exclusions and both totals are shown when not zero | `recorded.test.tsx` "says what was left out, with both totals of cases" (new); `tests/e2e/specs/variants.spec.ts` "what was left out..." (new) | component passed; **end to end pending** |
+| AC-11 Exclusions and both totals are shown when not zero | `recorded.test.tsx` "says what was left out, with both totals of cases" (new); `tests/e2e/specs/variants.spec.ts` "what was left out..." (new) | passed |
 
 Before T17, AC-11 had a test only for a log with nothing left out, and the end-to-end log (`itsm-tiny`) has no excluded event
 or case. The new tests use `variant-fixtures/filters`, counted by hand: 7 cases, 6 with a completed activity, 2 events that
@@ -86,14 +86,14 @@ integration tests reach it.
 ## Accessibility
 
 Evidence is the end-to-end suite (axe with WCAG 2.0, 2.1 and 2.2 A and AA, and no sideways scroll, at 1440, 390 and 320 px;
-controls reached with Tab and activated with Enter or Space). Last passing run: the coordinator's on `1cd8871`, 0 violations.
+controls reached with Tab and activated with Enter or Space). Last passing run: the coordinator's on `242b9a8`, 0 violations.
 
 | Page | States audited |
 | --- | --- |
 | Dataset, variants section | none yet; with variants; refused request |
 | Variant job | completed |
-| Ranking | plain; step lists open; filtered; empty selection; unreadable address; load failed; deleted (404); **left out (new, pending)** |
-| Cases | borderline; load failed; of a comparison side; **without a step (new, pending)** |
+| Ranking | plain; step lists open; filtered; empty selection; unreadable address; load failed; deleted (404); left out (new) |
+| Cases | borderline; load failed; of a comparison side; without a step (new) |
 | One variant, case events | plain |
 | Compare form, comparison | empty list; result; narrowed to New; unreadable address |
 | Similar variants | at 1 step; at 2 steps with a group open; unreadable address |
@@ -109,5 +109,5 @@ No product defect found.
 
 | # | Class | Finding |
 | --- | --- | --- |
-| 1 | missing test | AC-11 (above). Fixed by `2f20fa2`; the end-to-end half is still to run |
+| 1 | missing test | AC-11 (above). Fixed by `2f20fa2`; both halves passed on `242b9a8` |
 | 2 | missing evidence | Some states have no axe audit (above) |
