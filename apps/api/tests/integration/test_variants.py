@@ -1641,7 +1641,7 @@ def test_a_list_that_outlasts_the_provenance_timeout_is_a_problem(
     clustering_id = clustered(ingestion_settings, variant_queue, grouping_id)
     since = {"from": "2026-01-01T00:00:00Z"}
     one, members = {"clustering_id": clustering_id}, "variant_cluster_member"
-    requests = [
+    requests: list[tuple[str, dict[str, Any], dict[str, Any], str]] = [
         (CLUSTERINGS, {"grouping_id": grouping_id}, {}, "variant_clustering"),
         (CLUSTERING, one, {}, "variant_clustering"),
         (CLUSTERS, one, {}, members),
