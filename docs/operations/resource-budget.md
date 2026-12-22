@@ -126,7 +126,7 @@ A single grouping of the high-cardinality log before its comparison took 5.3 s, 
 series of three; the cause was not examined.
 
 Pages are computed or read on request: a filtered ranking page took up to 80 ms, a
-difference of two variants of 200 steps up to 8 ms, and a stored list up to 14 ms.
+difference of two variants of 200 steps up to 8 ms, and a stored list up to 21 ms.
 
 ### Storage per result
 
@@ -142,9 +142,10 @@ comparison, and each new set of clustering budgets a clustering.
 | Clustering | up to 0.49 MB | 1 MB |
 
 **The comparison of a high-cardinality log is close to its budget**, at 88% of it. It grows
-with the variants that have a selected case, at about 180 bytes each here, and every new
-pair of filters stores another. At that rate about 111,000 variants would reach 20 MB; this
-is arithmetic, not a measurement.
+with the variants that have a selected case, and every new pair of filters stores another.
+A variant took about 180 bytes here, but 217 on the dates-only log and 245 on the step limit
+log. So 20 MB is reached somewhere between 80,000 and 111,000 variants; this is arithmetic,
+not a measurement.
 
 ### Limits and settings
 

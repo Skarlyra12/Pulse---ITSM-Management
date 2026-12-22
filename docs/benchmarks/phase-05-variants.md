@@ -493,7 +493,8 @@ the machine and software of T7's part. Raw report: the `t12` member of
 | `t12-C.json` | The two step limit logs | `3b32186` |
 | `t12-D.json` | The four clustering budget logs | `3b32186` |
 
-The product code is the same at both commits; the benchmark script differs by three lines.
+The API code is the same at both commits; the benchmark script differs by three lines, and the
+other changes between them are in the web application.
 
 - **Computations.** Each comparison and clustering is a cold attempt of the production
   pipeline in its own subprocess, three times. A time is the median of the three, memory and
@@ -550,7 +551,8 @@ Times are `results[].comparison.end_to_end_ms` and `results[].clustering.end_to_
 | The four budget logs | | 6.0 ms | **met** |
 
 The case lists cover every side and class that the API offers, and one side narrowed to one
-variant. The slowest of them are empty lists.
+variant. On every log but the late step limit one, the slowest of them are empty lists.
+A cluster's list of members was short on every log: 11 variants at most.
 
 **Filtered ranking** (`results[].comparison.pages_ms`, `filtered_ranking.*`), the slower
 page. The period is one half of the log.
@@ -720,6 +722,13 @@ Both hold for these synthetic logs on this machine.
 - Other hardware, and more than one million events (high cardinality's 1,003,536 aside).
 - Clustering of a log with more than 33 variants and fewer than 1,000, and of a large log
   whose frequent variants take part.
-- A comparison that both stores many rows and uses up the limit.
+- A comparison that both stores many rows and uses up the limit, or stores many rows of
+  variants that are undetermined.
+- A full page of a cluster's members: the largest cluster that was listed has 11. Clusters
+  and members were requested at one step only, not at two or three.
+- In the comparisons of two halves, a filled list of the cases on both sides, on neither,
+  borderline or without a completed activity; and a filled list of variants left out as too
+  long. These lists were empty.
+- The filtered ranking with a last step, or with a period and a step together.
 - Deletion of stored comparisons and clusterings, PostgreSQL's memory, disk and WAL use,
   and the web UI.
