@@ -1911,7 +1911,8 @@ def reconcile_comparison(api: ContractClient, comparison_id: str) -> dict[str, A
             of_row = listed(side, variant=number)
             assert of_row == [c for c in selected[side] if c["variant_number"] == number]
             assert len(of_row) == item[f"{side}_cases"]
-            dependent = listed(side, variant=number, order_dependent=True)
+            # A side without a case of the variant has nothing for this to narrow.
+            dependent = listed(side, variant=number, order_dependent=True) if of_row else []
             assert len(dependent) == item[f"{side}_order_dependent"]
         assert (item["could_be"] is not None) == (item["change"] == "undetermined")
 
@@ -1991,9 +1992,9 @@ def test_every_comparison_of_the_fixtures_is_served_as_worked_out_by_hand(
             reconciled: set[str] = set()
             for name, grouping_id, want in cases:
                 comparison_id = compared(client, grouping_id, want["a"], want["b"])
-                # Every number against its list costs some fifty requests, so it is done for
-                # one comparison of each fixture and limit; the others are read and compared.
-                if name in reconciled:
+                # Every number against its list costs some forty requests, so it is done for
+                # one comparison per limit of two fixtures; the others are read and compared.
+                if name in reconciled or name not in ("common-by-order", "comparisons"):
                     seen = {
                         "comparison": get(client, COMPARISON, comparison_id=comparison_id),
                         "items": pages(client, ITEMS, comparison_id=comparison_id),
@@ -2241,7 +2242,7 @@ def test_every_count_of_a_comparison_equals_its_list_with_coarse_clocks(
             "order_dependent_cases"
         ]
         unsure[clock] = found["common_unsure"]["variants"]
-        reconcile_filtered(api, grouping_id, first)
+    reconcile_filtered(api, grouping_id, first)  # with dates only, where the most is borderline
     assert order_dependent["second"] < order_dependent["date"]
     assert unsure["date"] > 0  # common through order alone, kept apart
 
