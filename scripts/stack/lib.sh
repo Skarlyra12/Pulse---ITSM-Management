@@ -15,7 +15,8 @@ cd "$ROOT"
 
 # Nothing from the caller's environment may point Compose or Docker somewhere else.
 unset COMPOSE_FILE COMPOSE_PROJECT_NAME COMPOSE_PROFILES COMPOSE_ENV_FILES \
-    COMPOSE_PATH_SEPARATOR DOCKER_HOST DOCKER_CONTEXT
+    COMPOSE_PATH_SEPARATOR COMPOSE_BAKE DOCKER_HOST DOCKER_CONTEXT DOCKER_CONFIG \
+    DOCKER_TLS_VERIFY DOCKER_CERT_PATH BUILDKIT_HOST
 
 # The only way a script in this folder talks to Compose.
 dc() {
@@ -23,11 +24,12 @@ dc() {
 }
 
 # The services that the routine commands may build, start and stop. The database, Redis
-# and the one-shot schema job are deliberately not in this list.
-APP_SERVICES="api worker scheduler web"
+# and the one-shot schema job are deliberately not in this list. Read-only: a script that
+# tried to name other services would stop with an error instead.
+readonly APP_SERVICES="api worker scheduler web"
 
 # The read-only role of `make db-report` (created once by db-report-role.sh).
-REPORT_ROLE=pulse_report
+readonly REPORT_ROLE=pulse_report
 
 die() {
     echo "$(basename -- "$0"): $*" >&2

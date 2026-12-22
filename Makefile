@@ -4,6 +4,9 @@
 # history for secrets.
 
 .DEFAULT_GOAL := help
+# make never rebuilds this file: without the empty rule, an implicit rule could write it
+# from another file (for example Makefile.sh) before a target runs (FM-01).
+Makefile: ;
 API := apps/api
 UV := uv run --project $(API)
 # Host-side run targets read the repository's root .env, if present. Tests never do.

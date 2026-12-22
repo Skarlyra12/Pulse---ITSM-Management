@@ -5,29 +5,39 @@ Steps, one line of output each:
 
 1. ``upgrade(FROM)``: the schema that the development database has now;
 2. seed a few synthetic rows with plain SQL (no ORM model: the models are those of the head,
-   not of FROM). Each table is tried on its own; one whose columns differ at FROM is reported
-   as not seeded and is then compared empty;
-3. snapshot every table that exists at FROM (columns, constraints, indexes, row count and an
+   not of FROM). Each table is tried on its own. A table that exists at FROM and has rows in
+   this script but did not take them is a FAIL: its data would be compared empty, which
+   proves nothing. A table for which this script has no rows is listed as compared empty;
+3. snapshot every table that exists at FROM (columns with type, length, precision, scale,
+   default, identity and generation expression; constraints; indexes; row count and an
    order-independent checksum of the rows), and the functions and triggers;
-4. ``upgrade(head)``: every earlier table, function and trigger must be exactly as before;
+4. ``upgrade(head)``: every earlier table, function and trigger must be exactly as before,
+   and no trigger may be new on an earlier table;
 5. ``downgrade(FROM)``: the whole snapshot must equal the first one;
 6. ``upgrade(head)`` again: as after step 4.
+
+A step that raises is one FAIL line and ends the rehearsal.
+
+Not covered by the snapshot: views and materialised views, sequences and their values,
+privileges and ownership, row-level security policies, types and extensions, and anything
+outside the ``public`` schema. A migration that touches one of these needs its own check.
 
 It never connects to the development database. The address comes from the container's
 ``PULSE_DATABASE_URL`` with only the database name replaced, and the name must be the one
 that the shell script made up (``pulse_rehearsal_<digits>_<digits>``).
 
-Environment: ``REHEARSAL_DB``, ``REHEARSAL_FROM``. Exit codes: 0 PASS, 1 FAIL, 2 refused.
+Environment: ``REHEARSAL_DB``, ``REHEARSAL_FROM``. Exit codes: 0 PASS, 1 FAIL, 5 refused
+(not a rehearsal database, not a fresh one, or not a revision). Alembic is imported only
+when the rehearsal runs, so the functions below can be tested without it.
 """
 
 import os
 import re
 import sys
 import uuid
+from collections.abc import Callable
 from typing import Any
 
-from alembic import command
-from alembic.config import Config
 from sqlalchemy import Connection, Engine, create_engine, text
 from sqlalchemy.engine import URL, make_url
 from sqlalchemy.exc import SQLAlchemyError
@@ -37,8 +47,10 @@ ALEMBIC_INI = "/app/alembic.ini"  # where the API image keeps it
 REHEARSAL_NAME = re.compile(r"pulse_rehearsal_[0-9]+_[0-9]+")
 REVISION = re.compile(r"[A-Za-z0-9_]+")
 BIND = re.compile(r"(?<![:\w\\]):(\w+)(?!:)")  # a bound parameter, as SQLAlchemy reads it
+REFUSED = 5  # not 2: the shell script uses 2 for wrong arguments
 
 Snapshot = dict[str, dict[Any, Any]]
+Migrate = Callable[[str, str], None]  # ("upgrade" or "downgrade", revision)
 
 
 class RefusedError(Exception):
@@ -251,7 +263,9 @@ def _table_snapshot(connection: Connection, table: str) -> dict[str, Any]:
     columns = connection.execute(
         text(
             "SELECT column_name, ordinal_position, data_type, udt_name, is_nullable,"
-            " column_default, character_maximum_length, collation_name"
+            " column_default, character_maximum_length, collation_name, numeric_precision,"
+            " numeric_scale, datetime_precision, is_identity, identity_generation,"
+            " is_generated, generation_expression"
             " FROM information_schema.columns"
             " WHERE table_schema = 'public' AND table_name = :t ORDER BY ordinal_position"
         ),
@@ -314,24 +328,37 @@ def _snapshot(engine: Engine) -> Snapshot:
         }
 
 
+def _named(name: Any) -> str:
+    return ".".join(name) if isinstance(name, tuple) else str(name)
+
+
 def differences(before: Snapshot, after: Snapshot, *, exact: bool) -> list[str]:
-    """What of ``before`` is not the same in ``after``. With ``exact``, also what is new."""
+    """What of ``before`` is not the same in ``after``: gone, or changed and in which part.
+
+    With ``exact`` (after the way back) everything that is new is reported too. Without it
+    (after an upgrade) new tables and functions are what a migration is for, but a new
+    trigger on a table that existed before changes how that table behaves, and is reported.
+    """
     found: list[str] = []
     for kind in ("tables", "functions", "triggers"):
+        label = kind[:-1]
         for name, earlier in before[kind].items():
             if name not in after[kind]:
-                found.append(f"{kind[:-1]} {name}: gone")
+                found.append(f"{label} {_named(name)}: gone")
             elif after[kind][name] != earlier:
                 later = after[kind][name]
-                parts = (
-                    [part for part in earlier if earlier[part] != later[part]]
-                    if isinstance(earlier, dict)
-                    else ["definition"]
-                )
-                found.append(f"{kind[:-1]} {name}: changed ({', '.join(parts)})")
-        if exact:
-            new = [name for name in after[kind] if name not in before[kind]]
-            found.extend(f"{kind[:-1]} {name}: left behind" for name in new)
+                parts = ["definition"]
+                if isinstance(earlier, dict):
+                    parts = [part for part in earlier if earlier[part] != later.get(part)]
+                    parts += [part for part in later if part not in earlier]
+                found.append(f"{label} {_named(name)}: changed ({', '.join(parts)})")
+        for name in after[kind]:
+            if name in before[kind]:
+                continue
+            if exact:
+                found.append(f"{label} {_named(name)}: left behind")
+            elif kind == "triggers" and name[0] in before["tables"]:
+                found.append(f"trigger {_named(name)}: new on an earlier table")
     return found
 
 
@@ -351,8 +378,28 @@ def _step(passed: bool, title: str, problems: list[str]) -> bool:
     return passed
 
 
-def rehearse(engine: Engine, config: Config, start: str) -> bool:
-    command.upgrade(config, start)
+def _moved(migrate: Migrate, direction: str, revision: str) -> bool:
+    """One Alembic step. Whatever it raises becomes one FAIL line, not a traceback."""
+    try:
+        migrate(direction, revision)
+    except Exception as error:  # noqa: BLE001  # any failure of a migration ends the rehearsal
+        reason = str(error).strip().split("\n")[0] or "no message"
+        return _step(False, f"{direction} to {revision} raised {type(error).__name__}", [reason])
+    return True
+
+
+def seeding_problems(first: Snapshot, not_seeded: dict[str, str]) -> list[str]:
+    """Every table that has rows in this script and did not take them."""
+    return [
+        f"{table}: not seeded ({reason})"
+        for table, reason in not_seeded.items()
+        if table in first["tables"]
+    ]
+
+
+def rehearse(engine: Engine, migrate: Migrate, start: str) -> bool:
+    if not _moved(migrate, "upgrade", start):
+        return False
     _say(f"ok    schema at {_version(engine)} (the starting point)")
 
     not_seeded = _seed(engine)
@@ -360,29 +407,51 @@ def rehearse(engine: Engine, config: Config, start: str) -> bool:
     for table, snapshot in first["tables"].items():
         if snapshot["rows"]:
             _say(f"      {table}: {snapshot['rows']} rows")
-        else:
-            reason = not_seeded.get(table, "this script has no rows for it")
-            _say(f"      {table}: compared empty ({reason})")
+        elif table not in not_seeded:
+            _say(f"      {table}: compared empty (this script has no rows for it)")
     seeded = sum(1 for snapshot in first["tables"].values() if snapshot["rows"])
-    _say(f"ok    seeded {seeded} of {len(first['tables'])} tables")
+    problems = seeding_problems(first, not_seeded)
+    passed = _step(not problems, f"seeded {seeded} of {len(first['tables'])} tables", problems)
+    if not seeded:
+        _say("      no table has rows: only the schema is compared")
 
-    command.upgrade(config, "head")
+    if not _moved(migrate, "upgrade", "head"):
+        return False
     head = _version(engine)
     upgraded = differences(first, _snapshot(engine), exact=False)
-    passed = _step(not upgraded, f"upgrade to {head}: earlier tables unchanged", upgraded)
+    passed &= _step(not upgraded, f"upgrade to {head}: earlier tables unchanged", upgraded)
 
-    command.downgrade(config, start)
+    if not _moved(migrate, "downgrade", start):
+        return False
     back = differences(first, _snapshot(engine), exact=True)
     if _version(engine) != start:
         back.append(f"schema version is {_version(engine)}, expected {start}")
     passed &= _step(not back, f"back to {start}: everything as at the start", back)
 
-    command.upgrade(config, "head")
+    if not _moved(migrate, "upgrade", "head"):
+        return False
     again = differences(first, _snapshot(engine), exact=False)
     if _version(engine) != head:
         again.append(f"schema version is {_version(engine)}, expected {head}")
     passed &= _step(not again, f"upgrade to {head} again: earlier tables unchanged", again)
     return passed
+
+
+def _alembic(url: URL) -> Migrate:
+    """Alembic against the rehearsal database, as ``test_migrations.py`` configures it."""
+    from alembic import command  # noqa: PLC0415  # only when the rehearsal runs
+    from alembic.config import Config  # noqa: PLC0415
+
+    config = Config(ALEMBIC_INI)
+    config.attributes["database_url"] = url.render_as_string(hide_password=False)
+
+    def migrate(direction: str, revision: str) -> None:
+        if direction == "upgrade":
+            command.upgrade(config, revision)
+        else:
+            command.downgrade(config, revision)
+
+    return migrate
 
 
 def main() -> int:
@@ -397,11 +466,9 @@ def main() -> int:
         _check_target(engine, database)
     except RefusedError as refusal:
         _say(f"REFUSED: {refusal}")
-        return 2
-    config = Config(ALEMBIC_INI)
-    config.attributes["database_url"] = url.render_as_string(hide_password=False)
+        return REFUSED
     try:
-        passed = rehearse(engine, config, start)
+        passed = rehearse(engine, _alembic(url), start)
     finally:
         engine.dispose()
     _say("PASS" if passed else "FAIL")

@@ -12,7 +12,10 @@
 # The make target passes no argument. `--from REVISION` exists for validate.sh, which
 # rehearses the last migration when the development database is already at the head.
 #
-# Exit codes: 0 passed or nothing to rehearse; 1 failed; 2 wrong arguments.
+# Exit codes: 0 passed or nothing to rehearse; 1 failed (also: the stack could not be read);
+# 2 wrong arguments, decided here before anything reaches Docker; 5 the rehearsal program
+# refused its target (not a rehearsal database, not a fresh one, or not a revision). The
+# program's own exit code is passed on unchanged, and it never uses 2.
 
 . "$(dirname -- "$0")/lib.sh"
 

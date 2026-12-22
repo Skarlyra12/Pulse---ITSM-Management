@@ -10,11 +10,21 @@
 # database through the report role only. At the end the application services are running
 # again if they were at the start, and stopped if they were not.
 #
+# What "the development database is unchanged" means here, exactly: its schema version, its
+# number of datasets and its number of events are the same at the end as at the start.
+# Three values. The contents of its rows are not read and not compared.
+#
+# If the code expects another schema version than the database has, the checks that restart
+# or stop services are skipped, nothing is stopped, and the result is INCOMPLETE. In that
+# state the refusal of app-refresh.sh is checked instead (it must exit 3 and start nothing).
+# When the versions agree, that refusal cannot be shown on the real stack; it is covered by
+# the unit test test_app_refresh_refuses_when_the_schema_versions_differ.
+#
 # `bench-variants.sh` is NOT run here: the suite takes hours. Its checks are the unit tests
 # and a first supervised run.
 #
-# Output: PASS or FAIL per check, here and in dist/fm01/validation.log. Exit code 0 only if
-# every check passed.
+# Output: PASS, FAIL or SKIP per check, here and in dist/fm01/validation.log. Exit code 0
+# only if every check ran and passed.
 
 . "$(dirname -- "$0")/lib.sh"
 no_arguments "$@"
@@ -25,12 +35,17 @@ LOG=$WORK/validation.log
 mkdir -p "$WORK/fakebin"
 : >"$LOG"
 failed=0
+skipped=0
 
 say() { printf '%s\n' "$*" | tee -a "$LOG"; }
 pass() { say "PASS  $1"; }
 fail() {
     say "FAIL  $1"
     failed=1
+}
+skip() {
+    say "SKIP  $1"
+    skipped=1
 }
 
 # expect NAME STATUS COMMAND...: the command must end with exactly this exit code.
@@ -67,8 +82,9 @@ counts() {
         grep -E '^ *(schema_version|datasets|events) *\|' | tr -d ' '
 }
 
-running_services() { dc ps --status running --services 2>>"$LOG"; }
+running_services() { dc ps --status running --services 2>>"$LOG" | sort; }
 is_running() { running_services | grep -qx "$1"; }
+three_values() { [ "$(printf '%s\n' "$1" | grep -c .)" -eq 3 ]; }
 
 # Identity, start and finish time of the one-shot schema job's container; empty if none.
 schema_job_state() {
@@ -128,10 +144,23 @@ expect "(b) db-report.sh" 0 sh scripts/stack/db-report.sh
 # --- (a) what must be the same at the end -------------------------------------------------------
 before=$(counts)
 say "Before: $(printf '%s' "$before" | tr '\n' ' ')"
-if [ "$(printf '%s\n' "$before" | grep -c .)" -eq 3 ]; then
+if three_values "$before"; then
     pass "(a) schema version and both counts read through db-report.sh"
 else
     fail "(a) schema version and both counts read through db-report.sh"
+fi
+
+# Does the code expect the schema that the database has? Only then may services be restarted
+# or stopped here: otherwise app-refresh.sh refuses, and a stopped stack could not be
+# brought back by this script.
+expected=$(code_heads 2>>"$LOG")
+current=$(db_version 2>>"$LOG")
+aligned=no
+[ -n "$expected" ] && [ "$expected" = "$current" ] && aligned=yes
+say "Schema version: the code expects '${expected:-unknown}', the database has '${current:-unknown}'"
+if [ "$aligned" = no ]; then
+    say "NOTE  The versions differ or could not be read. Checks (d) and (h) are skipped and"
+    say "      no service is stopped. Apply the pending change ('make up') and run this again."
 fi
 
 # --- (c) what the report role cannot do ---------------------------------------------------------
@@ -180,22 +209,50 @@ expect "(e) db-report.sh ignores COMPOSE_FILE and COMPOSE_PROJECT_NAME" 0 \
 
 # --- (d) app-refresh does not touch the schema ---------------------------------------------------
 job_before=$(schema_job_state)
-expect "(d) app-refresh.sh" 0 sh scripts/stack/app-refresh.sh
+services_before=$(running_services)
+refreshed=no
+if [ "$aligned" = yes ]; then
+    sh scripts/stack/app-refresh.sh >>"$LOG" 2>&1
+    got=$?
+    if [ "$got" -eq 0 ]; then
+        refreshed=yes
+        pass "(d) app-refresh.sh"
+    else
+        fail "(d) app-refresh.sh (exit $got, expected 0)"
+    fi
+    for service in $APP_SERVICES; do
+        if is_running "$service"; then pass "(d) $service is running"; else fail "(d) $service is running"; fi
+    done
+    say "NOTE  The refusal of app-refresh.sh cannot be shown on this stack: there is no pending"
+    say "      schema change. It is covered by the unit test"
+    say "      test_app_refresh_refuses_when_the_schema_versions_differ (test_stack_commands.py)."
+else
+    skip "(d) app-refresh.sh restarts the services (the schema versions differ)"
+    # What can be shown in this state: the refusal itself. It builds the images and must
+    # then stop with exit code 3, with the same services running as before.
+    expect "(d) app-refresh.sh refuses with exit 3 while the schema versions differ" 3 \
+        sh scripts/stack/app-refresh.sh
+    if [ -n "$services_before" ] && [ "$services_before" = "$(running_services)" ]; then
+        pass "(d) the refusal started and stopped no service"
+    else
+        fail "(d) the refusal started and stopped no service"
+    fi
+fi
 job_after=$(schema_job_state)
 printf 'schema job before: %s\nschema job after:  %s\n' "$job_before" "$job_after" >>"$LOG"
-if [ "$job_before" = "$job_after" ]; then
-    pass "(d) the schema job's container was not started, re-run or created"
-else
+if [ "$job_before" != "$job_after" ]; then
     fail "(d) the schema job's container changed"
-fi
-if [ "$(counts | grep '^schema_version')" = "$(printf '%s\n' "$before" | grep '^schema_version')" ]; then
-    pass "(d) schema version unchanged after app-refresh.sh"
+elif [ -n "$job_before" ]; then
+    pass "(d) the schema job's container was not started or re-run (same ID, start and finish time)"
 else
-    fail "(d) schema version unchanged after app-refresh.sh"
+    pass "(d) no container of the schema job exists, before and after"
 fi
-for service in $APP_SERVICES; do
-    if is_running "$service"; then pass "(d) $service is running"; else fail "(d) $service is running"; fi
-done
+now=$(counts | grep '^schema_version')
+if [ -n "$now" ] && [ "$now" = "$(printf '%s\n' "$before" | grep '^schema_version')" ]; then
+    pass "(d) schema version unchanged ($now)"
+else
+    fail "(d) schema version unchanged (now: '${now:-unreadable}')"
+fi
 
 # --- (g) the rehearsal ---------------------------------------------------------------------------
 # The revision before the head, from the migration files in the API image.
@@ -214,8 +271,17 @@ say "Revision before the head: ${previous:-not found}"
 case "$previous" in
     '' | *[!A-Za-z0-9_]*) fail "(g) the revision before the head was found" ;;
     *)
-        expect "(g) migration-rehearsal.sh --from $previous" 0 \
-            sh scripts/stack/migration-rehearsal.sh --from "$previous"
+        sh scripts/stack/migration-rehearsal.sh --from "$previous" >"$WORK/rehearsal.out" 2>&1
+        got=$?
+        cat "$WORK/rehearsal.out" >>"$LOG"
+        # Exit 0 alone could be "nothing to rehearse": the program must have said PASS, and
+        # at least one table must have had rows, or only empty tables were compared.
+        if [ "$got" -eq 0 ] && grep -qx 'PASS' "$WORK/rehearsal.out" &&
+            grep -Eq '^ +[a-z_]+: [1-9][0-9]* rows$' "$WORK/rehearsal.out"; then
+            pass "(g) migration-rehearsal.sh --from $previous: PASS, with rows in at least one table"
+        else
+            fail "(g) migration-rehearsal.sh --from $previous (exit $got; see the log)"
+        fi
         ;;
 esac
 left=$(printf '%s\n' "SELECT count(*) FROM pg_database WHERE datname LIKE 'pulse\\_rehearsal\\_%';" |
@@ -228,39 +294,59 @@ fi
 # The rehearsal program itself refuses a database that is not a rehearsal database. The
 # revision is not a real one, so that even a missing refusal could change nothing.
 dc run --rm --no-deps -T -e REHEARSAL_DB=pulse -e REHEARSAL_FROM=fm01_not_a_revision \
-    api python - <scripts/stack/migration_rehearsal.py >>"$LOG" 2>&1
+    api python - <scripts/stack/migration_rehearsal.py >"$WORK/refusal.out" 2>&1
 got=$?
-if [ "$got" -eq 2 ]; then
-    pass "(g) the rehearsal program refuses the development database"
+cat "$WORK/refusal.out" >>"$LOG"
+if [ "$got" -eq 5 ] && grep -q "^REFUSED: 'pulse' is not a rehearsal database" "$WORK/refusal.out"; then
+    pass "(g) the rehearsal program refuses the development database (exit 5)"
 else
-    fail "(g) the rehearsal program refuses the development database (exit $got, expected 2)"
+    fail "(g) the rehearsal program refuses the development database (exit $got, expected 5)"
 fi
 
 # --- (h) app-stop stops the four services and nothing else ---------------------------------------
-expect "(h) app-stop.sh" 0 sh scripts/stack/app-stop.sh
-for service in $APP_SERVICES; do
-    if is_running "$service"; then fail "(h) $service is stopped"; else pass "(h) $service is stopped"; fi
-done
-for service in postgres redis; do
-    if is_running "$service"; then pass "(h) $service is still running"; else fail "(h) $service is still running"; fi
-done
-if [ "$apps_at_start" = yes ]; then
-    expect "(h) app-refresh.sh again, to leave the stack as it was found" 0 \
-        sh scripts/stack/app-refresh.sh
+# Only after a successful app-refresh.sh above: it is what brings the services back.
+if [ "$refreshed" = yes ]; then
+    expect "(h) app-stop.sh" 0 sh scripts/stack/app-stop.sh
+    listed=$(running_services)
+    for service in postgres redis; do
+        if printf '%s\n' "$listed" | grep -qx "$service"; then
+            pass "(h) $service is still running"
+        else
+            fail "(h) $service is still running"
+        fi
+    done
+    for service in $APP_SERVICES; do
+        # An empty list would make "not listed" true for the wrong reason.
+        if [ -n "$listed" ] && ! printf '%s\n' "$listed" | grep -qx "$service"; then
+            pass "(h) $service is stopped"
+        else
+            fail "(h) $service is stopped"
+        fi
+    done
+    if [ "$apps_at_start" = yes ]; then
+        expect "(h) app-refresh.sh again, to leave the stack as it was found" 0 \
+            sh scripts/stack/app-refresh.sh
+    fi
+else
+    skip "(h) app-stop.sh (app-refresh.sh did not succeed here, so nothing is stopped)"
 fi
 
 # --- (a) the development database at the end ------------------------------------------------------
 after=$(counts)
 say "After:  $(printf '%s' "$after" | tr '\n' ' ')"
-if [ -n "$before" ] && [ "$before" = "$after" ]; then
-    pass "(a) schema version, datasets and events are the same as at the start"
+say "Compared: the schema version and the numbers of datasets and events. Row contents are not."
+if three_values "$before" && three_values "$after" && [ "$before" = "$after" ]; then
+    pass "(a) schema version, number of datasets and number of events are the same as at the start"
 else
-    fail "(a) schema version, datasets and events are the same as at the start"
+    fail "(a) schema version, number of datasets and number of events are the same as at the start"
 fi
 
-if [ "$failed" -eq 0 ]; then
-    say "RESULT: PASS"
-else
+if [ "$failed" -ne 0 ]; then
     say "RESULT: FAIL (details in $LOG)"
+    exit 1
 fi
-exit "$failed"
+if [ "$skipped" -ne 0 ]; then
+    say "RESULT: INCOMPLETE (every check that ran passed, but some were skipped: see SKIP above)"
+    exit 3
+fi
+say "RESULT: PASS"

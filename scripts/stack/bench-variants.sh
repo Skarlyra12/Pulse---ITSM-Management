@@ -6,7 +6,9 @@
 # The benchmark creates databases of its own (pulse_bench_<random>) in the local cluster
 # and removes each one itself. It does not read or write the development database.
 #
-# Mounts: the repository read-only at /repo, and dist/bench (git-ignored) writable at /out.
+# Mounts: three files read-only below /repo (the two benchmark programs and alembic.ini;
+# nothing else of the repository, so not its .env), and dist/bench (git-ignored) writable
+# at /out.
 # The benchmark writes its generated logs and staged uploads below its own repository
 # root, so a read-only root would stop it. Instead of opening the repository, the two
 # benchmark programs are copied to /out/work and run from there: everything they write
@@ -18,7 +20,11 @@ no_arguments "$@"
 require_postgres
 dc build api
 
+# The writable mount must be a real folder of this worktree: a link would hand the container
+# a writable folder somewhere else on the host.
+if [ -L dist ] || [ -L dist/bench ]; then die "dist or dist/bench is a symbolic link"; fi
 mkdir -p dist/bench
+if [ -L dist/bench ]; then die "dist/bench is a symbolic link"; fi
 
 # The image has no git: the benchmark records the commit from this variable.
 commit=$(git rev-parse HEAD 2>/dev/null || true)
@@ -28,7 +34,9 @@ commit=$(git rev-parse HEAD 2>/dev/null || true)
 # with the driver and the database name replaced; no credential is written here.
 # shellcheck disable=SC2016
 dc run --rm --no-deps -T \
-    -v "$ROOT":/repo:ro \
+    -v "$ROOT/scripts/benchmark_variants.py":/repo/scripts/benchmark_variants.py:ro \
+    -v "$ROOT/scripts/benchmark_ingestion.py":/repo/scripts/benchmark_ingestion.py:ro \
+    -v "$ROOT/apps/api/alembic.ini":/repo/apps/api/alembic.ini:ro \
     -v "$ROOT/dist/bench":/out \
     -e PULSE_BENCH_COMMIT="$commit" \
     api sh -c '
