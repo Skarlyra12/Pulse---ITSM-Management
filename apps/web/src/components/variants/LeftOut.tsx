@@ -49,7 +49,7 @@ export function LeftOut({
       ) : (
         <>
           {page.items.length > 0 ? (
-            <ul className={styles.groups} aria-label={title}>
+            <ul className={styles.groups} role="list" aria-label={title}>
               {page.items.map((variant) => (
                 <li key={variant.number} className={styles.group}>
                   <p>

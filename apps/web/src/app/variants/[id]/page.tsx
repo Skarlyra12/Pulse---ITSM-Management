@@ -6,7 +6,7 @@ import { everyActivity } from "@/components/variants/activities";
 import { GroupSimilar } from "@/components/variants/GroupSimilar";
 import { RankingView } from "@/components/variants/RankingView";
 import styles from "@/components/variants/variants.module.css";
-import { apiGet, type DatasetDetail, type VariantClusteringPage, type VariantGrouping } from "@/lib/api";
+import { apiGet, type DatasetDetail, type VariantClustering, type VariantClusteringPage, type VariantGrouping } from "@/lib/api";
 import { count, counted } from "@/lib/format";
 import { casesHref, NO_FILTER, type Query, readFilter } from "@/lib/variants";
 
@@ -38,6 +38,10 @@ export default async function VariantsPage({
   // Anything but a list counts as not loaded, never as "none yet".
   const grouped =
     clusterings.kind === "ok" && Array.isArray(clusterings.data.items) ? clusterings.data.items : null;
+  const newestId = grouped?.[0]?.id ?? null;
+  // Only the clustering itself says whether this version of the code made it.
+  const newest = newestId ? await apiGet<VariantClustering>(`/api/v1/variant-clusterings/${newestId}`) : null;
+  const current = newest?.kind === "ok" ? newest.data.current : null;
   if (dataset.kind === "not_found") notFound();
   const datasetName = dataset.kind === "ok" ? `${dataset.data.name} v${dataset.data.version}` : "the dataset";
 
@@ -77,7 +81,12 @@ export default async function VariantsPage({
         <p>
           <Link href={`/variants/${id}/compare`}>Compare two filters</Link>
         </p>
-        <GroupSimilar groupingId={id} clusteringId={grouped?.[0]?.id ?? null} unknown={grouped === null} />
+        <GroupSimilar
+          groupingId={id}
+          clusteringId={current ? newestId : null}
+          earlierId={current === false ? newestId : null}
+          unknown={grouped === null || (newestId !== null && current === null)}
+        />
       </section>
 
       <section className={ui.section} aria-labelledby="counts-title">

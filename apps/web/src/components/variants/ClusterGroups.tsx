@@ -45,7 +45,7 @@ function Members({ groupingId, clusteringId, threshold, representative }: Props 
     <>
       <p className={ui.meta}>Step numbers count the steps of variant {count(representative)}</p>
       {page.items.length > 0 ? (
-        <ul className={styles.members} aria-label={`Variants in the group of variant ${representative}`}>
+        <ul className={styles.members} role="list" aria-label={`Variants in the group of variant ${representative}`}>
           {page.items.map(({ variant }) => (
             <li key={variant.number}>
               <p>
@@ -132,7 +132,7 @@ export function ClusterGroups(props: Props) {
   return (
     <>
       {page.items.length > 0 ? (
-        <ul className={styles.groups} aria-label="Groups" aria-busy={page.loading}>
+        <ul className={styles.groups} role="list" aria-label="Groups" aria-busy={page.loading}>
           {page.items.map((cluster) => (
             <Group key={cluster.representative.number} {...props} cluster={cluster} />
           ))}

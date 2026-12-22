@@ -14,22 +14,18 @@ export function ClusterScope({ clustering }: { clustering: VariantClustering }) 
   // The ranking is the list of all variants.
   const all = <Link href={`/variants/${grouping_id}`}>{count(total)}</Link>;
   return (
-    <ul className={styles.lines} aria-label="Variants that take part">
+    <ul className={styles.lines} role="list" aria-label="Variants that take part">
       <li>
         {total === 0 ? (
-          "No variant takes part"
+          "There is no variant to group"
+        ) : total === 1 ? (
+          "The only variant has nothing to be grouped with"
         ) : taking === total ? (
-          total === 1 ? (
-            <>The {all} variant takes part</>
-          ) : (
-            <>
-              All {all} variants take part
-            </>
-          )
+          <>All {all} variants take part</>
         ) : (
           <>
             {taking === 0 ? "None" : count(taking)} of {taking === 0 ? "the " : null}
-            {all} {total === 1 ? "variant" : "variants"} {taking <= 1 ? "takes" : "take"} part
+            {all} variants {taking <= 1 ? "takes" : "take"} part
             {taking > 0
               ? `: those with at least ${counted(clustering.min_cases, "case")} and at most ${counted(clustering.max_steps, "step")}`
               : null}

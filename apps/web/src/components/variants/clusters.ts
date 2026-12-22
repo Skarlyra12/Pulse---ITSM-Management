@@ -49,7 +49,9 @@ export function leftOutSentence(
 ): string {
   const verb = part.variants === 1 ? "is" : "are";
   const cases = `with ${counted(part.cases, "case")} ${verb}`;
-  if (reason === "too_rare") return `${cases} left out as rare: fewer than ${counted(min_cases, "case")} each`;
+  if (reason === "too_rare") {
+    return `${cases} left out as rare: fewer than ${counted(min_cases, "case")}${part.variants === 1 ? "" : " each"}`;
+  }
   if (reason === "too_long") return `${cases} left out as long: more than ${counted(max_steps, "step")}`;
   return `${cases} left alone, with nothing to be compared with`;
 }

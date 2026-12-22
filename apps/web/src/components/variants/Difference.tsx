@@ -39,13 +39,14 @@ export function Difference({ groupingId, from, to }: { groupingId: string; from:
         what={`The difference of variant ${to}`}
         error={loaded.error}
         loading={loaded.attempt !== attempt}
+        retryName={`Try again for variant ${to}`}
         onRetry={() => setAttempt((n) => n + 1)}
       />
     );
   }
   if (!loaded.difference) return <p className={ui.meta}>Loading the difference</p>;
   return (
-    <ul className={styles.lines} aria-label={`Changes of variant ${to}`}>
+    <ul className={styles.lines} role="list" aria-label={`Changes of variant ${to}`}>
       {changeSentences(loaded.difference.changes).map((sentence, index) => (
         <li key={index}>{sentence}</li>
       ))}

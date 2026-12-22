@@ -13,12 +13,15 @@ import ui from "../../app/ui.module.css";
 export function GroupSimilar({
   groupingId,
   clusteringId,
+  earlierId = null,
   unknown,
 }: {
   groupingId: string;
-  /** The newest clustering, or null when there is none or it is not known. */
+  /** The newest clustering when this version of the code made it, otherwise null. */
   clusteringId: string | null;
-  /** The list of clusterings did not load. */
+  /** The newest clustering when an earlier version made it. */
+  earlierId?: string | null;
+  /** The clusterings, or the newest one, did not load. */
   unknown: boolean;
 }) {
   const id = useId();
@@ -63,6 +66,9 @@ export function GroupSimilar({
         >
           Group similar variants
         </button>
+        {earlierId ? (
+          <Link href={`/variant-clusterings/${earlierId}`}>Similar variants from an earlier version</Link>
+        ) : null}
       </div>
       {error ? (
         <div id={`${id}-refused`} className={ui.notice} role="alert">

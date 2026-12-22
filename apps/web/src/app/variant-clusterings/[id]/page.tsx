@@ -41,6 +41,8 @@ export default async function ClusteringPage({
   const clustering = found.data;
   const groupingId = clustering.grouping_id;
   const available = clustering.unavailable === null;
+  // An address that cannot be read loads nothing below the choice of a threshold.
+  const unreadable = available && threshold === null;
   const [grouping, head] = await Promise.all([
     apiGet<VariantGrouping>(`/api/v1/variant-groupings/${groupingId}`),
     available && threshold
@@ -49,7 +51,8 @@ export default async function ClusteringPage({
   ]);
   if (grouping.kind === "not_found") notFound();
   const unproven = grouping.kind === "ok" ? grouping.data.order_dependent_cases : 0;
-  const recorded = unproven > 0;
+  // An order that is not known to be certain is not shown as proven.
+  const recorded = grouping.kind !== "ok" || unproven > 0;
   const shared = { groupingId, clusteringId: clustering.id, recorded };
 
   return (
@@ -67,8 +70,11 @@ export default async function ClusteringPage({
         ) : (
           <>
             {threshold ? <p className={styles.lines}>{ruleSentence(threshold)}</p> : null}
-            <nav aria-label="Steps between a variant and the first of its group">
-              <ul className={styles.classes}>
+            <nav
+              aria-label="Steps between a variant and the first of its group"
+              aria-describedby={unreadable ? "threshold-unreadable" : undefined}
+            >
+              <ul className={styles.classes} role="list">
                 {THRESHOLDS.map((value) => (
                   <li key={value}>
                     <Link
@@ -82,6 +88,11 @@ export default async function ClusteringPage({
                 ))}
               </ul>
             </nav>
+            {unreadable ? (
+              <div id="threshold-unreadable" className={ui.notice} role="alert">
+                <p>This address cannot be read. Correct the number of steps (max_edits): choose 1, 2 or 3 steps above</p>
+              </div>
+            ) : null}
             <p className={ui.hint}>
               Each choice groups the variants anew: a larger number does not only merge groups
             </p>
@@ -89,9 +100,9 @@ export default async function ClusteringPage({
           </>
         )}
 
-        <ClusterScope clustering={clustering} />
+        {unreadable ? null : <ClusterScope clustering={clustering} />}
 
-        {recorded ? (
+        {unproven > 0 ? (
           <p className={styles.lines}>
             <span>
               Steps and differences are as recorded.{" "}
@@ -115,28 +126,22 @@ export default async function ClusteringPage({
         </p>
       </section>
 
-      {available ? (
+      {available && threshold ? (
         <section id="groups" className={ui.section} aria-labelledby="groups-title">
           <div className={ui.sectionHead}>
             <h2 id="groups-title">Groups</h2>
           </div>
-          {threshold ? (
-            <>
-              <p role="status">
-                {head?.kind === "ok" ? `${counted(head.data.clusters, "group")} at ${counted(threshold, "step")}` : ""}
-              </p>
-              <ClusterGroups key={threshold} {...shared} threshold={threshold} />
-            </>
-          ) : (
-            <div className={ui.notice} role="alert">
-              <p>This address cannot be read. Correct the number of steps (max_edits): choose 1, 2 or 3 steps above</p>
-            </div>
-          )}
+          <p role="status">
+            {head?.kind === "ok" ? `${counted(head.data.clusters, "group")} at ${counted(threshold, "step")}` : ""}
+          </p>
+          <ClusterGroups key={threshold} {...shared} threshold={threshold} />
         </section>
       ) : null}
 
       {REASONS.map((reason) =>
-        clustering.scope[reason].variants > 0 ? <LeftOut key={reason} {...shared} reason={reason} /> : null,
+        !unreadable && clustering.scope[reason].variants > 0 ? (
+          <LeftOut key={reason} {...shared} reason={reason} />
+        ) : null,
       )}
     </div>
   );
