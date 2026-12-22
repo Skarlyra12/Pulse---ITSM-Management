@@ -2329,16 +2329,17 @@ def test_a_refused_filter_names_a_rule_or_a_count_and_never_what_was_submitted(
         assert "secret" not in json.dumps(problem)
 
     too_many = [f"secret-{number}" for number in range(51)]
-    for params in ({"starts_with": too_many}, {"ends_with": too_many}):
-        problem = refused(api, RANKING, 422, grouping_id=grouping_id, params=params)
+    for names in ({"starts_with": too_many}, {"ends_with": too_many}):
+        problem = refused(api, RANKING, 422, grouping_id=grouping_id, params=names)
         assert "secret" not in json.dumps(problem)
-    for body in (
+    bodies: tuple[dict[str, object], ...] = (
         {"starts_with": too_many},
         {"starts_with": []},
         {"ends_with": ["x" * 4097]},
         {"secret_part": 1},
         {"period": {"from": good, "until": good}},
-    ):
+    )
+    for body in bodies:
         response = request_compare(api, grouping_id, body, {})
         assert response.status_code == 422, body
         assert "secret-0" not in response.text

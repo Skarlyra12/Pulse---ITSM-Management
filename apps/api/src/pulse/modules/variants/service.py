@@ -1015,10 +1015,11 @@ async def _largest_share(session: AsyncSession, found: VariantComparison) -> Lar
     display order, and in that row side A."""
     item = VariantComparisonItem
     mine = item.comparison_id == found.id
-    most_a, most_b = (
-        await session.execute(select(func.max(item.a_cases), func.max(item.b_cases)).where(mine))
-    ).one()
-    if most_a is None:
+    largest = select(
+        func.coalesce(func.max(item.a_cases), -1), func.coalesce(func.max(item.b_cases), -1)
+    ).where(mine)
+    most_a, most_b = (await session.execute(largest)).one()
+    if most_a < 0:  # no row at all
         return None
     a, b = found.totals["a"]["selected"], found.totals["b"]["selected"]
     # A side without a selected case has no shares.
