@@ -47,6 +47,11 @@ One new module, nine tables in three additive migrations, eighteen API paths, ei
 
 Only documents differ between these commits. No CI has run (EX-1). The gates of the closure documents are in their pull request.
 
+**Found after the merge: one intermittent web test.** `Ranking.test.tsx`, "reports a ranking that did not load as a failure, never as an
+empty one", failed once in `make check` on the first closure commit, which changes documents only: the status callback had not yet
+received the message that the page already showed. It passed in the run before and in the two runs after. Whether the test asserts too
+early or the page reports its status late is not examined. It has no backlog entry yet; that is the owner's decision.
+
 ## 4. Backlog entries of this phase
 
 All six are open. Their full text is in the [technical backlog](../../technical-backlog.md).
