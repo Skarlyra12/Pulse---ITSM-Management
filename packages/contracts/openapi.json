@@ -4459,6 +4459,676 @@
           }
         }
       }
+    },
+    "/api/v1/variant-groupings/{grouping_id}/clusterings": {
+      "post": {
+        "tags": [
+          "variants"
+        ],
+        "summary": "Group near-identical variants of one grouping",
+        "description": "Returns the job for this grouping and the configured budgets: a new one (202), one already pending or running (202), or the completed one whose clustering already exists (200). There is no body. Poll the job at `Location`. The guarantee, at `max_edits` 1: Every variant is within 1 step of the first one of its group. Two others in a group can be up to 2 steps apart. At another threshold the two numbers are `max_edits` and `max_edits_between_members`. A step is added, removed or replaced; two swapped steps count as two. Guaranteed: the distance of each member to its representative, the first one of its group. Not guaranteed: that two members are within `max_edits` of each other.",
+        "operationId": "request_clustering_api_v1_variant_groupings__grouping_id__clusterings_post",
+        "parameters": [
+          {
+            "name": "grouping_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Grouping Id"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VariantJob"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Already computed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VariantJob"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such resource.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A grouping of a version this code does not read (`grouping-not-supported`): request the grouping again.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "variants"
+        ],
+        "summary": "A grouping's clusterings, newest first",
+        "operationId": "list_clusterings_api_v1_variant_groupings__grouping_id__clusterings_get",
+        "parameters": [
+          {
+            "name": "grouping_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Grouping Id"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 8192
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VariantClusteringPage"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such resource.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/variant-clusterings/{clustering_id}": {
+      "get": {
+        "tags": [
+          "variants"
+        ],
+        "summary": "A clustering: budgets, scope, why there are no clusters, identity and checksum",
+        "description": "The guarantee, at `max_edits` 1: Every variant is within 1 step of the first one of its group. Two others in a group can be up to 2 steps apart. At another threshold the two numbers are `max_edits` and `max_edits_between_members`. A step is added, removed or replaced; two swapped steps count as two. Guaranteed: the distance of each member to its representative, the first one of its group. Not guaranteed: that two members are within `max_edits` of each other.",
+        "operationId": "get_clustering_api_v1_variant_clusterings__clustering_id__get",
+        "parameters": [
+          {
+            "name": "clustering_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Clustering Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VariantClustering"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such resource.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/variant-clusterings/{clustering_id}/clusters": {
+      "get": {
+        "tags": [
+          "variants"
+        ],
+        "summary": "The groups at one threshold, by the ranking position of their first variant",
+        "description": "The guarantee, at `max_edits` 1: Every variant is within 1 step of the first one of its group. Two others in a group can be up to 2 steps apart. At another threshold the two numbers are `max_edits` and `max_edits_between_members`. A step is added, removed or replaced; two swapped steps count as two. Guaranteed: the distance of each member to its representative, the first one of its group. Not guaranteed: that two members are within `max_edits` of each other.",
+        "operationId": "list_clusters_api_v1_variant_clusterings__clustering_id__clusters_get",
+        "parameters": [
+          {
+            "name": "clustering_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Clustering Id"
+            }
+          },
+          {
+            "name": "max_edits",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 3,
+              "minimum": 1,
+              "description": "The threshold: a member is at most this far from the first.",
+              "default": 1,
+              "title": "Max Edits"
+            },
+            "description": "The threshold: a member is at most this far from the first."
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 8192
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VariantClusterPage"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such resource.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/variant-clusterings/{clustering_id}/members": {
+      "get": {
+        "tags": [
+          "variants"
+        ],
+        "summary": "The variants of one group, by distance to its first variant, then position",
+        "description": "`representative` is the number of the group's first variant, which is listed first, at distance 0. A variant that represents no group at this threshold has an empty list. The guarantee, at `max_edits` 1: Every variant is within 1 step of the first one of its group. Two others in a group can be up to 2 steps apart. At another threshold the two numbers are `max_edits` and `max_edits_between_members`. A step is added, removed or replaced; two swapped steps count as two. Guaranteed: the distance of each member to its representative, the first one of its group. Not guaranteed: that two members are within `max_edits` of each other.",
+        "operationId": "list_cluster_members_api_v1_variant_clusterings__clustering_id__members_get",
+        "parameters": [
+          {
+            "name": "clustering_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Clustering Id"
+            }
+          },
+          {
+            "name": "representative",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "maximum": 2147483647,
+              "minimum": 1,
+              "title": "Representative"
+            }
+          },
+          {
+            "name": "max_edits",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 3,
+              "minimum": 1,
+              "description": "The threshold: a member is at most this far from the first.",
+              "default": 1,
+              "title": "Max Edits"
+            },
+            "description": "The threshold: a member is at most this far from the first."
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 8192
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VariantClusterMemberPage"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such resource.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/variant-clusterings/{clustering_id}/excluded": {
+      "get": {
+        "tags": [
+          "variants"
+        ],
+        "summary": "The variants that a clustering left out for one reason",
+        "description": "`too_long`: more steps than `max_steps`. `too_rare`: fewer cases than `min_cases`. `alone`: the one variant that was left when there are no clusters.",
+        "operationId": "list_left_out_api_v1_variant_clusterings__clustering_id__excluded_get",
+        "parameters": [
+          {
+            "name": "clustering_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Clustering Id"
+            }
+          },
+          {
+            "name": "reason",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "enum": [
+                "too_long",
+                "too_rare",
+                "alone"
+              ],
+              "type": "string",
+              "title": "Reason"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 8192
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VariantExcludedPage"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such resource.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/variant-groupings/{grouping_id}/variants/{number}/difference": {
+      "get": {
+        "tags": [
+          "variants"
+        ],
+        "summary": "The changes that turn one variant into another",
+        "description": "From the variant `from` to the variant `{number}`: one shortest list of steps kept, replaced, removed and added, always the same one. Computed on request and refused, before it is computed, if either variant has more steps than the clustering budget.",
+        "operationId": "get_difference_api_v1_variant_groupings__grouping_id__variants__number__difference_get",
+        "parameters": [
+          {
+            "name": "grouping_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Grouping Id"
+            }
+          },
+          {
+            "name": "number",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "maximum": 2147483647,
+              "minimum": 1,
+              "description": "The number of a variant.",
+              "title": "Number"
+            },
+            "description": "The number of a variant."
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "maximum": 2147483647,
+              "minimum": 1,
+              "description": "The number of a variant.",
+              "title": "From"
+            },
+            "description": "The number of a variant."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VariantDifference"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such resource.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Too many steps (`difference-too-long`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -8680,6 +9350,76 @@
         ],
         "title": "VariantCasePage"
       },
+      "VariantChange": {
+        "properties": {
+          "op": {
+            "type": "string",
+            "enum": [
+              "keep",
+              "replace",
+              "remove",
+              "add"
+            ],
+            "title": "Op"
+          },
+          "from_step": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "From Step",
+            "description": "The place in `from`, from 1."
+          },
+          "from_activity": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "From Activity"
+          },
+          "to_step": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "To Step",
+            "description": "The place in `to`, from 1."
+          },
+          "to_activity": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "To Activity"
+          }
+        },
+        "type": "object",
+        "required": [
+          "op",
+          "from_step",
+          "from_activity",
+          "to_step",
+          "to_activity"
+        ],
+        "title": "VariantChange",
+        "description": "One line of a difference. A side that does not have the step is null."
+      },
       "VariantClassTotals": {
         "properties": {
           "change": {
@@ -8715,6 +9455,334 @@
         ],
         "title": "VariantClassTotals",
         "description": "The variants of one class, and their selected cases on each side."
+      },
+      "VariantCluster": {
+        "properties": {
+          "representative": {
+            "$ref": "#/components/schemas/VariantRef",
+            "description": "The first one of the group in the ranking."
+          },
+          "variants": {
+            "type": "integer",
+            "title": "Variants",
+            "description": "Variants of the group, the representative included."
+          },
+          "cases": {
+            "type": "integer",
+            "title": "Cases",
+            "description": "Cases of those variants, of the whole grouping."
+          }
+        },
+        "type": "object",
+        "required": [
+          "representative",
+          "variants",
+          "cases"
+        ],
+        "title": "VariantCluster",
+        "description": "A representative and the variants within `max_edits` steps of it that joined it."
+      },
+      "VariantClusterMember": {
+        "properties": {
+          "variant": {
+            "$ref": "#/components/schemas/VariantRef"
+          },
+          "representative": {
+            "type": "integer",
+            "title": "Representative",
+            "description": "The number of the group's representative."
+          },
+          "distance": {
+            "type": "integer",
+            "title": "Distance",
+            "description": "Steps added, removed or replaced between this variant and the representative; 0 for the representative itself. It says nothing about the distance to another member."
+          }
+        },
+        "type": "object",
+        "required": [
+          "variant",
+          "representative",
+          "distance"
+        ],
+        "title": "VariantClusterMember"
+      },
+      "VariantClusterMemberPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/VariantClusterMember"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "VariantClusterMemberPage"
+      },
+      "VariantClusterPage": {
+        "properties": {
+          "max_edits": {
+            "type": "integer",
+            "title": "Max Edits",
+            "description": "The most steps between a member and its representative. Guaranteed."
+          },
+          "max_edits_between_members": {
+            "type": "integer",
+            "title": "Max Edits Between Members",
+            "description": "Two members of one group can be up to this many steps apart: twice `max_edits`."
+          },
+          "clusters": {
+            "type": "integer",
+            "title": "Clusters",
+            "description": "Groups at this threshold, on all pages."
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/VariantCluster"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "max_edits",
+          "max_edits_between_members",
+          "clusters",
+          "items",
+          "next_cursor"
+        ],
+        "title": "VariantClusterPage",
+        "description": "The groups at one threshold. The guarantee, at `max_edits` 1: Every variant is within 1 step of the first one of its group. Two others in a group can be up to 2 steps apart. At another threshold the two numbers are `max_edits` and `max_edits_between_members`. A step is added, removed or replaced; two swapped steps count as two. Guaranteed: the distance of each member to its representative, the first one of its group. Not guaranteed: that two members are within `max_edits` of each other."
+      },
+      "VariantClustering": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "grouping_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Grouping Id"
+          },
+          "max_variants": {
+            "type": "integer",
+            "title": "Max Variants",
+            "description": "The budget of variants that take part."
+          },
+          "max_steps": {
+            "type": "integer",
+            "title": "Max Steps",
+            "description": "The budget of steps in one variant."
+          },
+          "unavailable": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "too_few_variants",
+                  "too_many_distinct"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unavailable",
+            "description": "Why there are no clusters. Null when there are."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "min_cases": {
+            "type": "integer",
+            "title": "Min Cases",
+            "description": "Variants with fewer cases are left out as too rare. 1 leaves out none."
+          },
+          "scope": {
+            "$ref": "#/components/schemas/VariantClusteringScope"
+          },
+          "algorithm": {
+            "type": "string",
+            "title": "Algorithm"
+          },
+          "algorithm_version": {
+            "type": "string",
+            "title": "Algorithm Version"
+          },
+          "current": {
+            "type": "boolean",
+            "title": "Current",
+            "description": "Whether it comes from the version this code computes."
+          },
+          "checksum": {
+            "type": "string",
+            "title": "Checksum"
+          },
+          "library_versions": {
+            "$ref": "#/components/schemas/LibraryVersions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "grouping_id",
+          "max_variants",
+          "max_steps",
+          "unavailable",
+          "created_at",
+          "min_cases",
+          "scope",
+          "algorithm",
+          "algorithm_version",
+          "current",
+          "checksum",
+          "library_versions"
+        ],
+        "title": "VariantClustering"
+      },
+      "VariantClusteringPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/VariantClusteringSummary"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "VariantClusteringPage"
+      },
+      "VariantClusteringScope": {
+        "properties": {
+          "taking_part": {
+            "$ref": "#/components/schemas/VariantScopeCount",
+            "description": "Variants that are grouped."
+          },
+          "too_long": {
+            "$ref": "#/components/schemas/VariantScopeCount",
+            "description": "Left out: more than `max_steps` steps."
+          },
+          "too_rare": {
+            "$ref": "#/components/schemas/VariantScopeCount",
+            "description": "Left out: fewer than `min_cases` cases, to stay within `max_variants`."
+          },
+          "alone": {
+            "$ref": "#/components/schemas/VariantScopeCount",
+            "description": "Left out: the one variant that was left, with nothing to compare it with."
+          }
+        },
+        "type": "object",
+        "required": [
+          "taking_part",
+          "too_long",
+          "too_rare",
+          "alone"
+        ],
+        "title": "VariantClusteringScope",
+        "description": "Every variant of the grouping, and every case of one, is in exactly one of these."
+      },
+      "VariantClusteringSummary": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "grouping_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Grouping Id"
+          },
+          "max_variants": {
+            "type": "integer",
+            "title": "Max Variants",
+            "description": "The budget of variants that take part."
+          },
+          "max_steps": {
+            "type": "integer",
+            "title": "Max Steps",
+            "description": "The budget of steps in one variant."
+          },
+          "unavailable": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "too_few_variants",
+                  "too_many_distinct"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unavailable",
+            "description": "Why there are no clusters. Null when there are."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "grouping_id",
+          "max_variants",
+          "max_steps",
+          "unavailable",
+          "created_at"
+        ],
+        "title": "VariantClusteringSummary",
+        "description": "One clustering of near-identical variants. Another budget is another clustering."
       },
       "VariantComparison": {
         "properties": {
@@ -9017,6 +10085,67 @@
           "created_at"
         ],
         "title": "VariantComparisonSummary"
+      },
+      "VariantDifference": {
+        "properties": {
+          "from": {
+            "$ref": "#/components/schemas/VariantRef"
+          },
+          "to": {
+            "$ref": "#/components/schemas/VariantRef"
+          },
+          "distance": {
+            "type": "integer",
+            "title": "Distance",
+            "description": "Steps added, removed or replaced; `keep` does not count."
+          },
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/VariantChange"
+            },
+            "type": "array",
+            "title": "Changes",
+            "description": "In order, the kept steps included."
+          }
+        },
+        "type": "object",
+        "required": [
+          "from",
+          "to",
+          "distance",
+          "changes"
+        ],
+        "title": "VariantDifference",
+        "description": "One shortest list of operations that turns `from` into `to`, always the same one."
+      },
+      "VariantExcludedPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/VariantRef"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "VariantExcludedPage",
+        "description": "Variants that a clustering left out for one reason, by ranking position."
       },
       "VariantGrouping": {
         "properties": {
@@ -9426,6 +10555,30 @@
               }
             ],
             "description": "A comparison's filter B."
+          },
+          "max_variants": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Variants",
+            "description": "A clustering's budget of variants."
+          },
+          "max_steps": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Steps",
+            "description": "A clustering's budget of steps in one variant."
           }
         },
         "type": "object",
@@ -9605,6 +10758,24 @@
         ],
         "title": "VariantRef",
         "description": "A variant of one grouping, named by its number, which never changes with a filter."
+      },
+      "VariantScopeCount": {
+        "properties": {
+          "variants": {
+            "type": "integer",
+            "title": "Variants"
+          },
+          "cases": {
+            "type": "integer",
+            "title": "Cases"
+          }
+        },
+        "type": "object",
+        "required": [
+          "variants",
+          "cases"
+        ],
+        "title": "VariantScopeCount"
       },
       "VariantStatus": {
         "type": "string",

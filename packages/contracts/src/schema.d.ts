@@ -861,6 +861,127 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/variant-groupings/{grouping_id}/clusterings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A grouping's clusterings, newest first */
+        get: operations["list_clusterings_api_v1_variant_groupings__grouping_id__clusterings_get"];
+        put?: never;
+        /**
+         * Group near-identical variants of one grouping
+         * @description Returns the job for this grouping and the configured budgets: a new one (202), one already pending or running (202), or the completed one whose clustering already exists (200). There is no body. Poll the job at `Location`. The guarantee, at `max_edits` 1: Every variant is within 1 step of the first one of its group. Two others in a group can be up to 2 steps apart. At another threshold the two numbers are `max_edits` and `max_edits_between_members`. A step is added, removed or replaced; two swapped steps count as two. Guaranteed: the distance of each member to its representative, the first one of its group. Not guaranteed: that two members are within `max_edits` of each other.
+         */
+        post: operations["request_clustering_api_v1_variant_groupings__grouping_id__clusterings_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/variant-clusterings/{clustering_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A clustering: budgets, scope, why there are no clusters, identity and checksum
+         * @description The guarantee, at `max_edits` 1: Every variant is within 1 step of the first one of its group. Two others in a group can be up to 2 steps apart. At another threshold the two numbers are `max_edits` and `max_edits_between_members`. A step is added, removed or replaced; two swapped steps count as two. Guaranteed: the distance of each member to its representative, the first one of its group. Not guaranteed: that two members are within `max_edits` of each other.
+         */
+        get: operations["get_clustering_api_v1_variant_clusterings__clustering_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/variant-clusterings/{clustering_id}/clusters": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The groups at one threshold, by the ranking position of their first variant
+         * @description The guarantee, at `max_edits` 1: Every variant is within 1 step of the first one of its group. Two others in a group can be up to 2 steps apart. At another threshold the two numbers are `max_edits` and `max_edits_between_members`. A step is added, removed or replaced; two swapped steps count as two. Guaranteed: the distance of each member to its representative, the first one of its group. Not guaranteed: that two members are within `max_edits` of each other.
+         */
+        get: operations["list_clusters_api_v1_variant_clusterings__clustering_id__clusters_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/variant-clusterings/{clustering_id}/members": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The variants of one group, by distance to its first variant, then position
+         * @description `representative` is the number of the group's first variant, which is listed first, at distance 0. A variant that represents no group at this threshold has an empty list. The guarantee, at `max_edits` 1: Every variant is within 1 step of the first one of its group. Two others in a group can be up to 2 steps apart. At another threshold the two numbers are `max_edits` and `max_edits_between_members`. A step is added, removed or replaced; two swapped steps count as two. Guaranteed: the distance of each member to its representative, the first one of its group. Not guaranteed: that two members are within `max_edits` of each other.
+         */
+        get: operations["list_cluster_members_api_v1_variant_clusterings__clustering_id__members_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/variant-clusterings/{clustering_id}/excluded": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The variants that a clustering left out for one reason
+         * @description `too_long`: more steps than `max_steps`. `too_rare`: fewer cases than `min_cases`. `alone`: the one variant that was left when there are no clusters.
+         */
+        get: operations["list_left_out_api_v1_variant_clusterings__clustering_id__excluded_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/variant-groupings/{grouping_id}/variants/{number}/difference": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The changes that turn one variant into another
+         * @description From the variant `from` to the variant `{number}`: one shortest list of steps kept, replaced, removed and added, always the same one. Computed on request and refused, before it is computed, if either variant has more steps than the clustering budget.
+         */
+        get: operations["get_difference_api_v1_variant_groupings__grouping_id__variants__number__difference_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2822,6 +2943,31 @@ export interface components {
             next_cursor: string | null;
         };
         /**
+         * VariantChange
+         * @description One line of a difference. A side that does not have the step is null.
+         */
+        VariantChange: {
+            /**
+             * Op
+             * @enum {string}
+             */
+            op: "keep" | "replace" | "remove" | "add";
+            /**
+             * From Step
+             * @description The place in `from`, from 1.
+             */
+            from_step: number | null;
+            /** From Activity */
+            from_activity: string | null;
+            /**
+             * To Step
+             * @description The place in `to`, from 1.
+             */
+            to_step: number | null;
+            /** To Activity */
+            to_activity: string | null;
+        };
+        /**
          * VariantClassTotals
          * @description The variants of one class, and their selected cases on each side.
          */
@@ -2837,6 +2983,178 @@ export interface components {
             a_cases: number;
             /** B Cases */
             b_cases: number;
+        };
+        /**
+         * VariantCluster
+         * @description A representative and the variants within `max_edits` steps of it that joined it.
+         */
+        VariantCluster: {
+            /** @description The first one of the group in the ranking. */
+            representative: components["schemas"]["VariantRef"];
+            /**
+             * Variants
+             * @description Variants of the group, the representative included.
+             */
+            variants: number;
+            /**
+             * Cases
+             * @description Cases of those variants, of the whole grouping.
+             */
+            cases: number;
+        };
+        /** VariantClusterMember */
+        VariantClusterMember: {
+            variant: components["schemas"]["VariantRef"];
+            /**
+             * Representative
+             * @description The number of the group's representative.
+             */
+            representative: number;
+            /**
+             * Distance
+             * @description Steps added, removed or replaced between this variant and the representative; 0 for the representative itself. It says nothing about the distance to another member.
+             */
+            distance: number;
+        };
+        /** VariantClusterMemberPage */
+        VariantClusterMemberPage: {
+            /** Items */
+            items: components["schemas"]["VariantClusterMember"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /**
+         * VariantClusterPage
+         * @description The groups at one threshold. The guarantee, at `max_edits` 1: Every variant is within 1 step of the first one of its group. Two others in a group can be up to 2 steps apart. At another threshold the two numbers are `max_edits` and `max_edits_between_members`. A step is added, removed or replaced; two swapped steps count as two. Guaranteed: the distance of each member to its representative, the first one of its group. Not guaranteed: that two members are within `max_edits` of each other.
+         */
+        VariantClusterPage: {
+            /**
+             * Max Edits
+             * @description The most steps between a member and its representative. Guaranteed.
+             */
+            max_edits: number;
+            /**
+             * Max Edits Between Members
+             * @description Two members of one group can be up to this many steps apart: twice `max_edits`.
+             */
+            max_edits_between_members: number;
+            /**
+             * Clusters
+             * @description Groups at this threshold, on all pages.
+             */
+            clusters: number;
+            /** Items */
+            items: components["schemas"]["VariantCluster"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /** VariantClustering */
+        VariantClustering: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Grouping Id
+             * Format: uuid
+             */
+            grouping_id: string;
+            /**
+             * Max Variants
+             * @description The budget of variants that take part.
+             */
+            max_variants: number;
+            /**
+             * Max Steps
+             * @description The budget of steps in one variant.
+             */
+            max_steps: number;
+            /**
+             * Unavailable
+             * @description Why there are no clusters. Null when there are.
+             */
+            unavailable: ("too_few_variants" | "too_many_distinct") | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Min Cases
+             * @description Variants with fewer cases are left out as too rare. 1 leaves out none.
+             */
+            min_cases: number;
+            scope: components["schemas"]["VariantClusteringScope"];
+            /** Algorithm */
+            algorithm: string;
+            /** Algorithm Version */
+            algorithm_version: string;
+            /**
+             * Current
+             * @description Whether it comes from the version this code computes.
+             */
+            current: boolean;
+            /** Checksum */
+            checksum: string;
+            library_versions: components["schemas"]["LibraryVersions"];
+        };
+        /** VariantClusteringPage */
+        VariantClusteringPage: {
+            /** Items */
+            items: components["schemas"]["VariantClusteringSummary"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /**
+         * VariantClusteringScope
+         * @description Every variant of the grouping, and every case of one, is in exactly one of these.
+         */
+        VariantClusteringScope: {
+            /** @description Variants that are grouped. */
+            taking_part: components["schemas"]["VariantScopeCount"];
+            /** @description Left out: more than `max_steps` steps. */
+            too_long: components["schemas"]["VariantScopeCount"];
+            /** @description Left out: fewer than `min_cases` cases, to stay within `max_variants`. */
+            too_rare: components["schemas"]["VariantScopeCount"];
+            /** @description Left out: the one variant that was left, with nothing to compare it with. */
+            alone: components["schemas"]["VariantScopeCount"];
+        };
+        /**
+         * VariantClusteringSummary
+         * @description One clustering of near-identical variants. Another budget is another clustering.
+         */
+        VariantClusteringSummary: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Grouping Id
+             * Format: uuid
+             */
+            grouping_id: string;
+            /**
+             * Max Variants
+             * @description The budget of variants that take part.
+             */
+            max_variants: number;
+            /**
+             * Max Steps
+             * @description The budget of steps in one variant.
+             */
+            max_steps: number;
+            /**
+             * Unavailable
+             * @description Why there are no clusters. Null when there are.
+             */
+            unavailable: ("too_few_variants" | "too_many_distinct") | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
         };
         /** VariantComparison */
         VariantComparison: {
@@ -2974,6 +3292,34 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+        };
+        /**
+         * VariantDifference
+         * @description One shortest list of operations that turns `from` into `to`, always the same one.
+         */
+        VariantDifference: {
+            from: components["schemas"]["VariantRef"];
+            to: components["schemas"]["VariantRef"];
+            /**
+             * Distance
+             * @description Steps added, removed or replaced; `keep` does not count.
+             */
+            distance: number;
+            /**
+             * Changes
+             * @description In order, the kept steps included.
+             */
+            changes: components["schemas"]["VariantChange"][];
+        };
+        /**
+         * VariantExcludedPage
+         * @description Variants that a clustering left out for one reason, by ranking position.
+         */
+        VariantExcludedPage: {
+            /** Items */
+            items: components["schemas"]["VariantRef"][];
+            /** Next Cursor */
+            next_cursor: string | null;
         };
         /** VariantGrouping */
         VariantGrouping: {
@@ -3160,6 +3506,16 @@ export interface components {
             a?: components["schemas"]["CaseFilterView"] | null;
             /** @description A comparison's filter B. */
             b?: components["schemas"]["CaseFilterView"] | null;
+            /**
+             * Max Variants
+             * @description A clustering's budget of variants.
+             */
+            max_variants?: number | null;
+            /**
+             * Max Steps
+             * @description A clustering's budget of steps in one variant.
+             */
+            max_steps?: number | null;
         };
         /**
          * VariantJobTimings
@@ -3238,6 +3594,13 @@ export interface components {
              * @description Up to 30 activity names; the steps are paged.
              */
             first_steps: string[];
+        };
+        /** VariantScopeCount */
+        VariantScopeCount: {
+            /** Variants */
+            variants: number;
+            /** Cases */
+            cases: number;
         };
         /**
          * VariantStatus
@@ -5862,6 +6225,399 @@ export interface operations {
             };
             /** @description No such resource. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Client error, as RFC 9457 problem details */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Server error, as RFC 9457 problem details */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    list_clusterings_api_v1_variant_groupings__grouping_id__clusterings_get: {
+        parameters: {
+            query?: {
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                grouping_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VariantClusteringPage"];
+                };
+            };
+            /** @description No such resource. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Client error, as RFC 9457 problem details */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Server error, as RFC 9457 problem details */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    request_clustering_api_v1_variant_groupings__grouping_id__clusterings_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                grouping_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Already computed. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VariantJob"];
+                };
+            };
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VariantJob"];
+                };
+            };
+            /** @description No such resource. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description A grouping of a version this code does not read (`grouping-not-supported`): request the grouping again. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Client error, as RFC 9457 problem details */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Server error, as RFC 9457 problem details */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    get_clustering_api_v1_variant_clusterings__clustering_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clustering_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VariantClustering"];
+                };
+            };
+            /** @description No such resource. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Client error, as RFC 9457 problem details */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Server error, as RFC 9457 problem details */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    list_clusters_api_v1_variant_clusterings__clustering_id__clusters_get: {
+        parameters: {
+            query?: {
+                /** @description The threshold: a member is at most this far from the first. */
+                max_edits?: number;
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                clustering_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VariantClusterPage"];
+                };
+            };
+            /** @description No such resource. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Client error, as RFC 9457 problem details */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Server error, as RFC 9457 problem details */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    list_cluster_members_api_v1_variant_clusterings__clustering_id__members_get: {
+        parameters: {
+            query: {
+                representative: number;
+                /** @description The threshold: a member is at most this far from the first. */
+                max_edits?: number;
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                clustering_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VariantClusterMemberPage"];
+                };
+            };
+            /** @description No such resource. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Client error, as RFC 9457 problem details */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Server error, as RFC 9457 problem details */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    list_left_out_api_v1_variant_clusterings__clustering_id__excluded_get: {
+        parameters: {
+            query: {
+                reason: "too_long" | "too_rare" | "alone";
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                clustering_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VariantExcludedPage"];
+                };
+            };
+            /** @description No such resource. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Client error, as RFC 9457 problem details */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Server error, as RFC 9457 problem details */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    get_difference_api_v1_variant_groupings__grouping_id__variants__number__difference_get: {
+        parameters: {
+            query: {
+                /** @description The number of a variant. */
+                from: number;
+            };
+            header?: never;
+            path: {
+                grouping_id: string;
+                /** @description The number of a variant. */
+                number: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VariantDifference"];
+                };
+            };
+            /** @description No such resource. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Too many steps (`difference-too-long`). */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

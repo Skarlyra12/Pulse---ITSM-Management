@@ -35,6 +35,8 @@ def test_variant_settings_have_the_documented_defaults(make_settings: SettingsFa
     assert settings.variants_lease_seconds == 600
     assert settings.variants_max_attempts == 3
     assert settings.variants_comparison_max_steps == 5_000_000
+    assert settings.variants_cluster_max_variants == 1_000
+    assert settings.variants_cluster_max_steps == 200
 
 
 @pytest.mark.parametrize(
@@ -45,6 +47,10 @@ def test_variant_settings_have_the_documented_defaults(make_settings: SettingsFa
         ("variants_max_attempts", 0),
         ("variants_max_attempts", 11),
         ("variants_comparison_max_steps", 0),
+        ("variants_cluster_max_variants", 0),
+        ("variants_cluster_max_steps", 0),
+        ("variants_cluster_max_variants", 10_001),
+        ("variants_cluster_max_steps", 1_001),
     ],
 )
 def test_variant_settings_are_bounded(
@@ -54,6 +60,13 @@ def test_variant_settings_are_bounded(
         make_settings(**{name: value})
 
 
+def test_the_largest_cluster_budgets_are_accepted(make_settings: SettingsFactory) -> None:
+    settings = make_settings(variants_cluster_max_variants=10_000, variants_cluster_max_steps=1_000)
+
+    assert settings.variants_cluster_max_variants == 10_000
+    assert settings.variants_cluster_max_steps == 1_000
+
+
 def test_variant_settings_are_read_from_prefixed_environment_variables(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -61,12 +74,16 @@ def test_variant_settings_are_read_from_prefixed_environment_variables(
     monkeypatch.setenv("PULSE_VARIANTS_LEASE_SECONDS", "30")
     monkeypatch.setenv("PULSE_VARIANTS_MAX_ATTEMPTS", "2")
     monkeypatch.setenv("PULSE_VARIANTS_COMPARISON_MAX_STEPS", "77")
+    monkeypatch.setenv("PULSE_VARIANTS_CLUSTER_MAX_VARIANTS", "33")
+    monkeypatch.setenv("PULSE_VARIANTS_CLUSTER_MAX_STEPS", "44")
 
     settings = load_settings()
 
     assert (settings.variants_max_events, settings.variants_lease_seconds) == (12345, 30)
     assert settings.variants_max_attempts == 2
     assert settings.variants_comparison_max_steps == 77
+    assert settings.variants_cluster_max_variants == 33
+    assert settings.variants_cluster_max_steps == 44
 
 
 def test_production_requires_json_logs(make_settings: SettingsFactory) -> None:

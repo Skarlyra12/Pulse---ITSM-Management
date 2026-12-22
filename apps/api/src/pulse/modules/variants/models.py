@@ -18,6 +18,13 @@ Migration 2 (``variant_comparison``) adds two tables, immutable in the same way:
 * ``variant_comparison_item``: each variant with a selected case on either side, in display
   order. It names a variant by number, without a foreign key (ADR-0040).
 
+Migration 3 (``variant_clustering``) adds two tables, immutable in the same way:
+
+* ``variant_clustering``: one result, with its budgets, its scope and why there are no clusters;
+* ``variant_cluster_member``: the representative of each variant taking part, for each threshold.
+  Variants are named by number, without a foreign key (ADR-0040). What was left out is not a
+  table: it follows from the grouping, the budgets and ``min_cases``.
+
 Whole numbers name activities and variants inside one grouping, so a sequence costs four bytes
 a step. Times are whole microseconds since the Unix epoch, UTC (``*_us``). Text that is sorted or
 compared has collation ``"C"``, which is UTF-8 byte order.
@@ -38,6 +45,7 @@ from sqlalchemy import (
     ForeignKeyConstraint,
     Index,
     Integer,
+    SmallInteger,
     String,
     Text,
     Uuid,
@@ -256,4 +264,51 @@ class VariantComparisonItem(Base):
         CheckConstraint("(could_be IS NOT NULL) = (change = 'undetermined')", name="could_be"),
         CheckConstraint("NOT unsure OR change = 'common'", name="unsure"),
         Index("uq_variant_comparison_item_variant", "comparison_id", "variant_number", unique=True),
+    )
+
+
+class VariantClustering(Base):
+    __tablename__ = "variant_clustering"
+
+    # uuid5 of the cache key: the same inputs always name the same result.
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True)
+    grouping_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("variant_grouping.id", ondelete="CASCADE")
+    )
+    cache_key: Mapped[str] = mapped_column(String(64), unique=True)
+    checksum: Mapped[str] = mapped_column(String(64))  # SHA-256 of the canonical result
+    algorithm: Mapped[str] = mapped_column(String(32))
+    algorithm_version: Mapped[str] = mapped_column(String(32))
+    schema_version: Mapped[int] = mapped_column(Integer)
+    max_variants: Mapped[int] = mapped_column(Integer)  # the budgets (ADR-0042)
+    max_steps: Mapped[int] = mapped_column(Integer)
+    min_cases: Mapped[int] = mapped_column(Integer)
+    unavailable: Mapped[str | None] = mapped_column(String(32))  # why there are no clusters
+    scope: Mapped[dict[str, Any]] = mapped_column(JSONB)  # variants and cases of each part
+    library_versions: Mapped[dict[str, Any]] = mapped_column(JSONB)  # not in the checksum
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    __table_args__ = (
+        CheckConstraint(
+            "unavailable IN ('too_few_variants', 'too_many_distinct')", name="unavailable"
+        ),
+        Index("ix_variant_clustering_grouping_created", "grouping_id", "created_at", "id"),
+    )
+
+
+class VariantClusterMember(Base):
+    __tablename__ = "variant_cluster_member"
+
+    clustering_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("variant_clustering.id", ondelete="CASCADE"), primary_key=True
+    )
+    max_edits: Mapped[int] = mapped_column(SmallInteger, primary_key=True)
+    variant_number: Mapped[int] = mapped_column(Integer, primary_key=True)  # no foreign key
+    representative: Mapped[int] = mapped_column(Integer)  # a representative names itself
+    distance: Mapped[int] = mapped_column(SmallInteger)
+
+    __table_args__ = (
+        CheckConstraint("max_edits BETWEEN 1 AND 3", name="max_edits"),
+        CheckConstraint("distance BETWEEN 0 AND max_edits", name="distance"),
+        CheckConstraint("(distance = 0) = (variant_number = representative)", name="itself"),
     )

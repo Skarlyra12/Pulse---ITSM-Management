@@ -1,0 +1,40 @@
+{
+  "items": [
+    {
+      "number": 7,
+      "position": 5,
+      "cases": 2,
+      "step_count": 4,
+      "first_steps": [
+        "A",
+        "X",
+        "Y",
+        "Z"
+      ]
+    },
+    {
+      "number": 4,
+      "position": 6,
+      "cases": 1,
+      "step_count": 3,
+      "first_steps": [
+        "A",
+        "B",
+        "D"
+      ]
+    },
+    {
+      "number": 6,
+      "position": 7,
+      "cases": 1,
+      "step_count": 4,
+      "first_steps": [
+        "A",
+        "X",
+        "Y",
+        "D"
+      ]
+    }
+  ],
+  "next_cursor": null
+}

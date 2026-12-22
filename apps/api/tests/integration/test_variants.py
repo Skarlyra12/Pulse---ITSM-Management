@@ -10,6 +10,7 @@ import base64
 import csv
 import json
 import threading
+import time
 import uuid
 from collections import Counter
 from collections.abc import Callable, Iterator
@@ -43,7 +44,9 @@ from pulse.modules.variants import pipeline as variants_pipeline
 from pulse.modules.variants import service, tasks
 from pulse.modules.variants.api import get_variants_queue
 from pulse.modules.variants.engine import ALGORITHM_VERSION, Grouping, canonical_json, group
+from pulse.modules.variants.engine import clustering as clustering_engine
 from pulse.modules.variants.engine import comparison as comparison_engine
+from pulse.modules.variants.engine.distance import difference as engine_difference
 from pulse.modules.variants.engine.filters import CaseFilter
 from pulse.modules.variants.identity import GROUPING_NAMESPACE, grouping_cache_key, grouping_id_for
 from pulse.modules.variants.jobs import JOBS, claim
@@ -51,6 +54,8 @@ from pulse.modules.variants.models import (
     Variant,
     VariantActivity,
     VariantCase,
+    VariantClustering,
+    VariantClusterMember,
     VariantComparison,
     VariantComparisonItem,
     VariantGrouping,
@@ -59,6 +64,7 @@ from pulse.modules.variants.models import (
     VariantStatus,
 )
 from pulse.modules.variants.pipeline import (
+    ClusteringComputation,
     ComparisonComputation,
     GroupingComputation,
     VariantPipeline,
@@ -1081,11 +1087,16 @@ def test_a_job_for_another_algorithm_version_fails_explicitly(
 
 @pytest.mark.parametrize("kind", [VariantKind.CLUSTERING])
 def test_a_kind_of_job_that_this_worker_does_not_run_fails_explicitly(
-    ingestion_settings: Settings, tiny: uuid.UUID, sync_engine: Engine, kind: VariantKind
+    ingestion_settings: Settings,
+    tiny: uuid.UUID,
+    sync_engine: Engine,
+    kind: VariantKind,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     job_id = _pending(ingestion_settings, tiny)
     with sync_engine.begin() as connection:
         connection.execute(update(VariantJob).values(kind=kind))
+    monkeypatch.delitem(variants_pipeline.COMPUTATIONS, kind)  # as an older worker would be
 
     assert VariantPipeline(sync_engine, ingestion_settings).run(job_id) is Outcome.FAILED
     job = _job(sync_engine, job_id)
@@ -1627,8 +1638,16 @@ def test_a_list_that_outlasts_the_provenance_timeout_is_a_problem(
     grouping_id = grouped(api, tiny)
     job = request(api, tiny).json()["id"]
     comparison_id = compared(api, grouping_id, {}, {})
+    clustering_id = clustered(ingestion_settings, variant_queue, grouping_id)
     since = {"from": "2026-01-01T00:00:00Z"}
-    requests = [
+    one, members = {"clustering_id": clustering_id}, "variant_cluster_member"
+    requests: list[tuple[str, dict[str, Any], dict[str, Any], str]] = [
+        (CLUSTERINGS, {"grouping_id": grouping_id}, {}, "variant_clustering"),
+        (CLUSTERING, one, {}, "variant_clustering"),
+        (CLUSTERS, one, {}, members),
+        (MEMBERS, one, {"representative": 1}, members),
+        (EXCLUDED, one, {"reason": "too_long"}, "variant"),
+        (DIFFERENCE, {"grouping_id": grouping_id, "number": 1}, {"from": 2}, "variant"),
         (RANKING, {"grouping_id": grouping_id}, since, "variant_case"),
         (CASES, {"grouping_id": grouping_id}, since, "variant_case"),
         (COMPARISONS, {"grouping_id": grouping_id}, {}, "variant_comparison"),
@@ -1657,6 +1676,7 @@ def test_a_list_that_outlasts_the_provenance_timeout_is_a_problem(
     both: dict[str, Any] = {"json": {"a": {}, "b": {}}}
     for table in ("variant_grouping", "variant_activity"):
         sent.append(("POST", COMPARISONS, {"grouping_id": grouping_id}, both, table))
+    sent.append(("POST", CLUSTERINGS, {"grouping_id": grouping_id}, {}, "variant_grouping"))
     try:
         with TestClient(app) as client:
             for method, template, values, arguments, table in sent:
@@ -1782,7 +1802,15 @@ def test_the_new_paths_are_documented_and_nothing_else_is_asked_for(api: Contrac
         "/api/v1/variant-comparisons/{comparison_id}": ["get"],
         "/api/v1/variant-comparisons/{comparison_id}/variants": ["get"],
         "/api/v1/variant-comparisons/{comparison_id}/cases": ["get"],
+        "/api/v1/variant-groupings/{grouping_id}/clusterings": ["get", "post"],
+        "/api/v1/variant-clusterings/{clustering_id}": ["get"],
+        "/api/v1/variant-clusterings/{clustering_id}/clusters": ["get"],
+        "/api/v1/variant-clusterings/{clustering_id}/members": ["get"],
+        "/api/v1/variant-clusterings/{clustering_id}/excluded": ["get"],
+        "/api/v1/variant-groupings/{grouping_id}/variants/{number}/difference": ["get"],
     }
+    clusterings = paths["/api/v1/variant-groupings/{grouping_id}/clusterings"]["post"]
+    assert "requestBody" not in clusterings  # the budgets come from the settings
     post = paths["/api/v1/datasets/{dataset_id}/variants"]["post"]
     assert "requestBody" not in post  # there is one configuration
     post = paths["/api/v1/variant-groupings/{grouping_id}/comparisons"]["post"]
@@ -2601,4 +2629,586 @@ def test_the_recorded_answers_of_comparisons_are_what_the_api_gives(
     )
     assert_recorded("ranking-filtered", ranking)
     assert_recorded("cases-filtered", cases)
+    assert not DIFFERING, f"not the committed answers: {DIFFERING}; the new ones: {WRITTEN_HERE}"
+
+
+# --- clusters of near-identical variants and differences (ADR-0042) ------------------------
+
+CLUSTERINGS = GROUPING + "/clusterings"
+CLUSTERING = "/api/v1/variant-clusterings/{clustering_id}"
+CLUSTERS = CLUSTERING + "/clusters"
+MEMBERS = CLUSTERING + "/members"
+EXCLUDED = CLUSTERING + "/excluded"
+DIFFERENCE = ONE_VARIANT + "/difference"
+
+# The sentence of the interface specification (Similar variants, item 3).
+GUARANTEE = (
+    "Every variant is within 1 step of the first one of its group. Two others in a group can be "
+    "up to 2 steps apart."
+)
+REASONS = ("too_long", "too_rare", "alone")
+
+
+def request_cluster(api: ContractClient, grouping_id: str) -> Any:
+    return api.call("POST", CLUSTERINGS, CLUSTERINGS.format(grouping_id=grouping_id))
+
+
+def clustered(
+    settings: Settings, queue: InlineVariantQueue, grouping_id: str, **budgets: int
+) -> str:
+    """The ID of a clustering under these budgets, requested and computed."""
+    changed = {f"variants_cluster_{name}": value for name, value in budgets.items()}
+    with api_with(settings.model_copy(update=changed), queue) as api:
+        response = request_cluster(api, grouping_id)
+        assert response.status_code in (200, 202), response.text
+        job = response.json()
+    assert job["status"] == "completed", job
+    assert set(job["input"]) == {"a", "b", "max_variants", "max_steps"}
+    return str(job["outcome_id"])
+
+
+def sequences_of(api: ContractClient, grouping_id: str) -> dict[str, dict[str, Any]]:
+    """Each variant's ranking row by its sequence written as letters."""
+    return {
+        "".join(item["variant"]["first_steps"]): item["variant"]
+        for item in pages(api, RANKING, grouping_id=grouping_id)
+    }
+
+
+def reconcile_clustering(
+    api: ContractClient, clustering_id: str
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Every list of a clustering against its numbers: (the clustering, its members and the
+    variants left out, by position as the fixtures name them)."""
+    found = get(api, CLUSTERING, clustering_id=clustering_id)
+    scope, grouping_id = found["scope"], found["grouping_id"]
+    grouping = get(api, GROUPING, grouping_id=grouping_id)
+    assert sum(part["variants"] for part in scope.values()) == grouping["variants"]
+    assert sum(part["cases"] for part in scope.values()) == grouping["cases_with_steps"]
+
+    ranking = pages(api, RANKING, grouping_id=grouping_id)
+    position = {item["variant"]["number"]: item["position"] for item in ranking}
+    seen: dict[str, Any] = {}
+    for reason in REASONS:
+        params = {"reason": reason, "limit": 1}
+        left = pages(api, EXCLUDED, clustering_id=clustering_id, params=params)
+        assert (len(left), sum(item["cases"] for item in left)) == (
+            scope[reason]["variants"],
+            scope[reason]["cases"],
+        )
+        seen[reason] = [item["position"] for item in left]
+
+    members: dict[str, dict[str, list[int]]] = {}
+    for max_edits in (1, 2, 3):
+        params = {"max_edits": max_edits, "limit": 1}
+        first = get(api, CLUSTERS, clustering_id=clustering_id, params=params)
+        assert (first["max_edits"], first["max_edits_between_members"]) == (
+            max_edits,
+            2 * max_edits,
+        )
+        clusters = pages(api, CLUSTERS, clustering_id=clustering_id, params=params)
+        assert first["clusters"] == len(clusters)
+        heads = [cluster["representative"]["position"] for cluster in clusters]
+        assert heads == sorted(heads)
+        assert sum(c["variants"] for c in clusters) == scope["taking_part"]["variants"]
+        assert sum(c["cases"] for c in clusters) == scope["taking_part"]["cases"]
+        for cluster in clusters:
+            head = cluster["representative"]["number"]
+            listed = pages(
+                api,
+                MEMBERS,
+                clustering_id=clustering_id,
+                params={"max_edits": max_edits, "representative": head, "limit": 1},
+            )
+            assert len(listed) == cluster["variants"]
+            assert sum(m["variant"]["cases"] for m in listed) == cluster["cases"]
+            assert listed[0]["variant"]["number"] == head
+            order = [(m["distance"], m["variant"]["position"]) for m in listed]
+            assert order == sorted(order)
+            for member in listed:
+                assert member["representative"] == head
+                members.setdefault(str(max_edits), {})[str(member["variant"]["position"])] = [
+                    position[head],
+                    member["distance"],
+                ]
+    seen["members"] = members
+    return found, seen
+
+
+@pytest.mark.parametrize("name", ["clusters", "all-distinct", "one-left"])
+def test_the_cluster_fixtures_are_served_as_worked_out_by_hand(
+    name: str,
+    ingestion_settings: Settings,
+    api: ContractClient,
+    variant_queue: InlineVariantQueue,
+    import_dataset: Callable[..., uuid.UUID],  # noqa: F811
+) -> None:
+    fixture = json.loads((FIXTURES / name / "expected.json").read_text())
+    grouping_id = grouped(api, import_fixture(import_dataset, name))
+    ranking = get(api, RANKING, grouping_id=grouping_id)
+    made: dict[str, dict[str, Any]] = {}
+    for expected in fixture["clusterings"]:
+        budgets = {name_: expected[name_] for name_ in ("max_variants", "max_steps")}
+        clustering_id = clustered(ingestion_settings, variant_queue, grouping_id, **budgets)
+        found, seen = reconcile_clustering(api, clustering_id)
+
+        assert seen["members"] == expected.get("members", {})
+        assert found["unavailable"] == expected.get("unavailable")
+        assert found["min_cases"] == expected["min_cases"]
+        assert {name_: found[name_] for name_ in budgets} == budgets
+        assert found["current"] is True
+        for reason in REASONS:
+            assert seen[reason] == expected.get(reason, [])
+        made[clustering_id] = found
+        # A changed budget is another clustering, and leaves the earlier ones as they were.
+        for earlier, before in made.items():
+            assert get(api, CLUSTERING, clustering_id=earlier) == before
+    assert len(made) == len(fixture["clusterings"])
+    listed = pages(api, CLUSTERINGS, grouping_id=grouping_id, params={"limit": 1})
+    assert [item["id"] for item in listed] == list(reversed(made))
+    assert get(api, RANKING, grouping_id=grouping_id) == ranking
+
+    if name == "clusters":
+        by_sequence = sequences_of(api, grouping_id)
+        compared_pairs = 0
+        for source, target, lines in fixture["differences"]:
+            if source not in by_sequence or target not in by_sequence:
+                continue
+            found = get(
+                api,
+                DIFFERENCE,
+                grouping_id=grouping_id,
+                number=by_sequence[target]["number"],
+                params={"from": by_sequence[source]["number"]},
+            )
+            written = [
+                " ".join(
+                    [change["op"]]
+                    + [a for a in (change["from_activity"], change["to_activity"]) if a]
+                )
+                for change in found["changes"]
+            ]
+            # The fixture writes a kept step once.
+            assert [w[: len("keep X")] if w.startswith("keep") else w for w in written] == lines
+            assert found["distance"] == sum(not line.startswith("keep") for line in lines)
+            assert found["from"] == by_sequence[source]
+            assert found["to"] == by_sequence[target]
+            compared_pairs += 1
+        assert compared_pairs == 4
+
+
+def log_of(tmp_path: Path, cases: dict[str, list[str]]) -> Path:
+    """A log with these steps per case, one second apart."""
+    path = tmp_path / "events.csv"
+    with path.open("w", newline="", encoding="utf-8") as target:
+        writer = csv.writer(target)
+        writer.writerow(["case_id", "activity", "timestamp", "lifecycle"])
+        for case, steps in cases.items():
+            for second, activity in enumerate(steps):
+                moment = f"2026-03-02T09:{second // 60:02}:{second % 60:02}+00:00"
+                writer.writerow([case, activity, moment, ""])
+    return path
+
+
+def test_a_difference_is_computed_off_the_loop_up_to_the_budget_and_refused_above_it(
+    ingestion_settings: Settings,
+    api: ContractClient,
+    variant_queue: InlineVariantQueue,
+    import_dataset: Callable[..., uuid.UUID],  # noqa: F811
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    at_budget = ["A"] * 200
+    path = log_of(
+        tmp_path,
+        {"P": at_budget, "Q": [*at_budget, "A"], "R": [*at_budget[:-1], "B"]},
+    )
+    grouping_id = grouped(api, import_dataset(path, "long"))
+    numbers = {
+        (
+            v["variant"]["step_count"],
+            get(
+                api,
+                STEPS,
+                grouping_id=grouping_id,
+                number=v["variant"]["number"],
+                params={"limit": 500},
+            )["items"][-1]["activity"],
+        ): v["variant"]["number"]
+        for v in pages(api, RANKING, grouping_id=grouping_id)
+    }
+    plain, longer, replaced = numbers[200, "A"], numbers[201, "A"], numbers[200, "B"]
+    real = engine_difference
+    on_a_loop: list[bool] = []
+
+    def watched(*args: Any) -> Any:
+        try:
+            asyncio.get_running_loop()
+            on_a_loop.append(True)
+        except RuntimeError:
+            on_a_loop.append(False)
+        return real(*args)
+
+    monkeypatch.setattr(service, "difference", watched)
+    found = get(api, DIFFERENCE, grouping_id=grouping_id, number=replaced, params={"from": plain})
+    assert (found["distance"], len(found["changes"])) == (1, 200)
+    assert found["changes"][-1] == {
+        "op": "replace",
+        "from_step": 200,
+        "from_activity": "A",
+        "to_step": 200,
+        "to_activity": "B",
+    }
+    for source, target in ((plain, longer), (longer, plain)):
+        problem = refused(
+            api,
+            DIFFERENCE,
+            422,
+            grouping_id=grouping_id,
+            number=target,
+            params={"from": source},
+        )
+        assert problem["type"] == "urn:pulse:problem:difference-too-long"
+        assert "200" in problem["detail"]
+    assert on_a_loop == [False]  # once, in a worker thread: a refused one is never computed
+
+    clustering_id = clustered(ingestion_settings, variant_queue, grouping_id)
+    _, seen = reconcile_clustering(api, clustering_id)
+    assert len(seen["too_long"]) == 1
+
+
+def _pending_clustering(settings: Settings, grouping_id: str) -> uuid.UUID:
+    async def run() -> uuid.UUID:
+        engine = create_async_engine(settings)
+        try:
+            async with create_sessionmaker(engine)() as session:
+                job, _ = await service.request_clustering(
+                    session, settings, RecordingQueue(), uuid.UUID(grouping_id)
+                )
+                return job.id
+        finally:
+            await engine.dispose()
+
+    return asyncio.run(run())
+
+
+def _clusterings_stored(engine: Engine) -> tuple[int, int]:
+    with Session(engine) as session:
+        clusterings, members = (
+            int(session.scalar(select(func.count()).select_from(table)) or 0)
+            for table in (VariantClustering, VariantClusterMember)
+        )
+    return clusterings, members
+
+
+@pytest.fixture
+def clusters_grouping(
+    api: ContractClient,
+    import_dataset: Callable[..., uuid.UUID],  # noqa: F811
+) -> str:
+    return grouped(api, import_fixture(import_dataset, "clusters"))
+
+
+def test_the_lease_is_renewed_during_a_computation_longer_than_it(
+    ingestion_settings: Settings,
+    clusters_grouping: str,
+    sync_engine: Engine,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    short = ingestion_settings.model_copy(update={"variants_lease_seconds": 1})
+    job_id = _pending_clustering(short, clusters_grouping)
+    real = clustering_engine.cluster
+    taken: list[object] = []
+
+    def slow(variants: pl.DataFrame, most: int, steps: int, progress: Callable[[], None]) -> Any:
+        def step() -> None:
+            time.sleep(0.3)
+            with sync_engine.begin() as connection:  # another worker tries, and must not get it
+                taken.append(claim(connection, job_id, "worker-b", 300))
+            progress()
+
+        return real(variants, most, steps, step)
+
+    monkeypatch.setattr(clustering_engine, "cluster", slow)
+
+    assert VariantPipeline(sync_engine, short).run(job_id) is Outcome.COMPLETED
+    assert len(taken) == 7  # 2.1 seconds of rows, on a lease of 1
+    assert set(taken) == {None}
+    job = _job(sync_engine, job_id)
+    assert job is not None
+    assert job.attempts == 1
+
+
+def test_the_lease_is_not_renewed_for_every_row(
+    ingestion_settings: Settings,
+    clusters_grouping: str,
+    sync_engine: Engine,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    job_id = _pending_clustering(ingestion_settings, clusters_grouping)
+    real = VariantPipeline._heartbeat
+    renewals: list[int] = []
+
+    def counted(self: VariantPipeline, job: Any) -> None:
+        renewals.append(1)
+        real(self, job)
+
+    monkeypatch.setattr(VariantPipeline, "_heartbeat", counted)
+
+    assert VariantPipeline(sync_engine, ingestion_settings).run(job_id) is Outcome.COMPLETED
+    # Seven rows in far less than the interval: only the start, the end of the read and the
+    # publication's eve renew.
+    assert len(renewals) == 3
+
+
+def test_a_lost_lease_ends_the_computation_and_stores_nothing(
+    ingestion_settings: Settings,
+    clusters_grouping: str,
+    sync_engine: Engine,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    short = ingestion_settings.model_copy(update={"variants_lease_seconds": 1})
+    job_id = _pending_clustering(short, clusters_grouping)
+    real = clustering_engine.cluster
+    rows: list[int] = []
+
+    def stolen(variants: pl.DataFrame, most: int, steps: int, progress: Callable[[], None]) -> Any:
+        def step() -> None:
+            rows.append(1)
+            _steal_the_lease(sync_engine, job_id)
+            time.sleep(0.3)  # past the interval, so that this call renews
+            progress()
+
+        return real(variants, most, steps, step)
+
+    monkeypatch.setattr(clustering_engine, "cluster", stolen)
+
+    assert VariantPipeline(sync_engine, short).run(job_id) is Outcome.SKIPPED
+    assert len(rows) == 1
+    assert _clusterings_stored(sync_engine) == (0, 0)
+
+
+def test_a_clustering_job_that_cannot_run_or_must_not_be_stored_fails_with_a_stable_code(
+    ingestion_settings: Settings,
+    clusters_grouping: str,
+    api: ContractClient,
+    sync_engine: Engine,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    older = _copy_of_the_grouping(sync_engine, clusters_grouping, "0.9.0")
+    problem = request_cluster(api, older)
+    assert problem.status_code == 409
+    assert problem.json()["type"] == "urn:pulse:problem:grouping-not-supported"
+
+    def outcome_of(**changes: Any) -> tuple[Outcome, str | None]:
+        job_id = _pending_clustering(ingestion_settings, clusters_grouping)
+        if changes:
+            with sync_engine.begin() as connection:
+                connection.execute(
+                    update(VariantJob).where(VariantJob.id == job_id).values(**changes)
+                )
+        outcome = VariantPipeline(sync_engine, ingestion_settings).run(job_id)
+        job = _job(sync_engine, job_id)
+        assert job is not None
+        return outcome, job.error_code
+
+    for changes, code in (
+        ({"grouping_id": uuid.UUID(older)}, "algorithm_version_mismatch"),
+        ({"grouping_id": uuid.uuid4()}, "grouping_not_found"),
+        ({"config": {"max_variants": 7, "max_steps": 7}}, "grouping_changed"),
+        ({"algorithm_version": "0.9.0"}, "algorithm_version_mismatch"),
+    ):
+        assert outcome_of(**changes) == (Outcome.FAILED, code), changes
+
+    real = clustering_engine.cluster
+
+    def corrupted(*args: Any) -> Any:
+        result = real(*args)
+        return replace(result, members=result.members.slice(1))
+
+    with monkeypatch.context() as patch:
+        patch.setattr(clustering_engine, "cluster", corrupted)
+        assert outcome_of() == (Outcome.FAILED, "invariant_violation")
+    assert _clusterings_stored(sync_engine) == (0, 0)
+
+    assert outcome_of() == (Outcome.COMPLETED, None)
+    stored = _clusterings_stored(sync_engine)
+    assert stored == (1, 21)  # seven variants, three thresholds
+    with sync_engine.begin() as connection:
+        connection.execute(update(VariantJob).values(status=VariantStatus.FAILED))
+    with monkeypatch.context() as patch:
+        patch.setattr(ClusteringComputation, "checksum", lambda self, result: "0" * 64)
+        assert outcome_of() == (Outcome.FAILED, "internal_error")
+    assert _clusterings_stored(sync_engine) == stored
+
+
+def test_stored_clusterings_are_immutable_constrained_and_leave_with_the_dataset(
+    ingestion_settings: Settings,
+    clusters_grouping: str,
+    api: ContractClient,
+    variant_queue: InlineVariantQueue,
+    sync_engine: Engine,
+) -> None:
+    clustering_id = clustered(ingestion_settings, variant_queue, clusters_grouping)
+    for statement in (
+        "UPDATE variant_clustering SET min_cases = min_cases",
+        "UPDATE variant_cluster_member SET distance = distance",
+    ):
+        with pytest.raises(DBAPIError, match="immutable"), sync_engine.begin() as connection:
+            connection.execute(text(statement))
+
+    insert = text(
+        "INSERT INTO variant_cluster_member SELECT id, CAST(:edits AS smallint), "
+        "CAST(:number AS integer), CAST(:head AS integer), CAST(:distance AS smallint) "
+        "FROM variant_clustering"
+    )
+    good = {"edits": 1, "number": 100, "head": 1, "distance": 1}
+    for wrong, constraint in (
+        ({"edits": 0, "head": 100, "distance": 0}, "ck_variant_cluster_member_max_edits"),
+        ({"edits": 4}, "ck_variant_cluster_member_max_edits"),
+        ({"distance": 2}, "ck_variant_cluster_member_distance"),
+        ({"distance": -1}, "ck_variant_cluster_member_distance"),
+        ({"distance": 0}, "ck_variant_cluster_member_itself"),
+        ({"head": 100}, "ck_variant_cluster_member_itself"),
+        ({"number": 1, "head": 2}, "pk_variant_cluster_member"),
+    ):
+        with pytest.raises(IntegrityError, match=constraint), sync_engine.begin() as connection:
+            connection.execute(insert, {**good, **wrong})
+    copy = (
+        "INSERT INTO variant_clustering SELECT gen_random_uuid(), grouping_id, {key}, checksum, "
+        "algorithm, algorithm_version, schema_version, max_variants, max_steps, min_cases, "
+        "{unavailable}, scope, library_versions, created_at FROM variant_clustering"
+    )
+    for key, unavailable, constraint in (
+        ("cache_key", "unavailable", "uq_variant_clustering_cache_key"),
+        ("'x'", "'none'", "ck_variant_clustering_unavailable"),
+    ):
+        with pytest.raises(IntegrityError, match=constraint), sync_engine.begin() as connection:
+            connection.execute(text(copy.format(key=key, unavailable=unavailable)))
+
+    for template, values in (
+        (CLUSTERING, {}),
+        (CLUSTERS, {}),
+        (MEMBERS, {"params": {"representative": 1}}),
+        (EXCLUDED, {"params": {"reason": "alone"}}),
+    ):
+        problem = refused(api, template, 404, clustering_id=uuid.uuid4(), **values)
+        assert problem["type"] == "urn:pulse:problem:variant-clustering-not-found"
+    refused(api, MEMBERS, 404, clustering_id=clustering_id, params={"representative": 99})
+    refused(api, CLUSTERS, 422, clustering_id=clustering_id, params={"max_edits": 4})
+    forged = encode_cursor(
+        ["1", 1], scope=cursor_scope("variant-cluster-members/1", clustering_id, 1, 1)
+    )
+    params = {"representative": 1, "cursor": forged}
+    refused(api, MEMBERS, 400, clustering_id=clustering_id, params=params)
+    for number, source in ((99, 1), (1, 99)):  # an unknown variant on either side
+        problem = refused(
+            api,
+            DIFFERENCE,
+            404,
+            grouping_id=clusters_grouping,
+            number=number,
+            params={"from": source},
+        )
+        assert problem["type"] == "urn:pulse:problem:variant-not-found"
+    itself = get(api, DIFFERENCE, grouping_id=clusters_grouping, number=1, params={"from": 1})
+    assert itself["distance"] == 0
+    assert {change["op"] for change in itself["changes"]} == {"keep"}
+    assert len(itself["changes"]) == itself["from"]["step_count"]
+    joined = sequences_of(api, clusters_grouping)["ABC"]["number"]  # a member at 1 edit
+    nobody = {"representative": joined, "max_edits": 1}
+    assert get(api, MEMBERS, clustering_id=clustering_id, params=nobody) == {
+        "items": [],
+        "next_cursor": None,
+    }
+
+    demo = ingestion_settings.model_copy(update={"mode": Mode.DEMO, "docs_enabled": False})
+    with api_with(demo, variant_queue) as demo_api:
+        refusal = demo_api.client.post(CLUSTERINGS.format(grouping_id=clusters_grouping))
+        assert refusal.json()["type"] == "urn:pulse:problem:demo-read-only"
+        assert get(demo_api, CLUSTERS, clustering_id=clustering_id)["items"]
+
+    with sync_engine.begin() as connection:
+        connection.execute(text("DELETE FROM dataset"))
+    assert _clusterings_stored(sync_engine) == (0, 0)
+
+
+def test_the_contract_states_the_guarantee_and_claims_no_more(api: ContractClient) -> None:
+    paths, schemas = api.document["paths"], api.document["components"]["schemas"]
+    described = [
+        paths[path][method]["description"]
+        for path, method in (
+            ("/api/v1/variant-groupings/{grouping_id}/clusterings", "post"),
+            (CLUSTERING, "get"),
+            (CLUSTERS, "get"),
+            (MEMBERS, "get"),
+        )
+    ]
+    described.append(schemas["VariantClusterPage"]["description"])
+    for description in described:
+        assert GUARANTEE in description
+    every = json.dumps(
+        [described]
+        + [schema for name, schema in schemas.items() if name.startswith("VariantCluster")]
+    ).lower()
+    for claim_of_more in ("equivalent", "all within", "the same group of"):
+        assert claim_of_more not in every
+    page = schemas["VariantClusterPage"]
+    assert {"max_edits", "max_edits_between_members"} <= set(page["required"])
+
+
+def test_the_recorded_answers_of_clusters_are_what_the_api_gives(
+    ingestion_settings: Settings,
+    api: ContractClient,
+    variant_queue: InlineVariantQueue,
+    clusters_grouping: str,
+    import_dataset: Callable[..., uuid.UUID],  # noqa: F811
+) -> None:
+    DIFFERING.clear()
+    job = request_cluster(api, clusters_grouping).json()
+    clustering_id = job["outcome_id"]
+    assert_recorded("clustering-job", get(api, JOB, job_id=job["id"]))
+    assert_recorded("clustering", get(api, CLUSTERING, clustering_id=clustering_id))
+    assert_recorded("clusters", get(api, CLUSTERS, clustering_id=clustering_id))
+    head = sequences_of(api, clusters_grouping)["ABCD"]["number"]
+    params = {"representative": head, "max_edits": 1}
+    assert_recorded(
+        "cluster-members", get(api, MEMBERS, clustering_id=clustering_id, params=params)
+    )
+    left = clustered(
+        ingestion_settings, variant_queue, clusters_grouping, max_variants=3, max_steps=4
+    )
+    assert_recorded("clustering-left-out", get(api, CLUSTERING, clustering_id=left))
+    for reason in ("too_long", "too_rare"):
+        answer = get(api, EXCLUDED, clustering_id=left, params={"reason": reason})
+        assert answer["items"], reason
+        assert_recorded(f"excluded-{reason.replace('_', '-')}", answer)
+    assert_recorded("clustering-list", get(api, CLUSTERINGS, grouping_id=clusters_grouping))
+    distinct = grouped(api, import_fixture(import_dataset, "all-distinct"))
+    none = clustered(ingestion_settings, variant_queue, distinct, max_variants=2)
+    assert_recorded("clustering-unavailable", get(api, CLUSTERING, clustering_id=none))
+    numbers = sequences_of(api, clusters_grouping)
+    difference = get(
+        api,
+        DIFFERENCE,
+        grouping_id=clusters_grouping,
+        number=numbers["ACBD"]["number"],
+        params={"from": head},
+    )
+    assert_recorded("difference", difference)
+
+    # Answers of the ranking pages: nothing to note, order-dependent cases, and no variant.
+    plain = grouped(api, import_fixture(import_dataset, "ranking-and-ties"))
+    assert_recorded("grouping-plain", get(api, GROUPING, grouping_id=plain))
+    empty = get(api, RANKING, grouping_id=plain, params={"from": "2030-01-01T00:00:00Z"})
+    assert (empty["items"], empty["totals"]["selected"]) == ([], 0)
+    assert_recorded("ranking-empty", empty)
+    together = grouped(api, import_fixture(import_dataset, "same-instant"))
+    dependent = get(api, RANKING, grouping_id=together, params={"limit": 3})
+    first = dependent["items"][0]
+    assert first["order_dependent_cases"] > 0
+    assert_recorded("ranking-order-dependent", dependent)
+    one = get(api, ONE_VARIANT, grouping_id=together, number=first["variant"]["number"])
+    assert one["order_dependent_cases"] > 0
+    assert_recorded("variant-order-dependent", one)
     assert not DIFFERING, f"not the committed answers: {DIFFERING}; the new ones: {WRITTEN_HERE}"

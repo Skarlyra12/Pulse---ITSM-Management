@@ -1,0 +1,16 @@
+{
+  "number": 1,
+  "position": 1,
+  "cases": 2,
+  "step_count": 3,
+  "first_steps": [
+    "Categorise",
+    "Register",
+    "Close"
+  ],
+  "rank": 1,
+  "tied": true,
+  "order_dependent_cases": 1,
+  "repeated": [],
+  "cases_with_steps": 7
+}
