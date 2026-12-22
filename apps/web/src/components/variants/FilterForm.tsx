@@ -2,6 +2,7 @@
 
 import { type FormEvent, useId, useState } from "react";
 
+import { count } from "@/lib/format";
 import {
   type CaseFilter,
   isBefore,
@@ -17,6 +18,12 @@ type Errors = { from?: string; to?: string; starts_with?: string; ends_with?: st
 
 const TIME_HINT = "Write a UTC time as 2026-03-02 or 2026-03-02 09:00:00";
 
+/** What the summary of a closed step list says. */
+function summaryOf(chosen: string[]): string {
+  if (chosen.length === 0) return "any activity";
+  return chosen.length === 1 ? chosen[0]! : `${chosen[0]} and ${count(chosen.length - 1)} more`;
+}
+
 function Steps({
   legend,
   note,
@@ -24,6 +31,7 @@ function Steps({
   chosen,
   onChange,
   failed,
+  errors,
   error,
 }: {
   legend: string;
@@ -33,62 +41,80 @@ function Steps({
   onChange: (next: string[]) => void;
   /** The activities could not be loaded: an empty list is then not evidence of none. */
   failed: boolean;
+  /** The errors of the last check: a new object each time, so that each check opens again. */
+  errors: Errors;
   error?: string;
 }) {
   const id = useId();
   const [search, setSearch] = useState("");
+  const [open, setOpen] = useState(Boolean(error));
+  const [checked, setChecked] = useState(errors);
+  if (checked !== errors) {
+    setChecked(errors);
+    if (error) setOpen(true);
+  }
   const needle = search.trim().toLocaleLowerCase();
   const names = [...new Set([...chosen.filter((name) => !choices.includes(name)), ...choices])];
   const shown = names.filter((name) => name.toLocaleLowerCase().includes(needle));
+  const summary = `${legend}: ${summaryOf(chosen)}`;
   return (
-    <fieldset className={`${ui.fieldset} ${styles.wide}`} aria-describedby={error ? `${id}-error` : undefined}>
-      <legend className={ui.label}>{legend}</legend>
-      {note ? <p className={ui.hint}>{note}</p> : null}
+    <div className={styles.stepColumn}>
       {failed ? (
-        <div className={ui.notice} role="alert">
-          <p>The activities could not be loaded; reload the page to choose a {legend.toLowerCase()}</p>
-        </div>
-      ) : (
         <>
-          <label className={ui.hint} htmlFor={`${id}-search`}>
-            Narrow the list of {legend.toLowerCase()} activities
-          </label>
-          <input
-            id={`${id}-search`}
-            type="search"
-            aria-invalid={error ? true : undefined}
-            aria-describedby={error ? `${id}-error` : undefined}
-            className={ui.input}
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-          />
-          {shown.length === 0 ? <p className={ui.meta}>No activity matches</p> : null}
-          <ul className={styles.checklist}>
-            {shown.map((name) => (
-              <li key={name}>
-                <label>
-                  <input
-                    type="checkbox"
-                    checked={chosen.includes(name)}
-                    onChange={(event) =>
-                      onChange(
-                        event.target.checked ? [...chosen, name] : chosen.filter((other) => other !== name),
-                      )
-                    }
-                  />
-                  <span>{name}</span>
-                </label>
-              </li>
-            ))}
-          </ul>
+          <p className={styles.chosen}>{summary}</p>
+          <div className={ui.notice} role="alert">
+            <p>The activities could not be loaded; reload the page to choose a {legend.toLowerCase()}</p>
+          </div>
         </>
+      ) : (
+        <details open={open} onToggle={(event) => setOpen(event.currentTarget.open)}>
+          <summary className={styles.summary}>{summary}</summary>
+          <fieldset
+            className={`${ui.fieldset} ${styles.stepList}`}
+            aria-describedby={error ? `${id}-error` : undefined}
+          >
+            <legend className={ui.visuallyHidden}>{legend}</legend>
+            <label className={ui.hint} htmlFor={`${id}-search`}>
+              Narrow the list of {legend.toLowerCase()} activities
+            </label>
+            <input
+              id={`${id}-search`}
+              type="search"
+              aria-invalid={error ? true : undefined}
+              aria-describedby={error ? `${id}-error` : undefined}
+              className={ui.input}
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+            />
+            {shown.length === 0 ? <p className={ui.meta}>No activity matches</p> : null}
+            <ul className={styles.checklist}>
+              {shown.map((name) => (
+                <li key={name}>
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={chosen.includes(name)}
+                      onChange={(event) =>
+                        onChange(
+                          event.target.checked ? [...chosen, name] : chosen.filter((other) => other !== name),
+                        )
+                      }
+                    />
+                    <span>{name}</span>
+                  </label>
+                </li>
+              ))}
+            </ul>
+          </fieldset>
+        </details>
       )}
       {error ? (
-        <p id={`${id}-error`} className={ui.fail} role="alert">
+        <p id={`${id}-error`} className={styles.fieldError} role="alert">
           {error}
         </p>
       ) : null}
-    </fieldset>
+      {note ? <p className={ui.hint}>{note}</p> : null}
+    </div>
   );
 }
 
@@ -177,7 +203,7 @@ export function FilterForm({
               onChange={(event) => setDraft({ ...draft, [name]: event.target.value })}
             />
             {errors[name] ? (
-              <p id={`${id}-${name}-error`} className={ui.fail} role="alert">
+              <p id={`${id}-${name}-error`} className={styles.fieldError} role="alert">
                 {errors[name]}
               </p>
             ) : null}
@@ -191,6 +217,7 @@ export function FilterForm({
           chosen={draft.starts_with}
           onChange={(starts_with) => setDraft({ ...draft, starts_with })}
           failed={activitiesFailed}
+          errors={errors}
           error={errors.starts_with}
         />
         <Steps
@@ -200,6 +227,7 @@ export function FilterForm({
           chosen={draft.ends_with}
           onChange={(ends_with) => setDraft({ ...draft, ends_with })}
           failed={activitiesFailed}
+          errors={errors}
           error={errors.ends_with}
         />
       </div>

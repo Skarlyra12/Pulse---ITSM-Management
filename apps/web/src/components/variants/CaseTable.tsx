@@ -31,7 +31,10 @@ export function CaseTable({
   groupingId,
   filtered = false,
   filter = NO_FILTER,
+  variantColumn = true,
 }: {
+  /** False where every case belongs to the variant of the page. */
+  variantColumn?: boolean;
   path: string;
   datasetId: string;
   groupingId: string;
@@ -51,9 +54,11 @@ export function CaseTable({
             <thead>
               <tr>
                 <th scope="col">Case</th>
-                <th scope="col" className={ui.numeric}>
-                  Variant
-                </th>
+                {variantColumn ? (
+                  <th scope="col" className={ui.numeric}>
+                    Variant
+                  </th>
+                ) : null}
                 <th scope="col">Start</th>
                 <th scope="col">End</th>
                 <th scope="col" className={ui.numeric}>
@@ -71,20 +76,22 @@ export function CaseTable({
                       {row.case_id}
                     </Link>
                   </th>
-                  <td className={ui.numeric}>
-                    {row.variant_number === null ? (
-                      "none"
-                    ) : (
-                      <Link
-                        href={withQuery(
-                          `/variants/${groupingId}/variants/${row.variant_number}`,
-                          filterParams(filter),
-                        )}
-                      >
-                        {count(row.variant_number)}
-                      </Link>
-                    )}
-                  </td>
+                  {variantColumn ? (
+                    <td className={ui.numeric}>
+                      {row.variant_number === null ? (
+                        "none"
+                      ) : (
+                        <Link
+                          href={withQuery(
+                            `/variants/${groupingId}/variants/${row.variant_number}`,
+                            filterParams(filter),
+                          )}
+                        >
+                          {count(row.variant_number)}
+                        </Link>
+                      )}
+                    </td>
+                  ) : null}
                   <td className={`${ui.mono} ${ui.nowrap}`}>{instant(row.started_at)}</td>
                   <td className={`${ui.mono} ${ui.nowrap}`}>{instant(row.ended_at)}</td>
                   <td className={ui.numeric}>{count(row.other_events)}</td>

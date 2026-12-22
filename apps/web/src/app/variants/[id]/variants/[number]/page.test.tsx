@@ -49,6 +49,22 @@ describe("the page of one variant", () => {
     );
   });
 
+  it("lists its cases without a column that would repeat the variant", async () => {
+    await renderPage();
+    await screen.findByRole("link", { name: "Events of case L1" });
+    expect(screen.queryByRole("columnheader", { name: "Variant" })).toBeNull();
+    expect(screen.getByRole("columnheader", { name: "Case" })).toBeTruthy();
+    const hrefs = screen.getAllByRole("link").map((link) => link.getAttribute("href")!);
+    expect(hrefs.filter((href) => href.startsWith("/variants/g/variants/"))).toEqual([]);
+  });
+
+  it("heads each section like the older pages do", async () => {
+    await renderPage();
+    for (const heading of screen.getAllByRole("heading", { level: 2 })) {
+      expect(heading.parentElement!.className).toContain("sectionHead");
+    }
+  });
+
   it("says nothing of a recorded order or of repetitions when there are none", async () => {
     await renderPage();
     expect(screen.getByRole("heading", { name: "Steps" })).toBeTruthy();
@@ -57,17 +73,10 @@ describe("the page of one variant", () => {
     expect(screen.queryByRole("heading", { name: "Activities that repeat" })).toBeNull();
   });
 
-  it("keeps the reader's filter on the way back and to a variant of a case", async () => {
+  it("keeps the reader's filter on the way back", async () => {
     await renderPage({ ends_with: "Ship" });
     expect(screen.getByRole("link", { name: "Back to the variants" }).getAttribute("href")).toBe(
       "/variants/g?ends_with=Ship",
     );
-    await screen.findByRole("link", { name: "Events of case L1" });
-    const toVariant = screen
-      .getAllByRole("link")
-      .map((link) => link.getAttribute("href")!)
-      .filter((href) => href.startsWith("/variants/g/variants/"));
-    expect(toVariant.length).toBeGreaterThan(0);
-    expect(toVariant.every((href) => href.endsWith("?ends_with=Ship"))).toBe(true);
   });
 });

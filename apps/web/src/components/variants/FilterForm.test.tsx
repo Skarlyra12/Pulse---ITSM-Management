@@ -83,6 +83,68 @@ describe("the filter form", () => {
     }
   });
 
+  const disclosure = (step: "First step" | "Last step") =>
+    screen.getByText(new RegExp(`^${step}: `), { selector: "summary" }).closest("details")!;
+
+  it("keeps the step lists closed, and says in each summary what is chosen", async () => {
+    const user = userEvent.setup();
+    form({ activities: ["Register", "Check", "Close"] });
+    expect(disclosure("First step").open).toBe(false);
+    expect(disclosure("Last step").open).toBe(false);
+    const summary = disclosure("First step").querySelector("summary")!;
+    expect(summary.textContent).toBe("First step: any activity");
+    await user.click(summary);
+    expect(disclosure("First step").open).toBe(true);
+    await user.click(group("First step").getByRole("checkbox", { name: "Register" }));
+    expect(summary.textContent).toBe("First step: Register");
+    await user.click(group("First step").getByRole("checkbox", { name: "Check" }));
+    await user.click(group("First step").getByRole("checkbox", { name: "Close" }));
+    expect(summary.textContent).toBe("First step: Register and 2 more");
+  });
+
+  it("keeps the disclosure and the focus when the filter is applied and cleared", async () => {
+    const user = userEvent.setup();
+    const view = render(
+      <FilterForm filter={NO_FILTER} activities={names} activitiesFailed={false} onApply={() => {}} />,
+    );
+    await user.click(disclosure("First step").querySelector("summary")!);
+    const apply = screen.getByRole("button", { name: "Apply the filter" });
+    await user.click(apply);
+    for (const filter of [{ ...NO_FILTER, starts_with: ["Check"] }, NO_FILTER]) {
+      view.rerender(<FilterForm filter={filter} activities={names} activitiesFailed={false} onApply={() => {}} />);
+      expect(disclosure("First step").open).toBe(true);
+      expect(document.activeElement).toBe(apply);
+    }
+  });
+
+  it("opens a disclosure that has an error, with the error outside it", () => {
+    form({ unreadable: ["Last step"] });
+    expect(disclosure("Last step").open).toBe(true);
+    expect(disclosure("First step").open).toBe(false);
+    expect(screen.getByRole("alert").closest("details")).toBeNull();
+  });
+
+  it("opens a closed disclosure each time submitting finds an error there", async () => {
+    const user = userEvent.setup();
+    const many = Array.from({ length: 51 }, (_, i) => `a${i}`);
+    form({ filter: { ...NO_FILTER, starts_with: many }, activities: many });
+    const submit = screen.getByRole("button", { name: "Apply the filter" });
+    for (let round = 0; round < 2; round++) {
+      await user.click(submit);
+      expect(disclosure("First step").open).toBe(true);
+      expect(screen.getByRole("alert").textContent).toBe("Choose at most 50 activities");
+      await user.click(disclosure("First step").querySelector("summary")!);
+      expect(disclosure("First step").open).toBe(false);
+    }
+  });
+
+  it("writes field errors in their own style, not that of a status label", async () => {
+    form({ unreadable: ["From", "Last step"] });
+    const alerts = screen.getAllByRole("alert");
+    expect(alerts).toHaveLength(2);
+    for (const alert of alerts) expect(alert.className).toContain("fieldError");
+  });
+
   it("narrows the list of activities", async () => {
     form();
     await userEvent.type(screen.getByLabelText("Narrow the list of first step activities"), "zz");
@@ -98,7 +160,10 @@ describe("the filter form", () => {
 
   it("says when the activities did not load, instead of offering none", () => {
     form({ activities: [], activitiesFailed: true });
-    expect(screen.getAllByText(/The activities could not be loaded/)).toHaveLength(2);
+    const notices = screen.getAllByText(/The activities could not be loaded/);
+    expect(notices).toHaveLength(2);
+    // Seen without opening anything.
+    for (const notice of notices) expect(notice.closest("details")).toBeNull();
     expect(screen.queryByRole("checkbox")).toBeNull();
   });
 });
