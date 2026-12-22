@@ -56,7 +56,7 @@ async function press(page: Page, target: Locator, key: "Enter" | "Space") {
 const ranking = (page: Page) => page.getByRole("region", { name: "Ranking", exact: true });
 const summary = (page: Page, step: string) => page.locator("summary", { hasText: `${step}: ` });
 const stepList = (page: Page, step: string) => page.locator("details").filter({ has: summary(page, step) });
-const SELECTED ="3 of 4 cases selected, 1 borderline";
+const SELECTED = "3 of 4 cases selected, 1 borderline";
 
 test("find variants, filter them, open one, and follow it to a case and its events", async ({ page }) => {
   test.setTimeout(180_000);
