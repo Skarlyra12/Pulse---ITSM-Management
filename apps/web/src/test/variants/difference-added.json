@@ -1,0 +1,65 @@
+{
+  "from": {
+    "number": 2,
+    "position": 1,
+    "cases": 5,
+    "step_count": 4,
+    "first_steps": [
+      "A",
+      "B",
+      "C",
+      "D"
+    ]
+  },
+  "to": {
+    "number": 3,
+    "position": 4,
+    "cases": 2,
+    "step_count": 5,
+    "first_steps": [
+      "A",
+      "B",
+      "C",
+      "D",
+      "D"
+    ]
+  },
+  "distance": 1,
+  "changes": [
+    {
+      "op": "keep",
+      "from_step": 1,
+      "from_activity": "A",
+      "to_step": 1,
+      "to_activity": "A"
+    },
+    {
+      "op": "keep",
+      "from_step": 2,
+      "from_activity": "B",
+      "to_step": 2,
+      "to_activity": "B"
+    },
+    {
+      "op": "keep",
+      "from_step": 3,
+      "from_activity": "C",
+      "to_step": 3,
+      "to_activity": "C"
+    },
+    {
+      "op": "keep",
+      "from_step": 4,
+      "from_activity": "D",
+      "to_step": 4,
+      "to_activity": "D"
+    },
+    {
+      "op": "add",
+      "from_step": null,
+      "from_activity": null,
+      "to_step": 5,
+      "to_activity": "D"
+    }
+  ]
+}
