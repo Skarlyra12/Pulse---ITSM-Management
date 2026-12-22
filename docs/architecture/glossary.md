@@ -88,8 +88,9 @@ never silently.
   source order, which is recorded so that ordering is deterministic.
 
 **Variant**
-: The set of cases whose traces have the same sequence of activities. *Variant
-  frequency* is the number of cases with that sequence.
+: The set of cases with the same non-empty *sequence* (see [Variants](#variants)). Its
+  *frequency* is the number of those cases; its share is that number divided by the
+  cases with at least one step in the same selection.
 
 **XES**
 : IEEE 1849 XML format for event logs.
@@ -98,6 +99,52 @@ never silently.
 : An event log where an event can relate to several objects of several types (an order
   and its items). Supported in a later phase; flattening it to one case notion loses
   information and causes *convergence* and *divergence* distortions.
+
+## Variants
+
+Built in Phase 05 ([ADR-0039](../adr/0039-variant-semantics-completed-activities-in-source-order.md)
+to [ADR-0042](../adr/0042-variant-clusters-around-representatives.md)). *Variant* is defined
+above.
+
+**Step**
+: An event whose lifecycle is `complete`, or that has none. Other events (`start`,
+  `suspend`, `unknown` and the rest) are counted but are not steps.
+
+**Sequence**
+: The activity names of a case's steps, ordered by timestamp, then source sequence.
+  Repetitions are kept.
+
+**Order-dependent case**
+: A case with steps of two different activities at one instant: the log does not record
+  which came first, so another order would give another sequence.
+
+**Form**
+: A case's instants in time order, each with its steps as a multiset: what the log
+  recorded, without the source-order convention.
+
+**Order-compatible**
+: Two cases are order-compatible when some order of the steps inside their instants gives
+  both the same sequence. The relation is not transitive and never groups cases.
+
+**Case filter**
+: A period in which a case starts (`from` inclusive, `to` exclusive), the activities its
+  first step may be, and those its last step may be; a case has to satisfy every part
+  given. A case's *start* is its earliest event, of any lifecycle. Its outcome is
+  *selected*, *borderline*, *without steps* or *out*; only selected cases are counted.
+
+**Borderline case**
+: A case that a filter cannot decide, because several activities share its first (or
+  last) instant and only some of them are named.
+
+**Undetermined**
+: A variant on one side of a comparison whose every case there is order-compatible with
+  some selected or borderline case of the other side. It is reported neither as new nor
+  as gone.
+
+**Representative**
+: The variant around which a cluster is formed, ranked before all its members. Every
+  member is within the threshold (1, 2 or 3 operations: add, remove or replace a step) of
+  it; two members can be up to twice the threshold apart.
 
 ## Process models and discovery
 

@@ -112,13 +112,34 @@ enforces it.
   transition provenance), through their public services only. A pure engine
   (`analytics.engine`) imports neither.
 
-### 6. Process Variants
+### 6. Process Variants (built in Phase 05)
 
-- **Responsibility:** group cases by their activity sequence, rank variants, compare
-  variant sets between filters or periods, and cluster near-identical variants with a
-  documented distance measure.
-- **Owns:** variant results with provenance.
-- **Depends on:** Event Log Management.
+- **Responsibility:** group a dataset's cases by the sequence of their completed
+  activities, rank the variants (also under a case filter), compare the variants of two
+  filters, and group near-identical variants by edit distance. A comparison does not call
+  a variant new or gone when an unrecorded order could explain it. Definitions in
+  [ADR-0039](../adr/0039-variant-semantics-completed-activities-in-source-order.md) to
+  [ADR-0042](../adr/0042-variant-clusters-around-representatives.md); no filter on
+  attributes, and no comparison of two datasets.
+- **Owns:** `variant_job`; a grouping (`variant_grouping`, `variant_activity`, `variant`,
+  `variant_case`), a comparison (`variant_comparison`, `variant_comparison_item`) and a
+  clustering (`variant_clustering`, `variant_cluster_member`). Results are immutable,
+  have their own identity and checksum, and leave only with their dataset. A case row
+  names its case, whose events are its provenance. A filtered ranking, the case lists,
+  the variants a clustering left out and the difference of two variants are derived per
+  request and not stored.
+- **API:** under `/api/v1`: `datasets/{id}/variants`, `variant-jobs`,
+  `variant-groupings` (activities, ranking, a variant, its steps and difference, cases),
+  `variant-comparisons` and `variant-clusterings`. Three `POST`s request work: a
+  grouping, a comparison and a clustering.
+- **Runs in:** the worker, on the shared lease protocol. Only a grouping reads events; a
+  comparison and a clustering read the stored grouping. The API computes a difference
+  itself, within a step budget.
+- **Pages:** ranking with filter, one variant, cases, comparison and its cases, similar
+  variants, and job progress.
+- **Depends on:** Event Log Management's public service only (events, dataset identity
+  and lock), not on Process Discovery or Process Analytics; no module imports it. A pure
+  engine (`variants.engine`) uses Polars and the standard library only.
 
 ### 7. Conformance Checking
 
