@@ -1,9 +1,8 @@
 # Threat model
 
-Scope: Pulse as built through Phase 01, plus the threats that the next phases (file import,
-analytics, the public demo) introduce, so their controls are designed in rather than
-added later. The method is STRIDE per trust boundary. The model is reviewed at every
-phase boundary.
+Scope: Pulse as built through Phase 05, plus the threats that later phases (such as the
+public demo) introduce, so their controls are designed in rather than added later. The
+method is STRIDE per trust boundary. The model is reviewed at every phase boundary.
 
 ## Deployment modes
 

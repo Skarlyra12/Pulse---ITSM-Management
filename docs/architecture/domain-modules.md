@@ -2,8 +2,9 @@
 
 Nine modules make up the Pulse backend. Each one is created under
 `apps/api/src/pulse/modules/<module>/` in the phase that implements it
-([roadmap](../roadmap.md)). Phase 01 implemented Event Log Management and Data
-Ingestion; the others are designed here and built in later phases, following
+([roadmap](../roadmap.md)). Built so far: Event Log Management and Data Ingestion
+(Phase 01), Process Discovery (Phase 02), Process Analytics (Phase 04) and Process Variants
+(Phase 05). The others are designed here and built in later phases, following
 [ADR-0002](../adr/0002-modular-monolith.md).
 
 ## Dependency graph
