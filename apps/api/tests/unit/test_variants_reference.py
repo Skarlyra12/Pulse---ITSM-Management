@@ -11,7 +11,8 @@ table, so that the engines can later be checked against it.
 import json
 import random
 from collections import Counter
-from itertools import combinations, pairwise, product
+from itertools import combinations, pairwise, permutations, product
+from math import prod
 from pathlib import Path
 from typing import Any
 
@@ -345,9 +346,14 @@ def test_claims_on_random_logs_with_fixed_seeds() -> None:
 
 
 def check_order_bound(g: Grouping, other: Grouping, kept: list[dict[str, Any]]) -> None:
-    """In any row, a side's number of cases is not wrong by more than that side's order-dependent
-    cases in total. ``other`` is the same log written in another order. The logs have the same
-    activities, so a variant has the same steps, and the same number, in both."""
+    """What another export of the same events proves, and no more: in any row, a side's number of
+    cases differs between two written orders by at most that side's order-dependent cases.
+    ``other`` is the same log written in another order. The logs have the same activities, so a
+    variant has the same steps, and the same number, in both.
+
+    It does not bound the error against the true order: rewriting never changes a filter's
+    outcome, and a borderline case can be selected under its true order. That is
+    ``check_true_orders``."""
     for s, key in enumerate(("totals_a", "totals_b")):
         counts = [
             {i["variant_number"]: (i["a_cases"], i["b_cases"])[s] for i in result["items"]}
@@ -360,6 +366,117 @@ def check_order_bound(g: Grouping, other: Grouping, kept: list[dict[str, Any]]) 
         bound = kept[0][key]["order_dependent"]
         for steps in set(by_steps[0]) | set(by_steps[1]):
             assert abs(by_steps[0].get(steps, 0) - by_steps[1].get(steps, 0)) <= bound
+
+
+def selects(given: dict[str, Any], started_us: int, sequence: tuple[str, ...]) -> bool:
+    """Whether a filter selects a case whose true sequence of steps is ``sequence``."""
+    period = given.get("period") or {}
+    if "from" in period and started_us < to_microseconds(period["from"]):
+        return False
+    if "to" in period and started_us >= to_microseconds(period["to"]):
+        return False
+    first, last = given.get("starts_with"), given.get("ends_with")
+    return (first is None or sequence[0] in first) and (last is None or sequence[-1] in last)
+
+
+def check_true_orders(
+    g: Grouping, sides: tuple[dict[str, Any], ...], result: dict[str, Any]
+) -> list[int]:
+    """The bound of a row against every true order, not only against another written one.
+
+    Each case is tried in every order of the steps inside its instants. For a side and a
+    sequence, "could" counts the cases that are a selected case of that row under some order,
+    "must" those that are under every order. Neither may differ from the written count by more
+    than the side's order-dependent cases plus its borderline cases. Returns the largest
+    difference of each side.
+    """
+    names = {row["number"]: row["activity"] for row in g["activity_rows"]}
+    steps = {v["number"]: tuple(names[n] for n in v["steps"]) for v in g["variant_rows"]}
+    forms, started = forms_of(g), {r["case_id"]: r["started_us"] for r in g["case_rows"]}
+    worst = []
+    for s, given in enumerate(sides):
+        written = {
+            steps[i["variant_number"]]: (i["a_cases"], i["b_cases"])[s] for i in result["items"]
+        }
+        could: Counter[tuple[str, ...]] = Counter()
+        must: Counter[tuple[str, ...]] = Counter()
+        for case, form in forms.items():
+            choices = [set(permutations(instant)) for instant in form]
+            assert prod(len(c) for c in choices) <= 1000, "the cap on the size of a random log"
+            true = {
+                tuple(names[n] for part in choice for n in part) for choice in product(*choices)
+            }
+            chosen = {t for t in true if selects(given, started[case], t)}
+            could.update(chosen)
+            if len(true) == 1:
+                must.update(chosen)
+        totals = result[("totals_a", "totals_b")[s]]
+        bound = totals["order_dependent"] + totals["borderline"]
+        errors = [0]
+        for sequence in set(could) | set(written):
+            count = written.get(sequence, 0)
+            errors += [could[sequence] - count, count - must[sequence]]
+        assert max(errors) <= bound, (given, max(errors), totals)
+        worst.append(max(errors))
+    return worst
+
+
+def test_the_order_bound_holds_against_every_true_order() -> None:
+    rng = random.Random(23)  # noqa: S311
+    middle = "1970-01-01T00:00:00.000050+00:00"
+    needs_borderline = 0
+    for _ in range(ROUNDS):
+        log = random_log(rng, rng.randrange(2, 9))
+        g = group(log)
+        # A filter may only name activities with a step.
+        known = [r["activity"] for r in g["activity_rows"] if r["steps"] > 0]
+        sides = []
+        for period in ({"to": middle}, rng.choice(({"from": middle}, {"to": middle}))):
+            given: dict[str, Any] = {"period": period}
+            for key in ("starts_with", "ends_with"):
+                if known and rng.random() < 0.5:
+                    count = rng.randrange(1, min(len(known), 2) + 1)
+                    given[key] = rng.sample(known, count)
+            sides.append(given)
+        result = compare(g, *sides, UNLIMITED)
+        worst = check_true_orders(g, tuple(sides), result)
+        totals = (result["totals_a"], result["totals_b"])
+        needs_borderline += any(
+            error > t["order_dependent"] for error, t in zip(worst, totals, strict=True)
+        )
+    assert needs_borderline, "no random log needed the borderline cases: the check is too weak"
+
+
+def test_a_borderline_case_can_move_a_row_although_nothing_is_order_dependent() -> None:
+    # Both sides keep the cases of 2 March that end with D.
+    #   b1  A, B, C, D     selected: the last instant holds D only
+    #   b2  A, N, D        selected
+    #   b3  A, B, D        selected
+    #   b4  A, {B, C}, {N, D}   borderline: the last instant holds N and D, only one is named
+    # So 3 selected, 1 borderline, and no selected case is order-dependent. b4 is written
+    # A B C N D and is in no row. Had it run A B C N D with D last, or A C B N D, that row
+    # would hold 1 case instead of 0: an error of 1, more than 0 and at most 0 + 1.
+    day = "2026-03-02T"
+    base = to_microseconds(day + "09:00:00Z")
+    written = {
+        "b1": [("A", 0), ("B", 1), ("C", 2), ("D", 3)],
+        "b2": [("A", 0), ("N", 1), ("D", 2)],
+        "b3": [("A", 0), ("B", 1), ("D", 2)],
+        "b4": [("A", 0), ("B", 1), ("C", 1), ("N", 2), ("D", 2)],
+    }
+    g = group([event(case, name, base + at) for case, run in written.items() for name, at in run])
+    given = {
+        "period": {"from": day + "00:00:00Z", "to": "2026-03-03T00:00:00Z"},
+        "ends_with": ["D"],
+    }
+    result = compare(g, given, given, UNLIMITED)
+
+    totals = result["totals_b"]
+    assert (totals["selected"], totals["borderline"], totals["order_dependent"]) == (3, 1, 0)
+    worst = check_true_orders(g, (given, given), result)
+    assert worst == [1, 1]
+    # A bound of the order-dependent cases alone is false here.
+    assert worst[1] > totals["order_dependent"]
 
 
 def check_mirror(g: Grouping, a: dict[str, Any], b: dict[str, Any], free: dict[str, Any]) -> None:

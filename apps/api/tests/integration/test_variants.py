@@ -2394,6 +2394,11 @@ def test_a_refused_filter_names_a_rule_or_a_count_and_never_what_was_submitted(
     for filled in ({"starts_with": too_many}, {"ends_with": too_many}):
         problem = refused(api, RANKING, 422, grouping_id=grouping_id, params=filled)
         assert "secret" not in json.dumps(problem)
+        # The limit of 50 names, not the refusal of names that the log does not have (S-5).
+        assert [e["code"] for e in problem["errors"]] == ["too_long"], problem
+        response = request_compare(api, grouping_id, filled, {})
+        assert response.status_code == 422
+        assert [e["code"] for e in response.json()["errors"]] == ["too_long"], response.text
     bodies: tuple[dict[str, object], ...] = (
         {"starts_with": too_many},
         {"starts_with": []},
@@ -2426,6 +2431,23 @@ def test_a_refused_filter_names_a_rule_or_a_count_and_never_what_was_submitted(
         problem = refused(api, template, 404, params=params, **values)
         assert problem["type"] == f"urn:pulse:problem:{kind}"
     refused(api, COMPARED_CASES, 422, comparison_id=comparison_id)  # a side is required
+
+
+@pytest.mark.parametrize(
+    "body", [rb'{"a":{},"b":{},"\ud800":1}', rb'{"a":{"\ud800":1},"b":{}}'], ids=["top", "side"]
+)
+def test_an_unknown_member_named_with_a_lone_surrogate_is_refused(
+    ingestion_settings: Settings, body: bytes
+) -> None:
+    app = create_app(ingestion_settings)
+    app.dependency_overrides[get_variants_queue] = RecordingQueue
+    with TestClient(app, raise_server_exceptions=False) as client:
+        response = client.post(
+            COMPARISONS.format(grouping_id=uuid.uuid4()),
+            content=body,
+            headers={"content-type": "application/json"},
+        )
+    assert response.status_code == 422, (response.status_code, response.text)
 
 
 def _pending_comparison(settings: Settings, grouping_id: str, last: str = "Close") -> uuid.UUID:
