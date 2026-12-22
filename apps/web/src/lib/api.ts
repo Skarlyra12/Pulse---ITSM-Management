@@ -34,6 +34,16 @@ export type CaseContribution = Schemas["CaseContributionView"];
 export type Execution = Schemas["ExecutionView"];
 export type ReworkCase = Schemas["ReworkCaseView"];
 export type ElapsedPair = Schemas["ElapsedPairView"];
+export type VariantJob = Schemas["VariantJob"];
+export type VariantGrouping = Schemas["VariantGrouping"];
+export type VariantGroupingPage = Schemas["VariantGroupingPage"];
+export type VariantActivity = Schemas["VariantActivity"];
+export type VariantActivityPage = Schemas["VariantActivityPage"];
+export type VariantRankingPage = Schemas["VariantRankingPage"];
+export type RankedVariant = Schemas["RankedVariant"];
+export type Variant = Schemas["Variant"];
+export type VariantStep = Schemas["VariantStep"];
+export type VariantCase = Schemas["VariantCase"];
 
 export type ApiResult<T> =
   | { kind: "ok"; data: T }
