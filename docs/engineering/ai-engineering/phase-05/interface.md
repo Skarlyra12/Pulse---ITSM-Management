@@ -82,13 +82,18 @@ already stored for this grouping, each written as a sentence: "Cases started in 
    disappeared." If `common_unsure` is not zero, its variants are not in the number that "occur in both",
    and have a sentence of their own: "17 more were recorded in both, but another order of simultaneous events could put them on one side
    only", linked to those 17. When `reads_as_change` is false, the words are "only in B" and "only in A".
+   With no one-sided variant on a side, the sentence is flat ("No variant is new") only if nothing is undetermined,
+   not checked or unsure, and that side has no order-dependent or borderline case. Otherwise it is "No variant can be
+   called new" (for A, "No variant can be said to have disappeared").
 3. Totals of both sides in one small table: selected, borderline, without a step, order-dependent, both, neither.
    Every number is a link to its cases.
 4. **The table:** trace line, class in words, cases and share of A, cases and share of B, the difference in
    percentage points and in cases, and the pair of bars. An `unsure` row says so after its class: "in both, if the
    order is right". An undetermined row adds "could be" and that variant's trace line. Above it, links narrow
    the list by class, each with its number.
-5. Notes that apply, and only those: the largest possible error from order in any row; why variants are undetermined, whenever some
+5. Notes that apply, and only those: the largest possible error from order in any row, for each side the sum of its
+   order-dependent and borderline cases, each part linked to its list, with the remark that borderline cases could also
+   raise the number of selected cases; why variants are undetermined, whenever some
    are; not-checked variants and the limit; cases that may be unfinished in the later period, with a pointer to "last
    step".
 6. If one side is empty: its counts, no shares, no bars.
@@ -125,7 +130,7 @@ of job.
 | Tables | Real tables with row and column headers. One shared wrapper makes a table that scrolls sideways reachable by keyboard, with a name (TB-20). At 320 CSS pixels, a row's trace line takes the full width and its numbers follow, so nothing has to scroll sideways |
 | Bars | 6 px high, square ends, `--ink` for A and `--rule-input` with an ink outline for B, on a scale from 0 to the largest share *in the whole comparison* (`largest_share`), not on the page. Hidden from screen readers, because the numbers are beside them. A share above zero is at least 1 px wide |
 | Colour | Existing tokens only. No meaning by colour alone: a class is always a word. New and disappeared are neither green nor red, because Pulse does not know which is good |
-| Numbers | Tabular figures, right-aligned, one format. On these pages, a share above zero that rounds to 0% reads "<0.1%". The shared formatter and the pages that use it do not change. A difference has a sign and "pp". The four counts behind it are in the row |
+| Numbers | Tabular figures, right-aligned, one format. On these pages, a share above zero that rounds to 0% reads "<0.1%", and one under the whole that rounds to 100% reads ">99.9%". The shared formatter and the pages that use it do not change. A difference has a sign and "pp". The four counts behind it are in the row |
 | Recorded order | The order of the source file is never shown as proven. A trace line reads "recorded as", not "ran as", wherever its variant has order-dependent cases, and their number is next to it |
 | Words | Sentence case, no exclamation marks, no trailing full stop on labels. "Similar variants" in the interface; the word "cluster" only in the API. Never "same", "equivalent" or "all within" for the members of a group |
 | Spacing and type | The existing 4 px scale and the shared classes of `ui.module.css`. New styles go into one `variants.module.css` |

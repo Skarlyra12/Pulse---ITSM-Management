@@ -65,13 +65,53 @@ export function ComparisonTotals({ comparison }: { comparison: VariantComparison
   );
 }
 
+/**
+ * How far a side's number of cases can be from the truth in any row. An order-dependent case may
+ * sit in another row, and a borderline case may under its true order be selected and add to one.
+ */
+function OrderError({
+  comparison,
+  side,
+  stop,
+}: {
+  comparison: VariantComparison;
+  side: "a" | "b";
+  /** The full stop, which the last sentence of a note does not have. */
+  stop: "." | "";
+}) {
+  const totals = side === "a" ? comparison.totals_a : comparison.totals_b;
+  const name = side === "a" ? "A" : "B";
+  const { order_dependent: ordered, borderline } = totals;
+  if (ordered + borderline === 0) {
+    return `The numbers of cases of ${name} are not affected: it has no order-dependent or borderline case${stop}`;
+  }
+  return (
+    <>
+      In any row, the number of cases of {name} can be wrong by at most {count(ordered + borderline)}:{" "}
+      {ordered > 0 ? (
+        <Link href={comparisonCasesHref(comparison.id, side, { order_dependent: "true" })}>
+          {counted(ordered, "order-dependent case")}
+        </Link>
+      ) : null}
+      {ordered > 0 && borderline > 0 ? " and " : null}
+      {borderline > 0 ? (
+        <Link href={comparisonCasesHref(comparison.id, `borderline_${side}`)}>
+          {counted(borderline, "borderline case")}
+        </Link>
+      ) : null}
+      {stop}
+    </>
+  );
+}
+
 /** The limits of the answer: only the ones that apply to this comparison. */
 export function ComparisonNotes({ comparison }: { comparison: VariantComparison }) {
-  const { id, totals_a: a, totals_b: b } = comparison;
+  const { totals_a: a, totals_b: b } = comparison;
   const undetermined = classTotals(comparison, "undetermined").variants;
   const unchecked = classTotals(comparison, "not_checked").variants;
   const unfinished = mayReadAsChange(comparison) && !comparison.a.ends_with && !comparison.b.ends_with;
-  const ordered = a.order_dependent + b.order_dependent > 0;
+  const borderline = a.borderline + b.borderline > 0;
+  const ordered = borderline || a.order_dependent + b.order_dependent > 0;
   if (!ordered && !undetermined && !unchecked && !comparison.limit_reached && !unfinished) return null;
   return (
     <section className={ui.section} aria-labelledby="notes-title">
@@ -81,16 +121,11 @@ export function ComparisonNotes({ comparison }: { comparison: VariantComparison 
       <ul className={styles.lines}>
         {ordered ? (
           <li>
-            The order of simultaneous events is not recorded. In any row, the number of cases of A can be
-            wrong by at most{" "}
-            <Link href={comparisonCasesHref(id, "a", { order_dependent: "true" })}>
-              {count(a.order_dependent)}
-            </Link>
-            , and of B by at most{" "}
-            <Link href={comparisonCasesHref(id, "b", { order_dependent: "true" })}>
-              {count(b.order_dependent)}
-            </Link>
-            : the order-dependent cases of that side
+            The order of simultaneous events is not recorded. <OrderError comparison={comparison} side="a" stop="." />{" "}
+            <OrderError comparison={comparison} side="b" stop={borderline ? "." : ""} />
+            {borderline
+              ? " Borderline cases could also raise the number of selected cases, which is what the shares are of"
+              : null}
           </li>
         ) : null}
         {undetermined > 0 ? (

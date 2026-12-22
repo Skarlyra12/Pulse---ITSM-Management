@@ -73,7 +73,16 @@ describe("both sides", () => {
     render(<ComparisonNotes comparison={comparison} />);
     const notes = screen.getAllByRole("listitem").map((li) => li.textContent);
     expect(notes).toHaveLength(2);
-    expect(notes[0]).toContain("wrong by at most 0, and of B by at most 1");
+    // A has 1 borderline and no order-dependent case, B the reverse.
+    expect(notes[0]).toBe(
+      "The order of simultaneous events is not recorded. In any row, the number of cases of A can be wrong by at most 1: 1 borderline case. In any row, the number of cases of B can be wrong by at most 1: 1 order-dependent case. Borderline cases could also raise the number of selected cases, which is what the shares are of",
+    );
+    expect(screen.getByRole("link", { name: "1 borderline case" }).getAttribute("href")).toBe(
+      `/variant-comparisons/${ID}/cases?side=borderline_a`,
+    );
+    expect(screen.getByRole("link", { name: "1 order-dependent case" }).getAttribute("href")).toBe(
+      `/variant-comparisons/${ID}/cases?side=b&order_dependent=true`,
+    );
     expect(notes[1]).toContain("undetermined");
     // Both filters name a last step, so no note about unfinished cases; the limit was not reached.
     expect(document.body.textContent).not.toMatch(/unfinished|had not finished|limit/);
