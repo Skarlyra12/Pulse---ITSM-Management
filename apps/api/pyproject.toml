@@ -235,6 +235,7 @@ forbidden_modules = [
     "pulse.modules.variants.api", "pulse.modules.variants.pipeline",
     "pulse.modules.variants.tasks", "pulse.modules.variants.jobs",
     "pulse.modules.variants.identity", "pulse.modules.variants.schemas",
+    "pulse.modules.variants.filters",
 ]
 
 [[tool.importlinter.contracts]]

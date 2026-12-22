@@ -19,10 +19,13 @@ from pulse.modules.variants.engine import (
     CONFIG,
     SCHEMA_VERSION,
     canonical_json,
+    comparison,
 )
+from pulse.modules.variants.engine.filters import CaseFilter
 
 # One namespace for each kind of computation, so that two kinds can never name one result.
 GROUPING_NAMESPACE = uuid.UUID("5b0e5f0a-7d3c-4c1e-9a64-2f8e1d7b3c90")
+COMPARISON_NAMESPACE = uuid.UUID("c3a91d47-2e68-4f0b-8b15-6d9f4a2c7e31")
 
 
 def grouping_cache_key(dataset_fingerprint: str, algorithm_version: str = ALGORITHM_VERSION) -> str:
@@ -38,3 +41,28 @@ def grouping_cache_key(dataset_fingerprint: str, algorithm_version: str = ALGORI
 
 def grouping_id_for(key: str) -> uuid.UUID:
     return uuid.uuid5(GROUPING_NAMESPACE, key)
+
+
+def comparison_cache_key(
+    grouping_id: uuid.UUID,
+    grouping_checksum: str,
+    filter_a: CaseFilter,
+    filter_b: CaseFilter,
+    max_steps: int,
+) -> str:
+    """Both filters in their canonical form, so that two spellings of one filter are one key."""
+    content = {
+        "grouping_id": str(grouping_id),
+        "grouping_checksum": grouping_checksum,
+        "algorithm": comparison.ALGORITHM,
+        "algorithm_version": comparison.ALGORITHM_VERSION,
+        "schema_version": comparison.SCHEMA_VERSION,
+        "filter_a": filter_a.canonical(),
+        "filter_b": filter_b.canonical(),
+        "max_steps": max_steps,
+    }
+    return hashlib.sha256(canonical_json(content)).hexdigest()
+
+
+def comparison_id_for(key: str) -> uuid.UUID:
+    return uuid.uuid5(COMPARISON_NAMESPACE, key)
