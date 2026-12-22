@@ -1,0 +1,36 @@
+{
+  "id": "00000000-0000-4000-8000-000000000000",
+  "grouping_id": "00000000-0000-4000-8000-000000000000",
+  "max_variants": 1000,
+  "max_steps": 200,
+  "unavailable": null,
+  "created_at": "2026-01-01T00:00:00Z",
+  "min_cases": 1,
+  "scope": {
+    "taking_part": {
+      "variants": 7,
+      "cases": 18
+    },
+    "too_long": {
+      "variants": 0,
+      "cases": 0
+    },
+    "too_rare": {
+      "variants": 0,
+      "cases": 0
+    },
+    "alone": {
+      "variants": 0,
+      "cases": 0
+    }
+  },
+  "algorithm": "variant-clustering",
+  "algorithm_version": "1.0.0",
+  "current": true,
+  "checksum": "02873cd4e4f482ff0e4ce90ea9a03cb44ea8da885eaa9f7e4943a3d1c8bb2a8b",
+  "library_versions": {
+    "pulse": "0.0.0",
+    "python": "3.12.0",
+    "polars": "0.0.0"
+  }
+}

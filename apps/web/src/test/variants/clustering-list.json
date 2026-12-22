@@ -1,0 +1,21 @@
+{
+  "items": [
+    {
+      "id": "00000000-0000-4000-8000-000000000000",
+      "grouping_id": "00000000-0000-4000-8000-000000000000",
+      "max_variants": 3,
+      "max_steps": 4,
+      "unavailable": null,
+      "created_at": "2026-01-01T00:00:00Z"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000000",
+      "grouping_id": "00000000-0000-4000-8000-000000000000",
+      "max_variants": 1000,
+      "max_steps": 200,
+      "unavailable": null,
+      "created_at": "2026-01-01T00:00:00Z"
+    }
+  ],
+  "next_cursor": null
+}

@@ -27,7 +27,9 @@
         "Close"
       ],
       "version": 1
-    }
+    },
+    "max_variants": null,
+    "max_steps": null
   },
   "algorithm": "variant-comparison",
   "algorithm_version": "1.0.0",
