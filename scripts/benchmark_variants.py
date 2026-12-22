@@ -1125,7 +1125,7 @@ def _checks_alone(database_url: str, job_id: str) -> dict[str, Any]:
     engine = create_engine(database_url)
     snapshot = engine.connect().execution_options(isolation_level="REPEATABLE READ")
     with snapshot as reader, reader.begin():
-        job = reader.execute(
+        job: Any = reader.execute(
             VariantJob.__table__.select().where(VariantJob.id == uuid.UUID(job_id))
         ).one()
         source = ComparisonComputation().read(reader, job, _settings(database_url))
@@ -1367,7 +1367,7 @@ def _comparison_requests(database_url: str, comparison_id: str, middle: str) -> 
             selections.append(("a", top))
         for side, variant in selections:
             cases = _side_cases(gid, side, a, b, variant)
-            count = connection.scalar(select(func.count()).select_from(cases.subquery()))
+            count = connection.scalar(select(func.count()).select_from(cases.subquery())) or 0
             cursor: str | None = None
             if count > 1:
                 middle_case = connection.scalar(
@@ -1634,7 +1634,7 @@ def _t12_explains(url: str, comparison_id: str, middle: str) -> dict[str, Any]:
             statement = _filtered_statement_for(connection, gid, CaseFilter.parse(given))
             found[name] = explain(connection, statement)
         cases = _side_cases(gid, "a", a, b, None)
-        count = connection.scalar(select(func.count()).select_from(cases.subquery()))
+        count = connection.scalar(select(func.count()).select_from(cases.subquery())) or 0
         middle_case = connection.scalar(
             cases.order_by(VariantCase.case_id).offset(count // 2).limit(1)
         )
