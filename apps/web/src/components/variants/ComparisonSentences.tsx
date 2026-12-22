@@ -112,8 +112,7 @@ export function ComparisonSentences({ comparison }: { comparison: VariantCompari
       ) : null}
       {empty ? (
         <p className={ui.body}>
-          {empty} selects no case, so a variant of {empty === "A" ? "B" : "A"} is only in{" "}
-          {empty === "A" ? "B" : "A"}, and that says nothing about a change.
+          {empty} selects no case, so nothing here is called new or disappeared.
         </p>
       ) : !change ? (
         <p className={ui.body}>

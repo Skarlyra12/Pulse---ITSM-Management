@@ -39,7 +39,11 @@ describe("comparisons", () => {
     expect(
       describeCases({ from: "2026-03-02T00:00:00Z", to: "2026-03-03T00:00:00Z", starts_with: ["R"], ends_with: ["C", "D"] }),
     ).toBe(
-      "cases that started at or after 2026-03-02 00:00:00 UTC and before 2026-03-03 00:00:00 UTC, with first step R, with last step C or D",
+      "cases that started at or after 2026-03-02\u00a0UTC and before 2026-03-03\u00a0UTC, with first step R, with last step C or D",
+    );
+    // Only an exact midnight loses its time, and a time never leaves its date.
+    expect(describeCases({ ...NO_FILTER, from: "2026-03-02T00:00:00.000001Z", to: "2026-03-02T09:00:00Z" })).toBe(
+      "cases that started at or after 2026-03-02\u00a000:00:00.000001\u00a0UTC and before 2026-03-02\u00a009:00:00\u00a0UTC",
     );
   });
 
@@ -150,7 +154,7 @@ describe("a filter in words", () => {
       to: "2026-03-03T01:00:00.000+01:00",
     });
     expect(words).toBe(
-      "started at or after 2026-03-02 09:00:00.000001 UTC, started before 2026-03-03 00:00:00 UTC",
+      "started at or after 2026-03-02\u00a009:00:00.000001\u00a0UTC, started before 2026-03-03\u00a0UTC",
     );
   });
 });

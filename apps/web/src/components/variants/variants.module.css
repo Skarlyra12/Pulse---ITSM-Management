@@ -213,6 +213,11 @@
   margin-top: var(--space-1);
 }
 
+/* The denominator beside a share, for where the header row is hidden. */
+.of {
+  display: none;
+}
+
 /* ---- The ranking at narrow widths: the trace line takes the width, figures follow. */
 
 .label {
@@ -258,10 +263,33 @@
     font-size: 13px;
   }
 
-  /* A comparison's figures wrap, and its bars take the width. */
-  .comparison tbody tr > td:last-child,
-  .comparison tbody tr > .couldBe {
-    flex: 1 0 100%;
+  /* One grid for every row of a comparison: trace, class, A beside B, difference, bars. */
+  .ranking.comparison tbody tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+
+  .comparison tbody tr > th,
+  .comparison .classCell,
+  .comparison .diffCell {
+    grid-column: 1 / -1;
+  }
+
+  .comparison .diffCell .under {
+    display: inline;
+    margin-left: var(--space-3);
+  }
+
+  .comparison .of {
+    display: inline;
+    color: var(--ink-muted);
+  }
+
+  .comparison .dependent {
+    font-family: var(--font-text);
+    font-size: 13px;
+    white-space: normal;
   }
 
   .comparison .bars {
