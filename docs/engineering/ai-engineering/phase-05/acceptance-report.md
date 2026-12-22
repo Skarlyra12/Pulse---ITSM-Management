@@ -32,7 +32,7 @@ periods or other case filters, and brings similar variants together. The counts 
 | FR-7 Largest error from unrecorded order | Yes, **corrected**: order-dependent *and* borderline cases (section 5) |
 | FR-8 Stored comparisons | Yes. They open unchanged beside newer versions |
 | FR-9 Similar variants at 1, 2 or 3 differing steps | Yes, with the difference step by step |
-| FR-10 Every count opens its cases | Yes, tested on six logs. A row of the list of groups names some numbers that have no list in the API (accepted in the review of T15) |
+| FR-10 Every count opens its cases | Yes, tested on six logs, **with one exception**: some numbers in the list of similar variants have no list of their own in the API (accepted in the review of T15) |
 | FR-11 Limits refuse, or state their scope | Yes |
 
 **Size.** One new module (`modules/variants`), nine tables in three additive migrations, eighteen API paths, eight pages, six settings, and
@@ -66,7 +66,7 @@ All eleven are met. The [gate table](evidence/gate-table.md) names the test of e
 | G1-4 Budgets | All met, none changed |
 | G1-5 Design direction | Applied with Unslop to the three groups of pages |
 | G1-6 Models | Opus for the three engines and the final review, Sonnet for the other tasks |
-| G1-7 Safeguards for the local database | Backup made and restored, migrations tried up and down on the copy, your data unchanged before the migration ([record](evidence/orchestration.md)). No volume was removed |
+| G1-7 Safeguards for the local database | Backup made and restored, migrations tried up and down on the copy, your data unchanged ([record](evidence/orchestration.md)). No volume was removed |
 | G1-8 Common variants | Certain and unsure ones are two numbers, with the cases of each side. Totals and denominators are tested, also with coarse clocks and events at the same instant |
 | G1-9 Benchmarks | Run through the project's API container. You did not have to run anything |
 | G1-10 Codebase map | Updated for `61b0cd8` |
@@ -112,7 +112,7 @@ One million events, three runs each, median time. [Full report](../../../benchma
 | Comparison, dates without times | 20 s | 1.44 s |
 | Comparison that uses up its limit | 20 s | 1.34 s |
 | Similar variants, 1,000 variants of 200 steps | 60 s | 2.59 s |
-| Highest memory of an attempt; with long names | 1,024; 1,434 MiB | 632; 727 MiB |
+| Highest memory of an attempt; with long names | 1,024; 1,434 MiB | 631; 727 MiB |
 | Slowest stored page; slowest filtered page | 100; 300 ms | 20.7; 79.3 ms |
 | Largest stored grouping; comparison; clustering | 60; 20; 1 MB | 43.1; 17.65; 0.49 MB |
 
@@ -167,8 +167,8 @@ Nothing was deleted that the phase did not create.
 
 | What | Where |
 | --- | --- |
-| Worktrees and branches of the tasks | Orca; to remove after the merge |
+| Worktrees and branches of the tasks | Orca; to remove after the merge. **The disk is nearly full** (about 4 GiB free), and each worktree with its packages takes about 1 GB |
 | `ep001-commit-validation` and the worktrees of Phase 04.1 | Unchanged, as you asked |
-| Databases `pulse_test_*` and one `pulse_bench_*` of interrupted runs | Local PostgreSQL |
+| Databases `pulse_test_*` of interrupted runs, about 9 MB each | Local PostgreSQL |
 | `pulse_p05_restore_check`, the restored copy of your local database (517 MB) | Local PostgreSQL. Not needed any more; yours to remove |
 | The backup made before the migration | Git-ignored folder of the coordinator's worktree |

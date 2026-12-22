@@ -72,7 +72,7 @@ Two read-only Sonnet subagents read the changed code for the update of the [code
 | Restore proven | Restored into a database of its own; all 17 tables equal the original in row count and in an order-independent checksum |
 | Migrations tested on an isolated database | On the restored copy, for each of the three migrations: upgrade (every existing table unchanged), downgrade to the old head (all 17 tables and the version row equal the original, no trigger function left), upgrade again |
 | Backup still current | Just before `make up` the local database had the same 17 checksums as at the backup |
-| Data kept | The local database was migrated on 2026-12-22 by `make up`. No volume was removed and no destructive command was run |
+| Data kept | The local database was migrated on 2026-12-22 by `make up`. At the end of the phase it has the same 28 datasets and 1,344,069 events as the backup, and no variant results. No volume was removed and no destructive command was run |
 
 There is no script for this in the repository: the checks were made by hand with `docker compose exec`, and this table is their record.
 `test_migrations.py` covers upgrade, downgrade and existing data in every run of the gates.
