@@ -292,9 +292,13 @@ export function comparisonCasesHref(
   return `/variant-comparisons/${comparisonId}/cases?${params}`;
 }
 
-/** A share on the variant pages: one that rounds to 0% but is not zero reads "<0.1%". */
+/**
+ * A share on the variant pages: one that rounds to 0% but is not zero reads "<0.1%", and one
+ * under the whole that rounds to 100% reads ">99.9%".
+ */
 export function variantShare(part: number, whole: number): string {
   if (part > 0 && whole > 0 && Math.round((part * 1000) / whole) === 0) return "<0.1%";
+  if (part < whole && Math.round((part * 1000) / whole) === 1000) return ">99.9%";
   return share(part, whole);
 }
 

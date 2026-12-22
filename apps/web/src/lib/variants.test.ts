@@ -168,6 +168,14 @@ describe("figures", () => {
     expect(variantShare(1, 8)).toBe("12.5%");
   });
 
+  it("shows a share under the whole that rounds to 100% as >99.9%", () => {
+    // 9,999 of 10,000 is 99.99%; 1,999 of 2,000 is 99.95%, which rounds up to 100%.
+    expect(variantShare(9999, 10000)).toBe(">99.9%");
+    expect(variantShare(1999, 2000)).toBe(">99.9%");
+    expect(variantShare(999, 1000)).toBe("99.9%");
+    expect(variantShare(10000, 10000)).toBe("100%");
+  });
+
   it("counts repetitions in words", () => {
     expect([2, 3, 4, 11, 12, 13, 21, 22].map(ordinal)).toEqual([
       "2nd",

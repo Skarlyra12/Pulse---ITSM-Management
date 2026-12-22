@@ -22,8 +22,8 @@ export function classHref(comparisonId: string, choice: ClassChoice): string {
 
 /**
  * The answer of a comparison. A variant that is undetermined, not checked or unsure is
- * never counted or worded as new or disappeared, and while there is one, "none" is only
- * "none can be called" (ADR-0041).
+ * never counted or worded as new or disappeared, and while there is one, or the side has a
+ * case that may have run another way, "none" is only "none can be called" (ADR-0041).
  */
 export function ComparisonSentences({ comparison }: { comparison: VariantComparison }) {
   const { id, totals_a: a, totals_b: b, common_unsure: unsure } = comparison;
@@ -42,13 +42,18 @@ export function ComparisonSentences({ comparison }: { comparison: VariantCompari
 
   const link = (choice: ClassChoice, text: ReactNode) => <Link href={classHref(id, choice)}>{text}</Link>;
 
+  // An order-dependent case inside a certain common variant, or a borderline case, may have run
+  // another way. A side with either can hold a variant that no row shows as only its own.
+  const mayHide = (totals: typeof a) => totals.order_dependent + totals.borderline > 0;
+
   /** "2 variants, with 3 cases, are new." */
   const oneSided = (kind: "only_in_a" | "only_in_b", variants: number, cases: number) => {
     const side = kind === "only_in_a" ? "A" : "B";
     if (variants === 0) {
-      if (!change) return open ? `No variant can be called only in ${side}.` : `No variant is only in ${side}.`;
-      if (kind === "only_in_b") return open ? "No variant can be called new." : "No variant is new.";
-      return open ? "No variant can be said to have disappeared." : "No variant disappeared.";
+      const soft = open || mayHide(kind === "only_in_a" ? a : b);
+      if (!change) return soft ? `No variant can be called only in ${side}.` : `No variant is only in ${side}.`;
+      if (kind === "only_in_b") return soft ? "No variant can be called new." : "No variant is new.";
+      return soft ? "No variant can be said to have disappeared." : "No variant disappeared.";
     }
     const one = variants === 1;
     const verb = !change
