@@ -163,3 +163,23 @@ benchmark of the real tables decides (plan, section 8).
 | Filtered ranking, nearly all distinct | | | 17 ms; 31 ms with `starts_with` |
 | `variant_comparison_item`, nearly all distinct | 98,040 | 19 MB with an index on the class (3.9 MB) | A class filter: 2.3 ms without that index. **Left out** |
 | `variant_cluster_member`, three thresholds | 3,000 | 0.35 MB | |
+
+## 5. Reading peak memory on Linux (T7)
+
+The first round of the [grouping benchmark](../../../../benchmarks/phase-05-variants.md) gave the memory of the import instead
+of the grouping's. [`memory_probe.py`](memory_probe.py) shows why. One child process does the same work under different parents, in
+the API container (Linux 6.12.76, 2026-12-21):
+
+| Parent | Child's `ru_maxrss` at its start | Child's `ru_maxrss` after the work | Child's `VmHWM` at its start | Child's `VmHWM` after the work |
+| --- | ---: | ---: | ---: | ---: |
+| Small, peak 14 MiB | 14.3 MiB | 304.2 MiB | 13.2 MiB | 304.2 MiB |
+| Large, peak 614 MiB | 614.2 MiB | 614.2 MiB | 13.2 MiB | 245.2 MiB |
+| Large, memory freed | 614.2 MiB | 614.2 MiB | 13.2 MiB | 296.8 MiB |
+
+- `ru_maxrss` starts at the parent's peak. `VmHWM` starts again with the program, and both agree when the parent is small.
+- The same work peaked between 245 and 304 MiB, so one run says little about memory. Budgets use the highest of three.
+- Transparent huge pages were set to `always` on this system. That may explain part of the variation. It was not tested.
+
+The benchmark scripts of the earlier phases also read `ru_maxrss`. Their reports were made on macOS, and their figures do not show
+this pattern: in Phase 04 the high-cardinality log reads 856 MiB after an ITSM log with 1,002 MiB, which an inherited peak would
+rule out. Run on Linux, those scripts would have the same fault.
