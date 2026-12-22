@@ -1,6 +1,6 @@
-# Phase 05: T17 gate table
+# Phase 05: gate table
 
-Read by T18 (security audit) and T19 (review). Base of T17: `c8c61f8` (T12 and T15 merged). T17 adds tests only:
+Written by T17 and completed by the coordinator after the final fix round. Read by T18 (security audit) and T19 (review). Base of T17: `c8c61f8` (T12 and T15 merged). T17 adds tests only:
 `91236e8` (reconciliation) and `2f20fa2` (AC-11). `git diff c8c61f8..2f20fa2` touches no product code, migration, contract
 or lockfile. The gates below ran on `2f20fa2` unless another commit is named. Date: 2026-12-22.
 
@@ -18,8 +18,14 @@ or lockfile. The gates below ran on `2f20fa2` unless another commit is named. Da
 | End to end | `make e2e` (coordinator) | `1cd8871` | passed (exit 0), reported by the coordinator | 40 passed, axe clean |
 | End to end, with T17's tests | `make e2e` (coordinator) | `242b9a8`, the merge of T17 | passed (exit 0) | `41 passed (24.0s)`, axe clean; includes the new test `what was left out is said with its numbers...` |
 | make check, earlier | coordinator | `81fbbba` | passed (exit 0), reported by the coordinator | API 1,136, web 359, contracts 14 |
-| Web build | `npm run build` | | not run by T17 | built by `make e2e` |
-| Secret scan | coordinator | | **not run by T17** | no scanner in a worktree (task rules, point 9) |
+| make check, end to end | coordinator | `f921aee`, `2833ea7` | passed (exit 0) | API 1,142, web 360; `44 passed (34.1s)`, axe clean |
+| make check, after the final fix round | coordinator | `c44519d` | **failed** | two type errors in a new test; fixed in `61b0cd8`, one line |
+| **make check, last code commit** | coordinator, alone | `61b0cd8` | passed (exit 0) | API `1146 passed in 411.95s`; web `370 passed` in 31 files; import contracts `14 kept, 0 broken`; types, contracts and notices clean |
+| **End to end, last product change** | `make e2e` (coordinator) | `c44519d` | passed (exit 0) | `44 passed (35.9s)`, axe clean. `61b0cd8` changes one line of an API test |
+| Production build | `docker compose build web` (coordinator) | `c44519d` | passed | `next build` with its type check |
+| Secret scan | gitleaks 8.30.1, every ref with its history, values hidden (coordinator) | 299 commits, up to `61b0cd8` | passed | `no leaks found`; no new exception |
+
+The gates of the final commit, which adds documents only, are in the G2 report.
 
 ## Acceptance criteria
 
@@ -86,7 +92,7 @@ integration tests reach it.
 ## Accessibility
 
 Evidence is the end-to-end suite (axe with WCAG 2.0, 2.1 and 2.2 A and AA, and no sideways scroll, at 1440, 390 and 320 px;
-controls reached with Tab and activated with Enter or Space). Last passing run: the coordinator's on `242b9a8`, 0 violations.
+controls reached with Tab and activated with Enter or Space). Last passing run: the coordinator's on `c44519d`, 0 violations.
 
 | Page | States audited |
 | --- | --- |
@@ -98,8 +104,8 @@ controls reached with Tab and activated with Enter or Space). Last passing run: 
 | Compare form, comparison | empty list; result; narrowed to New; unreadable address |
 | Similar variants | at 1 step; at 2 steps with a group open; unreadable address |
 
-**Added after that run, not yet run.** These states, on real data through the real API, are now audited in
-`variants.spec.ts`. They type-check; this row is pending the coordinator's `make e2e`.
+**Added in T17's second round.** These states, on real data through the real API, are audited in `variants.spec.ts` as well. They
+passed on `2833ea7` and on `c44519d`.
 
 | State | Log | Asserted before the audit |
 | --- | --- | --- |
@@ -131,4 +137,19 @@ No product defect found.
 | # | Class | Finding |
 | --- | --- | --- |
 | 1 | missing test | AC-11 (above). Fixed by `2f20fa2`; both halves passed on `242b9a8` |
-| 2 | missing evidence | Some states had no axe audit. Most are now in the spec, pending a run; three stay out (above) |
+| 2 | missing evidence | Some states had no axe audit. Seven more now have one and pass; three stay out (above, TB-26) |
+
+## After the final review
+
+The review (T19) found that the stated bound of a row was too small and that "No variant is new" could claim too much
+([reviews](reviews.md), R-1 and R-2). `1b51a5f` adds the check that was missing:
+
+| Test | What it proves | Shown to work |
+| --- | --- | --- |
+| `test_variants_reference.py::test_the_order_bound_holds_against_every_true_order` | On random logs with last-step and first-step filters, every order of every case is tried. No row is wrong by more than the side's order-dependent and borderline cases | It fails if no log needs the borderline cases, so the old bound cannot pass |
+| `...::test_a_borderline_case_can_move_a_row_although_nothing_is_order_dependent` | The reviewer's example, by hand: 3 selected, 1 borderline, 0 order-dependent, and an error of 1 | The old bound says 0 |
+| `test_variants.py`, the limit of 50 names | Refused as too long, in the address and in the body | Audit finding S-5 |
+| `...::test_an_unknown_member_named_with_a_lone_surrogate_is_refused` | 422, not a 500 | The audit had suspected a 500 |
+| `ComparisonStates.test.tsx`, "the largest error from order" and six rows of sentences | The page states the sum, links both parts, and softens "none" for the right side only | Written first, and failed before the fix |
+
+QA tried two more deliberate breaks in this round. Both were caught and reversed.

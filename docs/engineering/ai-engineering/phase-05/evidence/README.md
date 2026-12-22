@@ -117,8 +117,9 @@ order inside every instant, and uses the textbook distance. It does two things i
 - **It tests the general claims of the records on 1,500 random logs:** the linear walk agrees with the
   definition and is symmetric; filters do not depend on the order inside an instant; a variant is
   one-sided exactly when it holds a case nothing explains, and otherwise names one that explains it; the
-  rows of a comparison add up and follow its order; no count is wrong by more than its side's
-  order-dependent cases; swapping the sides mirrors a comparison, and a filter against itself shows
+  rows of a comparison add up and follow its order; no count differs between two written orders
+  by more than its side's order-dependent cases (against the *true* order, the borderline cases count too: ADR-0041,
+  corrected on 2026-12-22); swapping the sides mirrors a comparison, and a filter against itself shows
   no difference; a limit only turns answers into "not checked"; a cluster keeps its guarantee; a
   difference has as many changes as the distance.
 

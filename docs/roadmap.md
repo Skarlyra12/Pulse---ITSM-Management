@@ -12,7 +12,7 @@ when its criteria are demonstrably met.
 | 03 | Interactive process explorer | Process Discovery (graph views), web: process explorer | Done (merged 2026-12-14 after review 03) |
 | 04 | Performance and bottleneck analysis | Process Analytics, web: analytics and the explorer's time measure | Done (merged 2026-12-18; accepted at review 04 with qualifications) |
 | 04.1 | Hardening | Process Analytics | Done (merged and accepted 2026-12-21 at G3) |
-| 05 | Process variant explorer | Process Variants | **Next**: not started; begins with a brief the owner approves |
+| 05 | Process variant explorer | Process Variants, web: variant pages | **Built**, waiting for the owner's acceptance (G2) |
 | 06 | Conformance checking | Conformance Checking | Planned |
 | 07 | Organizational and SLA intelligence | Organizational Intelligence | Planned |
 | 08 | Scenario simulation | Simulation | Planned |
@@ -188,8 +188,6 @@ TB-17 to TB-21 are open in the [backlog](engineering/technical-backlog.md). Evid
 compatibility limits: the
 [closure report](engineering/ai-engineering/phase-04.1/closure-report.md).
 
-Phase 05 can now be planned. It starts with its own brief, which the owner approves.
-
 ## Phase 05: Process variant explorer
 
 Process Variants: variant ranking, comparison between two filters or periods, documented
@@ -197,6 +195,13 @@ clustering of near-identical variants.
 
 **Exit criteria:** variant counts on the `tiny` tier match hand-written expectations;
 comparison results are reproducible from the stored filter definitions.
+
+**Built, waiting for acceptance (2026-12-22).** Both criteria are met. Delivered: the ranking of
+variants with its filters, stored comparisons that keep "new" and "disappeared" apart from what
+unrecorded order could explain, and groups of similar variants with their differences. ADR-0039
+to ADR-0042 are proposed and wait for the owner. Evidence and open points: the
+[acceptance report](engineering/ai-engineering/phase-05/acceptance-report.md). TB-13 (one copy
+of the job code instead of four) comes before Phase 06.
 
 ## Phase 06: Conformance checking
 

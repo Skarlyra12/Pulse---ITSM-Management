@@ -134,10 +134,12 @@ number of selected cases, the whole of its shares, can be too low. The totals pe
 can change the class of a whole variant.
 
 **"None" is a claim too.** While a side has order-dependent or borderline cases, one of them may have run in a way
-that the other side does not have. So without a one-sided variant, the page says that no variant *is* new only when B
-has no such case, and otherwise that none *can be called* new. The same holds for A and "disappeared".
+that the other side does not have. The same is possible for a variant that is undetermined, not checked or unsure. So
+without a one-sided variant, the page says that no variant *is* new only when B has no such case and no variant is
+undetermined, not checked or unsure. Otherwise it says that none *can be called* new. The same holds for A and
+"disappeared".
 
-*Corrected on 2026-12-22, before acceptance (final review of the phase, R-1 and R-2): the first text gave the
+*Corrected on 2026-12-22, before acceptance (final review of the phase, R-1, R-2 and R-4): the first text gave the
 order-dependent cases alone as the bound. Classes, counts and stored results did not change.*
 
 **What still follows the written order.** Which *cases* nothing on the other side explains does not depend on it. The

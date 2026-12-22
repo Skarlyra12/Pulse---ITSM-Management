@@ -493,7 +493,8 @@ def check_claims(rounds: int) -> None:
             total_a, total_b = result["selected"]
             gaps = [abs(i["a"] * total_b - i["b"] * total_a) for i in result["items"]]
             assert gaps == sorted(gaps, reverse=True) or not (total_a and total_b)
-        # No count is wrong by more than its side's order-dependent cases.
+        # Between two written orders, no count differs by more than its side's order-dependent
+        # cases. Against the true order, the borderline cases count too (ADR-0041).
         counts = [
             {s: [sum(outcome(x.cases[c], normalised(f)) == "selected" for c in m) for f in (a, b)]
              for s, m in x.members.items()}

@@ -43,7 +43,7 @@ An independent review of the first version found it ready with corrections; this
 | FR-4 | Filter the ranking by period and by first or last step |
 | FR-5 | Compare two case filters, A and B, on one result: common variants, variants only in A, only in B, and undetermined. Give both counts, both shares, and the differences in cases and in percentage points, the largest difference in share first; ties, and comparisons with an empty side, follow the ranking. For two periods, "only in B" reads as new and "only in A" as disappeared |
 | FR-6 | Never call a variant new or disappeared when unrecorded same-instant order could explain it: it is *undetermined*, listed as such, with one variant of the other side that it could be |
-| FR-7 | Show the order-dependent cases of each side, on every row and in total. **No row can be wrong by more than its side's total**; the row's own number is not a bound, because the missing cases can sit in another variant |
+| FR-7 | Show the order-dependent cases of each side, on every row and in total. **No row can be wrong by more than its side's total**; the row's own number is not a bound, because the missing cases can sit in another variant. *(2026-12-22: the borderline cases of the side have to be added, see [ADR-0041](../../../adr/0041-case-filters-and-stored-variant-comparisons.md))* |
 | FR-8 | Store each comparison with its definition and its outcome, so that it opens again with the same numbers |
 | FR-9 | Group near-identical variants around a representative, for a maximum of 1, 2 or 3 differing steps, and show the difference step by step |
 | FR-10 | Open every count onto its cases, and every case onto its events |
