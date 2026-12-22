@@ -286,7 +286,7 @@ Job failures use stable codes: `dataset_not_found`, `dataset_changed`, `too_many
 | `PULSE_VARIANTS_MAX_EVENTS` | 1,000,000 | T6 |
 | `PULSE_VARIANTS_LEASE_SECONDS`, `PULSE_VARIANTS_MAX_ATTEMPTS` | 600, 3 | T6 |
 | `PULSE_VARIANTS_COMPARISON_MAX_STEPS` | 5,000,000 | T10 |
-| `PULSE_VARIANTS_CLUSTER_MAX_VARIANTS`, `PULSE_VARIANTS_CLUSTER_MAX_STEPS` | 1,000, 200 | T11 |
+| `PULSE_VARIANTS_CLUSTER_MAX_VARIANTS`, `PULSE_VARIANTS_CLUSTER_MAX_STEPS` | 1,000, 200; not above 10,000 and 1,000 (added by T11) | T11 |
 
 Each is added in the same commit to `config.py`, `.env.example` and `compose.yaml`. The last three are part of an
 identity: changing one gives new results and leaves the old ones as they are.

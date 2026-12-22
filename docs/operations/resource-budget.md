@@ -153,8 +153,8 @@ not a measurement.
 | --- | --- | --- |
 | `PULSE_VARIANTS_MAX_EVENTS` | 1,000,000 | A larger dataset is refused at request time |
 | `PULSE_VARIANTS_COMPARISON_MAX_STEPS` | 5,000,000 | Variants that still need a check are `not_checked`, and the comparison says so. Part of a comparison's identity |
-| `PULSE_VARIANTS_CLUSTER_MAX_VARIANTS` | 1,000 | Above it, rare variants are left out, and listed. Part of a clustering's identity |
-| `PULSE_VARIANTS_CLUSTER_MAX_STEPS` | 200 | Longer variants are left out as `too_long`; also bounds a difference. Part of a clustering's identity |
+| `PULSE_VARIANTS_CLUSTER_MAX_VARIANTS` | 1,000 (at most 10,000) | Above it, rare variants are left out, and listed. Part of a clustering's identity |
+| `PULSE_VARIANTS_CLUSTER_MAX_STEPS` | 200 (at most 1,000) | Longer variants are left out as `too_long`; also bounds a difference. Part of a clustering's identity |
 | `PULSE_VARIANTS_LEASE_SECONDS` | 600 | How long a silent worker keeps a job |
 | `PULSE_VARIANTS_MAX_ATTEMPTS` | 3 | Claims before a job fails |
 

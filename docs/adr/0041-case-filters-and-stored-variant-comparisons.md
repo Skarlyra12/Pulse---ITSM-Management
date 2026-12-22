@@ -125,11 +125,20 @@ four. Rows are ordered by the difference in share, `|a × B − b × A|`, larges
 The product is exact; no rounded percentage is compared. If one side has no selected case, it has no shares, and rows
 follow the ranking.
 
-**Effect of order on the counts.** An order-dependent case may sit in another variant than it would under another
-order. So **in any row, a side's number of cases cannot be wrong by more than that side's order-dependent cases in
-total**. That total is shown with every comparison. The order-dependent cases of the row itself are not such a bound,
-because the missing ones can sit in another variant. The totals per *class* have no such bound: one case can change the
-class of a whole variant.
+**Effect of order on the counts.** A selected, order-dependent case may sit in another variant than it would under
+another order. A borderline case is in no row, but under its true order it may be selected and belong to one. So **in
+any row, a side's number of cases cannot be wrong by more than that side's order-dependent and borderline cases
+together**. Both totals are shown with every comparison. The order-dependent cases of the row itself are not such a
+bound, because the missing ones can sit in another variant. The borderline cases are also the most by which a side's
+number of selected cases, the whole of its shares, can be too low. The totals per *class* have no such bound: one case
+can change the class of a whole variant.
+
+**"None" is a claim too.** While a side has order-dependent or borderline cases, one of them may have run in a way
+that the other side does not have. So without a one-sided variant, the page says that no variant *is* new only when B
+has no such case, and otherwise that none *can be called* new. The same holds for A and "disappeared".
+
+*Corrected on 2026-12-22, before acceptance (final review of the phase, R-1 and R-2): the first text gave the
+order-dependent cases alone as the bound. Classes, counts and stored results did not change.*
 
 **What still follows the written order.** Which *cases* nothing on the other side explains does not depend on it. The
 grouping into variants does, and with it:
