@@ -44,12 +44,16 @@ async function audit(page: Page, name: string) {
   await page.setViewportSize({ width: 1440, height: 900 });
 }
 
-/** The keyboard alone: Tab until the control has the focus, then a key. */
-async function press(page: Page, target: Locator, key: "Enter" | "Space") {
+/** The keyboard alone: Tab until the control has the focus. */
+async function reach(page: Page, target: Locator) {
   await expect(target).toBeVisible();
   const focused = () => target.evaluate((element) => element === document.activeElement);
   for (let presses = 0; presses < 300 && !(await focused()); presses++) await page.keyboard.press("Tab");
   await expect(target, "reached with the Tab key").toBeFocused();
+}
+
+async function press(page: Page, target: Locator, key: "Enter" | "Space") {
+  await reach(page, target);
   await page.keyboard.press(key);
 }
 
@@ -190,6 +194,90 @@ test("a refused request and a list that did not load are said, not shown as empt
   await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
   await expect(page.getByText("No cases", { exact: true })).toHaveCount(0);
   await audit(page, "variants-cases-failed");
+});
+
+// The four cases start on 2 March: INC-1 at 09:00, INC-2 at 09:30, INC-3 at 10:00, INC-4 at 10:30.
+// A, before 10:00, holds INC-1 (variant 2) and INC-2 (variant 1); B, from 10:00, INC-3 (variant 3)
+// and INC-4 (variant 2). So variant 3 is new and variant 1 disappeared. Variant 2 is in both only
+// if INC-1's order is right: it is A's one case there, and order-dependent.
+test("compare two periods, narrow to a class, open a side's cases, and reopen the link", async ({ page }) => {
+  test.setTimeout(180_000);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(`/variants/${groupingId}`);
+  await press(page, page.getByRole("link", { name: "Compare two filters" }), "Enter");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Compare");
+  await expect(page.getByText("No comparisons", { exact: true })).toBeVisible();
+  await audit(page, "variants-compare-form");
+
+  const side = (name: "A" | "B") => page.getByRole("group", { name, exact: true });
+  for (const [name, label, time] of [
+    ["A", "From", "2026-03-02 09:00"],
+    ["A", "To", "2026-03-02 10:00"],
+    ["B", "From", "2026-03-02 10:00"],
+    ["B", "To", "2026-03-02 11:00"],
+  ] as const) {
+    await reach(page, side(name).getByRole("textbox", { name: label }));
+    await page.keyboard.type(time);
+  }
+  await press(page, page.getByRole("button", { name: "Compare" }), "Enter");
+  await page.waitForURL(/\/variant-(comparisons|jobs)\//);
+  if (page.url().includes("/variant-jobs/")) {
+    const open = page.getByRole("link", { name: "Open the result" });
+    await expect(open).toBeVisible({ timeout: 120_000 });
+    await press(page, open, "Enter");
+  }
+  await expect(page).toHaveURL(/\/variant-comparisons\/[0-9a-f-]{36}$/);
+  const link = page.url();
+
+  const answer = [
+    "1 variant, with 1 case, is new.",
+    "1 variant, with 1 case, disappeared.",
+    "1 variant was recorded in both, with 1 case in A and 1 case in B, but another order of simultaneous events could put it on one side only.",
+  ];
+  const variants = page.getByRole("region", { name: "Variants", exact: true });
+  const check = async (on: Page) => {
+    for (const text of answer) await expect(on.getByText(text)).toBeInViewport();
+    const rows = on.getByRole("region", { name: "Variants", exact: true }).getByRole("row");
+    await expect(rows).toHaveCount(4);
+    await expect(rows.nth(1)).toContainText("disappeared");
+    await expect(rows.nth(1)).toContainText("−50 pp");
+    await expect(rows.nth(2)).toContainText("new");
+    await expect(rows.nth(2)).toContainText("+50 pp");
+    await expect(rows.nth(3)).toContainText("in both, if the order is right");
+    await expect(rows.nth(3)).toContainText("0 pp");
+  };
+  await check(page);
+  await audit(page, "variants-comparison");
+
+  const narrow = page.getByRole("navigation", { name: "Narrow by class" }).getByRole("link", { name: "New 1" });
+  await press(page, narrow, "Enter");
+  await expect(page).toHaveURL(/change=only_in_b/);
+  await expect(variants.getByRole("row")).toHaveCount(2);
+  await expect(variants.getByRole("status")).toHaveText("New: 1 variant");
+  await expect(narrow).toBeFocused();
+  await audit(page, "variants-comparison-new");
+
+  const inB = variants.getByRole("row").nth(1).getByRole("cell").nth(2).getByRole("link");
+  await press(page, inB, "Enter");
+  await expect(page.getByRole("link", { name: "Events of case INC-3" })).toBeVisible();
+  await expect(page.getByText("1 shown · end of list")).toBeVisible();
+  await audit(page, "variants-comparison-cases");
+  await press(page, page.getByRole("link", { name: "Back to the comparison" }), "Enter");
+
+  // A copied link, and the list of earlier comparisons, open the same numbers.
+  const copy = await page.context().newPage();
+  await copy.setViewportSize({ width: 1440, height: 900 });
+  await copy.goto(link);
+  await check(copy);
+  await copy.getByRole("link", { name: "Back to compare" }).click();
+  await copy.getByRole("list", { name: "Stored comparisons" }).getByRole("link").click();
+  await expect(copy).toHaveURL(link);
+  await check(copy);
+  await copy.close();
+
+  await page.goto(`${link}?change=brand_new`);
+  await expect(variants.getByRole("alert")).toContainText("Correct change");
+  await audit(page, "variants-comparison-unreadable");
 });
 
 test("after the dataset is deleted, its variants are not found", async ({ page, request }) => {

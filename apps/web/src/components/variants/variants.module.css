@@ -76,10 +76,10 @@
   overflow-wrap: anywhere;
 }
 
-.stepFields {
+.filterGrid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
-  gap: var(--space-6);
+  grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr));
+  gap: var(--space-4) var(--space-6);
   align-items: start;
 }
 
@@ -118,6 +118,99 @@
   font-family: var(--font-text);
   font-size: 14px;
   overflow-wrap: anywhere;
+}
+
+/* ---- Comparison ---------------------------------------------------------------- */
+
+.sides {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(440px, 100%), 1fr));
+  gap: var(--space-6) var(--space-12);
+  align-items: start;
+}
+
+.side {
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.sideName {
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.answer {
+  display: grid;
+  gap: var(--space-2);
+  max-width: 72ch;
+  font-size: 17px;
+}
+
+.answer a {
+  font-variant-numeric: tabular-nums;
+}
+
+.totals {
+  max-width: 560px;
+}
+
+.classes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-6);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 15px;
+}
+
+/* The chosen class is heavier and ruled, not coloured. */
+.classes a {
+  display: inline-block;
+  min-height: var(--space-6);
+  color: var(--ink);
+}
+
+.classes a[aria-current="page"] {
+  font-weight: 600;
+  text-decoration-thickness: 2px;
+}
+
+.under {
+  display: block;
+  color: var(--ink-muted);
+}
+
+.bars {
+  display: grid;
+  gap: var(--space-1);
+  width: 160px;
+  margin: var(--space-1) 0 0 auto;
+}
+
+.bars > svg {
+  display: block;
+}
+
+.barA {
+  fill: var(--ink);
+}
+
+.barB {
+  fill: var(--rule-input);
+  stroke: var(--ink);
+  /* Half of it is cut off: 1 px shows. */
+  stroke-width: 2;
+}
+
+.couldBe {
+  min-width: 24ch;
+}
+
+.could {
+  display: grid;
+  gap: var(--space-1);
+  margin-top: var(--space-1);
 }
 
 /* ---- The ranking at narrow widths: the trace line takes the width, figures follow. */
@@ -163,5 +256,16 @@
     color: var(--ink-muted);
     font-family: var(--font-text);
     font-size: 13px;
+  }
+
+  /* A comparison's figures wrap, and its bars take the width. */
+  .comparison tbody tr > td:last-child,
+  .comparison tbody tr > .couldBe {
+    flex: 1 0 100%;
+  }
+
+  .comparison .bars {
+    width: 100%;
+    margin-left: 0;
   }
 }

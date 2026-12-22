@@ -1,0 +1,267 @@
+/**
+ * The recorded states of a comparison, and the sentence for each combination of totals.
+ * Only the sentences are a function of totals that the tests build; rows are recorded.
+ */
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import type { VariantComparison } from "@/lib/api";
+import { callApi } from "@/lib/client";
+import type { ClassChoice } from "@/lib/variants";
+import limitItems from "@/test/variants/comparison-limit-reached-items.json";
+import limit from "@/test/variants/comparison-limit-reached.json";
+import notChangeItems from "@/test/variants/comparison-not-a-change-items.json";
+import notChange from "@/test/variants/comparison-not-a-change.json";
+import emptyItems from "@/test/variants/comparison-one-side-empty-items.json";
+import empty from "@/test/variants/comparison-one-side-empty.json";
+import unsureItems from "@/test/variants/comparison-unsure-items.json";
+import unsure from "@/test/variants/comparison-unsure.json";
+import items from "@/test/variants/comparison-items.json";
+import recorded from "@/test/variants/comparison.json";
+
+import { ComparisonNotes } from "./ComparisonFacts";
+import { ComparisonSentences } from "./ComparisonSentences";
+import { ComparisonTable } from "./ComparisonTable";
+import { ShareBars } from "./ShareBars";
+
+vi.mock("@/lib/client", async (original) => ({ ...(await original<object>()), callApi: vi.fn() }));
+
+afterEach(() => {
+  cleanup();
+  vi.resetAllMocks();
+});
+
+const as = (value: object) => value as VariantComparison;
+const said = (comparison: VariantComparison) => {
+  const { container } = render(<ComparisonSentences comparison={comparison} />);
+  return [...container.querySelectorAll("p")].map((p) => p.textContent);
+};
+const notes = (comparison: VariantComparison) => {
+  render(<ComparisonNotes comparison={comparison} />);
+  return screen.queryAllByRole("listitem").map((li) => li.textContent!);
+};
+async function table(comparison: VariantComparison, rows: { items: object[] }, choice: ClassChoice = {}) {
+  vi.mocked(callApi).mockResolvedValue({ ...rows, next_cursor: null });
+  const view = render(<ComparisonTable comparison={comparison} choice={choice} />);
+  await screen.findByRole("table");
+  return view;
+}
+const rowOf = (name: string) => screen.getByRole("rowheader", { name: new RegExp(`^${name}`) }).closest("tr")!;
+const classOf = (name: string) => within(rowOf(name)).getAllByRole("cell")[0]!.textContent;
+
+const NOT_A_CHANGE =
+  "Nothing here is called new or disappeared. That needs two periods, A ending no later than B begins, with the same first and last steps.";
+
+describe("unsure common variants", () => {
+  it("are a number of their own, and nothing can be ruled out while they are there", () => {
+    expect(said(as(unsure))).toEqual([
+      "No variant can be called new.",
+      "No variant can be said to have disappeared.",
+      "1 variant occurs in both.",
+      "1 more was recorded in both, with 1 case in A and 1 case in B, but another order of simultaneous events could put it on one side only.",
+    ]);
+    for (const name of ["1 case"]) {
+      expect(screen.getAllByRole("link", { name }).map((l) => l.getAttribute("href"))).toEqual([
+        `/variant-comparisons/${unsure.id}?unsure=true#variants`,
+        `/variant-comparisons/${unsure.id}?unsure=true#variants`,
+      ]);
+    }
+  });
+
+  it("say so in their row", async () => {
+    await table(as(unsure), unsureItems);
+    expect(classOf("Variant 1")).toBe("in both");
+    expect(classOf("Variant 2")).toBe("in both, if the order is right");
+  });
+
+  it("come with the note about cases that may be unfinished, with no last step chosen", () => {
+    expect(notes(as(unsure)).some((text) => text.includes("had not finished"))).toBe(true);
+  });
+});
+
+describe("a comparison with one side empty", () => {
+  it("never says new or disappeared, and gives the reason", async () => {
+    expect(said(as(empty))).toEqual([
+      "No variant is only in B.",
+      "5 variants, with 6 cases, are only in A.",
+      "No variant is recorded in both.",
+      "B selects no case, so a variant of A is only in A, and that says nothing about a change.",
+    ]);
+    cleanup();
+    await table(as(empty), emptyItems);
+    render(<ComparisonNotes comparison={as(empty)} />);
+    expect(classOf("Variant 6")).toBe("only in A");
+    expect(screen.getByRole("link", { name: "Only in A 5" })).toBeTruthy();
+    expect(document.body.textContent).not.toMatch(/\bnew\b|disappeared/i);
+    // No shares, so no difference and no bars.
+    expect(screen.queryByRole("columnheader", { name: "B minus A" })).toBeNull();
+    expect(document.querySelector("svg")).toBeNull();
+  });
+});
+
+describe("a comparison that reached its limit", () => {
+  it("counts the unchecked variants apart, each number linked to their rows", () => {
+    expect(said(as(limit))).toEqual([
+      "1 variant, with 2 cases, is new.",
+      "1 variant, with 1 case, disappeared.",
+      "1 variant occurs in both.",
+      "For 1 more, with 1 case, the order of events at one instant is not recorded, so it cannot be called new or disappeared.",
+      "4 more, with 4 cases, were not checked, so they cannot be called new or disappeared.",
+    ]);
+    expect(screen.getByRole("link", { name: "4 cases" }).getAttribute("href")).toBe(
+      `/variant-comparisons/${limit.id}?change=not_checked#variants`,
+    );
+  });
+
+  it("states the limit, and words the unchecked rows as not checked", async () => {
+    expect(notes(as(limit))).toContain("The limit of 3 compared steps was reached after 3. 4 variants were not checked");
+    cleanup();
+    await table(as(limit), limitItems);
+    for (const number of [2, 5, 7, 8]) expect(classOf(`Variant ${number}`)).toBe("not checked");
+  });
+});
+
+describe("a comparison that does not read as a change", () => {
+  it("says only in A and only in B", () => {
+    expect(said(as(notChange))).toEqual([
+      "No variant can be called only in B.",
+      "1 variant, with 1 case, is only in A.",
+      "2 variants occur in both.",
+      "For 1 more, with 1 case, the order of events at one instant is not recorded, so it cannot be called only in A or only in B.",
+      NOT_A_CHANGE,
+    ]);
+  });
+
+  it("has no note about unfinished cases", () => {
+    expect(notes(as(notChange)).join()).not.toContain("had not finished");
+  });
+
+  it("says when a variant could be itself, without repeating its steps", async () => {
+    await table(as(notChange), notChangeItems);
+    expect(classOf("Variant 2")).toBe("only in A");
+    expect(classOf("Variant 5")).toBe(
+      "undeterminedCould be this variant itself: the other side has it only in borderline cases",
+    );
+    expect(within(rowOf("Variant 5")).getAllByRole("list")).toHaveLength(1);
+  });
+});
+
+describe("the sentences for each combination of totals", () => {
+  type Counts = Partial<Record<"a" | "b" | "both" | "open" | "unsure", number>> & {
+    selected?: [number, number];
+    reads?: boolean;
+  };
+  /** Totals with these numbers of variants; each variant has one case on each of its sides. */
+  function totals({ a = 0, b = 0, both = 0, open = 0, unsure: u = 0, selected = [9, 9], reads = true }: Counts) {
+    const row = (change: string, variants: number, sides: [number, number]) => ({
+      change,
+      variants,
+      a_cases: variants * sides[0],
+      b_cases: variants * sides[1],
+    });
+    return as({
+      ...recorded,
+      reads_as_change: reads,
+      totals_a: { ...recorded.totals_a, selected: selected[0] },
+      totals_b: { ...recorded.totals_b, selected: selected[1] },
+      classes: [
+        row("common", both + u, [1, 1]),
+        row("only_in_a", a, [1, 0]),
+        row("only_in_b", b, [0, 1]),
+        row("undetermined", open, [0, 1]),
+        row("not_checked", 0, [0, 0]),
+      ],
+      common_unsure: { variants: u, a_cases: u, b_cases: u },
+    });
+  }
+  const nothingNew = ["No variant is new.", "No variant disappeared."];
+  const cannot = "the order of events at one instant is not recorded, so";
+
+  it.each<[string, Counts, string[]]>([
+    ["nothing at all differs", { both: 1 }, [...nothingNew, "1 variant occurs in both."]],
+    [
+      "several of each",
+      { a: 3, b: 2, both: 4 },
+      ["2 variants, with 2 cases, are new.", "3 variants, with 3 cases, disappeared.", "4 variants occur in both."],
+    ],
+    ["nothing in both", {}, [...nothingNew, "No variant is recorded in both."]],
+    [
+      "something open and nothing before it",
+      { open: 2 },
+      [
+        "No variant can be called new.",
+        "No variant can be said to have disappeared.",
+        "No variant is recorded in both.",
+        `For 2 variants, with 2 cases, ${cannot} they cannot be called new or disappeared.`,
+      ],
+    ],
+    [
+      "only unsure common variants",
+      { unsure: 2 },
+      [
+        "No variant can be called new.",
+        "No variant can be said to have disappeared.",
+        "2 variants were recorded in both, with 2 cases in A and 2 cases in B, but another order of simultaneous events could put them on one side only.",
+      ],
+    ],
+    [
+      "both sides empty",
+      { selected: [0, 0] },
+      ["Neither A nor B selects a case, so there is nothing to compare."],
+    ],
+    [
+      "A empty",
+      { b: 1, selected: [0, 1] },
+      [
+        "1 variant, with 1 case, is only in B.",
+        "No variant is only in A.",
+        "No variant is recorded in both.",
+        "A selects no case, so a variant of B is only in B, and that says nothing about a change.",
+      ],
+    ],
+    [
+      "not a change",
+      { a: 2, b: 1, reads: false },
+      [
+        "1 variant, with 1 case, is only in B.",
+        "2 variants, with 2 cases, are only in A.",
+        "No variant is recorded in both.",
+        NOT_A_CHANGE,
+      ],
+    ],
+  ])("%s", (_name, counts, sentences) => {
+    expect(said(totals(counts))).toEqual(sentences);
+  });
+});
+
+describe("the rows and the address", () => {
+  it("replaces the rows when the class changes", async () => {
+    const view = await table(as(recorded), items);
+    vi.mocked(callApi).mockResolvedValue({ items: [items.items[1]], next_cursor: null });
+    view.rerender(<ComparisonTable comparison={as(recorded)} choice={{ change: "only_in_b" }} />);
+    await waitFor(() => expect(screen.getByRole("status").textContent).toBe("New: 1 variant"));
+    expect(screen.getAllByRole("row")).toHaveLength(2);
+    expect(screen.queryByRole("rowheader", { name: /^Variant 3/ })).toBeNull();
+  });
+
+  it("announces a list that no link names, and marks no link", async () => {
+    await table(as(unsure), unsureItems, { change: "common" });
+    await waitFor(() =>
+      expect(screen.getByRole("status").textContent).toBe("In both, certain or not: 2 variants"),
+    );
+    expect(document.querySelector("[aria-current]")).toBeNull();
+  });
+});
+
+describe("the smallest bar", () => {
+  it("is 1 px beside its share of the scale", () => {
+    const { container } = render(
+      <ShareBars a={1} b={0} selectedA={3000} selectedB={3} largest={{ cases: 2, selected: 3 }} />,
+    );
+    const widths = [...container.querySelectorAll('svg[data-side="a"] > svg')].map((s) => s.getAttribute("width"));
+    // 1 of 3,000 against 2 of 3 is 0.05% of the width: under a pixel, so 1 px lies over it.
+    expect(parseFloat(widths[0]!)).toBeCloseTo(0.05, 10);
+    expect(widths[1]).toBe("1");
+    expect(container.querySelector('svg[data-side="b"] > svg')).toBeNull();
+  });
+});

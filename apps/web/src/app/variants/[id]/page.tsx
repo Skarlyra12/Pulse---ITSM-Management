@@ -69,6 +69,9 @@ export default async function VariantsPage({
             </dd>
           </div>
         </dl>
+        <p>
+          <Link href={`/variants/${id}/compare`}>Compare two filters</Link>
+        </p>
       </section>
 
       <section className={ui.section} aria-labelledby="counts-title">

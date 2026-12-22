@@ -44,6 +44,11 @@ export type RankedVariant = Schemas["RankedVariant"];
 export type Variant = Schemas["Variant"];
 export type VariantStep = Schemas["VariantStep"];
 export type VariantCase = Schemas["VariantCase"];
+export type CaseFilterInput = Schemas["CaseFilterInput"];
+export type CaseFilterView = Schemas["CaseFilterView"];
+export type VariantComparison = Schemas["VariantComparison"];
+export type VariantComparisonSummary = Schemas["VariantComparisonSummary"];
+export type VariantComparisonItem = Schemas["VariantComparisonItem"];
 
 export type ApiResult<T> =
   | { kind: "ok"; data: T }
