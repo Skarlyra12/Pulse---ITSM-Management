@@ -42,6 +42,46 @@ describe("a grouping that leaves nothing out", () => {
   });
 });
 
+describe("a grouping that leaves something out", () => {
+  it("says what was left out, with both totals of cases (AC-11)", async () => {
+    // The numbers of variant-fixtures/filters, counted by hand: F3 and F6 each have a start,
+    // F6 has nothing else, and Wait never completes.
+    const grouping = {
+      ...plain,
+      cases: 7,
+      cases_with_steps: 6,
+      cases_with_other_events: 2,
+      other_events: [{ lifecycle: "start", events: 2 }],
+      activities_never_completed: 1,
+      order_dependent_cases: 1,
+    };
+    vi.mocked(apiGet).mockImplementation((async (path: string) => {
+      if (path.includes("/activities")) {
+        return ok({ items: [{ number: 1, activity: "Wait", steps: 0, other_events: 1 }], next_cursor: null });
+      }
+      if (path.includes("/datasets/")) return ok({ name: "Sample", version: 1 });
+      return ok(grouping);
+    }) as typeof apiGet);
+    vi.mocked(callApi).mockReturnValue(new Promise(() => {}));
+    render(await VariantsPage({ params: Promise.resolve({ id: "g" }), searchParams: Promise.resolve({}) }));
+
+    expect(screen.getByRole("link", { name: "6" }).getAttribute("href")).toBe("/variants/g/cases?without_steps=false");
+    expect(screen.getByRole("link", { name: "7" }).getAttribute("href")).toBe("/variants/g/cases");
+    const rules = screen.getByRole("region", { name: "What counts" });
+    expect(within(rules).getAllByRole("listitem").map((item) => item.textContent)).toEqual([
+      "2 events in 2 cases are not steps: 2 start",
+      "1 case has no completed activity and belongs to no variant",
+      "Never completed: Wait",
+      "1 case has different activities at the same instant. Another order in the source file could put it in another variant",
+    ]);
+    expect(within(rules).getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([
+      "/variants/g/cases?with_other_events=true",
+      "/variants/g/cases?without_steps=true",
+      "/variants/g/cases?order_dependent=true",
+    ]);
+  });
+});
+
 describe("order-dependent cases", () => {
   it("make a ranking row read as recorded, with their number linked", async () => {
     vi.mocked(callApi).mockResolvedValue(last(orderedRanking));
