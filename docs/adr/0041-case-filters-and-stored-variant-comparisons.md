@@ -1,6 +1,6 @@
 # ADR-0041: Case filters are versioned definitions, and a comparison calls nothing new that an unrecorded order could explain
 
-- Status: Proposed (G1 of Phase 05, 2026-12-21)
+- Status: Accepted (G2 of Phase 05, 2026-12-22)
 - Date: 2026-12-21
 
 ## Context

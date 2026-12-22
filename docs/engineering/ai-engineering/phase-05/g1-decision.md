@@ -30,6 +30,22 @@ certain and unsure common variants as two numbers. T10, T14 and T17 have the ext
 - **Stop only for:** a material architectural deviation; a benchmark outside its budget; a security or data-integrity blocker; an owner action
   that no authorized path can do; the final G2 review.
 
+## The G2 decision (2026-12-22)
+
+**G2 approved** by the owner, in writing, for commit `6c90216`. Recorded after the merge, on `phase-05/closure`.
+
+| Decision | Content |
+| --- | --- |
+| Phase | Accepted, with the reported implementation and benchmark results |
+| Records | ADR-0039 to ADR-0042 accepted, with the corrected ADR-0041 and the distance method of ADR-0042 |
+| Backlog | TB-22 to TB-27 stay. TB-22 is mandatory before a public demo. TB-13 is mandatory before Phase 06, as its own reviewed task |
+| Publication | By the owner, with a merge commit. Done: pull request #15, `5d3ae84` |
+| Cleanup | A verified inventory and one procedure for the owner's approval. `ep001-commit-validation` and anything dirty or unidentified stay |
+| Fewer permission prompts | A small maintenance task for five exact commands. Its design is presented before any policy change ([design](../maintenance/fm-01-routine-stack-commands.md)) |
+| Phase 06 | Does not start before the cleanup, the maintenance task and TB-13 are done and approved |
+
+The state after the merge is in the [closure report](closure-report.md).
+
 ## Orca gate exception
 
 The owner allowed one administrative resolution of an existing G1 gate in Orca, after checking its Run and gate IDs. On 2026-12-21
