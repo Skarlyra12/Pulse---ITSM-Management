@@ -1286,9 +1286,7 @@ def _resolved_halves(database_url: str, comparison_id: str) -> tuple[Any, Any, s
     engine = create_engine(database_url)
     with engine.connect() as connection:
         found = connection.execute(
-            text(
-                "SELECT grouping_id, filter_a, filter_b FROM variant_comparison WHERE id = :c"
-            ),
+            text("SELECT grouping_id, filter_a, filter_b FROM variant_comparison WHERE id = :c"),
             {"c": comparison_id},
         ).one()
     engine.dispose()
@@ -1406,9 +1404,7 @@ def _filtered_statement_for(connection: Any, grouping_id: str, case_filter: Any)
 
     found = connection.execute(filters.activity_query(uuid.UUID(grouping_id), case_filter))
     resolved = filters.resolve(case_filter, {row.activity: row.number for row in found})
-    return service._filtered_statement(
-        uuid.UUID(grouping_id), resolved, after=0, limit=PAGE_SIZE
-    )
+    return service._filtered_statement(uuid.UUID(grouping_id), resolved, after=0, limit=PAGE_SIZE)
 
 
 def _filtered_variants(connection: Any, grouping_id: str, case_filter: Any) -> int:
@@ -1516,9 +1512,7 @@ def _difference_requests(database_url: str, grouping_id: str) -> dict[str, Any]:
     engine = create_engine(database_url)
     with engine.connect() as connection:
         steps = connection.scalars(
-            text(
-                "SELECT step_count FROM variant WHERE grouping_id = :g AND number IN (1, 2)"
-            ),
+            text("SELECT step_count FROM variant WHERE grouping_id = :g AND number IN (1, 2)"),
             {"g": grouping_id},
         ).all()
     engine.dispose()
@@ -1578,9 +1572,7 @@ def _t12_measure(
     if _unstable(series[0]):
         _say("  the slowest run took more than 1.5 times the median: repeating the series")
         _forget_results(url, kind)
-        series.append(
-            _t12_series(url, log, kind, grouping_id, middle, runs, f"{kind} series 2")
-        )
+        series.append(_t12_series(url, log, kind, grouping_id, middle, runs, f"{kind} series 2"))
     counting = series[-1]
     everything = [run for found in series for run in found]
     checksums = sorted({run["checksum"] for run in everything})
@@ -1622,9 +1614,7 @@ def _t12_explains(url: str, comparison_id: str, middle: str) -> dict[str, Any]:
 
     def explain(connection: Any, statement: Any) -> dict[str, Any]:
         compiled = statement.compile(engine, compile_kwargs={"render_postcompile": True})
-        rows = connection.exec_driver_sql(
-            f"EXPLAIN (ANALYZE, BUFFERS) {compiled}", compiled.params
-        )
+        rows = connection.exec_driver_sql(f"EXPLAIN (ANALYZE, BUFFERS) {compiled}", compiled.params)
         return _explained(str(compiled), [row[0] for row in rows])
 
     with engine.connect() as connection:
