@@ -1,7 +1,8 @@
 # TB-13: one runner for the four leased job pipelines
 
-- Status: **in work.** The owner ordered the task to be completed (2026-12-23) with behaviour preserved, so the coordinator took the
-  behaviour-preserving answer to every question of section 7; the owner confirms or changes them at the review of the result.
+- Status: **built and reviewed; waits for the owner's acceptance.** The owner ordered the task to be completed (2026-12-23) with
+  behaviour preserved, so the coordinator took the behaviour-preserving answer to every question of section 7; the owner confirms
+  or changes them at the review of the result. Section 10 has the result.
 - Ordered by the owner (G0 decision D8, 2026-12-21): "consolidate the four copies of the shared job infrastructure. Preserve existing
   behavior, contracts and module boundaries." Mandatory before the Phase 06 brief. Plan of record:
   [Phase 05 plan, section 12](../phase-05/plan.md). Backlog row: [TB-13](../../technical-backlog.md).
@@ -94,7 +95,7 @@ Rules for the code:
 - Ingestion's `_heartbeat(job, records)` differs from the base signature. One `type: ignore[override]` with its reason is accepted;
   renaming it is not, because a test overrides it.
 
-Four corrections to the listing above, found by the engineer when reading the code and tests (2026-12-23); they are binding:
+Five corrections to the listing above, found by the engineer when reading the code and tests (2026-12-23); they are binding:
 
 1. D-2 needs one boolean class attribute on `LeasedPipeline` that the listing lacks: whether `failed` or `lease_lost` is logged after
    an unexpected error. True by default, false for ingestion.
@@ -247,3 +248,32 @@ The commits of section 4 on the task branch and a handoff report in the format o
 
 Placement: this machine (local), set up on this machine.
 ```
+
+## 10. Result (2026-12-23)
+
+Branch `maintenance/tb-13-job-pipeline`, on top of the FM-01 branch (`1a526dc`). Not pushed.
+
+| Commit | What | `make check` |
+| --- | --- | --- |
+| `7214fc6` | Parity tests, against the old code | 1,276 API tests, 370 web tests, 14 contracts |
+| `00ac744` | The runner in `pulse.leasing`; variants on it | same |
+| `3032253` | Analytics on it | same |
+| `60eb93a` | Discovery on it | same |
+| `031663a` | The heartbeat's name stays in the modules (correction 5) | same |
+| `7a62ba6` | Ingestion on it | same |
+| `fcd18e6` | `get_stored_model` deleted | same |
+| `92311a8` | Review fixes: ingestion's own renewal; two limits pinned | 1,281 API tests, 370 web tests, 14 contracts |
+
+- **Source:** 10 files, 301 lines added and 345 removed. The four `run()` skeletons, the lease helpers, three stopwatches and four
+  sets of task options exist once. The line count hardly falls, because the runner carries the comments that explain it.
+- **Proof of section 5:** against `1a526dc`, the tests differ by two added files only; contracts, migrations, `pyproject.toml` and
+  the lockfile do not differ; the parity file is byte for byte the one of `7214fc6`.
+- **End to end:** after `make app-refresh` on `8a56e3d`, `make e2e` passed, 44 of 44, with real workers running jobs of all four
+  kinds. The stack was not refreshed again for `92311a8`.
+- **Independent review** (by reading; it ran nothing): approve with findings, behaviour preserved in all four modules. Minor: the
+  renewal of ingestion bypassed its module's function (restored in `92311a8`); the attempt limit's boundary and the exact task
+  options were pinned by nothing (pinned in `92311a8`); the codebase map and one sentence of ADR-0043 described the old state
+  (corrected). Left: `release` and `is_in_progress` of `ingestion/jobs.py` have no caller now (TB-29).
+- **Two stops on the way.** The first gate could not start because this brief named four paths that do not exist; the type checker
+  refused ingestion's heartbeat against an existing test. Both are in the corrections of section 3.
+- **Not verified:** nothing ran under load or with a lease that really expires in a worker, beyond what the existing tests do.

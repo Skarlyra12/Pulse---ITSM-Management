@@ -49,7 +49,10 @@ rest of those records stands.
 
 - A lease fix is made once.
 - What a pipeline logs and stores was pinned by no test. A parity test file, written against the old code first, now pins the log
-  events, the failure texts, the stage names and the task options of all four modules.
+  events, the failure texts and the task options of all four modules, and the stage names of the three that store timings (for
+  variants, of the grouping). A second file pins that the last allowed attempt still runs and the exact set of task options.
+- The base class holds the heartbeat's logic but not its name: two existing tests override `_heartbeat` with different arguments,
+  so each pipeline keeps a one-line `_heartbeat` of its own.
 - A base class invites more sharing. Merging `_process`, the timings, the engines or the reconcile tasks is a separate decision.
 - Ingestion still differs in two logged behaviours from the other three; unifying them is a visible change and was not made here.
 - The boundary between analytics and discovery (analytics receives discovery's types through return values) is not touched; it
