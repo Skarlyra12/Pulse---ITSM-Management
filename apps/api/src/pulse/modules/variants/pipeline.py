@@ -10,9 +10,9 @@ The three kinds of job (grouping, comparison, clustering) go through the same fo
 kind behind one small interface, ``Computation``. All three are registered: a job of a kind
 without one fails with ``algorithm_version_mismatch``, as a job of a version this worker does not
 run does. A comparison and a clustering read only the stored grouping, never events. A
-computation calls ``progress`` as it goes, so that the lease of a long one is renewed. This is a
-fourth copy of the pipeline skeleton (TB-13); its removal is planned before Phase 06, and the
-shape is kept for that.
+computation calls ``progress`` as it goes, so that the lease of a long one is renewed. The
+attempt around the four steps (the claim, the attempt limit, the handling of errors and the
+renewal) is the shared runner of ``pulse.leasing`` (ADR-0043).
 """
 
 import io
@@ -31,7 +31,7 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 
 from pulse import __version__
 from pulse.config import Settings
-from pulse.leasing import TRANSIENT_ERRORS, LeaseLostError, Outcome, worker_owner
+from pulse.leasing import JobFailedError, LeasedPipeline, Stopwatch
 from pulse.modules.event_logs.service import (
     DatasetIdentity,
     lock_published_dataset,
@@ -60,7 +60,7 @@ from pulse.modules.variants.identity import (
     comparison_id_for,
     grouping_id_for,
 )
-from pulse.modules.variants.jobs import ClaimedVariantJob
+from pulse.modules.variants.jobs import JOBS, ClaimedVariantJob
 from pulse.modules.variants.models import (
     Variant,
     VariantCase,
@@ -73,21 +73,8 @@ from pulse.modules.variants.models import (
 logger = structlog.get_logger("pulse.variants")
 
 
-class VariantFailedError(Exception):
-    def __init__(self, code: str, detail: str) -> None:
-        super().__init__(detail)
-        self.code = code
-        self.detail = detail
-
-
-class Clock:
-    """Milliseconds per stage of one attempt."""
-
-    def __init__(self) -> None:
-        self.timings: dict[str, int] = {}
-
-    def measure(self, stage: str, started: float) -> None:
-        self.timings[stage] = round((time.perf_counter() - started) * 1000)
+class VariantFailedError(JobFailedError):
+    """A variant job that ends as failed, with a stable code."""
 
 
 class Computation(Protocol):
@@ -106,7 +93,7 @@ class Computation(Protocol):
     def read(self, reader: Connection, job: ClaimedVariantJob, settings: Settings) -> Any: ...
 
     def compute(
-        self, job: ClaimedVariantJob, source: Any, clock: Clock, progress: Callable[[], None]
+        self, job: ClaimedVariantJob, source: Any, clock: Stopwatch, progress: Callable[[], None]
     ) -> Any: ...
 
     def check(self, job: ClaimedVariantJob, source: Any, result: Any) -> list[str]: ...
@@ -163,7 +150,7 @@ class GroupingComputation:
         self,
         job: ClaimedVariantJob,
         source: GroupingSource,
-        clock: Clock,
+        clock: Stopwatch,
         progress: Callable[[], None],
     ) -> Grouping:
         started = time.perf_counter()
@@ -339,7 +326,7 @@ class ComparisonComputation:
         self,
         job: ClaimedVariantJob,
         source: ComparisonSource,
-        clock: Clock,
+        clock: Stopwatch,
         progress: Callable[[], None],
     ) -> ComparisonResult:
         started = time.perf_counter()
@@ -484,7 +471,7 @@ class ClusteringComputation:
         self,
         job: ClaimedVariantJob,
         source: ClusteringSource,
-        clock: Clock,
+        clock: Stopwatch,
         progress: Callable[[], None],
     ) -> ClusteringResult:
         started = time.perf_counter()
@@ -568,9 +555,6 @@ COMPUTATIONS: dict[VariantKind, Computation] = {
     VariantKind.CLUSTERING: ClusteringComputation(),
 }
 
-# A computation reports progress far more often than a lease needs renewing.
-_RENEWAL_SECONDS = 5.0
-
 
 def library_versions() -> dict[str, str]:
     """What computed a result. Stored beside it; in neither its key nor its checksum."""
@@ -580,47 +564,27 @@ def library_versions() -> dict[str, str]:
 # --- the attempt ---------------------------------------------------------------------------
 
 
-class VariantPipeline:
-    def __init__(self, engine: Engine, settings: Settings, owner: str | None = None) -> None:
-        self.engine = engine
-        self.settings = settings
-        self.owner = owner or worker_owner()
+class VariantPipeline(LeasedPipeline[ClaimedVariantJob]):
+    jobs = JOBS
+    logger = logger
+    events = "variants"
+    failure = VariantFailedError
+    subject = "the computation"
 
-    def run(self, job_id: uuid.UUID) -> Outcome:
-        lease_seconds = self.settings.variants_lease_seconds
-        with self.engine.begin() as connection:
-            job = jobs.claim(connection, job_id, self.owner, lease_seconds)
-        if job is None:
-            with self.engine.connect() as connection:
-                busy = jobs.JOBS.is_running(connection, job_id)
-            logger.info("variants.busy" if busy else "variants.skipped", job_id=str(job_id))
-            return Outcome.BUSY if busy else Outcome.SKIPPED
-        log = logger.bind(job_id=str(job_id), kind=job.kind, attempt=job.attempts)
-        log.info("variants.claimed")
-        try:
-            if job.attempts > self.settings.variants_max_attempts:
-                raise VariantFailedError(
-                    "attempts_exhausted",
-                    f"the computation was attempted {job.attempts - 1} times without finishing",
-                )
-            self._process(job)
-        except VariantFailedError as failure:
-            return self._fail(job, failure.code, failure.detail, log)
-        except LeaseLostError:
-            log.warning("variants.lease_lost")
-            return Outcome.SKIPPED
-        except TRANSIENT_ERRORS:
-            log.warning("variants.transient_error", exc_info=True)
-            with self.engine.begin() as connection:
-                jobs.JOBS.release(connection, job.id, job.lease)
-            raise
-        except Exception:
-            log.exception("variants.unexpected_error")
-            return self._fail(
-                job, "internal_error", "an unexpected error occurred; quote the job ID", log
-            )
-        log.info("variants.completed")
-        return Outcome.COMPLETED
+    def __init__(self, engine: Engine, settings: Settings, owner: str | None = None) -> None:
+        super().__init__(
+            engine,
+            owner,
+            lease_seconds=settings.variants_lease_seconds,
+            max_attempts=settings.variants_max_attempts,
+        )
+        self.settings = settings
+
+    def _claim(self, connection: Connection, job_id: uuid.UUID) -> ClaimedVariantJob | None:
+        return jobs.claim(connection, job_id, self.owner, self.lease_seconds)
+
+    def _log_context(self, job: ClaimedVariantJob) -> dict[str, Any]:
+        return {"kind": job.kind}
 
     # --- stages ---------------------------------------------------------------------------
 
@@ -642,7 +606,7 @@ class VariantPipeline:
         return computation
 
     def _process(self, job: ClaimedVariantJob) -> None:
-        clock = Clock()
+        clock = Stopwatch()
         started_all = time.perf_counter()
         self._heartbeat(job)
         computation = self._computation(job)
@@ -679,40 +643,6 @@ class VariantPipeline:
             clock.measure("persistence_ms", started)
             clock.measure("end_to_end_ms", started_all)
             jobs.JOBS.complete(connection, job.id, job.lease, timings=clock.timings)
-
-    # --- helpers --------------------------------------------------------------------------
-
-    def _renew(self, connection: Connection, job: ClaimedVariantJob, **values: Any) -> None:
-        jobs.JOBS.renew(
-            connection, job.id, job.lease, self.settings.variants_lease_seconds, **values
-        )
-
-    def _heartbeat(self, job: ClaimedVariantJob) -> None:
-        with self.engine.begin() as connection:
-            self._renew(connection, job)
-
-    def _throttled_heartbeat(self, job: ClaimedVariantJob) -> Callable[[], None]:
-        """Renews the lease when some time has passed since the last renewal: every few seconds,
-        and well before a short lease runs out. A lost lease ends the computation."""
-        interval = min(_RENEWAL_SECONDS, self.settings.variants_lease_seconds / 4)
-        renewed = time.monotonic()
-
-        def progress() -> None:
-            nonlocal renewed
-            if time.monotonic() - renewed >= interval:
-                self._heartbeat(job)
-                renewed = time.monotonic()
-
-        return progress
-
-    def _fail(self, job: ClaimedVariantJob, code: str, detail: str, log: Any) -> Outcome:
-        with self.engine.begin() as connection:
-            owned = jobs.JOBS.fail(connection, job.id, job.lease, code=code, detail=detail)
-        if not owned:
-            log.warning("variants.lease_lost")
-            return Outcome.SKIPPED
-        log.info("variants.failed", code=code)
-        return Outcome.FAILED
 
 
 # --- bulk writes ---------------------------------------------------------------------------
