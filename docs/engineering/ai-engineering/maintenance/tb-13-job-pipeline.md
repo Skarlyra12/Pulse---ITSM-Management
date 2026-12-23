@@ -94,6 +94,15 @@ Rules for the code:
 - Ingestion's `_heartbeat(job, records)` differs from the base signature. One `type: ignore[override]` with its reason is accepted;
   renaming it is not, because a test overrides it.
 
+Four corrections to the listing above, found by the engineer when reading the code and tests (2026-12-23); they are binding:
+
+1. D-2 needs one boolean class attribute on `LeasedPipeline` that the listing lacks: whether `failed` or `lease_lost` is logged after
+   an unexpected error. True by default, false for ingestion.
+2. The base is `_heartbeat(self, job)`, without `**values`: a test subclasses a pipeline with that signature, and tests are
+   type-checked. Ingestion passes its record count through `_fenced` or `_renew`.
+3. Ingestion's `_fail` takes its own error class: a second `type: ignore[override]` with its reason, or a narrowing check, is accepted.
+4. `LEASED_TASK` is typed (a `TypedDict` with `bind: Literal[True]`), so that the task decorator keeps its type.
+
 ## 4. Steps
 
 One branch, one commit per step. After **every** step: `make check` passes, and the three diffs of section 5 are empty.
@@ -116,7 +125,7 @@ The module docstrings that call the code a copy (`leasing.py`, `variants/pipelin
 
 - reliability, in `tests/integration/`: `test_reliability.py`, `test_ingestion_pipeline.py`, `test_ingestion_api.py` (ingestion);
   `test_discovery.py`; `test_analytics.py`; `test_variants.py`, `test_variants_reconciliation.py`; `test_worker.py` (task names, schedule);
-- pinned checksums: `tests/unit/test_dfg_engine.py`, `test_variants_grouping.py`, `test_variants_comparison.py`,
+- pinned checksums: `apps/api/tests/unit/test_dfg_engine.py`, `test_variants_grouping.py`, `test_variants_comparison.py`,
   `test_variants_clustering.py`, the integration files of discovery and variants, and `tests/fixtures/**`.
 
 **No test needs an import change.** Each imports from the module's own `pipeline`, `jobs` and `tasks`, and those names stay. If one
@@ -199,12 +208,10 @@ analytics, discovery and ingestion use them; what a job does, stores and logs is
 
 ## May edit
 - `apps/api/src/pulse/leasing.py`
-- `apps/api/src/pulse/modules/{variants,analytics,discovery,ingestion}/pipeline.py`
-- `apps/api/src/pulse/modules/{variants,analytics,discovery,ingestion}/tasks.py`
+- pipeline.py and tasks.py of the four modules variants, analytics, discovery and ingestion under `apps/api/src/pulse/modules/`
 - `apps/api/src/pulse/modules/discovery/service.py` (step 5 only: the deletion)
 - `apps/api/tests/integration/test_job_runner_parity.py` (new, step 0; not edited afterwards)
-- With D-4 only: `apps/api/src/pulse/modules/variants/engine/comparison.py` and the new
-  `apps/api/tests/integration/test_variants_comparison_lease.py`
+- Step 6 (D-4) is dropped: `apps/api/src/pulse/modules/variants/engine/comparison.py` is not edited
 
 ## Must not edit
 Every existing file under `apps/api/tests/`; `jobs.py`, `models.py`, `service.py` (except the deletion), `api.py` and `schemas.py` of any
