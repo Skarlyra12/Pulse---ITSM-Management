@@ -26,10 +26,10 @@ import structlog
 from sqlalchemy import Connection, Engine
 
 from pulse.config import Settings
-from pulse.leasing import TRANSIENT_ERRORS, Outcome, worker_owner
+from pulse.leasing import TRANSIENT_ERRORS, JobFailedError, LeasedPipeline
 from pulse.modules.event_logs.service import DatasetWriter, SourceFormat, StagingDataset
 from pulse.modules.ingestion import jobs, uploads
-from pulse.modules.ingestion.jobs import ClaimedJob, LeaseLostError
+from pulse.modules.ingestion.jobs import JOBS, ClaimedJob
 from pulse.modules.ingestion.models import JobStatus
 from pulse.modules.ingestion.normalize import CanonicalEvent, Normalizer, Rejection, Warnings
 from pulse.modules.ingestion.quality import (
@@ -68,7 +68,7 @@ def dataset_id_for(job_id: uuid.UUID) -> uuid.UUID:
 
 
 @dataclass
-class IngestionFailedError(Exception):
+class IngestionFailedError(JobFailedError):
     code: str
     detail: str
     report: QualityReport | None = None
@@ -84,7 +84,16 @@ class _Validated:
     source_format: SourceFormat
 
 
-class IngestionPipeline:
+class IngestionPipeline(LeasedPipeline[ClaimedJob]):
+    jobs = JOBS
+    logger = logger
+    events = "ingestion"
+    failure = IngestionFailedError
+    subject = "the import"
+    unexpected_event = "internal_error"
+    internal_detail = "an unexpected error occurred; quote the job ID when reporting"
+    logs_unexpected_outcome = False  # kept as it was (TB-13, decision D-2)
+
     def __init__(
         self,
         engine: Engine,
@@ -93,55 +102,17 @@ class IngestionPipeline:
         owner: str | None = None,
         writer: DatasetWriter | None = None,
     ) -> None:
-        self.engine = engine
+        super().__init__(
+            engine,
+            owner,
+            lease_seconds=settings.ingestion_lease_seconds,
+            max_attempts=settings.ingestion_max_attempts,
+        )
         self.settings = settings
-        self.owner = owner or worker_owner()
         self.writer = writer or DatasetWriter()
 
-    # --- entry point ----------------------------------------------------------------------
-
-    def run(self, job_id: uuid.UUID) -> Outcome:
-        with self.engine.begin() as connection:
-            job = jobs.claim(connection, job_id, self.owner, self.settings.ingestion_lease_seconds)
-        if job is None:
-            with self.engine.connect() as connection:
-                busy = jobs.is_in_progress(connection, job_id)
-            logger.info("ingestion.busy" if busy else "ingestion.skipped", job_id=str(job_id))
-            return Outcome.BUSY if busy else Outcome.SKIPPED
-        log = logger.bind(job_id=str(job_id), attempt=job.attempts)
-        log.info("ingestion.claimed")
-        try:
-            if job.attempts > self.settings.ingestion_max_attempts:
-                raise IngestionFailedError(
-                    "attempts_exhausted",
-                    f"the import was attempted {job.attempts - 1} times without finishing",
-                )
-            self._process(job)
-        except IngestionFailedError as failure:
-            if not self._fail(job, failure):
-                log.warning("ingestion.lease_lost")
-                return Outcome.SKIPPED
-            log.info("ingestion.failed", code=failure.code)
-            return Outcome.FAILED
-        except LeaseLostError:
-            log.warning("ingestion.lease_lost")
-            return Outcome.SKIPPED
-        except TRANSIENT_ERRORS:
-            log.warning("ingestion.transient_error", exc_info=True)
-            self._release(job)
-            raise
-        except Exception:
-            log.exception("ingestion.internal_error")
-            failed = self._fail(
-                job,
-                IngestionFailedError(
-                    "internal_error",
-                    "an unexpected error occurred; quote the job ID when reporting",
-                ),
-            )
-            return Outcome.FAILED if failed else Outcome.SKIPPED
-        log.info("ingestion.completed")
-        return Outcome.COMPLETED
+    def _claim(self, connection: Connection, job_id: uuid.UUID) -> ClaimedJob | None:
+        return jobs.claim(connection, job_id, self.owner, self.lease_seconds)
 
     # --- stages ---------------------------------------------------------------------------
 
@@ -278,14 +249,11 @@ class IngestionPipeline:
 
     # --- helpers --------------------------------------------------------------------------
 
-    def _renew(self, connection: Connection, job: ClaimedJob, **changes: Any) -> None:
-        jobs.renew(connection, job.id, job.lease, self.settings.ingestion_lease_seconds, **changes)
-
     def _heartbeat(self, job: ClaimedJob, records: int) -> None:
-        with self.engine.begin() as connection:
-            self._renew(connection, job, records_processed=records)
+        self._beat(job, records_processed=records)
 
-    def _fail(self, job: ClaimedJob, failure: IngestionFailedError) -> bool:
+    # The runner only hands over what ``failure`` builds, which is this module's error.
+    def _fail(self, job: ClaimedJob, failure: IngestionFailedError) -> bool:  # type: ignore[override]
         """Fail the job and clean up, but only while this worker still owns it.
 
         A worker that lost its lease must not touch the staging data or the file that the
@@ -308,8 +276,9 @@ class IngestionPipeline:
         return True
 
     def _release(self, job: ClaimedJob) -> None:
+        """A release that fails too is logged, and the first error is the one raised again
+        (kept as it was: TB-13, decision D-3)."""
         try:
-            with self.engine.begin() as connection:
-                jobs.release(connection, job.id, job.lease)
+            super()._release(job)
         except TRANSIENT_ERRORS:
             logger.warning("ingestion.release_failed", job_id=str(job.id))

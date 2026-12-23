@@ -8,7 +8,7 @@ from sqlalchemy import Engine
 
 from pulse.config import get_settings
 from pulse.database import create_sync_engine
-from pulse.leasing import TRANSIENT_ERRORS
+from pulse.leasing import LEASED_TASK
 from pulse.modules.ingestion.pipeline import IngestionPipeline
 from pulse.modules.ingestion.queue import TASK_NAME, CeleryJobQueue
 from pulse.modules.ingestion.reconcile import reconcile
@@ -21,15 +21,7 @@ def _engine() -> Engine:
     return create_sync_engine(get_settings())
 
 
-@shared_task(
-    name=TASK_NAME,
-    bind=True,
-    autoretry_for=TRANSIENT_ERRORS,
-    retry_backoff=2,
-    retry_backoff_max=60,
-    retry_jitter=True,
-    max_retries=5,
-)
+@shared_task(name=TASK_NAME, **LEASED_TASK)
 def run_ingestion(self: Task, job_id: str) -> str:  # type: ignore[type-arg]
     owner = f"{self.request.hostname}:{self.request.id}"
     settings = get_settings()
