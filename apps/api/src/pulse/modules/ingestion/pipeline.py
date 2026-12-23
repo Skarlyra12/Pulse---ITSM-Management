@@ -249,6 +249,10 @@ class IngestionPipeline(LeasedPipeline[ClaimedJob]):
 
     # --- helpers --------------------------------------------------------------------------
 
+    def _renew(self, connection: Connection, job: ClaimedJob, **changes: Any) -> None:
+        # Through this module's own renewal, as before: it accepts its two columns only.
+        jobs.renew(connection, job.id, job.lease, self.lease_seconds, **changes)
+
     def _heartbeat(self, job: ClaimedJob, records: int) -> None:
         self._beat(job, records_processed=records)
 
