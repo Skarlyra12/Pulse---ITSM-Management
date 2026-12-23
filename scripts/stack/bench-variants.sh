@@ -43,7 +43,11 @@ dc run --rm --no-deps -T \
 set -eu
 address=${PULSE_DATABASE_URL#*://}
 export PULSE_BENCH_DATABASE_URL="postgresql+psycopg://${address%/*}/postgres"
-mkdir -p /out/work/scripts /out/work/apps/api
+# The folder the programs run from is made anew each time: Python looks there first for
+# every module, so a file left in it by anyone would run here, with the database address.
+rm -rf /out/work/scripts
+mkdir -p /out/work/apps/api
+mkdir /out/work/scripts
 cp /repo/scripts/benchmark_variants.py /repo/scripts/benchmark_ingestion.py /out/work/scripts/
 cp /repo/apps/api/alembic.ini /out/work/apps/api/alembic.ini
 exec python /out/work/scripts/benchmark_variants.py --out /out/variants.json \

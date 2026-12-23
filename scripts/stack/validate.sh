@@ -32,7 +32,13 @@ set +e # a failed check is recorded and the next one runs
 
 WORK=dist/fm01
 LOG=$WORK/validation.log
-mkdir -p "$WORK/fakebin"
+# This script runs outside the sandbox and writes here: none of it may be a link to
+# somewhere else, and the stand-in folder is made anew.
+if [ -L dist ] || [ -L "$WORK" ] || [ -L "$LOG" ]; then die "dist, $WORK or $LOG is a symbolic link"; fi
+mkdir -p "$WORK"
+rm -rf "$WORK/fakebin"
+mkdir "$WORK/fakebin"
+if [ -L "$WORK" ] || [ -L "$LOG" ]; then die "$WORK or $LOG is a symbolic link"; fi
 : >"$LOG"
 failed=0
 skipped=0

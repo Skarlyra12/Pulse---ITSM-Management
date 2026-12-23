@@ -263,7 +263,7 @@ diff --git a/scripts/check_agent_config.py b/scripts/check_agent_config.py
  
  
  def check_billing_paths(paths: Sequence[Path]) -> Iterator[str]:
-@@ -960,6 +1018,95 @@
+@@ -960,6 +1018,134 @@
              yield f"docs/adr/{path.name}: no '- Status:' line"
  
  
@@ -275,7 +275,26 @@ diff --git a/scripts/check_agent_config.py b/scripts/check_agent_config.py
 +STACK_ASKED = ("migration-rehearsal", "bench-variants", "db-report-role")
 +STACK_DIR = REPOSITORY / "scripts" / "stack"
 +STACK_COMPOSE = 'dc() {\n    docker compose -p pulse -f compose.yaml "$@"\n}'
-+STACK_FORBIDDEN = ("docker compose down", "--volumes", "docker volume", "docker system")
++STACK_FORBIDDEN = ("--volumes", "docker volume", "docker system")
++# The Compose subcommands a script may use through `dc`. Nothing else: no `down`, no `rm`.
++STACK_SUBCOMMANDS = {
++    "lib.sh": {"ps", "exec", "run"},
++    "app-refresh.sh": {"build", "up"},
++    "app-stop.sh": {"stop"},
++    "db-report.sh": {"exec"},
++    "db-report-role.sh": {"exec"},
++    "migration-rehearsal.sh": {"build", "exec", "run"},
++    "bench-variants.sh": {"build", "run"},
++    "validate.sh": {"ps", "exec", "run"},
++}
++# How the two schema versions are read. Reading the head must not be able to change the
++# database: `alembic upgrade head; alembic heads` would migrate it (FM-01 recheck, N1).
++STACK_READS = (
++    "dc run --rm --no-deps -T api alembic heads </dev/null",
++    '\'psql -X -At -U "$REPORT_ROLE" -d "$POSTGRES_DB" -c "select version_num from alembic_version"\'',
++    "dc up -d --no-deps --wait $APP_SERVICES",
++    "dc stop $APP_SERVICES",
++)
 +# A fixed command with anything before or after it matches no allow rule and no exact
 +# exclusion, so it stays in the sandbox, where it cannot reach Docker. It cannot be denied:
 +# `Bash(make app-refresh *)` would refuse `make app-refresh` too.
@@ -346,6 +365,26 @@ diff --git a/scripts/check_agent_config.py b/scripts/check_agent_config.py
 +        for word in STACK_FORBIDDEN:
 +            if word in code:
 +                yield f"{where}: contains {word!r}"
++        if script.suffix == ".sh":
++            used = set(re.findall(r"\bdc ([a-z-]+)", code))
++            extra = used - STACK_SUBCOMMANDS.get(script.name, set())
++            if extra:
++                yield f"{where}: Compose subcommands that are not reviewed: {sorted(extra)}"
++    fixed = "\n".join(
++        (STACK_DIR / name).read_text(encoding="utf-8")
++        for name in ("lib.sh", "app-refresh.sh", "app-stop.sh")
++        if (STACK_DIR / name).is_file()
++    )
++    for wanted in STACK_READS:
++        if fixed.count(wanted) != 1:
++            yield f"scripts/stack: the reviewed call is missing or repeated: {wanted}"
++    for script in sorted(path for path in STACK_DIR.rglob("*") if path.is_file()):
++        where = shown(script)
++        code = "\n".join(
++            line
++            for line in script.read_text(encoding="utf-8").splitlines()
++            if not line.lstrip().startswith(("#", "--"))
++        )
 +        if script.name in ("app-refresh.sh", "app-stop.sh") and "migrate" in code:
 +            yield f"{where}: names the migrate service"
 +        if script.suffix == ".sh" and script.name != "migration-rehearsal.sh" and "dropdb" in code:
@@ -359,7 +398,7 @@ diff --git a/scripts/check_agent_config.py b/scripts/check_agent_config.py
  def main(argv: Sequence[str] | None = None) -> int:
      parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
      parser.add_argument(
-@@ -985,6 +1132,7 @@
+@@ -985,6 +1171,7 @@
          *check_governance_text(),
          *check_references(),
          *check_adrs(),

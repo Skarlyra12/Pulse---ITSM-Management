@@ -88,8 +88,9 @@ says that a rule ending in a space and a wildcard also matches the bare command,
    phase's code: it connects as the database owner and could change the schema itself, as it can in every end-to-end run today. `app-refresh`
    also reads the migration head by running `alembic heads` in the new image, before the refusal.
 3. **The file protection is a tripwire, not a wall.** An Edit asks, and the sandbox cannot write the files. An unsandboxed git command
-   (`git restore`, `git checkout <rev> -- .`, `git stash`) can still rewrite a tracked file without naming it. ADR-0034 accepts this for the
-   governance files (AER-22). Here the same tripwire now stands before a command that reaches Docker. A stronger barrier would be a hook
+   (`git restore`, `git checkout <rev> -- .`, `git stash`) can still rewrite a tracked file without naming it, or create a `GNUmakefile`
+   that was first staged from the sandbox. ADR-0034 accepts this for the governance files (AER-22). Here the same tripwire stands before
+   three commands that run without a prompt and outside the sandbox: an agent that crosses it decides what they execute. A stronger barrier would be a hook
    that compares these files with checksums kept outside the repository; it is not part of this task (decision D-4).
 4. **`.env`** feeds Compose's variable substitution (database name, user, ports, limits). It cannot add a mount or change the project or the
    file. The patch protects it from edits and from the sandbox.

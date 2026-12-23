@@ -99,6 +99,15 @@ def test_no_script_can_remove_containers_volumes_or_other_databases(script: Path
     code = _code(script)
     for forbidden in (r"\bdown\b", r"--volumes", r"--force", r"\bprune\b", r"docker\s+volume"):
         assert re.search(forbidden, code) is None, forbidden
+    # Two folders are made anew, each named in full: the benchmark's program folder inside
+    # its container, and the stand-in folder of the validation. No other recursive removal.
+    reviewed = {
+        "bench-variants.sh": "rm -rf /out/work/scripts\n",
+        "validate.sh": 'rm -rf "$WORK/fakebin"\n',
+    }.get(script.name)
+    if reviewed is not None:
+        assert code.count(reviewed) == 1
+        code = code.replace(reviewed, "")
     assert "rm -r" not in code
     # `-v` is psql's variable flag, or one of the two mounts of the benchmark: never Compose's
     # volume removal, which exists only for the subcommands that are not allowed at all.
@@ -358,9 +367,17 @@ def _run(
     return done.returncode, calls.read_text().splitlines() if calls.exists() else []
 
 
-def _subcommands(calls: list[str]) -> list[str]:
-    assert all(call.startswith(PINNED) for call in calls), calls  # project and file, always
-    return [call.removeprefix(PINNED).split()[0] for call in calls]
+# Every call is compared whole. A changed word in one of them is a changed command: reading
+# the head with `alembic upgrade head; alembic heads` would migrate the shared database.
+ASK_RUNNING = PINNED + "ps --status running --services"
+BUILD = PINNED + "build api web"
+ASK_HEAD = PINNED + "run --rm --no-deps -T api alembic heads"
+ASK_VERSION = (
+    PINNED + "exec -T -e REPORT_ROLE=pulse_report postgres sh -c "  # noqa: S608  # compared, not run
+    'psql -X -At -U "$REPORT_ROLE" -d "$POSTGRES_DB" -c "select version_num from alembic_version"'
+)
+START = PINNED + "up -d --no-deps --wait api worker scheduler web"
+BEFORE_START = [ASK_RUNNING, BUILD, ASK_HEAD, ASK_VERSION]
 
 
 @needs_sh
@@ -368,7 +385,7 @@ def test_app_refresh_refuses_when_the_schema_versions_differ(tmp_path: Path) -> 
     status, calls = _run(tmp_path, "app-refresh.sh", first=REVISION_B, later=REVISION_B)
 
     assert status == 3
-    assert _subcommands(calls) == ["ps", "build", "run", "exec"]  # asked, then nothing started
+    assert calls == BEFORE_START  # asked, then nothing started
 
 
 @needs_sh
@@ -376,10 +393,8 @@ def test_app_refresh_restarts_the_four_services_and_nothing_else(tmp_path: Path)
     status, calls = _run(tmp_path, "app-refresh.sh")
 
     assert status == 0
-    assert _subcommands(calls) == ["ps", "build", "run", "exec", "up", "exec"]
-    assert calls[1] == PINNED + "build api web"
-    assert calls[4] == PINNED + "up -d --no-deps --wait api worker scheduler web"
-    assert [call for call in calls if "migrate" in call] == []
+    assert calls == [*BEFORE_START, START, ASK_VERSION]
+    assert [call for call in calls if "migrate" in call or "upgrade" in call] == []
 
 
 @needs_sh
@@ -387,7 +402,7 @@ def test_app_refresh_fails_loudly_when_the_schema_version_changed(tmp_path: Path
     status, calls = _run(tmp_path, "app-refresh.sh", later=REVISION_B)
 
     assert status == 4
-    assert _subcommands(calls) == ["ps", "build", "run", "exec", "up", "exec"]
+    assert calls == [*BEFORE_START, START, ASK_VERSION]
 
 
 @needs_sh

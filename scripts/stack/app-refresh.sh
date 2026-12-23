@@ -1,8 +1,9 @@
 #!/bin/sh
 # make app-refresh: rebuild the API and web images and restart the four application
-# services. It never changes the schema: it refuses when the code expects another schema
-# version than the database has, it starts the services without their dependencies, and it
-# checks afterwards that the schema version is the one it found.
+# services. It never runs the migration service: it refuses when the code expects another
+# schema version than the database has, it starts the services without their dependencies,
+# and it checks afterwards that the schema version is the one it found. What the started
+# application code does to the database is that code's own doing, as in every other run.
 #
 # Exit codes: 2 an argument was given; 3 the schema versions differ (nothing was started);
 # 4 the schema version changed while the services restarted.
