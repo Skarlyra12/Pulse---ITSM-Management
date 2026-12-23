@@ -28,18 +28,21 @@
 
 . "$(dirname -- "$0")/lib.sh"
 no_arguments "$@"
-set +e # a failed check is recorded and the next one runs
 
 WORK=dist/fm01
 LOG=$WORK/validation.log
 # This script runs outside the sandbox and writes here: none of it may be a link to
-# somewhere else, and the stand-in folder is made anew.
-if [ -L dist ] || [ -L "$WORK" ] || [ -L "$LOG" ]; then die "dist, $WORK or $LOG is a symbolic link"; fi
+# somewhere else, and the stand-in folder is made anew. These lines still run under
+# `set -e` (lib.sh), so a folder that cannot be removed or made stops the script.
+if [ -L dist ] || [ -L "$WORK" ]; then die "dist or $WORK is a symbolic link"; fi
 mkdir -p "$WORK"
 rm -rf "$WORK/fakebin"
 mkdir "$WORK/fakebin"
-if [ -L "$WORK" ] || [ -L "$LOG" ]; then die "$WORK or $LOG is a symbolic link"; fi
+for written in "$WORK" "$LOG" "$WORK/rehearsal.out" "$WORK/refusal.out" "$WORK/docker-was-called"; do
+    if [ -L "$written" ]; then die "$written is a symbolic link"; fi
+done
 : >"$LOG"
+set +e # from here on a failed check is recorded and the next one runs
 failed=0
 skipped=0
 

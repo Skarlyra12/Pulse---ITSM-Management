@@ -59,8 +59,11 @@ says that a rule ending in a space and a wildcard also matches the bare command,
 - the new rules in its reviewed and required lists, and prefixes that no allow rule may have (`Bash(make app-refresh `, the three asked
   commands);
 - `check_stack_commands`: the six recipes are the reviewed lines, without prerequisites; no other makefile name exists; no include, no
-  shell setting; `Makefile: ;` is there; Compose is called once, pinned, in `lib.sh` only; no script names the migration service, removes
-  volumes or changes the service list; only the rehearsal removes a database.
+  shell setting; `Makefile: ;` is there; Compose is called once, pinned, in `lib.sh` only; each script uses only its reviewed Compose
+  subcommands; the calls that read the two schema versions and that start and stop the services are the reviewed lines, once each,
+  comments not counted, and the fixed commands run `alembic` only as `alembic heads`; no script names the migration service, removes
+  volumes or changes the service list; only the rehearsal removes a database. The subcommand check reads `dc <word>` on one line: a
+  call split over lines or built from a variable is not seen by it, and is left to the unit tests and to review.
 
 ## 3. The owner's requirements
 
@@ -74,8 +77,8 @@ says that a rule ending in a space and a wildcard also matches the bare command,
 | Protect Makefile, Dockerfiles, Compose configuration, scripts and dependencies | Section 2 | Fault injection on the proposed settings |
 | Do not rely on the Makefile's protection alone | `lib.sh` pins project and file and clears the environment; scripts refuse arguments; the checker compares recipes and scripts; `Makefile: ;` | Unit tests; fault injection |
 | No overrides, arguments, substitution, indirect expansion | Above, and exact rules | `STACK_SANDBOXED` in the checker; fresh-session tests of section 6 |
-| Test on isolated synthetic data before enabling | `validate.sh` | **Not run yet: only the owner can** (section 6) |
-| Positive and negative permission tests | [test_proposal.py](fm-01-evidence/test_proposal.py) on the proposed files, built by [make_proposal.py](fm-01-evidence/make_proposal.py) in the git-ignored `dist/fm01/`: 16 faults and 24 command verdicts | Run by the coordinator before the patch: all pass. After the patch the checker itself holds them |
+| Test on isolated synthetic data before enabling | `validate.sh` | Run by the owner on 2026-12-23 (UTC) on commit `3cd42a7`: `RESULT: PASS`, 41 checks (section 6) |
+| Positive and negative permission tests | [test_proposal.py](fm-01-evidence/test_proposal.py) on the proposed files, built by [make_proposal.py](fm-01-evidence/make_proposal.py) in the git-ignored `dist/fm01/`: 15 faults in the settings, 5 in the scripts and 24 command verdicts | Run by the coordinator before the patch: all pass. After the patch the checker itself holds them |
 | No weaker sandbox, no unrestricted Docker or Bash | Nothing removed; six exact exclusions | Fault injection: `make *`, `docker compose up *` and a wildcard exclusion are refused by the checker |
 | Approvals stay for migrations of the shared database, destructive operations, remote git, architecture | `make up`, `make down`, every direct Compose command, pushes, GitHub writes and Orca gates are unchanged | |
 
@@ -108,11 +111,16 @@ says that a rule ending in a space and a wildcard also matches the bare command,
 | Security audit | Request changes | **Blocker:** the six deny rules would have refused the commands themselves: removed, model corrected. **Major:** make can rebuild its Makefile: `Makefile: ;`. Protected files rewritable through git: recorded (section 4, point 3; D-4). "Never migrates" overstated: reworded. **Minor:** whole repository mounted into the benchmark, lowercase `makefile`, `.env`, more variables: all fixed |
 | Independent review | Approve with findings | **Major:** the refusal of `app-refresh`, the service list and the rehearsal's address had no test that an unsafe change would fail: tests added. The proposed checker crashed on a folder: fixed. This document contradicted the build: rewritten. **Minor:** a rehearsal with nothing seeded passed; gaps in the snapshot; `validate.sh` could leave the stack down: fixed, or listed in section 7 |
 
-Both ran before the fixes. Their recheck is in the handoff report.
+| Security recheck of `a0ad3f2` | Approve with findings | The read of the code's head could be changed without a failing test; the benchmark's work folder was reused; `validate.sh` followed links: fixed in `3cd42a7` |
+| Security recheck of `3cd42a7` (by reading; it could not run the tests) | Approve with findings | **Major:** `validate.sh` carried on with an old stand-in folder when it could not be removed: the setup now stops the script. **Minor:** two more written files are checked for links; the checker's pinned calls no longer count comments and it skips files that are not scripts; faults in the scripts are now injected in `test_proposal.py`. **Recorded:** the limit of the subcommand check (section 2); the `rm -r` guard in the unit tests does not see `rm -fr` or `rm -R`; `bench-variants.sh` does not check `dist/bench/work` for a link (the command asks first) |
+
+The first two ran before the fixes.
 
 ## 6. Validation and enabling, in this order
 
-Nothing here has run against Docker: the sandbox cannot reach it, and the commands are not enabled.
+The owner ran step 1 on 2026-12-23 (UTC), on commit `3cd42a7`: 41 checks passed, none failed or was skipped. The benchmark and the
+refusal of `app-refresh` on a version difference were not part of it (the second is a unit test). The setup lines of `validate.sh` were
+changed after that run; the commands it validates were not. The commands are not enabled.
 
 1. **The owner runs `sh scripts/stack/validate.sh`** in a terminal of their own, with PostgreSQL running. It creates the role, restarts
    the four application services, and creates and removes one rehearsal database. It reads `pulse` through the role only. The log is

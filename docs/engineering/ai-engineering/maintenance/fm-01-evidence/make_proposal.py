@@ -161,15 +161,22 @@ def check_stack_commands() -> Iterator[str]:
             extra = used - STACK_SUBCOMMANDS.get(script.name, set())
             if extra:
                 yield f"{where}: Compose subcommands that are not reviewed: {sorted(extra)}"
+    # Code only here too: a reviewed call kept as a comment must not count as present.
     fixed = "\\n".join(
-        (STACK_DIR / name).read_text(encoding="utf-8")
+        line
         for name in ("lib.sh", "app-refresh.sh", "app-stop.sh")
         if (STACK_DIR / name).is_file()
+        for line in (STACK_DIR / name).read_text(encoding="utf-8").splitlines()
+        if not line.lstrip().startswith("#")
     )
     for wanted in STACK_READS:
         if fixed.count(wanted) != 1:
             yield f"scripts/stack: the reviewed call is missing or repeated: {wanted}"
+    if re.search(r"\\balembic\\s+(?!heads\\b)", fixed):
+        yield "scripts/stack: a fixed command runs alembic for more than reading the head"
     for script in sorted(path for path in STACK_DIR.rglob("*") if path.is_file()):
+        if script.suffix not in (".sh", ".sql", ".py"):
+            continue  # reported above, and it may not be text
         where = shown(script)
         code = "\\n".join(
             line

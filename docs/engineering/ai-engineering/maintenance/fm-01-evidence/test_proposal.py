@@ -8,6 +8,7 @@ Shared rule 9 is not checked here: the proposed text lives in copies until the o
 import copy
 import importlib.util
 import json
+import shutil
 import sys
 from pathlib import Path
 
@@ -78,6 +79,45 @@ CASES = [
 ]
 for name, change, needle in CASES:
     expect("fault caught: " + name, problems(mutated(change)), needle)
+
+# Faults in the scripts themselves: the checker reads a changed copy of scripts/stack.
+HEADS = "dc run --rm --no-deps -T api alembic heads </dev/null"
+MIGRATING = "dc run --rm --no-deps -T api sh -c 'alembic upgrade head; alembic heads' </dev/null"
+
+
+def with_scripts(change) -> list[str]:
+    copy_dir = ROOT / "dist/fm01/stack_under_test"
+    shutil.rmtree(copy_dir, ignore_errors=True)
+    shutil.copytree(ROOT / "scripts/stack", copy_dir)
+    change(copy_dir)
+    real = checker.STACK_DIR
+    checker.STACK_DIR = copy_dir
+    try:
+        return list(checker.check_stack_commands())
+    finally:
+        checker.STACK_DIR = real
+        shutil.rmtree(copy_dir, ignore_errors=True)
+
+
+def rewrite(name: str, old: str, new: str):
+    def change(folder: Path) -> None:
+        text = (folder / name).read_text(encoding="utf-8")
+        assert text.count(old) == 1, (name, old)
+        (folder / name).write_text(text.replace(old, new), encoding="utf-8")
+
+    return change
+
+
+SCRIPT_CASES = [
+    ("the head read migrates, the reviewed call kept as a comment", rewrite("lib.sh", HEADS, MIGRATING + ") ||\n# " + HEADS + "\n    listed=$(true"), "reviewed call is missing"),
+    ("the head read migrates", rewrite("lib.sh", HEADS, MIGRATING), "reviewed call is missing"),
+    ("a second alembic call beside the reviewed one", rewrite("app-refresh.sh", "dc build api web", "dc build api web\ndc run --rm api alembic upgrade head"), "runs alembic"),
+    ("app-stop takes the stack down", rewrite("app-stop.sh", "dc stop $APP_SERVICES", "dc stop $APP_SERVICES\ndc down"), "not reviewed"),
+    ("a file that is not text beside the scripts", lambda folder: (folder / "x.pyc").write_bytes(b"\xff\xfe\x00"), "unexpected file"),
+]
+expect("the unchanged copy of the scripts is accepted", with_scripts(lambda folder: None), None)
+for name, change, needle in SCRIPT_CASES:
+    expect("script fault caught: " + name, with_scripts(change), needle)
 
 # The current, unchanged settings must fail the proposed checker (the change is all or nothing).
 current = json.loads((ROOT / ".claude/settings.json").read_text(encoding="utf-8"))
