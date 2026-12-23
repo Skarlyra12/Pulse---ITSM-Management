@@ -555,6 +555,9 @@ COMPUTATIONS: dict[VariantKind, Computation] = {
     VariantKind.CLUSTERING: ClusteringComputation(),
 }
 
+# A computation reports progress far more often than a lease needs renewing.
+_RENEWAL_SECONDS = 5.0
+
 
 def library_versions() -> dict[str, str]:
     """What computed a result. Stored beside it; in neither its key nor its checksum."""
@@ -643,6 +646,25 @@ class VariantPipeline(LeasedPipeline[ClaimedVariantJob]):
             clock.measure("persistence_ms", started)
             clock.measure("end_to_end_ms", started_all)
             jobs.JOBS.complete(connection, job.id, job.lease, timings=clock.timings)
+
+    # --- helpers --------------------------------------------------------------------------
+
+    def _heartbeat(self, job: ClaimedVariantJob) -> None:
+        self._beat(job)
+
+    def _throttled_heartbeat(self, job: ClaimedVariantJob) -> Callable[[], None]:
+        """Renews the lease when some time has passed since the last renewal: every few seconds,
+        and well before a short lease runs out. A lost lease ends the computation."""
+        interval = min(_RENEWAL_SECONDS, self.lease_seconds / 4)
+        renewed = time.monotonic()
+
+        def progress() -> None:
+            nonlocal renewed
+            if time.monotonic() - renewed >= interval:
+                self._heartbeat(job)
+                renewed = time.monotonic()
+
+        return progress
 
 
 # --- bulk writes ---------------------------------------------------------------------------

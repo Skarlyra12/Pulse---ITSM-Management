@@ -28,7 +28,7 @@ import os
 import socket
 import time
 import uuid
-from collections.abc import Callable, Iterator, Mapping, Sequence
+from collections.abc import Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import datetime, timedelta
@@ -59,9 +59,6 @@ REQUEUE_BATCH = 100
 
 # Infrastructure errors worth retrying (the database went away); never input errors.
 TRANSIENT_ERRORS = (OperationalError, InterfaceError)
-
-# A computation reports progress far more often than a lease needs renewing.
-_RENEWAL_SECONDS = 5.0
 
 
 class _LeasedTaskOptions(TypedDict):
@@ -478,23 +475,14 @@ class LeasedPipeline[J: Claimed]:
     def _renew(self, connection: Connection, job: J, **values: Any) -> None:
         self.jobs.renew(connection, job.id, job.lease, self.lease_seconds, **values)
 
-    def _heartbeat(self, job: J) -> None:
-        with self._fenced(job):
+    def _beat(self, job: J, **values: Any) -> None:
+        """One fenced, empty transaction: the lease is renewed, with the given values.
+
+        A pipeline calls it from its own ``_heartbeat``. That name stays in the modules,
+        because their heartbeats take different arguments and tests replace them there.
+        """
+        with self._fenced(job, **values):
             pass
-
-    def _throttled_heartbeat(self, job: J) -> Callable[[], None]:
-        """Renews the lease when some time has passed since the last renewal: every few
-        seconds, and well before a short lease runs out. A lost lease ends the computation."""
-        interval = min(_RENEWAL_SECONDS, self.lease_seconds / 4)
-        renewed = time.monotonic()
-
-        def progress() -> None:
-            nonlocal renewed
-            if time.monotonic() - renewed >= interval:
-                self._heartbeat(job)
-                renewed = time.monotonic()
-
-        return progress
 
     def _fail(self, job: J, failure: JobFailedError) -> bool:
         """Mark the job failed; False when this attempt no longer owned it."""

@@ -224,6 +224,11 @@ class AnalyticsPipeline(LeasedPipeline[ClaimedAnalytics]):
         _copy_frame(connection, "analytics_rework", _rework_frame(result_id, result))
         return result_id
 
+    # --- helpers --------------------------------------------------------------------------
+
+    def _heartbeat(self, job: ClaimedAnalytics) -> None:
+        self._beat(job)
+
 
 # --- bulk writes ---------------------------------------------------------------------------
 

@@ -237,6 +237,11 @@ class DiscoveryPipeline(LeasedPipeline[ClaimedDiscovery]):
         )
         return model_id
 
+    # --- helpers --------------------------------------------------------------------------
+
+    def _heartbeat(self, job: ClaimedDiscovery) -> None:
+        self._beat(job)
+
 
 def _copy(
     connection: Connection, table: str, columns: tuple[str, ...], rows: Iterable[tuple[Any, ...]]
