@@ -72,7 +72,6 @@ __all__ = [
     "get_graph_view",
     "get_job",
     "get_model",
-    "get_stored_model",
     "get_transition",
     "is_current",
     "list_activities",
@@ -368,26 +367,8 @@ class StoredModel:
     graph: ProcessGraph
 
 
-def _stored(model: ProcessModel, graph: ProcessGraph) -> StoredModel:
-    return StoredModel(
-        id=model.id,
-        dataset_id=model.dataset_id,
-        dataset_fingerprint=model.dataset_fingerprint,
-        checksum=model.checksum,
-        algorithm=model.algorithm,
-        algorithm_version=model.algorithm_version,
-        schema_version=model.schema_version,
-        graph=graph,
-    )
-
-
-async def get_stored_model(session: AsyncSession, model_id: uuid.UUID) -> StoredModel:
-    model = await _model(session, model_id)
-    return _stored(model, await _graph_of(session, model))
-
-
 def read_stored_model(connection: Connection, model_id: uuid.UUID) -> StoredModel | None:
-    """The same, read synchronously for workers; None when the model does not exist."""
+    """A stored model, read synchronously for workers; None when the model does not exist."""
     model = connection.execute(
         select(
             ProcessModel.id,
