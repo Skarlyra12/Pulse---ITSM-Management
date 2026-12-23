@@ -51,6 +51,7 @@ start a new record.
 | [0040](0040-variant-results-three-stored-computations.md) | Variant results are three stored computations, each with its own identity | Accepted (Phase 05, G2) |
 | [0041](0041-case-filters-and-stored-variant-comparisons.md) | Case filters are versioned definitions, and a comparison calls nothing new that an unrecorded order could explain | Accepted (Phase 05, G2) |
 | [0042](0042-variant-clusters-around-representatives.md) | Near-identical variants are grouped around a representative, by edit distance | Accepted (Phase 05, G2) |
+| [0043](0043-one-runner-for-leased-jobs.md) | The leased job pipelines share one runner in `pulse.leasing`; replaces one consequence of ADR-0021 | Proposed |
 
 ADRs 0001–0013 were reviewed at the Phase 00 architectural review (2026-12-14). All were
 accepted; 0011 with a restriction on rolling deployments; 0004 after revision to
