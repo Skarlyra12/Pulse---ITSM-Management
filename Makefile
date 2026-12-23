@@ -4,6 +4,9 @@
 # history for secrets.
 
 .DEFAULT_GOAL := help
+# make never rebuilds this file: without the empty rule, an implicit rule could write it
+# from another file (for example Makefile.sh) before a target runs (FM-01).
+Makefile: ;
 API := apps/api
 UV := uv run --project $(API)
 # Host-side run targets read the repository's root .env, if present. Tests never do.
@@ -46,6 +49,34 @@ api-dev: ## Run the API on the host with auto-reload (needs `make services` and 
 .PHONY: web-dev
 web-dev: ## Run the web app on the host with hot reload
 	$(WITH_ENV) npm run dev
+
+# --- Stack commands with fixed recipes (FM-01) ---
+# Each recipe is one script in scripts/stack/ and nothing else: no variable, no argument.
+# Design and limits: docs/engineering/ai-engineering/maintenance/fm-01-routine-stack-commands.md
+
+.PHONY: app-refresh
+app-refresh: ## Rebuild and restart api, worker, scheduler and web; refuses if the schema would change
+	@sh scripts/stack/app-refresh.sh
+
+.PHONY: app-stop
+app-stop: ## Stop api, worker, scheduler and web (PostgreSQL, Redis and volumes stay)
+	@sh scripts/stack/app-stop.sh
+
+.PHONY: db-report
+db-report: ## Read-only report: databases with size and connections, schema version, row counts
+	@sh scripts/stack/db-report.sh
+
+.PHONY: db-report-role
+db-report-role: ## One-time setup of the read-only role that `make db-report` uses
+	@sh scripts/stack/db-report-role.sh
+
+.PHONY: migration-rehearsal
+migration-rehearsal: ## Try pending migrations (up, back, up) on a database of its own, then remove it
+	@sh scripts/stack/migration-rehearsal.sh
+
+.PHONY: bench-variants
+bench-variants: ## The whole variant benchmark suite in one container run (hours); report in dist/bench/
+	@sh scripts/stack/bench-variants.sh
 
 # --- Database --------------------------------------------------------------------
 
