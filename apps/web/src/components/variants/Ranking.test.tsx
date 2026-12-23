@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -79,7 +79,9 @@ describe("the ranking", () => {
     render(<Ranking groupingId="g" filter={NO_FILTER} onClear={() => {}} onStatus={onStatus} />);
     const message = "The ranking could not be loaded: Query timeout: The query was stopped";
     expect(await screen.findByText(message)).toBeTruthy();
-    expect(onStatus).toHaveBeenLastCalledWith(message);
+    // The text is in the document at the commit; the status is announced by an effect, which
+    // React runs after it, in a task of its own. So the announcement is awaited, not assumed (TB-28).
+    await waitFor(() => expect(onStatus).toHaveBeenLastCalledWith(message));
     expect(screen.queryByText(/No case/)).toBeNull();
     expect(screen.queryByText(/shown/)).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "Try again" }));

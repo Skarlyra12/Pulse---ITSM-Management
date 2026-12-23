@@ -1,10 +1,10 @@
 """Leased background jobs: claims, fencing and recovery for any job table.
 
-Ingestion (ADR-0015) and discovery (ADR-0021) run jobs the same way; this module holds
-the shared mechanics, so neither domain module depends on the other. A job table needs
-the columns ``id``, ``status``, ``attempts``, ``lease_owner``, ``lease_expires_at``,
-``enqueued_at``, ``created_at``, ``updated_at``, ``started_at``, ``finished_at``,
-``error_code`` and ``error_detail``.
+Every job pipeline runs its jobs the same way (ADR-0015, ADR-0021); this module holds the
+shared mechanics, so no domain module depends on another. A job table needs the columns
+``id``, ``status``, ``attempts``, ``lease_owner``, ``lease_expires_at``, ``enqueued_at``,
+``created_at``, ``updated_at``, ``started_at``, ``finished_at``, ``error_code`` and
+``error_detail``.
 
 * **Claim.** One conditional ``UPDATE … RETURNING``: a job is claimable when pending, or
   running with an expired lease. Exactly one concurrent claimant wins, and every claim
@@ -15,18 +15,25 @@ the columns ``id``, ``status``, ``attempts``, ``lease_owner``, ``lease_expires_a
 * **Recovery.** ``requeue_stale`` hands over jobs whose message was lost or whose worker
   died, recording each hand-over before sending it. Delivery is at least once; claims
   make processing idempotent.
+* **Runner.** ``LeasedPipeline`` is one attempt at a job, the part that every pipeline
+  built on it shares (ADR-0043): the claim, the attempt limit, the handling of classified,
+  transient and unexpected errors, the renewal and the fenced failure. A module adds how
+  its job is claimed and what the job does.
 
-Callers own transactions. Synchronous, for workers.
+``LeasedJobs`` leaves transactions to its caller; ``LeasedPipeline`` opens its own.
+Synchronous, for workers.
 """
 
 import os
 import socket
+import time
 import uuid
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterator, Mapping, Sequence
+from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from enum import StrEnum
-from typing import Any, Protocol
+from typing import Any, ClassVar, Final, Literal, Protocol, TypedDict
 
 import structlog
 from celery import Celery
@@ -52,6 +59,26 @@ REQUEUE_BATCH = 100
 
 # Infrastructure errors worth retrying (the database went away); never input errors.
 TRANSIENT_ERRORS = (OperationalError, InterfaceError)
+
+
+class _LeasedTaskOptions(TypedDict):
+    bind: Literal[True]
+    autoretry_for: tuple[type[Exception], ...]
+    retry_backoff: int
+    retry_backoff_max: int
+    retry_jitter: bool
+    max_retries: int
+
+
+# The options of every task that runs a leased job: retries cover transient errors only.
+LEASED_TASK: Final[_LeasedTaskOptions] = {
+    "bind": True,
+    "autoretry_for": TRANSIENT_ERRORS,
+    "retry_backoff": 2,
+    "retry_backoff_max": 60,
+    "retry_jitter": True,
+    "max_retries": 5,
+}
 
 
 class Outcome(StrEnum):
@@ -314,3 +341,157 @@ class LeasedJobs:
             else:
                 sent += 1
         return sent
+
+
+# --- the runner ---------------------------------------------------------------------------
+
+
+class Stopwatch:
+    """Milliseconds per stage of one attempt."""
+
+    def __init__(self) -> None:
+        self.timings: dict[str, int] = {}
+
+    def measure(self, stage: str, started: float) -> None:
+        self.timings[stage] = round((time.perf_counter() - started) * 1000)
+
+
+class JobFailedError(Exception):
+    """A classified failure: the job ends as failed, with a stable code."""
+
+    def __init__(self, code: str, detail: str) -> None:
+        super().__init__(detail)
+        self.code = code
+        self.detail = detail
+
+
+class Claimed(Protocol):
+    """What every claimed job carries, whatever else its module adds."""
+
+    @property
+    def id(self) -> uuid.UUID: ...
+
+    @property
+    def attempts(self) -> int: ...
+
+    @property
+    def lease(self) -> Lease: ...
+
+
+class LeasedPipeline[J: Claimed]:
+    """One attempt at a leased job (ADR-0043): what every pipeline does the same way.
+
+    A module states its job table, its logger, the prefix of its log events, its failure
+    class and the subject of the ``attempts_exhausted`` text, and implements ``_claim`` and
+    ``_process``. ``run`` reaches ``_process``, ``_fail`` and ``_release`` through ``self``,
+    so that a subclass can replace them.
+    """
+
+    jobs: ClassVar[LeasedJobs]
+    logger: ClassVar[Any]  # the module's structlog logger, so that its name stays
+    events: ClassVar[str]  # "variants" gives "variants.claimed", "variants.busy", ...
+    failure: ClassVar[type[JobFailedError]]
+    subject: ClassVar[str]  # "<subject> was attempted N times without finishing"
+    unexpected_event: ClassVar[str] = "unexpected_error"
+    internal_detail: ClassVar[str] = "an unexpected error occurred; quote the job ID"
+    # Whether ``failed`` or ``lease_lost`` is logged after an unexpected error. Ingestion
+    # logs neither, and that is kept as it was (TB-13, decision D-2).
+    logs_unexpected_outcome: ClassVar[bool] = True
+
+    def __init__(
+        self, engine: Engine, owner: str | None, *, lease_seconds: int, max_attempts: int
+    ) -> None:
+        self.engine = engine
+        self.owner = owner or worker_owner()
+        self.lease_seconds = lease_seconds
+        self.max_attempts = max_attempts
+
+    def run(self, job_id: uuid.UUID) -> Outcome:
+        with self.engine.begin() as connection:
+            job = self._claim(connection, job_id)
+        if job is None:
+            with self.engine.connect() as connection:
+                busy = self.jobs.is_running(connection, job_id)
+            ending = "busy" if busy else "skipped"
+            self.logger.info(f"{self.events}.{ending}", job_id=str(job_id))
+            return Outcome.BUSY if busy else Outcome.SKIPPED
+        log = self.logger.bind(job_id=str(job_id), **self._log_context(job), attempt=job.attempts)
+        log.info(f"{self.events}.claimed")
+        try:
+            if job.attempts > self.max_attempts:
+                raise self.failure(
+                    "attempts_exhausted",
+                    f"{self.subject} was attempted {job.attempts - 1} times without finishing",
+                )
+            self._process(job)
+        except self.failure as failure:
+            if not self._fail(job, failure):
+                log.warning(f"{self.events}.lease_lost")
+                return Outcome.SKIPPED
+            log.info(f"{self.events}.failed", code=failure.code)
+            return Outcome.FAILED
+        except LeaseLostError:
+            log.warning(f"{self.events}.lease_lost")
+            return Outcome.SKIPPED
+        except TRANSIENT_ERRORS:
+            log.warning(f"{self.events}.transient_error", exc_info=True)
+            self._release(job)
+            raise
+        except Exception:
+            log.exception(f"{self.events}.{self.unexpected_event}")
+            internal = self.failure("internal_error", self.internal_detail)
+            owned = self._fail(job, internal)
+            if self.logs_unexpected_outcome and owned:
+                log.info(f"{self.events}.failed", code=internal.code)
+            elif self.logs_unexpected_outcome:
+                log.warning(f"{self.events}.lease_lost")
+            return Outcome.FAILED if owned else Outcome.SKIPPED
+        log.info(f"{self.events}.completed")
+        return Outcome.COMPLETED
+
+    # --- what a module provides -----------------------------------------------------------
+
+    def _claim(self, connection: Connection, job_id: uuid.UUID) -> J | None:
+        """The module's own claim, with the columns its job needs."""
+        raise NotImplementedError
+
+    def _process(self, job: J) -> None:
+        """Everything the job reads, checks, computes and publishes."""
+        raise NotImplementedError
+
+    def _log_context(self, job: J) -> dict[str, Any]:
+        """Fields bound to every event of the attempt, between the job ID and the attempt."""
+        return {}
+
+    # --- the lease ------------------------------------------------------------------------
+
+    @contextmanager
+    def _fenced(self, job: J, **values: Any) -> Iterator[Connection]:
+        """A write transaction that starts with the renewal of the lease."""
+        with self.engine.begin() as connection:
+            self._renew(connection, job, **values)
+            yield connection
+
+    def _renew(self, connection: Connection, job: J, **values: Any) -> None:
+        self.jobs.renew(connection, job.id, job.lease, self.lease_seconds, **values)
+
+    def _beat(self, job: J, **values: Any) -> None:
+        """One fenced, empty transaction: the lease is renewed, with the given values.
+
+        A pipeline calls it from its own ``_heartbeat``. That name stays in the modules,
+        because their heartbeats take different arguments and tests replace them there.
+        """
+        with self._fenced(job, **values):
+            pass
+
+    def _fail(self, job: J, failure: JobFailedError) -> bool:
+        """Mark the job failed; False when this attempt no longer owned it."""
+        with self.engine.begin() as connection:
+            return self.jobs.fail(
+                connection, job.id, job.lease, code=failure.code, detail=failure.detail
+            )
+
+    def _release(self, job: J) -> None:
+        """After a transient error: the retry can claim the job at once."""
+        with self.engine.begin() as connection:
+            self.jobs.release(connection, job.id, job.lease)

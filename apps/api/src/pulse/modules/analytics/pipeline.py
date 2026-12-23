@@ -12,7 +12,6 @@ import io
 import json
 import time
 import uuid
-from typing import Any
 
 import polars as pl
 import structlog
@@ -21,7 +20,7 @@ from sqlalchemy import Connection, Engine, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 
 from pulse.config import Settings
-from pulse.leasing import TRANSIENT_ERRORS, LeaseLostError, Outcome, worker_owner
+from pulse.leasing import JobFailedError, LeasedPipeline, Stopwatch
 from pulse.modules.analytics import jobs
 from pulse.modules.analytics.engine import (
     ALGORITHM,
@@ -41,7 +40,7 @@ from pulse.modules.analytics.engine import (
     violations,
 )
 from pulse.modules.analytics.identity import result_id_for
-from pulse.modules.analytics.jobs import ClaimedAnalytics
+from pulse.modules.analytics.jobs import JOBS, ClaimedAnalytics
 from pulse.modules.analytics.models import AnalyticsResult as ResultRow
 from pulse.modules.discovery.service import StoredModel, read_stored_model
 from pulse.modules.event_logs.service import (
@@ -53,11 +52,8 @@ from pulse.modules.event_logs.service import (
 logger = structlog.get_logger("pulse.analytics")
 
 
-class AnalyticsFailedError(Exception):
-    def __init__(self, code: str, detail: str) -> None:
-        super().__init__(detail)
-        self.code = code
-        self.detail = detail
+class AnalyticsFailedError(JobFailedError):
+    """An analytics job that ends as failed, with a stable code."""
 
 
 def model_input(stored: StoredModel) -> ModelInput:
@@ -83,60 +79,29 @@ def model_input(stored: StoredModel) -> ModelInput:
     )
 
 
-class _Stopwatch:
-    def __init__(self) -> None:
-        self.timings: dict[str, int] = {}
+class AnalyticsPipeline(LeasedPipeline[ClaimedAnalytics]):
+    jobs = JOBS
+    logger = logger
+    events = "analytics"
+    failure = AnalyticsFailedError
+    subject = "analytics"
 
-    def measure(self, stage: str, started: float) -> None:
-        self.timings[stage] = round((time.perf_counter() - started) * 1000)
-
-
-class AnalyticsPipeline:
     def __init__(self, engine: Engine, settings: Settings, owner: str | None = None) -> None:
-        self.engine = engine
+        super().__init__(
+            engine,
+            owner,
+            lease_seconds=settings.analytics_lease_seconds,
+            max_attempts=settings.analytics_max_attempts,
+        )
         self.settings = settings
-        self.owner = owner or worker_owner()
 
-    def run(self, job_id: uuid.UUID) -> Outcome:
-        lease_seconds = self.settings.analytics_lease_seconds
-        with self.engine.begin() as connection:
-            job = jobs.claim(connection, job_id, self.owner, lease_seconds)
-        if job is None:
-            with self.engine.connect() as connection:
-                busy = jobs.JOBS.is_running(connection, job_id)
-            logger.info("analytics.busy" if busy else "analytics.skipped", job_id=str(job_id))
-            return Outcome.BUSY if busy else Outcome.SKIPPED
-        log = logger.bind(job_id=str(job_id), attempt=job.attempts)
-        log.info("analytics.claimed")
-        try:
-            if job.attempts > self.settings.analytics_max_attempts:
-                raise AnalyticsFailedError(
-                    "attempts_exhausted",
-                    f"analytics was attempted {job.attempts - 1} times without finishing",
-                )
-            self._process(job)
-        except AnalyticsFailedError as failure:
-            return self._fail(job, failure.code, failure.detail, log)
-        except LeaseLostError:
-            log.warning("analytics.lease_lost")
-            return Outcome.SKIPPED
-        except TRANSIENT_ERRORS:
-            log.warning("analytics.transient_error", exc_info=True)
-            with self.engine.begin() as connection:
-                jobs.JOBS.release(connection, job.id, job.lease)
-            raise
-        except Exception:
-            log.exception("analytics.unexpected_error")
-            return self._fail(
-                job, "internal_error", "an unexpected error occurred; quote the job ID", log
-            )
-        log.info("analytics.completed")
-        return Outcome.COMPLETED
+    def _claim(self, connection: Connection, job_id: uuid.UUID) -> ClaimedAnalytics | None:
+        return jobs.claim(connection, job_id, self.owner, self.lease_seconds)
 
     # --- stages ---------------------------------------------------------------------------
 
     def _process(self, job: ClaimedAnalytics) -> None:
-        clock = _Stopwatch()
+        clock = Stopwatch()
         started_all = time.perf_counter()
         self._heartbeat(job)
         snapshot = self.engine.connect().execution_options(isolation_level="REPEATABLE READ")
@@ -261,23 +226,8 @@ class AnalyticsPipeline:
 
     # --- helpers --------------------------------------------------------------------------
 
-    def _renew(self, connection: Connection, job: ClaimedAnalytics, **values: Any) -> None:
-        jobs.JOBS.renew(
-            connection, job.id, job.lease, self.settings.analytics_lease_seconds, **values
-        )
-
     def _heartbeat(self, job: ClaimedAnalytics) -> None:
-        with self.engine.begin() as connection:
-            self._renew(connection, job)
-
-    def _fail(self, job: ClaimedAnalytics, code: str, detail: str, log: Any) -> Outcome:
-        with self.engine.begin() as connection:
-            owned = jobs.JOBS.fail(connection, job.id, job.lease, code=code, detail=detail)
-        if not owned:
-            log.warning("analytics.lease_lost")
-            return Outcome.SKIPPED
-        log.info("analytics.failed", code=code)
-        return Outcome.FAILED
+        self._beat(job)
 
 
 # --- bulk writes ---------------------------------------------------------------------------

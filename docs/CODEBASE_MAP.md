@@ -214,6 +214,12 @@ never imports Data Ingestion (import-linter).
 `requeue_stale` (records hand-overs, commits, then sends). `CeleryJobQueue(app,
 task_name)`. Depends on no domain module.
 
+Since TB-13 (ADR-0043, after this map's commit) it also holds the runner that the four job
+pipelines inherit: `LeasedPipeline` (`run()`: claim, busy or skipped, attempt limit, classified,
+transient and unexpected errors; `_renew`, `_beat`, `_fail`, `_release`), `Stopwatch`,
+`JobFailedError` and the task options `LEASED_TASK`. A module provides `_claim`, `_process` and
+its own one-line `_heartbeat`; ingestion overrides `_fail`, `_release` and `_renew`.
+
 ### Web
 
 - `app/api/v1/[...path]/route.ts`: proxy (ADR-0016); path containment, header
@@ -619,8 +625,9 @@ A comparison and a clustering read only the stored grouping, never the events.
   invent rows or states.
 - On the variant pages the address holds filter, class and threshold. An unreadable value is
   reported and its list is not loaded; a failed list is never shown as an empty one.
-- The variants pipeline is the fourth copy of the job skeleton (TB-13), to be merged before
-  Phase 06.
+- The four job pipelines share one `run()` in `pulse.leasing` (TB-13, ADR-0043). Their
+  `_process` bodies are deliberately not shared: they check in different orders and write
+  different stage names. `test_job_runner_parity.py` pins what an attempt logs and stores.
 - On Linux `ru_maxrss` of a new process starts at its parent's peak: `benchmark_variants.py`
   reads `VmHWM`; the older benchmark scripts do not.
 

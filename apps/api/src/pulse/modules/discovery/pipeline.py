@@ -18,7 +18,7 @@ from sqlalchemy import Connection, Engine, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 
 from pulse.config import Settings
-from pulse.leasing import TRANSIENT_ERRORS, LeaseLostError, Outcome, worker_owner
+from pulse.leasing import JobFailedError, LeasedPipeline, Stopwatch
 from pulse.modules.discovery import jobs
 from pulse.modules.discovery.engine import (
     ALGORITHM,
@@ -32,7 +32,7 @@ from pulse.modules.discovery.engine import (
     violations,
 )
 from pulse.modules.discovery.identity import model_id_for
-from pulse.modules.discovery.jobs import ClaimedDiscovery
+from pulse.modules.discovery.jobs import JOBS, ClaimedDiscovery
 from pulse.modules.discovery.models import ProcessModel
 from pulse.modules.event_logs.service import (
     lock_published_dataset,
@@ -43,67 +43,33 @@ from pulse.modules.event_logs.service import (
 logger = structlog.get_logger("pulse.discovery")
 
 
-class DiscoveryFailedError(Exception):
-    def __init__(self, code: str, detail: str) -> None:
-        super().__init__(detail)
-        self.code = code
-        self.detail = detail
+class DiscoveryFailedError(JobFailedError):
+    """A discovery job that ends as failed, with a stable code."""
 
 
-class _Stopwatch:
-    def __init__(self) -> None:
-        self.timings: dict[str, int] = {}
+class DiscoveryPipeline(LeasedPipeline[ClaimedDiscovery]):
+    jobs = JOBS
+    logger = logger
+    events = "discovery"
+    failure = DiscoveryFailedError
+    subject = "discovery"
 
-    def measure(self, stage: str, started: float) -> None:
-        self.timings[stage] = round((time.perf_counter() - started) * 1000)
-
-
-class DiscoveryPipeline:
     def __init__(self, engine: Engine, settings: Settings, owner: str | None = None) -> None:
-        self.engine = engine
+        super().__init__(
+            engine,
+            owner,
+            lease_seconds=settings.discovery_lease_seconds,
+            max_attempts=settings.discovery_max_attempts,
+        )
         self.settings = settings
-        self.owner = owner or worker_owner()
 
-    def run(self, job_id: uuid.UUID) -> Outcome:
-        lease_seconds = self.settings.discovery_lease_seconds
-        with self.engine.begin() as connection:
-            job = jobs.claim(connection, job_id, self.owner, lease_seconds)
-        if job is None:
-            with self.engine.connect() as connection:
-                busy = jobs.JOBS.is_running(connection, job_id)
-            logger.info("discovery.busy" if busy else "discovery.skipped", job_id=str(job_id))
-            return Outcome.BUSY if busy else Outcome.SKIPPED
-        log = logger.bind(job_id=str(job_id), attempt=job.attempts)
-        log.info("discovery.claimed")
-        try:
-            if job.attempts > self.settings.discovery_max_attempts:
-                raise DiscoveryFailedError(
-                    "attempts_exhausted",
-                    f"discovery was attempted {job.attempts - 1} times without finishing",
-                )
-            self._process(job)
-        except DiscoveryFailedError as failure:
-            return self._fail(job, failure.code, failure.detail, log)
-        except LeaseLostError:
-            log.warning("discovery.lease_lost")
-            return Outcome.SKIPPED
-        except TRANSIENT_ERRORS:
-            log.warning("discovery.transient_error", exc_info=True)
-            with self.engine.begin() as connection:
-                jobs.JOBS.release(connection, job.id, job.lease)
-            raise
-        except Exception:
-            log.exception("discovery.unexpected_error")
-            return self._fail(
-                job, "internal_error", "an unexpected error occurred; quote the job ID", log
-            )
-        log.info("discovery.completed")
-        return Outcome.COMPLETED
+    def _claim(self, connection: Connection, job_id: uuid.UUID) -> ClaimedDiscovery | None:
+        return jobs.claim(connection, job_id, self.owner, self.lease_seconds)
 
     # --- stages ---------------------------------------------------------------------------
 
     def _process(self, job: ClaimedDiscovery) -> None:
-        clock = _Stopwatch()
+        clock = Stopwatch()
         self._heartbeat(job)
         # The dataset's identity and its events come from one snapshot, so the counts
         # checked below describe exactly the events that were read.
@@ -273,23 +239,8 @@ class DiscoveryPipeline:
 
     # --- helpers --------------------------------------------------------------------------
 
-    def _renew(self, connection: Connection, job: ClaimedDiscovery, **values: Any) -> None:
-        jobs.JOBS.renew(
-            connection, job.id, job.lease, self.settings.discovery_lease_seconds, **values
-        )
-
     def _heartbeat(self, job: ClaimedDiscovery) -> None:
-        with self.engine.begin() as connection:
-            self._renew(connection, job)
-
-    def _fail(self, job: ClaimedDiscovery, code: str, detail: str, log: Any) -> Outcome:
-        with self.engine.begin() as connection:
-            owned = jobs.JOBS.fail(connection, job.id, job.lease, code=code, detail=detail)
-        if not owned:
-            log.warning("discovery.lease_lost")
-            return Outcome.SKIPPED
-        log.info("discovery.failed", code=code)
-        return Outcome.FAILED
+        self._beat(job)
 
 
 def _copy(
