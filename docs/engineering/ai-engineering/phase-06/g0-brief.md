@@ -27,7 +27,8 @@ with injected deviations, because the committed ones contain none. The exit crit
 changed case, which is an interpretation of the roadmap's words (D11). **Section 10 lists the fourteen decisions for
 the owner.**
 
-An independent review of the first version found it ready with corrections; this version has them.
+An independent review of the first version found it ready with corrections; this version has them. Its re-review
+found this version ready for G0 and left small points, which are corrected here or given to ADR-0045 and ADR-0046.
 
 ## 1. Functional requirements
 
@@ -213,8 +214,8 @@ a swap of those two steps cannot be seen. TB-17 stays open for the outputs of AD
 **The cost is a fact; the steps named are a convention**, as the order inside an instant is in ADR-0014. Several
 alignments can be equally short: the ITSM sequence that ends "Resolve, Resolve, Close" costs 1 in three ways (the
 first Resolve is extra, the second is, or a Reopen is missing between them). And a missing step can have several
-places: an onboarding case without "Prepare workplace" costs 1, and the step fits at five places (both checked
-with the script). One fixed rule (ADR-0045) chooses. It decides the words on the page, the event a deviation links
+places: an onboarding case without "Prepare workplace" costs 1, and the step fits at five places (both worked
+by hand in the independent review; the committed script gives the costs only). One fixed rule (ADR-0045) chooses. It decides the words on the page, the event a deviation links
 to, and the counts per activity (FR-7). Every list of deviations says that another can be equally short.
 
 **Fitness.** Both figures are over the assessed cases. Undetermined and not checked cases are in neither numerator
@@ -240,7 +241,7 @@ N events, C cases, V distinct sequences, L steps of one sequence, M states of th
 | Part | Time | Bound |
 | --- | --- | --- |
 | Read, sort, group | O(N log N), O(N) memory | Event limit, 1,000,000 to begin with |
-| Fit as written | L steps, each against the states reached | The model's limits |
+| Fit as written | L steps, each against the states reached | The model's limits. They do not bound it alone: an activity that begins several parallel branches multiplies the states reached. ADR-0046 gives this check a budget too (then `not_checked` also covers it) or bounds such repetition at import |
 | Orders of one instant | The product of (count + 1) over its activities, times M | A budget per form; beyond it, the rule above |
 | One alignment | At most (L + 1) × M search states, each with at most A + 2 moves | A budget per sequence; beyond it, deviations *not listed* |
 | All checks and alignments | One per form, one per sequence that does not fit | **A total per result for each of the two**, used in a fixed order (most cases first), as ADR-0041's limit is a total |
@@ -341,7 +342,7 @@ Written for G1 and approved there. Nothing is implemented before that.
 | Proposed | Decides |
 | --- | --- |
 | ADR-0044 Reference models | The block model, its JSON format and version, canonical form and identity, limits and validation, who owns it, and what is left out (graphs, Petri nets, PNML, BPMN, discovery) |
-| ADR-0045 Conformance semantics | Sequence, fit, alignment, cost and the rule among optimal alignments, the statuses and the same-instant rule, cases that stop early, fitness, what is counted but not assessed |
+| ADR-0045 Conformance semantics | Sequence, fit, alignment, cost and the rule among optimal alignments, the statuses and the same-instant rule, cases that stop early, fitness (also when no case is assessed), what is counted but not assessed; that the check of the orders never looks at the written order |
 | ADR-0046 Conformance results | Identity, versions, storage, the job, budgets and their scope, invariants, provenance of a deviation |
 | ADR-0047 Precision (only with D4) | Definition, denominators, what is listed |
 
@@ -540,7 +541,7 @@ measured supports a target for a log in which most cases differ, a wide parallel
 | No CI since the billing lock (EX-1) | Only local evidence | As in Phase 05 |
 
 **Dependencies:** none new in Python or JavaScript. No change to Event Log Management, discovery, analytics or
-variants. TB-17, TB-22, TB-25 and TB-29 stay open and unchanged. The framework stays frozen.
+variants. TB-17, TB-25 and TB-29 stay open and unchanged; TB-22 stays open and gains the new lists. The framework stays frozen.
 
 ## 9. Preliminary execution plan
 
@@ -570,7 +571,7 @@ It becomes the plan and task specs at G1. Routes come from `scripts/agent_routin
   code. Tasks of one role are different sessions.
 - **When a verdict, the reference and the engine disagree at T8,** nobody changes their own side to agree. The
   architect compares all three with the ADR text; if the text does not settle it, the owner decides.
-- **Serial:** the migrations; the generated contracts (T7b, then T10); the ADR index; the codebase map.
+- **Serial:** the migrations; the generated contracts (T7a, T7b, then T10); the ADR index; the codebase map.
 - **One gate at a time** (TB-27), 7 to 8 minutes each, and no change to the gates is proposed. The plan has more
   to deliver than Phase 05's seventeen tasks did, so G1 may split T7b and T9 further.
 - Nothing is built on a limit before T8 has measured it. T10 can be left out without changing T1 to T9. New
@@ -582,7 +583,7 @@ It becomes the plan and task specs at G1. Routes come from `scripts/agent_routin
 | --- | --- | --- |
 | **D1** | What a reference model is | A declared block model: sequence, choice, parallel, repetition, optional. No Petri net. Alternative: the stored graph, which cannot see 444 of 791 skipped steps in onboarding |
 | **D2** | "Discovered models" in the roadmap | Not in this phase: no stored graph as a reference and no new discovery algorithm. The roadmap's sentence is reworded at G1. Alternative: add the graph as a second kind of model, with its own trace definition (every event under the model's projection) |
-| **D3** | Techniques | Alignments decide and explain; two fitness figures; deviations per case. **Token-based replay is left out**, and the roadmap says so. Alternative: build it on a Petri net form of the model, as a second and weaker figure |
+| **D3** | Techniques | Fit checks decide a status; alignments explain it; two fitness figures; deviations per case. **Token-based replay is left out**, and the roadmap says so. Alternative: build it on a Petri net form of the model, as a second and weaker figure |
 | **D4** | Precision | In the phase, delivered last (T10), and it can be dropped without touching the rest. Smaller option: postpone it |
 | **D5** | Same-instant steps | The written order for the sequence and its deviations; "deviating" only when no order fits; "undetermined" when only another order fits |
 | **D6** | A case that fits as written but not in every order | Conforming, counted as order-sensitive on every result, as ADR-0041 marks an unsure common variant. Alternative: undetermined. **It changes numbers, not only words:** case fitness of the clean ITSM log is 100 of 100 with 30 marked, or 70 of 70 with 30 left out, and AC-1 and AC-8 follow. Both outcomes are stored, so a later change needs no new computation |
@@ -595,7 +596,7 @@ It becomes the plan and task specs at G1. Routes come from `scripts/agent_routin
 | **D13** | Demo and storage | Demo visitors read prepared models and results and cannot import or check. Results accumulate until their dataset is deleted; retention stays with TB-06 |
 | **D14** | Gates | The plan and the ADRs approved together at G1. An owner check after the benchmark (T8). TB-27 is planned around, not changed |
 
-**What the owner can leave out, for the v1.0 objective.** D13 and D14 apply in every case.
+**What the owner can leave out, for the v1.0 objective.** D10, D13 and D14 apply in every case.
 
 1. **Needed for the exit criterion:** a model that can tell the cases apart and a way to bring it in (D1, D8, D9);
    the noisy logs and their truth (D11); the fit check and the check of all orders, with the statuses they give
@@ -603,7 +604,7 @@ It becomes the plan and task specs at G1. Routes come from `scripts/agent_routin
 2. **Named by the roadmap:** alignments, fitness and deviations per case, which the proposal delivers; precision
    (D4), so postponing it also departs from the roadmap's sentence; token-based replay (D3) and discovered models
    (D2), which the proposal leaves out, with the roadmap reworded.
-3. **Optional, in no roadmap phase:** a graph as a second kind of model, a miner, PNML or BPMN, a drawing of the
+3. **Optional, in no roadmap phase once D2 is approved:** a graph as a second kind of model, a miner, PNML or BPMN, a drawing of the
    model, deviations on the map. **Recommended:** list 1 with alignments, fitness, deviations, and precision last.
 
 **If G0 is approved,** the next step is G1: the plan, the task specs and the proposed ADRs, for another approval.
