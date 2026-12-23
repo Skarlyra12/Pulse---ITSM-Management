@@ -102,6 +102,10 @@ Four corrections to the listing above, found by the engineer when reading the co
    type-checked. Ingestion passes its record count through `_fenced` or `_renew`.
 3. Ingestion's `_fail` takes its own error class: a second `type: ignore[override]` with its reason, or a narrowing check, is accepted.
 4. `LEASED_TASK` is typed (a `TypedDict` with `bind: Literal[True]`), so that the task decorator keeps its type.
+5. Correction 2 did not hold either: one existing test overrides `_heartbeat(self, job)` and another `_heartbeat(self, job, records)`,
+   and the type checker compares an override with every ancestor. So the name `_heartbeat` is not in the base class. The base holds
+   the logic as `_beat(self, job, **values)`; each pipeline keeps a one-line `_heartbeat` with its own signature that calls it. The
+   throttled heartbeat has one user and stays in the variants pipeline. No test is edited and no `type: ignore` is needed for it.
 
 ## 4. Steps
 
