@@ -2,6 +2,9 @@
 
 - Status: Accepted (Phase 02 review, with the corrections of findings F-07 to F-12)
 - Date: 2026-12-14
+- Amended by: [ADR-0043](0043-one-runner-for-leased-jobs.md) (accepted 2026-12-23), for the
+  consequence "Runner duplication": the job pipelines now share one runner in `pulse.leasing`.
+  The lease protocol described here is unchanged.
 
 ## Context
 

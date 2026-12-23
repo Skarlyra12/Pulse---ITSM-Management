@@ -2,6 +2,8 @@
 
 - Status: Accepted (G2 of Phase 05, 2026-12-22)
 - Date: 2026-12-21
+- Amended by: [ADR-0043](0043-one-runner-for-leased-jobs.md) (accepted 2026-12-23), for the
+  notes on a fourth copy of the pipeline skeleton: it is shared now.
 
 ## Context
 

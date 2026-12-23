@@ -1,7 +1,8 @@
 # ADR-0043: The leased job pipelines share one runner
 
-- Status: Proposed
+- Status: Accepted (owner, 2026-12-23; merged with TB-13 as pull request #18)
 - Date: 2026-12-23
+- Amends: ADR-0021 (the consequence "Runner duplication") and the notes on the copied job code in ADR-0030 and ADR-0040
 
 ## Context
 

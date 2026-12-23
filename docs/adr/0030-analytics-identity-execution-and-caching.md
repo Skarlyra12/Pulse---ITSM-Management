@@ -2,6 +2,8 @@
 
 - Status: Accepted with qualifications (architectural review 04, 2026-12-18)
 - Date: 2026-12-14
+- Amended by: [ADR-0043](0043-one-runner-for-leased-jobs.md) (accepted 2026-12-23), for the
+  note that the leased job machinery is duplicated: it is shared now.
 
 ## Context
 

@@ -1,7 +1,8 @@
 # Readiness for Phase 06 (conformance checking)
 
-- Date: 2026-12-23. Written by the coordinator after FM-01, TB-13 and TB-28. Phase 06 has **not** started; it starts with the owner's
-  brief and a G0, as every phase.
+- Date: 2026-12-23. Written by the coordinator after FM-01, TB-13 and TB-28, and updated the same day when both were merged and the
+  owner closed the maintenance track (section 6). Phase 06 has **not** started; it starts with a G0 brief that the owner approves,
+  as every phase.
 - The roadmap's exit criterion for Phase 06: on noisy synthetic logs, the flagged cases equal the injected-deviation ground truth
   exactly, in all three scenarios.
 
@@ -10,12 +11,12 @@
 | Condition (G2 of Phase 05, G3) | State | Evidence |
 | --- | --- | --- |
 | Phase 05 merged and closed | Done | Pull requests #15 and #16 on `main` |
-| FM-01, routine stack commands | Built, validated, enabled. **Not merged:** local branch | [Design and results](fm-01-routine-stack-commands.md) |
-| TB-13, one copy of the job code, own reviewed task | Built and reviewed. **Not accepted, not merged:** local branch; ADR-0043 is *Proposed* | [Brief and result](tb-13-job-pipeline.md) |
+| FM-01, routine stack commands | Accepted and merged: pull request #17, `47fe723` | [Design and results](fm-01-routine-stack-commands.md) |
+| TB-13, one copy of the job code, own reviewed task | Accepted and merged: pull request #18, `240afbe`; ADR-0043 is *Accepted* | [Brief and result](tb-13-job-pipeline.md) |
 | TB-28, the intermittent web test | Cause found by reading, test corrected. One part open: an integration failure whose name was never captured | Backlog row TB-28 |
 | Resource cleanup | Databases, container backup and npm cache removed. **26 finished worktrees wait** for the owner's script | Closure report of Phase 05 |
 
-Phase 06 is ready to be briefed once the two branches are merged and ADR-0043 is accepted. Nothing else blocks a G0.
+Every condition for a G0 is met. Nothing in the maintenance track blocks Phase 06.
 
 ## 2. What Phase 06 will meet in the code
 
@@ -52,13 +53,34 @@ Phase 06 is ready to be briefed once the two branches are merged and ADR-0043 is
   benchmark waits for its first authorized use.
 - **Disk:** 21 GiB free of 460. The 26 finished worktrees are the largest thing left to remove. New workers should reuse finished
   worktrees until then.
-- **CI:** still refused by the account's billing lock; evidence stays local, on the exact commit.
-- **Codebase map:** two sections were corrected by hand for TB-13; a regular refresh is due at the start of Phase 06.
+- **CI:** counts as not executed (EX-1, the account's billing lock): the runs on `main` end as failures, the two merges of this
+  track among them. Evidence stays local, on the exact commit.
+- **Codebase map:** refreshed against `240afbe` (the shared runner, the stack commands, how to add a job type).
 - **Framework:** frozen by the owner after FM-01. No change is planned.
 
-## 5. Order proposed
+## 5. Order
 
-1. The owner merges FM-01, then TB-13 (which is built on it), each with a merge commit.
-2. The owner accepts ADR-0043 and confirms the answers taken in TB-13.
-3. The owner writes or orders the Phase 06 brief; G0 decides the three points of section 2 (order in a replay, imported models,
-   transfer objects).
+1. Done: the owner merged FM-01, then TB-13 (which is built on it), each with a merge commit.
+2. Done: the owner accepted ADR-0043 and confirmed the answers taken in TB-13.
+3. Next: the G0 brief of Phase 06. It decides the three points of section 2 (order in a replay, imported models, transfer objects)
+   and what a model is for a replay.
+
+## 6. The maintenance track is closed (owner, 2026-12-23)
+
+| Item | Outcome |
+| --- | --- |
+| FM-01 | Merged. Three commands run without a question; everything else asks or is refused as before. One known limitation is recorded in its section 7: an agent cannot tell whether an Edit of a protected file was asked |
+| TB-13 | Merged; ADR-0043 accepted; backlog row closed |
+| TB-28 | (a) closed with TB-13. (b) unresolved and open in the backlog |
+| New rows | TB-29 (the boundary between analytics and discovery; two functions without a caller). TB-22 to TB-27 are unchanged; TB-25 keeps the comparison's lease |
+
+**Evidence on the merged `main` (`240afbe`),** whose tree equals the last commit of the TB-13 branch:
+
+- `make app-refresh`, then `make e2e`: 44 of 44 passed.
+- `make check`: exit 0; 1,281 API tests, 370 web tests, 14 import contracts kept.
+- The permission policy is byte for byte the accepted one of `1a526dc`; the checker reports "consistent"; one fresh headless
+  session was refused the Edit of the checker file.
+
+**Left with the owner, not part of a new cycle:** the 26 finished worktrees (the cleanup script of Phase 05's closure), the full
+variant benchmark at its first authorized use, and the billing lock (EX-1). No further maintenance work is planned; the framework
+stays frozen unless a confirmed blocker needs a correction.

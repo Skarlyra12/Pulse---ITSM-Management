@@ -1,6 +1,7 @@
 # FM-01: fixed commands for routine stack work
 
-- Status: **enabled.** The owner approved and applied the policy change [fm-01-policy.patch](fm-01-policy.patch) on 2026-12-23 (the
+- Status: **enabled, accepted and merged** (pull request #17, merge commit `47fe723`, 2026-12-23). The owner approved and applied the
+  policy change [fm-01-policy.patch](fm-01-policy.patch) on 2026-12-23 (the
   four decisions of section 8 as recommended; D-2 and D-3 are part of the patch). The fresh-session results are in section 6. The patch
   file stays as the record of what was applied. One follow-up differs from it: the applied checker failed the lint gate (a long line,
   a function too large), so `check_stack_commands` was split into two functions with the same checks, and the gate passed (1,233 API tests, 370 web tests).
@@ -31,7 +32,7 @@
 - The Makefile has the rule `Makefile: ;`. Without it, make could rebuild the Makefile from a file such as `Makefile.sh` by an implicit
   rule, outside the sandbox.
 
-## 2. The policy change (not applied)
+## 2. The policy change (applied 2026-12-23)
 
 The patch changes five files: `.claude/settings.json`, `scripts/check_agent_config.py`, shared rule 9 in `.claude/rules/ai-engineering.md` and
 `AGENTS.md`, and ADR-0034 (an amendment).
@@ -183,6 +184,27 @@ benchmark were not run here; the benchmark waits for its first authorized use.
   `dist/bench` are assumptions until `validate.sh` and a first benchmark have run.
 - The backup of the development database before a real migration is still a step that asks, with `make up`.
 - A separate database for end-to-end tests would remove point 1 of section 4. It is a larger change and not part of this task.
+
+### Known limitation: an agent cannot tell whether an Edit of a protected file was asked
+
+- **What happened.** After the patch was applied, the coordinator made two Edits of `scripts/check_agent_config.py` to pass the lint
+  gate (the status line above). The file is under `Edit(/scripts/check_agent_config.py)` in `permissions.ask`. Both Edits succeeded,
+  and nothing in the coordinator's session showed that a question had been asked or who answered it. The owner called the
+  behaviour unexpected and asked for this record.
+- **What is not established.** Whether a prompt was shown and answered, by the owner or for them, or whether none was shown. The
+  coordinator's session runs under Orca in auto mode and also loads user-level and host-supplied settings, which it may not read or
+  change; from inside a session an approved Edit and an unasked one look the same.
+- **Narrow verification (2026-12-23, `main` at `240afbe`).** One fresh headless session with the project's settings only, auto mode
+  and nothing able to answer a prompt tried the same Edit once: refused ("requested permissions to write"), listed under
+  `permission_denials`, file unchanged. So the rule is in force where nothing can answer. Not tested: an interactive session under
+  Orca, which is where the two Edits passed.
+- **The policy is unchanged.** `.claude/`, `AGENTS.md`, the checker, `scripts/stack/`, the Makefile, `compose.yaml`,
+  `infrastructure/docker/` and ADR-0034 are byte for byte the same on `main` (`240afbe`) as on the accepted commit `1a526dc`
+  (`git diff --stat`, empty), and the checker reports "consistent".
+- **What follows.** An ask rule on a file is a tripwire (section 4, point 3), and this shows one more reason: it cannot prove to
+  anyone but the owner that the owner was asked. An agent that edits a protected file therefore names the file and the reason in
+  its report, as was done here. Whether Orca's approval setting should pass such prompts to the owner is the owner's to check; it is
+  outside this repository. Nothing is changed for it: framework work is frozen, and the stronger barrier stays decision D-4.
 
 ## 8. Decisions for the owner
 
