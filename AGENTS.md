@@ -38,9 +38,12 @@ Before acting, read:
 8. Report evidence, not claims. Every "passes" names the command that ran and its result;
    a check that did not run is reported as not run, with the reason.
 9. The Compose project name is pinned to `pulse` (`compose.yaml`), so every worktree shares
-   one stack, its volumes and its ports. Starting, rebuilding or stopping it (`make up`,
-   `make services`, `make down`, `docker compose ...`) needs the human's approval. Never
-   erase volumes (`docker compose down -v`).
+   one stack, its volumes and its ports. Starting, migrating or stopping it (`make up`,
+   `make services`, `make down`, `docker compose ...`) needs the human's approval. Three
+   fixed commands need none: `make app-refresh` and `make app-stop` rebuild, restart or
+   stop the four application services without running the migration service, and
+   `make db-report` reads sizes and counts. They take no arguments. Never erase volumes
+   (`docker compose down -v`).
 10. Stop and escalate when sources of truth disagree, when a change needs an ADR, or when
     the task cannot be finished inside its scope. Escalating is a correct outcome.
 11. Run on the owner's existing subscriptions only (ADR-0036). Read-only status checks

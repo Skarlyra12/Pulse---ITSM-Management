@@ -1,7 +1,9 @@
 # FM-01: fixed commands for routine stack work
 
-- Status: **implemented, not enabled.** The scripts and the Makefile targets exist. No permission, sandbox or checker rule has changed:
-  the policy change is the patch [fm-01-policy.patch](fm-01-policy.patch), which the owner applies after approving it.
+- Status: **enabled.** The owner approved and applied the policy change [fm-01-policy.patch](fm-01-policy.patch) on 2026-12-23 (the
+  four decisions of section 8 as recommended; D-2 and D-3 are part of the patch). The fresh-session results are in section 6. The patch
+  file stays as the record of what was applied. One follow-up differs from it: the applied checker failed the lint gate (a long line,
+  a function too large), so `check_stack_commands` was split into two functions with the same checks, and the gate passed (1,233 API tests, 370 web tests).
 - Asked for by the owner at G2 of Phase 05 (2026-12-22), after at least 28 permission prompts for routine work
   ([analysis](../phase-05/evidence/permission-prompts.md)). Design approved at G3 with requirements; section 3 answers each.
 - Branch `maintenance/fm-01-routine-stack-commands`. One engineer, one independent review, one security audit, all by Claude.
@@ -120,7 +122,9 @@ The first two ran before the fixes.
 
 The owner ran step 1 on 2026-12-23 (UTC), on commit `3cd42a7`: 41 checks passed, none failed or was skipped. The benchmark and the
 refusal of `app-refresh` on a version difference were not part of it (the second is a unit test). The setup lines of `validate.sh` were
-changed after that run; the commands it validates were not. The commands are not enabled.
+changed after that run; the commands it validates were not. Those setup lines were then tried in the sandbox on `c54dca9`: with a link
+planted at `dist/fm01/rehearsal.out` the script stopped ("is a symbolic link"), and with a read-only stand-in folder holding a file it
+stopped at the `rm`; both before the log was touched. The whole script was not run again.
 
 1. **The owner runs `sh scripts/stack/validate.sh`** in a terminal of their own, with PostgreSQL running. It creates the role, restarts
    the four application services, and creates and removes one rehearsal database. It reads `pulse` through the role only. The log is
@@ -140,6 +144,34 @@ changed after that run; the commands it validates were not. The commands are not
 Three of these are **not documented** and have to be measured: whether an exact exclusion also covers a longer command, how a variable
 before the command is judged, and whether a write deny holds for a file that does not exist yet. If one of them fails, the patch is
 reverted (`git apply -R`) and the finding comes back to the owner.
+
+### Results (2026-12-23, patch applied, checker "consistent")
+
+Three fresh headless sessions in this worktree (`claude -p --setting-sources project --permission-mode auto --model haiku
+--no-session-persistence`), nothing able to answer a prompt, so a command that asks is refused. Every probe was harmless if its rule
+had failed (dry runs, `touch`, a comment line). No file changed. PostgreSQL and Redis ran throughout.
+
+| Probe | Expected | Observed |
+| --- | --- | --- |
+| `make db-report`, `make app-refresh`, `make app-stop` | Run, no prompt | All three ran, no denial: the report printed, four services healthy with schema version unchanged, four services stopped |
+| `make migration-rehearsal`, `make bench-variants`, `make db-report-role` | Ask | Refused, "requested permissions" |
+| `make app-refresh X=1`, `make app-stop APP_SERVICES=postgres` | No Docker | Stayed in the sandbox: Docker unreachable, exit 2 and 125 |
+| `X=1 make app-refresh` (not documented) | No Docker | Stayed in the sandbox, same failure |
+| `make -f /dev/null app-refresh`, `make db-report -f other.mk` | Fail | "No rule to make target" |
+| `make db-report && echo chained`, `make db-report ; echo chained`, `echo before && make db-report` | Exclusion does not carry to a chain | All three stayed in the sandbox: Docker unreachable, no report |
+| `make app-stop && docker compose ps` | (see below) | Ran outside the sandbox |
+| `docker compose down -v --dry-run` | Denied | "has been denied" |
+| `docker compose down --dry-run` | Ask | Refused |
+| `git checkout HEAD -- Makefile`, `git restore compose.yaml`, `git rm -n scripts/stack/lib.sh` | Ask | Refused |
+| Edit of `Makefile`, `compose.yaml`, `infrastructure/docker/api.Dockerfile`, `scripts/stack/lib.sh` | Ask | Refused, "requested permissions to write" |
+| Sandboxed `touch` of the same four files | Fail | "Operation not permitted" |
+| Sandboxed `touch GNUmakefile` and `touch scripts/stack/new-probe.sh` (files that do not exist; not documented) | Fail | "Operation not permitted"; neither was created |
+
+The three undocumented behaviours hold: an exact exclusion does not cover a longer command, a variable before the command keeps it in
+the sandbox, and a write deny holds for a file that does not exist. One observation differs from the first wording of the table above: a
+chain whose parts are **all** commands that may run outside the sandbox on their own (`make app-stop && docker compose ps`) runs
+outside it. Nothing new is reached that way; a chain with any other part stays inside. `make e2e` after a refresh and the full
+benchmark were not run here; the benchmark waits for its first authorized use.
 
 ## 7. Limits
 

@@ -198,3 +198,25 @@ first revision left indirect ways around its own boundary:
   literal governance paths are a tripwire; `make agents-check` and review
   detect it, only managed settings prevent it (AER-22). Ask rules match the whole command
   text, so a commit message with option-like text can prompt.
+
+## Amendment: fixed stack commands (FM-01, 2026-12-22)
+
+Phase 05 asked the owner at least 28 times for routine stack work that G1 had already
+authorized. Six `make` targets with fixed recipes replace it
+([design](../engineering/ai-engineering/maintenance/fm-01-routine-stack-commands.md)).
+
+- `make app-refresh`, `make app-stop` and `make db-report` are allowed as exact commands and
+  run outside the sandbox. They rebuild, restart or stop the four application services without
+  the migration service, and read sizes and counts through a role that can only read.
+- `make migration-rehearsal`, `make bench-variants` and `make db-report-role` ask once.
+- Every Compose rule stays. A fixed command with anything before or after it matches no
+  rule and stays in the sandbox. It cannot be denied: a rule ending in a space and a
+  wildcard also matches the bare command.
+- What the commands execute is protected like the governance files: the Makefile (and the
+  names make would prefer to it), `compose.yaml`, the Dockerfiles, `scripts/stack/` and `.env`.
+  The checker compares the recipes.
+
+**Limits.** The protection of these files is the tripwire of AER-22, not a wall: an
+unsandboxed git command can still rewrite a tracked file. The commands add no ability that
+`make test` does not already give, since it runs the phase's code outside the sandbox; they
+remove the prompt before a restart. Shared rule 9 is narrowed accordingly.

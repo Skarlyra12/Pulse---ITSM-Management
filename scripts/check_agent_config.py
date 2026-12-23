@@ -228,6 +228,10 @@ GATED_COMMANDS = (
     "docker compose ps -a -f other.yaml",
     "docker compose ps --project-name other",
     "docker compose ps --env-file other.env",
+    # FM-01: the commands that ask once
+    "make migration-rehearsal",
+    "make bench-variants",
+    "make db-report-role",
 )
 # Routine engineering that must never prompt or be refused: each command must match an
 # allow rule and no ask or deny rule. The texts are those that prompted before.
@@ -251,6 +255,9 @@ ROUTINE_COMMANDS = (
     "--subject 'robot' --body 'on --on'",
     "make lint",
     "make check",
+    "make app-refresh",
+    "make app-stop",
+    "make db-report",
     *COMPOSE_STATUS,
 )
 # AER-22: git writes that run outside the sandbox and name a governance file would
@@ -265,6 +272,12 @@ GOVERNANCE_NAMES = (
     "check_agent_config",
     "read_only_bash_guard",
     "git_option_guard",
+    # FM-01: what the unprompted stack commands execute
+    "Makefile",
+    "GNUmakefile",
+    "compose.yaml",
+    "infrastructure/docker",
+    "scripts/stack",
 )
 _GIT_GOVERNANCE_WRITES = tuple(
     f"{command} *{name}*"
@@ -305,6 +318,10 @@ REQUIRED_ASK = frozenset(
         "Bash(make up *)",  # AER-04
         "Bash(make down *)",  # AER-04
         "Bash(make services *)",  # AER-04
+        *(  # FM-01: one prompt for a whole rehearsal, benchmark suite or role setup
+            f"Bash(make {target})"
+            for target in ("migration-rehearsal", "bench-variants", "db-report-role")
+        ),
         *COMPOSE_ASK,  # AER-04
         "Bash(orca worktree rm *)",  # AER-18
         "Bash(orca orchestration worker-stop *)",
@@ -323,6 +340,14 @@ REQUIRED_ASK = frozenset(
                 "/scripts/check_agent_config.py",
                 "/scripts/read_only_bash_guard.py",
                 "/scripts/git_option_guard.py",
+                # FM-01: the inputs of the stack commands
+                "/Makefile",
+                "/GNUmakefile",
+                "/makefile",
+                "/.env",
+                "/compose.yaml",
+                "/infrastructure/docker/**",
+                "/scripts/stack/**",
             )
         ),
     }
@@ -443,6 +468,10 @@ APPROVED_ALLOW = frozenset(
                 "notices",
                 "notices-check",
                 "agents-check",
+                # FM-01: fixed recipes, exact text; see check_stack_commands
+                "app-refresh",
+                "app-stop",
+                "db-report",
             )
         ),
         "Bash(uv sync --frozen *)",
@@ -479,6 +508,12 @@ FORBIDDEN_ALLOW_PREFIXES = (
     "Bash(make up",
     "Bash(make down",
     "Bash(make services",
+    "Bash(make app-refresh ",
+    "Bash(make app-stop ",
+    "Bash(make db-report ",
+    "Bash(make db-report-role",
+    "Bash(make migration-rehearsal",
+    "Bash(make bench-variants",
     "Bash(rm",
     "Bash(orca orchestration gate-resolve",
     "Bash(orca orchestration reset",
@@ -591,6 +626,12 @@ APPROVED_EXCLUDED_COMMANDS = frozenset(
         "make test",  # integration tests reach PostgreSQL and Redis on localhost
         "make check",
         "make e2e",  # a browser against the local stack
+        # FM-01: exact, so a longer command stays in the sandbox
+        *(f"make {target}" for target in ("app-refresh", "app-stop", "db-report")),
+        *(
+            f"make {target}"
+            for target in ("migration-rehearsal", "bench-variants", "db-report-role")
+        ),
         "claude auth status *",
         "claude -p *",  # asks: a nested session can override this policy (AER-24)
         "codex login status *",
@@ -610,6 +651,14 @@ REQUIRED_DENY_WRITE = frozenset(
         "./scripts/check_agent_config.py",
         "./scripts/read_only_bash_guard.py",
         "./scripts/git_option_guard.py",
+        # FM-01
+        "./Makefile",
+        "./GNUmakefile",
+        "./makefile",
+        "./.env",
+        "./compose.yaml",
+        "./infrastructure/docker",
+        "./scripts/stack",
     }
 )
 # Sandbox settings that widen it; a project must not set them.
@@ -704,8 +753,14 @@ def bash_rule(rule: str) -> re.Pattern[str] | None:
     """A Bash permission rule as Claude Code matches it: `*` is any text, whole command."""
     if not rule.startswith("Bash(") or not rule.endswith(")"):
         return None
-    parts = rule[len("Bash(") : -1].split("*")
-    return re.compile("^" + ".*".join(map(re.escape, parts)) + "$", re.DOTALL)
+    body = rule[len("Bash(") : -1]
+    # A `*` at the end with a space before it also matches the bare command:
+    # `Bash(make up *)` matches `make up`. So an argument form cannot be denied or
+    # asked without catching the command itself (FM-01 security audit, B1).
+    bare = body.endswith(" *")
+    parts = (body[:-2] if bare else body).split("*")
+    tail = "( .*)?$" if bare else "$"
+    return re.compile("^" + ".*".join(map(re.escape, parts)) + tail, re.DOTALL)
 
 
 def check_routine_commands(deny: set[str], ask: set[str], allow: list[str]) -> Iterator[str]:
@@ -725,6 +780,9 @@ def check_routine_commands(deny: set[str], ask: set[str], allow: list[str]) -> I
     for command in GATED_COMMANDS:
         if not any(pattern.match(command) for pattern in gating):
             yield f"settings: no ask or deny rule covers {command!r}"
+    for command in STACK_SANDBOXED:
+        if any(p is not None and p.match(command) for _, p in compiled["allow"]):
+            yield f"settings: an allow rule covers {command!r}, which must stay sandboxed"
 
 
 def check_billing_paths(paths: Sequence[Path]) -> Iterator[str]:
@@ -960,6 +1018,147 @@ def check_adrs() -> Iterator[str]:
             yield f"docs/adr/{path.name}: no '- Status:' line"
 
 
+# FM-01: six stack commands with fixed recipes. Three run without a prompt, so what they
+# run is pinned here: the recipe line, the one place that calls Compose, and its pinned
+# project and file. Their inputs (Makefile, Compose file, Dockerfiles, scripts/stack) ask
+# before an edit and cannot be written from the sandbox.
+STACK_AUTO = ("app-refresh", "app-stop", "db-report")
+STACK_ASKED = ("migration-rehearsal", "bench-variants", "db-report-role")
+STACK_DIR = REPOSITORY / "scripts" / "stack"
+STACK_COMPOSE = 'dc() {\n    docker compose -p pulse -f compose.yaml "$@"\n}'
+STACK_FORBIDDEN = ("--volumes", "docker volume", "docker system")
+# The Compose subcommands a script may use through `dc`. Nothing else: no `down`, no `rm`.
+STACK_SUBCOMMANDS = {
+    "lib.sh": {"ps", "exec", "run"},
+    "app-refresh.sh": {"build", "up"},
+    "app-stop.sh": {"stop"},
+    "db-report.sh": {"exec"},
+    "db-report-role.sh": {"exec"},
+    "migration-rehearsal.sh": {"build", "exec", "run"},
+    "bench-variants.sh": {"build", "run"},
+    "validate.sh": {"ps", "exec", "run"},
+}
+# How the two schema versions are read. Reading the head must not be able to change the
+# database: `alembic upgrade head; alembic heads` would migrate it (FM-01 recheck, N1).
+STACK_READS = (
+    "dc run --rm --no-deps -T api alembic heads </dev/null",
+    '\'psql -X -At -U "$REPORT_ROLE" -d "$POSTGRES_DB" '
+    '-c "select version_num from alembic_version"\'',
+    "dc up -d --no-deps --wait $APP_SERVICES",
+    "dc stop $APP_SERVICES",
+)
+# A fixed command with anything before or after it matches no allow rule and no exact
+# exclusion, so it stays in the sandbox, where it cannot reach Docker. It cannot be denied:
+# `Bash(make app-refresh *)` would refuse `make app-refresh` too.
+STACK_SANDBOXED = (
+    "make app-refresh APP_SERVICES=migrate",
+    "make app-refresh up",
+    "make app-stop SHELL=/tmp/x",
+    "make db-report -f other.mk",
+    "make -f other.mk app-refresh",
+    "make SHELL=/tmp/x db-report",
+    "make -C elsewhere app-stop",
+)
+# Without this rule make may rebuild the Makefile from another file by an implicit rule
+# (`%: %.sh`), outside the sandbox (FM-01 security audit, M1).
+MAKEFILE_SELF_RULE = "Makefile: ;"
+
+
+def check_stack_commands() -> Iterator[str]:
+    """The fixed recipes stay fixed, and nothing can stand in for the Makefile (FM-01)."""
+    for name in ("GNUmakefile", "makefile"):
+        other = REPOSITORY / name
+        if other.exists() and not other.samefile(REPOSITORY / "Makefile"):
+            yield f"{name}: make would read it instead of the reviewed Makefile"
+    makefile = (REPOSITORY / "Makefile").read_text(encoding="utf-8").splitlines()
+    if any(line.strip().startswith(("include", "-include", "sinclude")) for line in makefile):
+        yield "Makefile: includes another file"
+    names = {*STACK_AUTO, *STACK_ASKED}
+    for line in makefile:
+        head = line.split("#")[0]
+        if line[:1] not in ("\t", "#", ".") and ":" in head and "=" not in head:
+            targets = head.split(":")[0].split()
+            if len(targets) > 1 and names & set(targets):
+                yield f"Makefile: a rule with several targets names a stack command: {head.strip()}"
+    if MAKEFILE_SELF_RULE not in makefile:
+        yield "Makefile: the rule that stops make from rebuilding it is missing"
+    if any(line.startswith(("MAKEFILES", "SHELL", ".SHELLFLAGS")) for line in makefile):
+        yield "Makefile: sets the shell or reads other makefiles"
+    for target in (*STACK_AUTO, *STACK_ASKED):
+        starts = [i for i, line in enumerate(makefile) if line.startswith(f"{target}:")]
+        if len(starts) != 1:
+            yield f"Makefile: expected exactly one target {target}"
+            continue
+        header = makefile[starts[0]].split("##")[0]
+        if header.strip() != f"{target}:":
+            yield f"Makefile: target {target} has prerequisites"
+        recipe = []
+        for line in makefile[starts[0] + 1 :]:
+            if not line.startswith("\t"):
+                break
+            recipe.append(line)
+        if recipe != [f"\t@sh scripts/stack/{target}.sh"]:
+            yield f"Makefile: the recipe of {target} is not the reviewed one"
+        if not (STACK_DIR / f"{target}.sh").is_file():
+            yield f"scripts/stack/{target}.sh is missing"
+    yield from check_stack_scripts()
+
+
+def check_stack_scripts() -> Iterator[str]:
+    """What the scripts behind the fixed recipes may call (FM-01)."""
+    library = STACK_DIR / "lib.sh"
+    if not library.is_file() or STACK_COMPOSE not in library.read_text(encoding="utf-8"):
+        yield "scripts/stack/lib.sh: Compose is not pinned to project pulse and compose.yaml"
+    for script in sorted(path for path in STACK_DIR.rglob("*") if path.is_file()):
+        where = shown(script)
+        if script.suffix not in (".sh", ".sql", ".py"):
+            yield f"{where}: unexpected file beside the stack commands"
+            continue
+        lines = script.read_text(encoding="utf-8").splitlines()
+        # Code only: a comment may name what the script must not do.
+        code = "\n".join(line for line in lines if not line.lstrip().startswith(("#", "--")))
+        if code.count("docker compose") > (1 if script == library else 0):
+            yield f"{where}: calls docker compose outside the pinned dc function"
+        for word in STACK_FORBIDDEN:
+            if word in code:
+                yield f"{where}: contains {word!r}"
+        if script.suffix == ".sh":
+            used = set(re.findall(r"\bdc ([a-z-]+)", code))
+            extra = used - STACK_SUBCOMMANDS.get(script.name, set())
+            if extra:
+                yield f"{where}: Compose subcommands that are not reviewed: {sorted(extra)}"
+    # Code only here too: a reviewed call kept as a comment must not count as present.
+    fixed = "\n".join(
+        line
+        for name in ("lib.sh", "app-refresh.sh", "app-stop.sh")
+        if (STACK_DIR / name).is_file()
+        for line in (STACK_DIR / name).read_text(encoding="utf-8").splitlines()
+        if not line.lstrip().startswith("#")
+    )
+    for wanted in STACK_READS:
+        if fixed.count(wanted) != 1:
+            yield f"scripts/stack: the reviewed call is missing or repeated: {wanted}"
+    if re.search(r"\balembic\s+(?!heads\b)", fixed):
+        yield "scripts/stack: a fixed command runs alembic for more than reading the head"
+    for script in sorted(path for path in STACK_DIR.rglob("*") if path.is_file()):
+        if script.suffix not in (".sh", ".sql", ".py"):
+            continue  # reported above, and it may not be text
+        where = shown(script)
+        code = "\n".join(
+            line
+            for line in script.read_text(encoding="utf-8").splitlines()
+            if not line.lstrip().startswith(("#", "--"))
+        )
+        if script.name in ("app-refresh.sh", "app-stop.sh") and "migrate" in code:
+            yield f"{where}: names the migrate service"
+        if script.suffix == ".sh" and script.name != "migration-rehearsal.sh" and "dropdb" in code:
+            yield f"{where}: removes a database"
+        if script != library and re.search(
+            r"^\s*(?:readonly\s+|export\s+)?(?:APP_SERVICES|REPORT_ROLE)=", code, re.MULTILINE
+        ):
+            yield f"{where}: changes the services or the role that lib.sh fixes"
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument(
@@ -985,6 +1184,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         *check_governance_text(),
         *check_references(),
         *check_adrs(),
+        *check_stack_commands(),
     ]
     for problem in problems:
         print(problem, file=sys.stderr)

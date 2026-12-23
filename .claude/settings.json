@@ -205,7 +205,37 @@
       "Edit(/scripts/read_only_bash_guard.py)",
       "Edit(/scripts/git_option_guard.py)",
       "Edit(~/.claude/settings.json)",
-      "Edit(~/.codex/config.toml)"
+      "Edit(~/.codex/config.toml)",
+      "Bash(make migration-rehearsal)",
+      "Bash(make bench-variants)",
+      "Bash(make db-report-role)",
+      "Bash(git checkout *Makefile*)",
+      "Bash(git checkout *GNUmakefile*)",
+      "Bash(git checkout *compose.yaml*)",
+      "Bash(git checkout *infrastructure/docker*)",
+      "Bash(git checkout *scripts/stack*)",
+      "Bash(git restore *Makefile*)",
+      "Bash(git restore *GNUmakefile*)",
+      "Bash(git restore *compose.yaml*)",
+      "Bash(git restore *infrastructure/docker*)",
+      "Bash(git restore *scripts/stack*)",
+      "Bash(git rm *Makefile*)",
+      "Bash(git rm *GNUmakefile*)",
+      "Bash(git rm *compose.yaml*)",
+      "Bash(git rm *infrastructure/docker*)",
+      "Bash(git rm *scripts/stack*)",
+      "Bash(git mv *Makefile*)",
+      "Bash(git mv *GNUmakefile*)",
+      "Bash(git mv *compose.yaml*)",
+      "Bash(git mv *infrastructure/docker*)",
+      "Bash(git mv *scripts/stack*)",
+      "Edit(/Makefile)",
+      "Edit(/GNUmakefile)",
+      "Edit(/makefile)",
+      "Edit(/.env)",
+      "Edit(/compose.yaml)",
+      "Edit(/infrastructure/docker/**)",
+      "Edit(/scripts/stack/**)"
     ],
     "allow": [
       "Edit(/**)",
@@ -309,7 +339,10 @@
       "Bash(/Applications/Orca.app/Contents/Resources/bin/orca orchestration ask *)",
       "Bash(/Applications/Orca.app/Contents/Resources/bin/orca orchestration reply *)",
       "Bash(/Applications/Orca.app/Contents/Resources/bin/orca orchestration send *)",
-      "Bash(/Applications/Orca.app/Contents/Resources/bin/orca orchestration task-update *)"
+      "Bash(/Applications/Orca.app/Contents/Resources/bin/orca orchestration task-update *)",
+      "Bash(make app-refresh)",
+      "Bash(make app-stop)",
+      "Bash(make db-report)"
     ]
   },
   "hooks": {
@@ -390,7 +423,13 @@
       "claude auth status *",
       "claude -p *",
       "codex login status *",
-      "/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex login status *"
+      "/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex login status *",
+      "make app-refresh",
+      "make app-stop",
+      "make db-report",
+      "make migration-rehearsal",
+      "make bench-variants",
+      "make db-report-role"
     ],
     "filesystem": {
       "denyWrite": [
@@ -401,7 +440,14 @@
         "./orca.yaml",
         "./scripts/check_agent_config.py",
         "./scripts/read_only_bash_guard.py",
-        "./scripts/git_option_guard.py"
+        "./scripts/git_option_guard.py",
+        "./Makefile",
+        "./GNUmakefile",
+        "./makefile",
+        "./.env",
+        "./compose.yaml",
+        "./infrastructure/docker",
+        "./scripts/stack"
       ]
     },
     "network": {
