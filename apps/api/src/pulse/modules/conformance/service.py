@@ -159,7 +159,10 @@ async def _store(session: AsyncSession, model: Model, submitted_sha256: str) -> 
         # The message of this error quotes the statement's values, the name and the document
         # among them, and must not reach the server log.
         state = getattr(exc.orig, "sqlstate", None)
-        msg = f"a reference model could not be stored (SQLSTATE {state})"
+        # Without a SQLSTATE (a lost connection) the driver's error class is what is left to
+        # diagnose with: its name only, never its message.
+        cause = f"SQLSTATE {state}" if state else f"no SQLSTATE, {type(exc.orig).__name__}"
+        msg = f"a reference model could not be stored ({cause})"
         raise RuntimeError(msg) from None
     return inserted is not None
 
@@ -224,8 +227,9 @@ async def list_models(
 
 
 async def delete_model(session: AsyncSession, model_id: uuid.UUID, timeout_ms: int) -> None:
-    """Delete a model that nothing names. The row is locked first, so that nothing can start to
-    name it between the check and the deletion."""
+    """Delete a model that nothing names. The row is locked first, so that no result can start to
+    name it between the check and the deletion. The lock does not yet do that for a job: the
+    request that creates a job must lock the model row."""
     async with _bounded(session, timeout_ms):
         found = await _model(session, model_id, for_update=True)
         usage = await _usage(session, model_id)
