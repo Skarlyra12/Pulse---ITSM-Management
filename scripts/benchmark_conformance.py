@@ -777,7 +777,7 @@ def _engine_alone(request: dict[str, Any]) -> dict[str, Any]:
         "forms": found.forms.height,
         "order_dependent_forms": int(found.forms.get_column("order_dependent").sum()),
         "pairs_used": checks.pairs_used,
-        "largest_pairs_of_a_form": int(pairs.max()) if len(pairs) else 0,
+        "largest_pairs_of_a_form": max(pairs.to_list(), default=0),
         "alignments": len(measured),
         "alignment_size_used": alignments.size_used,
         "largest_size_aligned": max((row[1] for row in measured), default=0),
