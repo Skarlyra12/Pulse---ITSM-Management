@@ -1,0 +1,25 @@
+{
+  "number": 26,
+  "step_count": 4,
+  "instants": [
+    1,
+    1,
+    1,
+    1
+  ],
+  "first_steps": [
+    "Register incident",
+    "Categorise",
+    "Assign to group",
+    "Resolve"
+  ],
+  "cases": 3,
+  "order_dependent": false,
+  "verdict": "deviating",
+  "reason": null,
+  "limit_scope": null,
+  "may_be_incomplete": true,
+  "pairs": null,
+  "cost": 1,
+  "not_listed": null
+}

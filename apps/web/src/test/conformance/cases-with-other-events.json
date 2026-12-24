@@ -1,0 +1,43 @@
+{
+  "items": [
+    {
+      "case_id": "2",
+      "form": {
+        "number": 2,
+        "step_count": 4,
+        "instants": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "first_steps": [
+          "Open",
+          "Work",
+          "Review",
+          "Close"
+        ],
+        "cases": 1
+      },
+      "verdict": "deviating",
+      "reason": null,
+      "limit_scope": null,
+      "may_be_incomplete": false,
+      "cost": 1,
+      "not_listed": null,
+      "other_events": 1
+    },
+    {
+      "case_id": "3",
+      "form": null,
+      "verdict": null,
+      "reason": null,
+      "limit_scope": null,
+      "may_be_incomplete": null,
+      "cost": null,
+      "not_listed": null,
+      "other_events": 1
+    }
+  ],
+  "next_cursor": null
+}

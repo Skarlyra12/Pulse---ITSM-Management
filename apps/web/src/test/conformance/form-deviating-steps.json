@@ -1,0 +1,25 @@
+{
+  "items": [
+    {
+      "place": 1,
+      "instant": 1,
+      "activity": "Register incident"
+    },
+    {
+      "place": 2,
+      "instant": 2,
+      "activity": "Categorise"
+    },
+    {
+      "place": 3,
+      "instant": 3,
+      "activity": "Assign to group"
+    },
+    {
+      "place": 4,
+      "instant": 4,
+      "activity": "Resolve"
+    }
+  ],
+  "next_cursor": null
+}
