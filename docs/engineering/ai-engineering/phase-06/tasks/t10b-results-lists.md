@@ -62,6 +62,8 @@ Small local commits on the task branch and a handoff report in the format of `do
 - The regenerated contract changes an existing schema, also one of T10a.
 
 ## Route
-Obtained with `scripts/agent_routing.py` when the task starts, and recorded here then.
+Obtained with `scripts/agent_routing.py` on 2026-12-24: tier critical (declared; the contracts); architect (the plan), engineer, the Claude independent-reviewer, the security-auditor (T15 audits the phase; the reviewer of this task reads the new reads) and QA (T14). The script marks a Codex review as due for this tier; Codex stays deferred by the owner, so the Claude independent-reviewer reviews it. No skill; retrieval off (this spec names its ADRs). The coordinator runs the gates on the delivered commit. It runs in the session that wrote T10a, after that task's fix round was merged.
+
+From the interface task (coordinator, 2026-12-24): the value of `not_listed` on the lists of forms and cases is the scope, `form` or `result`, as the data model's column has it.
 
 Placement: this machine (local), set up on this machine.
