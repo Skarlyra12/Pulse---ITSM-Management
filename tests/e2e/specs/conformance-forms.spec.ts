@@ -76,18 +76,14 @@ async function press(page: Page, target: Locator) {
 }
 
 const narrowing = (page: Page, words: string) =>
-  page
-    .getByRole("list", { name: "Narrow the forms" })
-    .getByRole("listitem")
-    .filter({ hasText: new RegExp(`^${words}: `) })
-    .getByRole("link");
+  page.getByRole("list", { name: "Narrow the forms" }).getByRole("link", { name: new RegExp(`^${words}: `) });
 const listed = (page: Page, name: string) => page.getByRole("list", { name, exact: true }).getByRole("listitem");
 
 test("from the result to a form, its alignment, its cases, one case and its records", async ({ page, context }) => {
   test.setTimeout(240_000);
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(`/conformance/${resultId}`);
-  await expect(narrowing(page, "All forms")).toHaveText("34");
+  await expect(narrowing(page, "All forms")).toHaveText("All forms: 34");
   await expect(page.getByRole("table")).toBeVisible();
   await audit(page, "conformance-forms");
 
@@ -113,7 +109,7 @@ test("from the result to a form, its alignment, its cases, one case and its reco
   await audit(page, "conformance-form");
 
   await press(page, page.getByRole("link", { name: "3", exact: true }));
-  await expect(listed(page, "Which cases")).toHaveText(["Cases of form 26"]);
+  await expect(page.getByText("Cases of form 26", { exact: true })).toBeVisible();
   await expect(page.getByRole("row")).toHaveCount(4);
   await audit(page, "conformance-cases-of-form");
 
@@ -154,7 +150,7 @@ test("from the result to the activities and the cases behind one activity", asyn
   await audit(page, "conformance-activities");
 
   await press(page, close.getByRole("link", { name: "7", exact: true }));
-  await expect(listed(page, "Which cases")).toHaveText(["Cases with a missing Close"]);
+  await expect(page.getByText("Cases with a missing Close", { exact: true })).toBeVisible();
   await expect(page.getByRole("row")).toHaveCount(8);
   await audit(page, "conformance-cases-of-activity");
 

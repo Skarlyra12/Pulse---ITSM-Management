@@ -9,6 +9,7 @@ import ActivitiesPage from "@/app/conformance/[id]/activities/page";
 import CasePage from "@/app/conformance/[id]/case/page";
 import CasesPage from "@/app/conformance/[id]/cases/page";
 import FormPage from "@/app/conformance/[id]/forms/[number]/page";
+import { AlignmentLine } from "@/components/conformance/FormLine";
 import { apiGet } from "@/lib/api";
 import { ApiProblem, callApi } from "@/lib/client";
 import {
@@ -125,7 +126,7 @@ describe("one form", () => {
       "Close",
     ]);
     expect(items("Alignment of form 1")).toEqual([
-      "Register incident + extra: Assign to group at the same instant",
+      "extra: Assign to group + Register incident at the same instant",
       "Categorise",
       "missing: Assign to group",
       "Resolve",
@@ -250,7 +251,7 @@ describe("the cases of a result", () => {
     expect(within(row).getByRole("link", { name: first.case_id }).getAttribute("href")).toBe(
       `${at}/case?case=${first.case_id}`,
     );
-    expect(items("Which cases")).toEqual(["All cases"]);
+    expect(screen.getByText("All cases")).toBeTruthy();
   });
 
   it("shows a case without a step as not assessed", async () => {
@@ -260,20 +261,26 @@ describe("the cases of a result", () => {
   });
 
   it.each([
-    [{ verdict: "conforming" }, ["Conforming cases"]],
-    [{ verdict: "deviating", may_be_incomplete: "true" }, ["Deviating cases that may be incomplete"]],
-    [{ verdict: "deviating", may_be_incomplete: "false" }, ["Deviating cases that cannot be completed"]],
-    [{ verdict: "undetermined", reason: "order" }, ["Undetermined cases: order not recorded"]],
-    [{ reason: "limit", limit_scope: "form" }, ["Undetermined cases: not checked", "Left out by the limit for one form"]],
-    [{ verdict: "without_steps" }, ["Cases without a completed activity"]],
-    [{ not_listed: "form" }, ["Deviating cases whose deviations are not listed: limit for one explanation"]],
-    [{ with_other_events: "true" }, ["Cases with events that are not steps"]],
-    [{ form: "26" }, ["Cases of form 26"]],
-    [{ activity: "Resolve", kind: "extra" }, ["Cases with an extra Resolve"]],
-    [{ activity: "Close", kind: "missing" }, ["Cases with a missing Close"]],
-  ] as [Record<string, string>, string[]][])("says the narrowing %o as a sentence", async (query, sentences) => {
+    [{ verdict: "conforming" }, "Conforming cases"],
+    [{ verdict: "deviating" }, "Deviating cases"],
+    [{ verdict: "undetermined" }, "Undetermined cases"],
+    [{ verdict: "deviating", may_be_incomplete: "true" }, "Deviating cases that may be incomplete"],
+    [{ verdict: "deviating", may_be_incomplete: "false" }, "Deviating cases that cannot be completed"],
+    [{ verdict: "undetermined", reason: "order" }, "Undetermined cases: order not recorded"],
+    [{ reason: "limit" }, "Undetermined cases: not checked"],
+    [{ reason: "limit", limit_scope: "form" }, "Undetermined cases: not checked, limit for one form"],
+    [{ reason: "limit", limit_scope: "result" }, "Undetermined cases: not checked, limit for all checks"],
+    [{ verdict: "without_steps" }, "Cases without a completed activity"],
+    [{ not_listed: "form" }, "Deviating cases whose deviations are not listed: limit for one explanation"],
+    [{ not_listed: "result" }, "Deviating cases whose deviations are not listed: limit for all explanations"],
+    [{ with_other_events: "true" }, "Cases with events that are not completed activities"],
+    [{ form: "26" }, "Cases of form 26"],
+    [{ activity: "Resolve", kind: "extra" }, "Cases with an extra Resolve"],
+    [{ activity: "Close", kind: "missing" }, "Cases with a missing Close"],
+    [{ verdict: "deviating", form: "26" }, "Deviating cases of form 26"],
+  ] as [Record<string, string>, string][])("says the narrowing %o in one sentence", async (query, said) => {
     await show(query, `${new URLSearchParams(query)}&`);
-    expect(items("Which cases")).toEqual(sentences);
+    expect(screen.getByText(said)).toBeTruthy();
     expect(await screen.findByRole("table")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Show all cases" }).getAttribute("href")).toBe(`${at}/cases`);
   });
@@ -394,18 +401,65 @@ describe("the words of a verdict", () => {
     );
   });
 
-  it("places a missing step, names a repeated one and waits for the next page", () => {
-    const move = (place: number, kind: "synchronous" | "extra" | "missing", activity: string) => ({
-      place,
-      kind,
-      activity,
-    });
-    const moves = [move(1, "missing", "Open"), move(2, "synchronous", "Resolve"), move(3, "extra", "Resolve")];
-    expect(deviationSentences(moves, ["Resolve", "Resolve"], true).map((found) => found.words)).toEqual([
-      "missing: Open, before Resolve, at the start",
-      "extra: the second Resolve",
+  // Moves written by hand for the rules that no recorded alignment shows yet.
+  const move = (place: number, kind: "synchronous" | "extra" | "missing", activity: string, instant: number | null) => ({
+    place,
+    kind,
+    activity,
+    instant,
+  });
+  const words = (moves: ReturnType<typeof move>[], complete = true) =>
+    deviationSentences(moves, complete).map((found) => found.words);
+
+  it("places a missing step and names a repeated one by its ordinal", () => {
+    expect(
+      words([
+        move(1, "missing", "Open", null),
+        move(2, "synchronous", "Resolve", 1),
+        move(3, "extra", "Resolve", 2),
+      ]),
+    ).toEqual(["missing: Open, before Resolve, at the start", "extra: the second Resolve"]);
+    const ten = Array.from({ length: 10 }, (_, index) => move(index + 1, "extra", "Work", index + 1));
+    expect(words(ten).slice(8)).toEqual(["extra: the ninth Work", "extra: the 10th Work"]);
+  });
+
+  it("names a neighbour as its whole instant, in name order", () => {
+    expect(
+      words([
+        move(1, "missing", "X", null),
+        move(2, "synchronous", "B", 1),
+        move(3, "synchronous", "A", 1),
+        move(4, "missing", "Y", null),
+        move(5, "synchronous", "C", 2),
+        move(6, "missing", "Z", null),
+      ]),
+    ).toEqual([
+      "missing: X, before A + B, at the start",
+      "missing: Y, between A + B and C",
+      "missing: Z, after C, at the end",
     ]);
-    const open = [move(1, "synchronous", "Resolve"), move(2, "missing", "Close")];
-    expect(deviationSentences(open, ["Resolve"], false)).toEqual([]);
+    expect(
+      words([move(1, "synchronous", "B", 1), move(2, "missing", "X", null), move(3, "synchronous", "A", 1)]),
+    ).toEqual(["missing: X, among A + B"]);
+  });
+
+  it("waits for the next page before it places a step", () => {
+    expect(words([move(1, "synchronous", "Resolve", 1), move(2, "missing", "Close", null)], false)).toEqual([]);
+  });
+
+  it("never splits an instant in the alignment line", () => {
+    render(
+      <AlignmentLine
+        label="Line"
+        moves={[
+          move(1, "synchronous", "B", 1),
+          move(2, "missing", "X", null),
+          move(3, "extra", "A", 1),
+          move(4, "missing", "Y", null),
+          move(5, "synchronous", "C", 2),
+        ]}
+      />,
+    );
+    expect(items("Line")).toEqual(["extra: A + B + missing: X at the same instant", "missing: Y", "C"]);
   });
 });

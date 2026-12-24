@@ -270,12 +270,16 @@ describe("the result page", () => {
       "All forms: 34",
       "Conforming: 6",
       "Deviating: 22",
-      "May be incomplete: 4",
-      "Cannot be completed: 18",
+      "Deviating, may be incomplete: 4",
+      "Deviating, cannot be completed: 18",
       "Undetermined: 6",
-      "Order not recorded: 6",
-      "Not checked: 0",
+      "Undetermined, order not recorded: 6",
+      "Undetermined, not checked: 0",
     ]);
+    // Here no sentence gives the meaning: the label is part of the link.
+    expect(within(list).getAllByRole("link").map((link) => link.textContent)).toEqual(
+      within(list).getAllByRole("listitem").map((item) => item.textContent),
+    );
     const at = `/conformance/${result.id}`;
     expect(hrefs(list).map(([, href]) => href)).toEqual([
       `${at}#forms`,
@@ -297,7 +301,7 @@ describe("the result page", () => {
     const list = screen.getByRole("list", { name: "Narrow the forms" });
     const notChecked = limited.verdicts.undetermined.limit_form.forms + limited.verdicts.undetermined.limit_result.forms;
     expect(notChecked).toBe(11);
-    expect(within(list).getAllByRole("listitem").at(-1)!.textContent).toBe("Not checked: 11");
+    expect(within(list).getAllByRole("listitem").at(-1)!.textContent).toBe("Undetermined, not checked: 11");
   });
 
   it("lists each form with its line, verdict, cases and deviations", async () => {
@@ -335,7 +339,7 @@ describe("the result page", () => {
       `/api/v1/conformance-results/${result.id}/forms?verdict=deviating&may_be_incomplete=true&limit=50`,
     );
     const current = screen.getByRole("list", { name: "Narrow the forms" }).querySelector("[aria-current]")!;
-    expect(current.textContent).toBe("4");
+    expect(current.textContent).toBe("Deviating, may be incomplete: 4");
     cleanup();
     vi.mocked(callApi).mockClear();
     await renderPage(ok(result), undefined, { verdict: "secret", reason: "order" });

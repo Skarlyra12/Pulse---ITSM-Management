@@ -17,13 +17,21 @@ function choices(result: ConformanceResult): [string, number, Record<string, str
     ["All forms", result.forms, {}],
     ["Conforming", conforming.forms, { verdict: "conforming" }],
     ["Deviating", deviating.forms, { verdict: "deviating" }],
-    ["May be incomplete", deviating.may_be_incomplete.forms, { verdict: "deviating", may_be_incomplete: "true" }],
-    ["Cannot be completed", deviating.cannot_be_completed.forms, { verdict: "deviating", may_be_incomplete: "false" }],
+    [
+      "Deviating, may be incomplete",
+      deviating.may_be_incomplete.forms,
+      { verdict: "deviating", may_be_incomplete: "true" },
+    ],
+    [
+      "Deviating, cannot be completed",
+      deviating.cannot_be_completed.forms,
+      { verdict: "deviating", may_be_incomplete: "false" },
+    ],
     ["Undetermined", undetermined.forms, { verdict: "undetermined" }],
-    ["Order not recorded", undetermined.order.forms, { verdict: "undetermined", reason: "order" }],
+    ["Undetermined, order not recorded", undetermined.order.forms, { verdict: "undetermined", reason: "order" }],
     // Both scopes together: the list by the reason has their length.
     [
-      "Not checked",
+      "Undetermined, not checked",
       undetermined.limit_form.forms + undetermined.limit_result.forms,
       { verdict: "undetermined", reason: "limit" },
     ],
@@ -47,12 +55,11 @@ export function FormsSection({ result, query }: { result: ConformanceResult; que
       <ul className={styles.narrow} role="list" aria-label="Narrow the forms">
         {choices(result).map(([words, forms, chosen]) => (
           <li key={words}>
-            {words}:{" "}
             <Link
               href={Object.keys(chosen).length ? formsHref(result.id, chosen) : `${resultHref(result.id)}#forms`}
               aria-current={readable && same(chosen, narrow) ? "page" : undefined}
             >
-              {count(forms)}
+              {words}: {count(forms)}
             </Link>
           </li>
         ))}

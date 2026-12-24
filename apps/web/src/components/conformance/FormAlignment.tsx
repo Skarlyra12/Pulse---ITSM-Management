@@ -18,9 +18,7 @@ export function FormAlignment({ path, number, shared }: { path: string; number: 
   if (page.error && page.items.length === 0) {
     return <ListFailure what="The alignment" error={page.error} loading={page.loading} onRetry={page.loadMore} />;
   }
-  // The activities of the steps that the loaded moves read, for "the second Resolve".
-  const read = page.items.filter((move) => move.kind !== "missing").map((move) => move.activity);
-  const deviations = deviationSentences(page.items, read, !page.next);
+  const deviations = deviationSentences(page.items, !page.next);
   return (
     <>
       {page.items.length > 0 ? (

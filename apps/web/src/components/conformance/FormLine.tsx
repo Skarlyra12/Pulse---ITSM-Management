@@ -2,6 +2,7 @@
 import Link from "next/link";
 
 import type { AlignmentMove } from "@/lib/api";
+import { byName } from "@/lib/conformance";
 import { count } from "@/lib/format";
 import { ordinal } from "@/lib/variants";
 
@@ -61,12 +62,16 @@ function Step({ activity, times, word }: { activity: string; times: number | nul
   );
 }
 
-/** One item for each instant; its steps are joined by "+", and it says so. */
-function Instant({ steps }: { steps: React.ReactNode[] }) {
+/**
+ * One item for each instant; its steps are joined by "+", and it says so. `among` are the
+ * missing steps that an alignment places between two of them: written after the steps, so
+ * that no step of the instant is said to come before another.
+ */
+function Instant({ steps, among = [] }: { steps: React.ReactNode[]; among?: React.ReactNode[] }) {
   const several = steps.length > 1;
   return (
     <li className={several ? styles.instant : undefined}>
-      {steps.map((step, index) => (
+      {[...steps, ...among].map((step, index) => (
         <span key={index}>
           {index > 0 ? " + " : null}
           {step}
@@ -112,30 +117,46 @@ export function FormLine({
 }
 
 /**
- * The moves of an alignment. The steps of one instant stand together while nothing is
- * between them; a missing step has no instant and no time of its own.
+ * The moves of an alignment, one item for each instant: an instant is never split. A missing
+ * step has no instant and no time of its own.
  */
 export function AlignmentLine({ label, moves }: { label: string; moves: AlignmentMove[] }) {
-  const times = counter();
-  const groups: AlignmentMove[][] = [];
+  const items: { steps: AlignmentMove[]; missing: AlignmentMove[] }[] = [];
+  // Missing moves that wait for the next step, to see whether they stand inside an instant.
+  let waiting: AlignmentMove[] = [];
+  const own = (move: AlignmentMove) => ({ steps: [], missing: [move] });
   for (const move of moves) {
-    const last = groups.at(-1);
-    if (move.instant !== null && last && last[0]!.instant === move.instant) last.push(move);
-    else groups.push([move]);
+    if (move.instant === null) {
+      waiting.push(move);
+      continue;
+    }
+    const last = items.at(-1);
+    if (last && last.steps[0]?.instant === move.instant) {
+      last.steps.push(move);
+      last.missing.push(...waiting);
+    } else {
+      items.push(...waiting.map(own), { steps: [move], missing: [] });
+    }
+    waiting = [];
   }
+  items.push(...waiting.map(own));
+
+  const times = counter();
+  const step = (move: AlignmentMove) => (
+    <Step
+      key={move.place}
+      activity={move.activity}
+      times={move.kind === "missing" ? null : times(move.activity)}
+      word={move.kind === "synchronous" ? undefined : move.kind}
+    />
+  );
   return (
     <ol className={styles.trace} role="list" aria-label={label}>
-      {groups.map((group) => (
+      {items.map((item) => (
         <Instant
-          key={group[0]!.place}
-          steps={group.map((move) => (
-            <Step
-              key={move.place}
-              activity={move.activity}
-              times={move.kind === "missing" ? null : times(move.activity)}
-              word={move.kind === "synchronous" ? undefined : move.kind}
-            />
-          ))}
+          key={(item.steps[0] ?? item.missing[0])!.place}
+          steps={[...item.steps].sort(byName).map(step)}
+          among={item.missing.map(step)}
         />
       ))}
     </ol>

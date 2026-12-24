@@ -26,35 +26,34 @@ const NAMES = [
   "kind",
 ] as const;
 
-/** The narrowing as sentences: the links that led here. */
-function sentences(narrow: Record<string, string>): string[] {
+/** The cases that the narrowing by verdict names, or all of them. */
+function subject(narrow: Record<string, string>): string {
   const { verdict, reason, limit_scope: scope, may_be_incomplete: mark, not_listed: left } = narrow;
-  const said: string[] = [];
-  if (mark !== undefined) {
-    said.push(`Deviating cases that ${mark === "true" ? "may be incomplete" : "cannot be completed"}`);
-  } else if (reason === "order") said.push("Undetermined cases: order not recorded");
-  else if (reason === "limit") said.push("Undetermined cases: not checked");
-  else if (verdict === "without_steps") said.push("Cases without a completed activity");
-  else if (verdict) said.push(`${verdict[0]!.toUpperCase()}${verdict.slice(1)} cases`);
-  if (scope) said.push(`Left out by the limit for ${scope === "form" ? "one form" : "all checks of this result"}`);
   if (left) {
-    said.push(
-      "Deviating cases whose deviations are not listed: limit for " +
-        (left === "form" ? "one explanation" : "all explanations of this result"),
-    );
+    const why = left === "form" ? "one explanation" : "all explanations";
+    return `Deviating cases whose deviations are not listed: limit for ${why}`;
   }
-  if (narrow.with_other_events !== undefined) {
-    said.push(
-      narrow.with_other_events === "true"
-        ? "Cases with events that are not steps"
-        : "Cases whose events are all steps",
-    );
+  if (mark !== undefined) return `Deviating cases that ${mark === "true" ? "may be incomplete" : "cannot be completed"}`;
+  if (reason === "order") return "Undetermined cases: order not recorded";
+  if (reason === "limit" || scope) {
+    const which = scope ? `, limit for ${scope === "form" ? "one form" : "all checks"}` : "";
+    return `Undetermined cases: not checked${which}`;
   }
-  if (narrow.form) said.push(`Cases of form ${count(Number(narrow.form))}`);
+  if (verdict === "without_steps") return "Cases without a completed activity";
+  if (verdict) return `${verdict[0]!.toUpperCase()}${verdict.slice(1)} cases`;
+  return "Cases";
+}
+
+/** The narrowing in one sentence: verdict, then form, then activity. */
+function sentence(narrow: Record<string, string>): string {
+  let said = subject(narrow);
+  if (narrow.form) said += ` of form ${count(Number(narrow.form))}`;
   if (narrow.activity && narrow.kind) {
-    said.push(`Cases with ${narrow.kind === "extra" ? "an extra" : "a missing"} ${narrow.activity}`);
+    said += ` with ${narrow.kind === "extra" ? "an extra" : "a missing"} ${narrow.activity}`;
   }
-  return said;
+  if (narrow.with_other_events === "true") said += " with events that are not completed activities";
+  if (narrow.with_other_events === "false") said += " whose events are all completed activities";
+  return said === "Cases" ? "All cases" : said;
 }
 
 export default async function ConformanceCasesPage({
@@ -74,7 +73,7 @@ export default async function ConformanceCasesPage({
   const result = found.data;
   const query = new URLSearchParams(narrow).toString();
   const path = `/api/v1/conformance-results/${result.id}/cases${query ? `?${query}` : ""}`;
-  const titles = sentences(narrow);
+  const narrowed = Object.keys(narrow).length > 0;
   return (
     <div className={ui.stack}>
       <ResultHead result={result} title="Cases" back={resultHref(result.id)} backWords="Back to the result">
@@ -83,14 +82,9 @@ export default async function ConformanceCasesPage({
             <p>This address cannot be read. Correct {unreadable.join(" and ")}</p>
           </div>
         ) : (
-          <ul className={styles.lines} role="list" aria-label="Which cases">
-            {titles.length === 0 ? <li>All cases</li> : null}
-            {titles.map((title) => (
-              <li key={title}>{title}</li>
-            ))}
-          </ul>
+          <p className={styles.answer}>{sentence(narrow)}</p>
         )}
-        {unreadable.length > 0 || titles.length > 0 ? (
+        {unreadable.length > 0 || narrowed ? (
           <p>
             <Link href={casesHref(result.id)}>Show all cases</Link>
           </p>

@@ -141,41 +141,64 @@ export function notListedSentence(scope: "form" | "result", alignment: { per_for
   );
 }
 
-const ORDINALS = ["first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth"];
+const ORDINALS = ["first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth"];
 
-type Move = { place: number; kind: "synchronous" | "extra" | "missing"; activity: string };
+type Move = {
+  place: number;
+  kind: "synchronous" | "extra" | "missing";
+  activity: string;
+  /** Null for a missing move, which reads no step. */
+  instant: number | null;
+};
+
+/** The order inside an instant, as on the form line: by name, because the log records none. */
+export const byName = (a: { activity: string }, b: { activity: string }) =>
+  a.activity < b.activity ? -1 : a.activity > b.activity ? 1 : 0;
 
 /**
- * The deviations of an alignment in words. `complete` is false while more moves are to be
- * loaded: a missing step is then left out until the step after it is known.
+ * The deviations of an alignment in words. A neighbour of a missing step is named as its
+ * instant, never as one step of it. `complete` is false while more moves are to be loaded:
+ * a sentence that a later move could change is then left out.
  */
-export function deviationSentences(moves: Move[], steps: string[], complete: boolean): { place: number; words: string }[] {
+export function deviationSentences(moves: Move[], complete: boolean): { place: number; words: string }[] {
+  const read = moves.filter((move) => move.kind !== "missing");
   const total = new Map<string, number>();
-  for (const activity of steps) total.set(activity, (total.get(activity) ?? 0) + 1);
+  for (const move of read) total.set(move.activity, (total.get(move.activity) ?? 0) + 1);
+  // The last instant that is loaded may continue on the next page.
+  const open = complete ? null : (read.at(-1)?.instant ?? null);
+  const named = (instant: number) =>
+    read
+      .filter((move) => move.instant === instant)
+      .sort(byName)
+      .map((move) => move.activity)
+      .join(" + ");
   const seen = new Map<string, number>();
   const found: { place: number; words: string }[] = [];
-  let previous: string | null = null;
+  let previous: number | null = null;
   moves.forEach((move, index) => {
     if (move.kind !== "missing") {
       const times = (seen.get(move.activity) ?? 0) + 1;
       seen.set(move.activity, times);
-      previous = move.activity;
+      previous = move.instant;
       if (move.kind === "extra") {
-        const which = ORDINALS[times - 1] ?? `${times}th`;
         const repeated = (total.get(move.activity) ?? 0) > 1;
+        if (!repeated && !complete) return;
+        const which = ORDINALS[times - 1] ?? `${times}th`;
         found.push({ place: move.place, words: `extra: ${repeated ? `the ${which} ` : ""}${move.activity}` });
       }
       return;
     }
-    const next = moves.slice(index + 1).find((other) => other.kind !== "missing")?.activity ?? null;
-    if (next === null && !complete) return;
+    const next = moves.slice(index + 1).find((other) => other.kind !== "missing")?.instant ?? null;
+    if (!complete && (next === null || next === open || previous === open)) return;
     const where =
       previous !== null && next !== null
-        ? `, between ${previous} and ${next}`
+        ? previous === next
+          ? `, among ${named(next)}`
+          : `, between ${named(previous)} and ${named(next)}`
         : previous !== null
-          ? `, after ${previous}, at the end`
+          ? `, after ${named(previous)}, at the end`
           : next !== null
-            ? `, before ${next}, at the start`
+            ? `, before ${named(next)}, at the start`
             : "";
     found.push({ place: move.place, words: `missing: ${move.activity}${where}` });
   });
