@@ -15,9 +15,15 @@ when its criteria are demonstrably met.
 | 05 | Process variant explorer | Process Variants, web: variant pages | Done (merged and accepted 2026-12-22 at G2) |
 | 06 | Conformance checking | Conformance Checking | Planned |
 | 07 | Organizational and SLA intelligence | Organizational Intelligence | Planned |
-| 08 | Scenario simulation | Simulation | Planned |
+| 08 | Scenario simulation | Simulation | Deferred to v1.1 (owner, 2026-12-24) |
 | 09 | UX, performance and accessibility | Cross-cutting | Planned |
 | 10 | Public release and portfolio case study | Demo mode, deployment | Planned |
+
+**Release scope (owner, 2026-12-24).** Pulse v1.0 is phases 06, 07, 09 and 10. Phase 08 follows in
+v1.1: no exit criterion of phases 09 and 10, no release blocker and no demo scenario depends on it
+([record](engineering/ai-engineering/phase-06/g0-decision.md)). Every
+[release blocker](engineering/exceptions-and-release-blockers.md) and TB-22 stay mandatory for
+v1.0, passing remote CI among them.
 
 **The demo scenarios.** By the public release, Pulse ships three complete scenarios
 built from synthetic data: **IT Service Management** (incidents, escalations,
@@ -227,7 +233,9 @@ events, so each breach is derived and traceable, never an imported flag.
 **Exit criteria:** handover counts and SLA breaches on the `tiny` tier match hand-written
 expectations; resource names can be pseudonymised in every view.
 
-## Phase 08: Scenario simulation
+## Phase 08: Scenario simulation (v1.1)
+
+Deferred by the owner on 2026-12-24: not part of Pulse v1.0.
 
 Simulation: scenarios parameterised from observed data, seeded runs, comparison against
 the observed baseline, always labelled as simulated.

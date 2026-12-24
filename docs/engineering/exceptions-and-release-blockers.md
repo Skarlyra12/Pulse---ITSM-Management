@@ -14,6 +14,8 @@ and the condition that closes it. Nothing here may be closed by weakening a chec
   [49204416292](https://github.com/Skarlyra12/Pulse---ITSM-Management/actions/runs/49204416292).
   Every job was refused before starting with *"The job was not started because your
   account is locked due to a billing issue."* The workflow never executed.
+  Verified again on 2026-12-24, run 51499856447 on `main` at `43b7359`: the same annotation
+  on four jobs, the fifth skipped.
 - **Rules while it lasts:**
   - CI is reported as **not executed**, never as passing.
   - Every applicable CI command is run locally before a merge: `make check`, `make e2e`
