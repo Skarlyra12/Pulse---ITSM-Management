@@ -806,15 +806,16 @@ def test_a_cursor_that_a_list_did_not_issue_is_refused(
             refused(lists, template, number, params, forged, "invalid-cursor")
 
     # Another parameter is another list.
-    for template, number, parameter in (
+    changed: list[tuple[str, int | None, dict[str, Any]]] = [
         (ACTIVITIES, None, {"in_log": True}),
         (FORMS, None, {"verdict": "deviating"}),
         (STEPS, 2, {}),
         (ALIGNMENT, 2, {}),
         (CASES, None, {"verdict": "deviating"}),
         (DEVIATIONS, None, {"case_id": "J1"}),
-    ):
-        name = next(name for name, t, *_ in reads if t == template)
+    ]
+    for template, number, parameter in changed:
+        name = next(name for name, listed, *_ in reads if listed == template)
         refused(lists, template, number, parameter, issued[name], "cursor-mismatch")
 
 
