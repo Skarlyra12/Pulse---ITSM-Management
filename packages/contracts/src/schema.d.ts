@@ -982,10 +982,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/reference-models": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The reference models, newest first */
+        get: operations["list_reference_models_api_v1_reference_models_get"];
+        put?: never;
+        /**
+         * Import a reference model
+         * @description Reads a model document and stores its model. The same content is the same model: it is answered with 200 and the stored model, under the name it was first given.
+         */
+        post: operations["import_reference_model_api_v1_reference_models_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reference-models/{model_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A reference model: its blocks, counts, identity and what names it */
+        get: operations["get_reference_model_api_v1_reference_models__model_id__get"];
+        put?: never;
+        post?: never;
+        /** Delete a reference model that nothing names */
+        delete: operations["delete_reference_model_api_v1_reference_models__model_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** ActivityBlock */
+        ActivityBlock: {
+            /** Activity */
+            activity: string;
+        };
         /** ActivityMetricItem */
         ActivityMetricItem: {
             /** Activity */
@@ -1330,6 +1374,7 @@ export interface components {
             lifecycle: components["schemas"]["LifecycleCounts"];
             rework: components["schemas"]["ReworkCounts"];
         };
+        Block: components["schemas"]["ActivityBlock"] | components["schemas"]["SequenceBlock"] | components["schemas"]["ChoiceBlock"] | components["schemas"]["ParallelBlock"] | components["schemas"]["RepeatBlock"] | components["schemas"]["OptionalBlock"];
         /** Body_create_ingestion_api_v1_ingestions_post */
         Body_create_ingestion_api_v1_ingestions_post: {
             /**
@@ -1482,6 +1527,11 @@ export interface components {
          * @enum {string}
          */
         CheckStatus: "pass" | "fail";
+        /** ChoiceBlock */
+        ChoiceBlock: {
+            /** Choice */
+            choice: components["schemas"]["Block"][];
+        };
         /** CompletenessCounts */
         CompletenessCounts: {
             /** Complete */
@@ -2211,6 +2261,10 @@ export interface components {
             /** Lifecycle */
             lifecycle: string | null;
         };
+        /** OptionalBlock */
+        OptionalBlock: {
+            optional: components["schemas"]["Block"];
+        };
         /** OtherEvents */
         OtherEvents: {
             /** Lifecycle */
@@ -2295,6 +2349,11 @@ export interface components {
             source_sequence: number;
             /** Resource */
             resource: string | null;
+        };
+        /** ParallelBlock */
+        ParallelBlock: {
+            /** Parallel */
+            parallel: components["schemas"]["Block"][];
         };
         /**
          * PeriodInput
@@ -2651,6 +2710,180 @@ export interface components {
          * @enum {string}
          */
         ReadinessStatus: "ready" | "not_ready";
+        /** ReferenceModel */
+        ReferenceModel: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Name
+             * @description A label, given by the first import of this content.
+             */
+            name: string;
+            /** Format Version */
+            format_version: number;
+            /**
+             * Blocks
+             * @description The blocks of the model, activities included.
+             */
+            blocks: number;
+            /**
+             * Activities
+             * @description Distinct activity names.
+             */
+            activities: number;
+            /**
+             * States
+             * @description The states of the model's runs (ADR-0044).
+             */
+            states: number;
+            /**
+             * Shortest Run
+             * @description The fewest steps of any run.
+             */
+            shortest_run: number;
+            /**
+             * Checksum
+             * @description SHA-256 of the canonical document.
+             */
+            checksum: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** @description The block of the canonical document, as it was written. */
+            model: components["schemas"]["Block"];
+            /**
+             * Submitted Sha256
+             * @description SHA-256 of the body of the first import, as it was sent.
+             */
+            submitted_sha256: string;
+            /**
+             * Results
+             * @description Stored results that name the model.
+             */
+            results: number;
+            /**
+             * Live Jobs
+             * @description Pending or running jobs that name the model.
+             */
+            live_jobs: number;
+            /**
+             * Deletable
+             * @description Nothing names the model, so it can be deleted.
+             */
+            deletable: boolean;
+        };
+        /** ReferenceModelPage */
+        ReferenceModelPage: {
+            /** Items */
+            items: components["schemas"]["ReferenceModelSummary"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /**
+         * ReferenceModelProblem
+         * @description Why a document is refused (ADR-0044, rules 2 to 11). No member holds a submitted value.
+         */
+        ReferenceModelProblem: {
+            /**
+             * Type
+             * @description URI identifying the problem type; 'about:blank' for plain HTTP errors.
+             * @default about:blank
+             */
+            type: string;
+            /** Title */
+            title: string;
+            /** Status */
+            status: number;
+            /** Detail */
+            detail?: string | null;
+            /**
+             * Instance
+             * @description The request path.
+             */
+            instance?: string | null;
+            /**
+             * Request Id
+             * @description Correlates this response with server logs.
+             */
+            request_id?: string | null;
+            /** Errors */
+            errors?: components["schemas"]["FieldViolation"][] | null;
+            /**
+             * Rule
+             * @enum {string}
+             */
+            rule: "not_json" | "duplicate_member" | "wrong_shape" | "unsupported_format" | "invalid_name" | "too_many_blocks" | "too_deep" | "empty_block" | "empty_repetition" | "too_many_states";
+            /**
+             * Limit
+             * @description The limit that was passed. Null for a rule without one.
+             */
+            limit: number | null;
+            /**
+             * Exceeded
+             * @description For `too_many_states`: which limit `limit` is. Null for every other rule.
+             */
+            exceeded: ("built_states" | "transitions") | null;
+            /**
+             * Count
+             * @description For `too_many_blocks`: the number of blocks.
+             */
+            count: number | null;
+            /**
+             * Position
+             * @description A JSON Pointer (RFC 6901) to the value that breaks the rule, cut back to the format's own members; `""` is the whole document. Null for a rule without one.
+             */
+            position: string | null;
+        };
+        /** ReferenceModelSummary */
+        ReferenceModelSummary: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Name
+             * @description A label, given by the first import of this content.
+             */
+            name: string;
+            /** Format Version */
+            format_version: number;
+            /**
+             * Blocks
+             * @description The blocks of the model, activities included.
+             */
+            blocks: number;
+            /**
+             * Activities
+             * @description Distinct activity names.
+             */
+            activities: number;
+            /**
+             * States
+             * @description The states of the model's runs (ADR-0044).
+             */
+            states: number;
+            /**
+             * Shortest Run
+             * @description The fewest steps of any run.
+             */
+            shortest_run: number;
+            /**
+             * Checksum
+             * @description SHA-256 of the canonical document.
+             */
+            checksum: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
         /** RejectionPage */
         RejectionPage: {
             /** Items */
@@ -2678,6 +2911,10 @@ export interface components {
              * @description Empty for record-level reasons.
              */
             field: string;
+        };
+        /** RepeatBlock */
+        RepeatBlock: {
+            repeat: components["schemas"]["Block"];
         };
         /** RepeatedActivity */
         RepeatedActivity: {
@@ -2749,6 +2986,11 @@ export interface components {
              * @description Executions beyond the first, per case and activity.
              */
             extra_executions: number;
+        };
+        /** SequenceBlock */
+        SequenceBlock: {
+            /** Sequence */
+            sequence: components["schemas"]["Block"][];
         };
         /**
          * SideTotals
@@ -6618,6 +6860,224 @@ export interface operations {
             };
             /** @description Too many steps (`difference-too-long`). */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Client error, as RFC 9457 problem details */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Server error, as RFC 9457 problem details */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    list_reference_models_api_v1_reference_models_get: {
+        parameters: {
+            query?: {
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReferenceModelPage"];
+                };
+            };
+            /** @description Client error, as RFC 9457 problem details */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Server error, as RFC 9457 problem details */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    import_reference_model_api_v1_reference_models_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The model document (ADR-0044): `format`, `version`, `name` and `model`. */
+        requestBody: {
+            content: {
+                "application/json": {
+                    [key: string]: unknown;
+                };
+            };
+        };
+        responses: {
+            /** @description Already stored. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReferenceModel"];
+                };
+            };
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReferenceModel"];
+                };
+            };
+            /** @description A body over the byte limit (`body-too-large`), refused unread. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description A document that is refused (`reference-model-not-valid`). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ReferenceModelProblem"];
+                };
+            };
+            /** @description Client error, as RFC 9457 problem details */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Server error, as RFC 9457 problem details */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    get_reference_model_api_v1_reference_models__model_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                model_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReferenceModel"];
+                };
+            };
+            /** @description No such resource. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Client error, as RFC 9457 problem details */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Server error, as RFC 9457 problem details */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    delete_reference_model_api_v1_reference_models__model_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                model_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such resource. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description A result or a live job names the model (`reference-model-in-use`), with the counts `results` and `live_jobs`. */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

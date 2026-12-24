@@ -5129,10 +5129,305 @@
           }
         }
       }
+    },
+    "/api/v1/reference-models": {
+      "post": {
+        "tags": [
+          "conformance"
+        ],
+        "summary": "Import a reference model",
+        "description": "Reads a model document and stores its model. The same content is the same model: it is answered with 200 and the stored model, under the name it was first given.",
+        "operationId": "import_reference_model_api_v1_reference_models_post",
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReferenceModel"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Already stored.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReferenceModel"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "A body over the byte limit (`body-too-large`), refused unread.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A document that is refused (`reference-model-not-valid`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReferenceModelProblem"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "description": "The model document (ADR-0044): `format`, `version`, `name` and `model`.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "conformance"
+        ],
+        "summary": "The reference models, newest first",
+        "operationId": "list_reference_models_api_v1_reference_models_get",
+        "parameters": [
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 8192
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReferenceModelPage"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reference-models/{model_id}": {
+      "get": {
+        "tags": [
+          "conformance"
+        ],
+        "summary": "A reference model: its blocks, counts, identity and what names it",
+        "operationId": "get_reference_model_api_v1_reference_models__model_id__get",
+        "parameters": [
+          {
+            "name": "model_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Model Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReferenceModel"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such resource.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "conformance"
+        ],
+        "summary": "Delete a reference model that nothing names",
+        "operationId": "delete_reference_model_api_v1_reference_models__model_id__delete",
+        "parameters": [
+          {
+            "name": "model_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Model Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "description": "Client error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such resource.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A result or a live job names the model (`reference-model-in-use`), with the counts `results` and `live_jobs`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
+      "ActivityBlock": {
+        "properties": {
+          "activity": {
+            "type": "string",
+            "title": "Activity"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "activity"
+        ],
+        "title": "ActivityBlock"
+      },
       "ActivityMetricItem": {
         "properties": {
           "activity": {
@@ -5797,6 +6092,28 @@
         ],
         "title": "AnalyticsSummary"
       },
+      "Block": {
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/ActivityBlock"
+          },
+          {
+            "$ref": "#/components/schemas/SequenceBlock"
+          },
+          {
+            "$ref": "#/components/schemas/ChoiceBlock"
+          },
+          {
+            "$ref": "#/components/schemas/ParallelBlock"
+          },
+          {
+            "$ref": "#/components/schemas/RepeatBlock"
+          },
+          {
+            "$ref": "#/components/schemas/OptionalBlock"
+          }
+        ]
+      },
       "Body_create_ingestion_api_v1_ingestions_post": {
         "properties": {
           "file": {
@@ -6161,6 +6478,23 @@
           "fail"
         ],
         "title": "CheckStatus"
+      },
+      "ChoiceBlock": {
+        "properties": {
+          "choice": {
+            "items": {
+              "$ref": "#/components/schemas/Block"
+            },
+            "type": "array",
+            "title": "Choice"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "choice"
+        ],
+        "title": "ChoiceBlock"
       },
       "CompletenessCounts": {
         "properties": {
@@ -7817,6 +8151,19 @@
         ],
         "title": "NodeRefView"
       },
+      "OptionalBlock": {
+        "properties": {
+          "optional": {
+            "$ref": "#/components/schemas/Block"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "optional"
+        ],
+        "title": "OptionalBlock"
+      },
       "OtherEvents": {
         "properties": {
           "lifecycle": {
@@ -7989,6 +8336,23 @@
           "resource"
         ],
         "title": "PairEventView"
+      },
+      "ParallelBlock": {
+        "properties": {
+          "parallel": {
+            "items": {
+              "$ref": "#/components/schemas/Block"
+            },
+            "type": "array",
+            "title": "Parallel"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "parallel"
+        ],
+        "title": "ParallelBlock"
       },
       "PeriodInput": {
         "properties": {
@@ -8712,6 +9076,332 @@
         ],
         "title": "ReadinessStatus"
       },
+      "ReferenceModel": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "description": "A label, given by the first import of this content."
+          },
+          "format_version": {
+            "type": "integer",
+            "title": "Format Version"
+          },
+          "blocks": {
+            "type": "integer",
+            "title": "Blocks",
+            "description": "The blocks of the model, activities included."
+          },
+          "activities": {
+            "type": "integer",
+            "title": "Activities",
+            "description": "Distinct activity names."
+          },
+          "states": {
+            "type": "integer",
+            "title": "States",
+            "description": "The states of the model's runs (ADR-0044)."
+          },
+          "shortest_run": {
+            "type": "integer",
+            "title": "Shortest Run",
+            "description": "The fewest steps of any run."
+          },
+          "checksum": {
+            "type": "string",
+            "title": "Checksum",
+            "description": "SHA-256 of the canonical document."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "model": {
+            "$ref": "#/components/schemas/Block",
+            "description": "The block of the canonical document, as it was written."
+          },
+          "submitted_sha256": {
+            "type": "string",
+            "title": "Submitted Sha256",
+            "description": "SHA-256 of the body of the first import, as it was sent."
+          },
+          "results": {
+            "type": "integer",
+            "title": "Results",
+            "description": "Stored results that name the model."
+          },
+          "live_jobs": {
+            "type": "integer",
+            "title": "Live Jobs",
+            "description": "Pending or running jobs that name the model."
+          },
+          "deletable": {
+            "type": "boolean",
+            "title": "Deletable",
+            "description": "Nothing names the model, so it can be deleted."
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "format_version",
+          "blocks",
+          "activities",
+          "states",
+          "shortest_run",
+          "checksum",
+          "created_at",
+          "model",
+          "submitted_sha256",
+          "results",
+          "live_jobs",
+          "deletable"
+        ],
+        "title": "ReferenceModel"
+      },
+      "ReferenceModelPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ReferenceModelSummary"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "ReferenceModelPage"
+      },
+      "ReferenceModelProblem": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "title": "Type",
+            "description": "URI identifying the problem type; 'about:blank' for plain HTTP errors.",
+            "default": "about:blank"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "status": {
+            "type": "integer",
+            "title": "Status"
+          },
+          "detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detail"
+          },
+          "instance": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Instance",
+            "description": "The request path."
+          },
+          "request_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Request Id",
+            "description": "Correlates this response with server logs."
+          },
+          "errors": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/FieldViolation"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Errors"
+          },
+          "rule": {
+            "type": "string",
+            "enum": [
+              "not_json",
+              "duplicate_member",
+              "wrong_shape",
+              "unsupported_format",
+              "invalid_name",
+              "too_many_blocks",
+              "too_deep",
+              "empty_block",
+              "empty_repetition",
+              "too_many_states"
+            ],
+            "title": "Rule"
+          },
+          "limit": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limit",
+            "description": "The limit that was passed. Null for a rule without one."
+          },
+          "exceeded": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "built_states",
+                  "transitions"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exceeded",
+            "description": "For `too_many_states`: which limit `limit` is. Null for every other rule."
+          },
+          "count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Count",
+            "description": "For `too_many_blocks`: the number of blocks."
+          },
+          "position": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Position",
+            "description": "A JSON Pointer (RFC 6901) to the value that breaks the rule, cut back to the format's own members; `\"\"` is the whole document. Null for a rule without one."
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "status",
+          "rule",
+          "limit",
+          "exceeded",
+          "count",
+          "position"
+        ],
+        "title": "ReferenceModelProblem",
+        "description": "Why a document is refused (ADR-0044, rules 2 to 11). No member holds a submitted value."
+      },
+      "ReferenceModelSummary": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "description": "A label, given by the first import of this content."
+          },
+          "format_version": {
+            "type": "integer",
+            "title": "Format Version"
+          },
+          "blocks": {
+            "type": "integer",
+            "title": "Blocks",
+            "description": "The blocks of the model, activities included."
+          },
+          "activities": {
+            "type": "integer",
+            "title": "Activities",
+            "description": "Distinct activity names."
+          },
+          "states": {
+            "type": "integer",
+            "title": "States",
+            "description": "The states of the model's runs (ADR-0044)."
+          },
+          "shortest_run": {
+            "type": "integer",
+            "title": "Shortest Run",
+            "description": "The fewest steps of any run."
+          },
+          "checksum": {
+            "type": "string",
+            "title": "Checksum",
+            "description": "SHA-256 of the canonical document."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "format_version",
+          "blocks",
+          "activities",
+          "states",
+          "shortest_run",
+          "checksum",
+          "created_at"
+        ],
+        "title": "ReferenceModelSummary"
+      },
       "RejectionPage": {
         "properties": {
           "items": {
@@ -8786,6 +9476,19 @@
           "field"
         ],
         "title": "RejectionView"
+      },
+      "RepeatBlock": {
+        "properties": {
+          "repeat": {
+            "$ref": "#/components/schemas/Block"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "repeat"
+        ],
+        "title": "RepeatBlock"
       },
       "RepeatedActivity": {
         "properties": {
@@ -8949,6 +9652,23 @@
           "extra_executions"
         ],
         "title": "ReworkCounts"
+      },
+      "SequenceBlock": {
+        "properties": {
+          "sequence": {
+            "items": {
+              "$ref": "#/components/schemas/Block"
+            },
+            "type": "array",
+            "title": "Sequence"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "sequence"
+        ],
+        "title": "SequenceBlock"
       },
       "SideTotals": {
         "properties": {
