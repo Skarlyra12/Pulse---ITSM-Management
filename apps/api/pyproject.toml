@@ -267,6 +267,15 @@ forbidden_modules = [
 allow_indirect_imports = true
 
 [[tool.importlinter.contracts]]
+name = "No other domain module depends on Conformance Checking"
+type = "forbidden"
+source_modules = [
+    "pulse.modules.event_logs", "pulse.modules.ingestion", "pulse.modules.discovery",
+    "pulse.modules.analytics", "pulse.modules.variants",
+]
+forbidden_modules = ["pulse.modules.conformance"]
+
+[[tool.importlinter.contracts]]
 name = "No other domain module depends on the variant explorer"
 type = "forbidden"
 source_modules = [
