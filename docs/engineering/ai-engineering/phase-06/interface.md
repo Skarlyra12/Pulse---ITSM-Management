@@ -213,6 +213,32 @@ in the two examples below are invented to show the form:
 - When deviating cases are left out of alignment fitness: "3 deviating cases are not counted: their deviations are
   not listed."
 
+**Made exact during implementation** (coordinator, 2026-12-24, on questions of the first interface task; no number
+and no meaning changes).
+
+- *A number is a link only when a list has its length.* The cases with a completed activity, the decided cases and
+  the two ends of the possible range are sums of stored counts and have no list of their own: they are text. Every
+  other number of cases, forms or activities is a link.
+- *Limits on the result page,* one sentence per budget and scope, *f* and *c* each a link to those forms and cases:
+  - "*f* forms, with *c* cases, were not checked: the check of each needs more than the limit of *n* pairs."
+  - "*f* forms, with *c* cases, were not checked: the limit for all checks of this result (*n* pairs) was used up
+    before them."
+  - "*f* deviating forms, with *c* cases, have no listed deviations: each is larger than the limit for one
+    explanation (*n*)."
+  - "*f* deviating forms, with *c* cases, have no listed deviations: the limit for all explanations of this result
+    (*n*) was used up before them."
+- *Deviating cases left out of alignment fitness, by both limits at once:* the sentence keeps their sum as text and
+  adds the two numbers, each a link: "3 deviating cases are not counted: their deviations are not listed (2 for the
+  limit of one explanation, 1 for the limit of all explanations)."
+- *Decided cases, and nobody in alignment fitness:* "Alignment fitness has no figure: no case conforms, and the
+  deviations of no deviating case are listed."
+- *No decided case, and undetermined ones:* the sentence that there is no fitness figure, and then the possible
+  range as its own sentence, as always.
+- *A model that only a waiting or running check names:* "A check against this model is waiting or running, so the
+  model cannot be deleted yet." With results as well, the sentence on results comes first.
+- *A value of `exceeded` that the page does not know:* "The model is too large to build: a limit of *n* was
+  passed." It never breaks the page.
+
 **Never.** An undetermined case is never counted or coloured as conforming. "Fits", "valid", "correct", "error" and
 "violation" are not used for a case; "deviation" is used only for an extra or missing step of a deviating case. A
 verdict is never shown by colour or an icon alone, and conforming is not green nor deviating red.
