@@ -429,7 +429,7 @@ def test_names_outside_ascii_are_ordered_by_their_bytes() -> None:
 def test_a_long_case_is_walked_without_recursion() -> None:
     # A 5,000 times and then B, where the model wants any number of A and then C.
     model = model_of({"sequence": [{"repeat": activity("A")}, activity("C")]})
-    events = [("C1", "A", None, START + timedelta(seconds=n)) for n in range(5_000)]
+    events: list[Event] = [("C1", "A", None, START + timedelta(seconds=n)) for n in range(5_000)]
     events.append(("C1", "B", None, START + timedelta(hours=9)))
     result = checked(events, model)
 
@@ -505,7 +505,7 @@ def test_progress_is_called_between_forms() -> None:
 def test_a_form_far_beyond_the_size_budget_is_left_out_at_once() -> None:
     # 200 different steps at one instant: 2 to the 200th points. The check never gets past the
     # start, since the model names none of them, and the size is not counted to the end.
-    events = [("C1", f"X{number:03}", None, START) for number in range(200)]
+    events: list[Event] = [("C1", f"X{number:03}", None, START) for number in range(200)]
     result = checked(events, sequence_of("A B"))
 
     assert result.forms.select("verdict", "may_be_incomplete", "pairs", "not_listed").rows() == [
