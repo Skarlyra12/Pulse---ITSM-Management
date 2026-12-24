@@ -39,7 +39,10 @@ from pulse.modules.conformance.engine import (
     ModelLimits,
     Result,
     align,
+    align_forms,
+    assemble,
     check,
+    check_forms,
     conformance,
     points,
     read_document,
@@ -365,6 +368,38 @@ def test_forms_number_the_steps_of_a_log_alone() -> None:
 
     assert found.activities.rows() == [(1, "A", 1), (2, "B", 1)]
     assert found.other_events == {"start": 1}
+
+
+def test_the_stages_one_by_one_give_the_same_result() -> None:
+    model = fixture_model("itsm-incidents")
+    events = frame(fixture_events("itsm-incidents"))
+
+    found = forms(events, model.machine().activities)
+    checks = check_forms(found, model, BUDGETS, nothing)
+    alignments = align_forms(found, checks, model, BUDGETS, nothing)
+    result = assemble(found, checks, alignments, model, BUDGETS)
+
+    assert result.checksum() == conformance(events, model, BUDGETS, nothing).checksum()
+
+
+def test_forms_without_the_activities_of_the_model_are_refused_without_a_name() -> None:
+    # The log has no step of Secret-B, which the alignment would name as missing.
+    model = sequence_of("Secret-A Secret-B")
+    events = frame(written("C1", "Secret-A"))
+    whole = forms(events, model.machine().activities)
+    checks = check_forms(whole, model, BUDGETS, nothing)
+    alignments = align_forms(whole, checks, model, BUDGETS, nothing)
+
+    found = forms(events)
+    stages: list[Callable[[], object]] = [
+        lambda: check_forms(found, model, BUDGETS, nothing),
+        lambda: align_forms(found, checks, model, BUDGETS, nothing),
+        lambda: assemble(found, checks, alignments, model, BUDGETS),
+    ]
+    for stage in stages:
+        with pytest.raises(ValueError, match="without the activities of the model") as refused:
+            stage()
+        assert refused.value.args == ("the forms were made without the activities of the model",)
 
 
 def test_events_without_a_needed_column_are_refused() -> None:
@@ -807,8 +842,47 @@ def unlisted() -> tuple[Result, Model]:
     return checked(fixture_events("budget-two-orders"), model, Budgets(6, 18, 30, 30)), model
 
 
+def alike() -> tuple[Result, Model]:
+    """Two conforming forms with one case each, 1 (A) of C1 and 2 (B) of C2, and C3 without a
+    step. C1 and C3 have one other event each."""
+    model = model_of({"choice": [activity("A"), activity("B")]})
+    begun: list[Event] = [("C1", "A", "start", START), ("C3", "A", "start", START)]
+    return checked([*begun, *written("C1", "A"), *written("C2", "B")], model), model
+
+
+def forms_exchanged(first: int, second: int) -> Corrupt:
+    """Two cases with each other's form and what is copied from it. Every count still agrees."""
+
+    def exchange(rows: pl.DataFrame) -> pl.DataFrame:
+        order = list(range(rows.height))
+        order[first], order[second] = second, first
+        own = ["case_id", "other_events"]
+        return rows.with_columns(rows.select(pl.exclude(own))[order])
+
+    return rows_of("cases", exchange)
+
+
+def an_unused_activity(rows: pl.DataFrame) -> pl.DataFrame:
+    """One more activity, last in byte order, without a step and not in the model."""
+    unused: dict[str, Any] = dict.fromkeys(rows.columns, 0)
+    unused |= {"number": rows.height + 1, "activity": "Zebra", "in_model": False}
+    return rows.vstack(pl.DataFrame([unused], schema=rows.schema))
+
+
 CORRUPTIONS: list[tuple[str, Callable[[], tuple[Result, Model]], Corrupt, str]] = [
     # The cases and the events.
+    (
+        "cases of the forms",
+        lifecycle,
+        cell("forms", 0, "cases", 2),
+        "cases of all forms and without a step: 7 stated, 8 counted",
+    ),
+    (
+        "a step lost",
+        lifecycle,
+        rows_of("step_events", lambda rows: rows.slice(1)),
+        "steps of the log: 16 stated, 15 counted",
+    ),
     ("a case lost", lifecycle, rows_of("cases", lambda rows: rows.slice(1)), "cases: 7 stated"),
     ("cases", lifecycle, total("cases"), "cases: 8 stated"),
     ("without a step", lifecycle, total("cases_without_steps"), "cases without a step: 2"),
@@ -833,6 +907,12 @@ CORRUPTIONS: list[tuple[str, Callable[[], tuple[Result, Model]], Corrupt, str]] 
     ("missing", lifecycle, cell("activities", 2, "missing", 1), "1 activities whose deviations"),
     ("extra cases", lifecycle, cell("activities", 2, "extra_cases", 2), "whose deviations"),
     ("missing cases", lifecycle, cell("activities", 0, "missing_cases", 0), "whose deviations"),
+    (
+        "an unused activity",
+        lifecycle,
+        rows_of("activities", an_unused_activity),
+        "1 activities that neither the log nor the model has",
+    ),
     ("activities", lifecycle, total("activities"), "activities: 4 stated"),
     ("not in model", lifecycle, total("activities_not_in_model"), "the model does not name: 1"),
     ("not in log", lifecycle, total("activities_not_in_log"), "activities without a step: 1"),
@@ -895,6 +975,8 @@ CORRUPTIONS: list[tuple[str, Callable[[], tuple[Result, Model]], Corrupt, str]] 
     # The cases.
     ("case order", lifecycle, rows_of("cases", lambda rows: rows.reverse()), "out of byte order"),
     ("another form", lifecycle, cell("cases", 0, "form_number", 4), "2 forms whose cases differ"),
+    ("forms exchanged", alike, forms_exchanged(0, 1), "2 cases whose steps are not those of"),
+    ("form of no step", alike, forms_exchanged(0, 2), "2 cases whose steps are not those of"),
     ("copy", lifecycle, cell("cases", 0, "verdict", "deviating"), "1 cases whose verdict, reason"),
     ("copied mark", lifecycle, cell("cases", 5, "may_be_incomplete", False), "is not their form"),
     ("copied scope", limited, cell("cases", 0, "limit_scope", "result"), "is not their form's"),
@@ -946,6 +1028,16 @@ def test_each_invariant_fails_on_a_corrupted_result(
     found = violations(corrupt(result), model)
 
     assert any(line in problem for problem in found), found
+
+
+@pytest.mark.parametrize("other", [1, 2])
+def test_only_its_steps_tell_that_a_case_has_another_form(other: int) -> None:
+    result, model = alike()
+
+    # Every other invariant holds: the counts, the copied columns and the figures agree.
+    assert violations(forms_exchanged(0, other)(result), model) == [
+        "2 cases whose steps are not those of their form"
+    ]
 
 
 def test_an_extra_step_named_twice_is_found() -> None:
