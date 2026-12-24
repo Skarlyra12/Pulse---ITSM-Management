@@ -244,10 +244,10 @@ the verdict of a case.
   remaining tokens. Not built and not planned: outside Phase 06 by the owner's decision
   (2026-12-24), and in no roadmap phase.
 
-**Precision** *(not decided)*
+**Precision** *(not built)*
 : How little behaviour the model allows beyond what was observed, from 0 to 1. Its
-  definition under the verdicts above is open; the G1 package of Phase 06 proposes to
-  defer it beyond v1.0, with a backlog row.
+  definition under the verdicts above is open; the owner deferred it beyond v1.0 at the
+  G1 of Phase 06 (2026-12-24, TB-30).
 
 ## Performance (Process Analytics)
 

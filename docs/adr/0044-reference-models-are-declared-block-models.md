@@ -2,6 +2,9 @@
 
 - Status: Proposed
 - Date: 2026-12-24
+- Approved by the owner at G1 (2026-12-24) as the basis of Phase 06; every point that this text puts to the owner
+  at G1 was decided as recommended ([record](../engineering/ai-engineering/phase-06/g1-decision.md)). The status
+  stays *Proposed* until the phase is accepted.
 
 ## Context
 

@@ -1,6 +1,6 @@
 # Phase 06: data model and API contracts
 
-- Status: **Proposed**, part of the G1 package and of the [plan](plan.md).
+- Status: **Approved at G1** (owner, 2026-12-24, [record](g1-decision.md)), part of the [plan](plan.md).
 - Why each table exists, and every rule behind a column:
   [ADR-0044](../../../adr/0044-reference-models-are-declared-block-models.md),
   [ADR-0045](../../../adr/0045-conformance-verdicts-over-admissible-orders.md) and

@@ -1,7 +1,8 @@
 # Phase 06: interface specification
 
-- Status: **Proposed**, part of the G1 package and of the [plan](plan.md). Approving G1 approves it, so the two
-  interface tasks (T12a and T12b) do not stop for it again.
+- Status: **Approved at G1** (owner, 2026-12-24, [record](g1-decision.md)), with three sentences added from the
+  owner's clarifications and marked "owner, G1" below. The two interface tasks (T12a and T12b) do not stop for it
+  again.
 - **No new direction.** The direction of the variant pages stands as approved in Phase 05
   ([interface](../phase-05/interface.md), section 1): a ledger, ruled rows, figures that line up, words and never
   colour alone. Palette, type, spacing scale and components stay. No design tool was run for this document.
@@ -127,6 +128,8 @@ admissible orders: "This form has several possible orders. The check counted *n*
   equipment and First working day", "missing: Close, after Resolve, at the end".
 - Under both, always: **"This is one explanation with the fewest changes. Another can be equally short. The number
   of changes is exact; which step is named, and where a missing step is placed, follows a fixed rule."**
+- Under both, when the form has steps that share an instant (owner, G1): **"Steps recorded at the same instant are
+  shown together. The explanation does not say in which order they happened: the log does not record it."**
 
 For a deviating form without an alignment: "Deviating. Its deviations are not listed: this form is larger than the
 limit for one explanation (*n*)." or "…: the limit for all explanations of this result (*n*) was used up."
@@ -180,6 +183,12 @@ These sentences are the contract of the pages. Tests assert them.
 Both sentences speak of orders, as ADR-0045 does. Neither says that the steps of the case "fit" the model: for a
 form with several admissible orders that would state as fact what one order supports.
 
+**What a verdict says** (owner, G1). One sentence under the verdict paragraph of the result page and under the
+verdict of one case:
+
+> A verdict compares the recorded events with the model. A deviating case shows that the record and the model
+> differ; it does not show that the work itself went wrong, because a step can happen without being recorded.
+
 **Counts and denominators.** One paragraph on the result page, every number a link, zero counts kept. The numbers
 in the two examples below are invented to show the form:
 
@@ -196,6 +205,10 @@ in the two examples below are invented to show the form:
 
 - A percentage may stand beside the two whole numbers, never alone, and with the rounding rule of the variant pages
   ("<0.1%", ">99.9%").
+- **The rate and the range are two statements and never one number** (owner, G1). The first sentence is the rate
+  over the decided cases. The second is the possible range over every case with a completed activity, and is
+  labelled "possible range" where it has a label. When no case is undetermined, the second sentence reads: "No
+  case is undetermined, so this is also the share of all cases with a completed activity."
 - When a population is empty: "No case could be decided, so there is no fitness figure." Never 0, 1 or a dash.
 - When deviating cases are left out of alignment fitness: "3 deviating cases are not counted: their deviations are
   not listed."

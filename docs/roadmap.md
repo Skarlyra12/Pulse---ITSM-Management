@@ -218,7 +218,9 @@ question (FM-01, pull request #17). What Phase 06 meets:
 ## Phase 06: Conformance checking
 
 Scope as decided by the owner at G0 (2026-12-24,
-[record](engineering/ai-engineering/phase-06/g0-decision.md)); the records are proposed for G1
+[record](engineering/ai-engineering/phase-06/g0-decision.md)) and approved at G1 (2026-12-24,
+[record](engineering/ai-engineering/phase-06/g1-decision.md)); the records stay proposed until
+the phase is accepted
 ([ADR-0044](adr/0044-reference-models-are-declared-block-models.md),
 [ADR-0045](adr/0045-conformance-verdicts-over-admissible-orders.md),
 [ADR-0046](adr/0046-conformance-results-per-form-with-budgets.md)):
@@ -233,8 +235,9 @@ Scope as decided by the owner at G0 (2026-12-24,
   **deviations per case**, each opening onto its cases and events.
 
 Models discovered from a log and token-based replay are not part of this phase (owner, G0),
-and are in no later phase of this roadmap. Precision was named in the first scope; the G1
-package proposes to defer it beyond v1.0, with a backlog row, and the owner decides at G1.
+and are in no later phase of this roadmap. Precision was named in the first scope; the owner
+deferred it beyond v1.0 at G1 (TB-30 in the
+[technical backlog](engineering/technical-backlog.md)), without naming a release for it.
 
 **Exit criteria:** in each of the three noisy synthetic logs, the cases the check calls
 deviating are exactly those the independent ground truth calls deviating, and among them

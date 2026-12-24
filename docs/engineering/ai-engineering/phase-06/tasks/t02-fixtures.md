@@ -59,6 +59,6 @@ Small local commits on the task branch and a handoff report in the format of `do
 - A value cannot be worked out by hand.
 
 ## Route
-Obtained with `scripts/agent_routing.py` when the task starts, and recorded here then.
+Obtained with `scripts/agent_routing.py` on 2026-12-24: tier medium; the role of this spec, then the Claude independent-reviewer; Codex not needed; no skill; retrieval off (this spec names its ADRs). The coordinator runs the gates on the delivered commit.
 
 Placement: this machine (local), set up on this machine.

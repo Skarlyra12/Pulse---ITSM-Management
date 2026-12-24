@@ -1,6 +1,8 @@
 # Phase 06: Conformance checking, G1 architectural plan
 
-- Status: **Proposed**, for the owner's G1 review. Nothing is implemented.
+- Status: **Approved at G1** (owner, 2026-12-24): all thirteen decisions as recommended, with clarifications
+  ([record](g1-decision.md)). The text below is the package as it was proposed, with the three additions to AC-11
+  that the clarifications brought.
 - Date: 2026-12-24. Base: `main` at `43b7359`; branch `phase-06/conformance-checking`, local only.
 - Follows the [G0 brief](g0-brief.md) and the [owner's G0 decision](g0-decision.md): D1 to D14 approved with
   refinements, D6 changed.
@@ -200,7 +202,7 @@ every page (AC-5).
 | AC-8 | The check is the fifth leased job: the parity test pins its log events, failure texts and stage names; the lease is renewed during a computation longer than the lease; a lost lease and a stale attempt store nothing; identical requests share one job | Integration tests | T10a |
 | AC-9 | A stored result is immutable, opens unchanged beside a newer version, and leaves with its dataset; a model cannot be deleted while a result or a live job names it; a job whose model is gone fails with `model_not_found` | Integration tests | T9, T10a |
 | AC-10 | On random models and forms, the verdict and the mark equal a check of every admissible order one by one, and the cost equals the least over those orders; each invariant catches the corruption it guards | Property tests against the reference | T8 |
-| AC-11 | The pages use the words of the interface specification; the three verdicts are shown together with every denominator; an undetermined case is never shown or counted as conforming; every list of deviations says that another explanation can be equally short; an empty population shows no figure; the sentence of a mark speaks of orders and never says that a case's steps fit the model | Component and end-to-end tests | T12a, T12b |
+| AC-11 | The pages use the words of the interface specification; the three verdicts are shown together with every denominator; an undetermined case is never shown or counted as conforming; every list of deviations says that another explanation can be equally short, and for a form with same-instant steps that the explanation does not say in which order they happened; the result and the case say what a verdict is about; the rate over the decided cases and the possible range are two statements; an empty population shows no figure; the sentence of a mark speaks of orders and never says that a case's steps fit the model | Component and end-to-end tests | T12a, T12b |
 | AC-12 | Demo mode refuses the three writes and serves stored models and results | The test that enumerates every state-changing operation; integration tests | T9, T10a (the writes), T10b (the seven reads) |
 | AC-13 | Both migrations are additive and reversible, rehearsed, and leave existing rows unchanged | Migration tests from the previous head with data; `make migration-rehearsal` | T9, T10a |
 | AC-14 | The clean datasets are byte-identical after the generator change; the noisy ones regenerate byte for byte; every label is complete | `test_synthetic.py` | T3 |

@@ -1,6 +1,6 @@
 # Phase 06: limits, budgets and targets
 
-- Status: **Proposed**, part of the G1 package. Every value is an initial value.
+- Status: **Approved at G1** (owner, 2026-12-24, [record](g1-decision.md)). Every value is an initial value.
 - Date: 2026-12-24. Decisions behind the values: [ADR-0044](../../../adr/0044-reference-models-are-declared-block-models.md),
   [ADR-0045](../../../adr/0045-conformance-verdicts-over-admissible-orders.md) and
   [ADR-0046](../../../adr/0046-conformance-results-per-form-with-budgets.md), all proposed.

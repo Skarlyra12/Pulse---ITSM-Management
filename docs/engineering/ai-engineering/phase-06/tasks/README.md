@@ -1,12 +1,13 @@
 # Phase 06: task specifications
 
 One file per task of the [plan](../plan.md), section 10, in the framework's
-[template](../../templates/task-spec.md). They are **proposed** with the G1 package; no task starts before the owner
-approves G1. The rules below hold for every task; a spec only adds to them.
+[template](../../templates/task-spec.md). The owner approved them with the G1 package on 2026-12-24
+([record](../g1-decision.md)), which binds every task. The rules below hold for every task; a spec only adds to them.
 
 ## Rules for every task
 
-1. **Read** the ADRs that your spec names, whole. They are *Proposed*; their text as approved at G1 binds this phase.
+1. **Read** the ADRs that your spec names, whole. Their status line says *Proposed* until the end of the phase; the
+   owner approved their text at G1, and it binds this phase.
 2. **Stay in your list.** *May edit* is complete. A file that you need and that is missing from it is a question for
    the coordinator. In these specs a path in backticks exists today. **A file or folder that does not exist yet is
    named in plain words after the existing folder it goes into:** "`apps/api/tests/unit/`: only the new file

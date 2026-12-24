@@ -2,6 +2,9 @@
 
 - Status: Proposed
 - Date: 2026-12-24
+- Approved by the owner at G1 (2026-12-24) as the basis of Phase 06; every point that this text puts to the owner
+  at G1 was decided as recommended ([record](../engineering/ai-engineering/phase-06/g1-decision.md)). The status
+  stays *Proposed* until the phase is accepted.
 
 ## Context
 
@@ -177,8 +180,8 @@ not name, and the activities of the model that no step of the log has.
 
 ### Not decided here
 
-Precision is not defined by this record. The G1 package proposes to defer it beyond v1.0, with a backlog row; the
-owner decides at G1 (alternatives, below). Rules on data, time and resources are
+Precision is not defined by this record. The owner deferred it beyond v1.0 at G1 (2026-12-24, TB-30 in the
+technical backlog; alternatives, below). Rules on data, time and resources are
 not conformance in this phase.
 
 ## Alternatives considered
