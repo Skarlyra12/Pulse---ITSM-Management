@@ -252,6 +252,8 @@ forbidden_modules = [
     "pulse.modules.analytics", "pulse.modules.variants",
     "pulse.modules.conformance.models", "pulse.modules.conformance.service",
     "pulse.modules.conformance.schemas", "pulse.modules.conformance.api",
+    "pulse.modules.conformance.identity", "pulse.modules.conformance.jobs",
+    "pulse.modules.conformance.pipeline", "pulse.modules.conformance.tasks",
 ]
 
 [[tool.importlinter.contracts]]
