@@ -49,6 +49,14 @@ and "Categorise" share a second, and the model allows only one of the two orders
   verdicts, as ADR-0039 counts it beside the variants.
 - An activity of the log that the model does not name is a step like any other. No run holds it.
 
+**Made exact during implementation** (coordinator, 2026-12-24, on a question of the engine's author). "Exactly as
+ADR-0039 defines them" includes that record's last sentence on forms: a case that is not order-dependent has one
+possible sequence, so its form is written with one step per instant. A case with one activity twice at one instant
+and a case with that activity at two instants therefore have **one form**, with instants of one step each, as the
+stored variant grouping has. A case that is order-dependent keeps its instants as recorded, also an instant that
+holds one activity twice. Verdict, mark, cost and points are the same under either way of writing; only the number
+of forms and their instants column depend on it.
+
 ### The three verdicts
 
 For a case with at least one step, with the runs of ADR-0044:
