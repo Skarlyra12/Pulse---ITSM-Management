@@ -236,6 +236,14 @@ and no meaning changes).
   range as its own sentence, as always.
 - *A model that only a waiting or running check names:* "A check against this model is waiting or running, so the
   model cannot be deleted yet." With results as well, the sentence on results comes first.
+- *Two more numbers that are sums of stored counts* (review of the first interface task): the events that are not
+  steps, in all, are the events less the steps; the cases that are undetermined because a limit was reached are
+  those of both scopes together, and that number is a link, because the list of cases with the reason `limit` has
+  its length.
+- *One form or one case:* a sentence agrees in number ("1 form, with 1 case, was not checked"). The words are
+  otherwise those above.
+- *A link's name is its number.* The sentence around it gives the meaning, for a reader and for a screen reader
+  alike: a number link carries no label of its own that repeats or replaces words of the sentence.
 - *A value of `exceeded` that the page does not know:* "The model is too large to build: a limit of *n* was
   passed." It never breaks the page.
 
