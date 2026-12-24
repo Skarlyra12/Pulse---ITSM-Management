@@ -291,7 +291,9 @@ interface task; no number and no meaning changes).
 changes).
 
 - *An instant is whole wherever a line is shortened or paged.* A shortened form line ends before an instant that
-  does not fit whole, never inside it, and "and *n* more" counts the steps that are not shown. A paged list of
+  does not fit whole, never inside it, and "and *n* more" counts the steps that are not shown. The forms table
+  and the cases table show up to 12 steps, the page of one case up to 30, which is as many as the API sends with
+  a case. A paged list of
   steps or of moves holds back an instant whose last step or move may be on the next page, with everything after
   it, until that page is loaded.
 - *Agreement in number:* "At least 1 change separates this case from the model." "At least *k* changes separate
