@@ -197,9 +197,7 @@ def _redact(text: str, environment: Mapping[str, str] | None = None) -> str:
         if re.search("PASSWORD|SECRET|TOKEN|KEY", name, re.IGNORECASE) and len(value) >= 3:
             secrets.add(value)
     text = re.sub(r"""\b[A-Za-z][\w+.-]*://\S*@[^\s"']*""", "***", text)
-    text = re.sub(
-        r"""(?i)\b(password['"]?\s*[=:]\s*)('[^']*'|"[^"]*"|[^\s,;]+)""", r"\1***", text
-    )
+    text = re.sub(r"""(?i)\b(password['"]?\s*[=:]\s*)('[^']*'|"[^"]*"|[^\s,;]+)""", r"\1***", text)
     for secret in sorted(secrets - {""}, key=len, reverse=True):
         if len(secret) >= 8:
             text = text.replace(secret, "***")
@@ -2525,9 +2523,7 @@ def _lease_statements(
     return rows
 
 
-def _statements(
-    sections: dict[str, Any], environments: list[dict[str, Any]]
-) -> list[list[str]]:
+def _statements(sections: dict[str, Any], environments: list[dict[str, Any]]) -> list[list[str]]:
     """Each limit and budget of the budgets document, with what was measured about it."""
     return [
         *_import_statements(sections, environments),
@@ -2643,9 +2639,7 @@ def _environment_report(raw: dict[str, Any]) -> list[str]:
         if "file" in part:
             lines += [f"### {part['file']}: {', '.join(part['sections'])}", ""]
         environment = part["environment"]
-        lines += _table(
-            ["", ""], [[k, v] for k, v in environment.items() if k != "settings"]
-        )
+        lines += _table(["", ""], [[k, v] for k, v in environment.items() if k != "settings"])
         lines += _table(
             ["Setting", "In effect", "Default", "Differs"],
             [
@@ -2920,7 +2914,7 @@ def main() -> int:
         errors: Any = _Redacting(sys.stderr)
         sys.stdout, sys.stderr = output, errors
         return _dispatch(args)
-    except Exception:  # printed here, redacted, and not by the interpreter
+    except Exception:  # noqa: BLE001  # printed here, redacted, not by the interpreter
         sys.stderr.write(_redact(traceback.format_exc()))
         return 1
 
