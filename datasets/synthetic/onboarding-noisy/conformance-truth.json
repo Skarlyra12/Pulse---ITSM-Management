@@ -1,0 +1,194 @@
+{
+ "model": "onboarding.json",
+ "cases": [
+  {
+   "case_id": "EMP-000001",
+   "verdict": "deviating",
+   "reason": null,
+   "may_be_incomplete": false,
+   "why": "One order: Create employee record, Order equipment, Prepare workplace, Create accounts, Deliver equipment, Grant access rights, First working day. Every run begins with Sign contract, so Create employee record cannot be read first."
+  },
+  {
+   "case_id": "EMP-000002",
+   "verdict": "deviating",
+   "reason": null,
+   "may_be_incomplete": false,
+   "why": "One order: Sign contract, Prepare workplace, Create accounts, Order equipment, Deliver equipment, Grant access rights, First working day. After Sign contract the model allows only Create employee record, so Prepare workplace cannot be read."
+  },
+  {
+   "case_id": "EMP-000003",
+   "verdict": "deviating",
+   "reason": null,
+   "may_be_incomplete": false,
+   "why": "One order: Sign contract, Create employee record, Create accounts, Order equipment, Prepare workplace, Grant access rights, Order equipment, Deliver equipment, First working day. The parallel part holds Order equipment once, so the second one cannot be read."
+  },
+  {
+   "case_id": "EMP-000004",
+   "verdict": "deviating",
+   "reason": null,
+   "may_be_incomplete": true,
+   "why": "One order: Sign contract, Create employee record, Create accounts, Grant access rights, Prepare workplace, Order equipment, Deliver equipment. All three parallel branches are complete but First working day is missing, so it is not a run and is the beginning of one."
+  },
+  {
+   "case_id": "EMP-000005",
+   "verdict": "conforming",
+   "reason": null,
+   "may_be_incomplete": null,
+   "why": "One order: Sign contract, Create employee record, Create accounts, Order equipment, Prepare workplace, Grant access rights, Deliver equipment, First working day. Prepare workplace and Order equipment are in different parallel branches, so this order is a run."
+  },
+  {
+   "case_id": "EMP-000006",
+   "verdict": "conforming",
+   "reason": null,
+   "may_be_incomplete": null,
+   "why": "One order: Sign contract, Create employee record, Order equipment, Prepare workplace, Create accounts, Grant access rights twice, Deliver equipment, First working day. Grant access rights may repeat after Create accounts, so this order is a run."
+  },
+  {
+   "case_id": "EMP-000007",
+   "verdict": "deviating",
+   "reason": null,
+   "may_be_incomplete": false,
+   "why": "One order: Sign contract, Sign contract, Create employee record, Create accounts, Grant access rights, Order equipment, Deliver equipment, First working day. The model holds Sign contract once, so the second one cannot be read."
+  },
+  {
+   "case_id": "EMP-000013",
+   "verdict": "deviating",
+   "reason": null,
+   "may_be_incomplete": true,
+   "why": "One order: Sign contract, Create employee record, Create accounts, Order equipment, Deliver equipment, Grant access rights, Prepare workplace. All parallel branches are complete but First working day is missing, so it is not a run and is the beginning of one."
+  },
+  {
+   "case_id": "EMP-000015",
+   "verdict": "deviating",
+   "reason": null,
+   "may_be_incomplete": false,
+   "why": "One order: Sign contract, Order equipment, Deliver equipment, Create accounts, Prepare workplace, Grant access rights, First working day. After Sign contract the model allows only Create employee record, so Order equipment cannot be read."
+  },
+  {
+   "case_id": "EMP-000019",
+   "verdict": "deviating",
+   "reason": null,
+   "may_be_incomplete": false,
+   "why": "One order: Sign contract, Create employee record, Deliver equipment, Order equipment, Create accounts, Grant access rights, Prepare workplace, First working day. Deliver equipment follows Order equipment in its branch, so it cannot be read before it."
+  },
+  {
+   "case_id": "EMP-000021",
+   "verdict": "deviating",
+   "reason": null,
+   "may_be_incomplete": false,
+   "why": "One order: Sign contract, Sign contract, Create employee record, Order equipment, Create accounts, Deliver equipment, Prepare workplace, Grant access rights, First working day. The model holds Sign contract once, so the second one cannot be read."
+  },
+  {
+   "case_id": "EMP-000026",
+   "verdict": "deviating",
+   "reason": null,
+   "may_be_incomplete": false,
+   "why": "One order: Sign contract, Create employee record, Order equipment, Prepare workplace, Create accounts, Grant access rights, First working day, Deliver equipment. First working day needs all three parallel branches complete, so it cannot be read before Deliver equipment."
+  },
+  {
+   "case_id": "EMP-000027",
+   "verdict": "deviating",
+   "reason": null,
+   "may_be_incomplete": false,
+   "why": "One order: Sign contract, Create employee record, Create accounts, Grant access rights, Prepare workplace, Order equipment, Deliver equipment, First working day, Prepare workplace. A run ends at First working day, so the later Prepare workplace cannot be read."
+  },
+  {
+   "case_id": "EMP-000030",
+   "verdict": "deviating",
+   "reason": null,
+   "may_be_incomplete": true,
+   "why": "One order: Sign contract, Create employee record, Create accounts, Order equipment, Prepare workplace, Grant access rights, Deliver equipment. All parallel branches are complete but First working day is missing, so it is not a run and is the beginning of one."
+  },
+  {
+   "case_id": "EMP-000031",
+   "verdict": "deviating",
+   "reason": null,
+   "may_be_incomplete": false,
+   "why": "One order: Sign contract, Create employee record, Create accounts, Grant access rights, Order equipment, Prepare workplace, First working day, Deliver equipment. First working day needs all three parallel branches complete, so it cannot be read before Deliver equipment."
+  },
+  {
+   "case_id": "EMP-000032",
+   "verdict": "deviating",
+   "reason": null,
+   "may_be_incomplete": false,
+   "why": "One order: Sign contract, Create employee record, Prepare workplace, Create employee record, Create accounts, Grant access rights, Order equipment, Deliver equipment, First working day. The model holds Create employee record once, so the second one cannot be read."
+  },
+  {
+   "case_id": "EMP-000046",
+   "verdict": "deviating",
+   "reason": null,
+   "may_be_incomplete": false,
+   "why": "One order: Sign contract, Create employee record, Order equipment, Prepare workplace, Order equipment, Deliver equipment, Create accounts, Grant access rights, First working day. The parallel part holds Order equipment once, so the second one cannot be read."
+  },
+  {
+   "case_id": "EMP-000048",
+   "verdict": "deviating",
+   "reason": null,
+   "may_be_incomplete": false,
+   "why": "One order: Sign contract, Order equipment, Create employee record, Prepare workplace, Deliver equipment, Create accounts, Grant access rights, First working day. After Sign contract the model allows only Create employee record, so Order equipment cannot be read."
+  },
+  {
+   "case_id": "EMP-000052",
+   "verdict": "deviating",
+   "reason": null,
+   "may_be_incomplete": false,
+   "why": "One order: Sign contract, Sign contract, Create employee record, Prepare workplace, Create accounts, Grant access rights, Order equipment, Deliver equipment, First working day. The model holds Sign contract once, so the second one cannot be read."
+  },
+  {
+   "case_id": "EMP-000054",
+   "verdict": "deviating",
+   "reason": null,
+   "may_be_incomplete": false,
+   "why": "One order: Sign contract, Create employee record, Create accounts, Order equipment, Deliver equipment, Sign contract, Grant access rights, Prepare workplace, First working day. The model holds Sign contract only at the start, so the second one cannot be read."
+  },
+  {
+   "case_id": "EMP-000057",
+   "verdict": "deviating",
+   "reason": null,
+   "may_be_incomplete": false,
+   "why": "One order: Sign contract, Create employee record, Order equipment, Create accounts, Prepare workplace, Deliver equipment, First working day. Create accounts must be followed by at least one Grant access rights before First working day, so First working day cannot be read."
+  },
+  {
+   "case_id": "EMP-000064",
+   "verdict": "deviating",
+   "reason": null,
+   "may_be_incomplete": false,
+   "why": "One order: Sign contract, Create employee record, Create accounts, Order equipment, Prepare workplace, Create employee record, Grant access rights, Deliver equipment, First working day. The model holds Create employee record once, so the second one cannot be read."
+  },
+  {
+   "case_id": "EMP-000074",
+   "verdict": "deviating",
+   "reason": null,
+   "may_be_incomplete": false,
+   "why": "One order: Sign contract, Create employee record, Order equipment, Prepare workplace, Create accounts, Deliver equipment, First working day. Create accounts must be followed by at least one Grant access rights before First working day, so First working day cannot be read."
+  },
+  {
+   "case_id": "EMP-000083",
+   "verdict": "deviating",
+   "reason": null,
+   "may_be_incomplete": false,
+   "why": "One order: Sign contract, Create employee record, Order equipment, Prepare workplace, Create accounts, Grant access rights, Deliver equipment, Deliver equipment, First working day. The parallel part holds Deliver equipment once, so the second one cannot be read."
+  },
+  {
+   "case_id": "EMP-000085",
+   "verdict": "deviating",
+   "reason": null,
+   "may_be_incomplete": false,
+   "why": "One order: Sign contract, Grant access rights, Create employee record, Order equipment, Create accounts, Prepare workplace, Grant access rights, Deliver equipment, First working day. After Sign contract the model allows only Create employee record, so Grant access rights cannot be read."
+  },
+  {
+   "case_id": "EMP-000087",
+   "verdict": "deviating",
+   "reason": null,
+   "may_be_incomplete": false,
+   "why": "One order: Sign contract, Create employee record, Prepare workplace, Create accounts, Grant access rights, Order equipment, First working day. First working day needs Deliver equipment first, so it cannot be read."
+  },
+  {
+   "case_id": "EMP-000090",
+   "verdict": "deviating",
+   "reason": null,
+   "may_be_incomplete": false,
+   "why": "One order: Sign contract, Create employee record, Create accounts, Order equipment, Grant access rights, Create accounts, Deliver equipment, Grant access rights, Prepare workplace, First working day. The parallel part holds Create accounts once, so the second one cannot be read."
+  }
+ ]
+}
