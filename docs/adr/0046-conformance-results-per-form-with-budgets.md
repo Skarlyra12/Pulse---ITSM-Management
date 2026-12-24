@@ -237,3 +237,23 @@ holds the half for the import. Every control is planned and none exists yet.
 - The new lists are bounded in rows and time, not in bytes, and join the scope of TB-22. The new read paths join the
   scope of RB-8.
 - Event Log Management, Discovery, Analytics and Variants do not change.
+
+## Made exact during implementation
+
+Recorded by the coordinator on 2026-12-24, from the documents task's reading of the code. No rule of this record
+changes.
+
+- **Renewing the lease.** The engine reports progress between forms and, inside one check or one search, at least
+  once every 100,000 pairs or nodes, as the decision says. The pipeline renews the lease on such a report only when
+  some time has passed since the last renewal: 5 seconds, or a quarter of the lease when that is shorter. So the
+  lease is renewed by time, at points that the engine reaches often enough; it is not written to the database
+  100,000 pairs apart. The benchmark reports the longest time between two renewals.
+- **The lock on the dataset at publication.** The model row is held `FOR KEY SHARE`. The dataset is held through
+  Event Log Management's `lock_published_dataset`, whose statement renders `FOR NO KEY UPDATE`: a stronger lock than
+  this record names. A deletion still waits for the publication, which is what the decision needs; two publications
+  for one dataset also wait for each other, which it does not need. The function is older than this phase and is
+  used by every module that publishes results; its correction is in the technical backlog and is not made here.
+- **Pages go by place.** A page of steps or of alignment moves can end inside an instant, and the first steps that
+  a form or case answer carries are cut at 30 names without regard to instants. A missing move carries no instant.
+  The interface holds back an instant that is not whole and never shows part of one
+  ([interface](../engineering/ai-engineering/phase-06/interface.md)).
