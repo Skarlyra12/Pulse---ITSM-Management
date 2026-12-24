@@ -1,0 +1,21 @@
+{
+  "items": [
+    {
+      "place": 3,
+      "kind": "extra",
+      "activity": "Categorise",
+      "record": 22,
+      "before_record": null,
+      "after_record": null
+    },
+    {
+      "place": 5,
+      "kind": "missing",
+      "activity": "Resolve",
+      "record": null,
+      "before_record": 23,
+      "after_record": 24
+    }
+  ],
+  "next_cursor": null
+}

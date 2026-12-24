@@ -1,0 +1,286 @@
+{
+  "items": [
+    {
+      "number": 27,
+      "step_count": 5,
+      "instants": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "first_steps": [
+        "Register incident",
+        "Categorise",
+        "Assign to group",
+        "Resolve",
+        "Close"
+      ],
+      "cases": 30,
+      "order_dependent": false,
+      "verdict": "conforming",
+      "reason": null,
+      "limit_scope": null,
+      "may_be_incomplete": null,
+      "pairs": null,
+      "cost": null,
+      "not_listed": null
+    },
+    {
+      "number": 15,
+      "step_count": 5,
+      "instants": [
+        2,
+        1,
+        1,
+        1
+      ],
+      "first_steps": [
+        "Categorise",
+        "Register incident",
+        "Assign to group",
+        "Resolve",
+        "Close"
+      ],
+      "cases": 10,
+      "order_dependent": true,
+      "verdict": "undetermined",
+      "reason": "order",
+      "limit_scope": null,
+      "may_be_incomplete": null,
+      "pairs": 6,
+      "cost": null,
+      "not_listed": null
+    },
+    {
+      "number": 24,
+      "step_count": 6,
+      "instants": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "first_steps": [
+        "Register incident",
+        "Categorise",
+        "Assign to group",
+        "Reassign",
+        "Resolve",
+        "Close"
+      ],
+      "cases": 7,
+      "order_dependent": false,
+      "verdict": "conforming",
+      "reason": null,
+      "limit_scope": null,
+      "may_be_incomplete": null,
+      "pairs": null,
+      "cost": null,
+      "not_listed": null
+    },
+    {
+      "number": 29,
+      "step_count": 7,
+      "instants": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "first_steps": [
+        "Register incident",
+        "Categorise",
+        "Assign to group",
+        "Resolve",
+        "Reopen",
+        "Resolve",
+        "Close"
+      ],
+      "cases": 7,
+      "order_dependent": false,
+      "verdict": "conforming",
+      "reason": null,
+      "limit_scope": null,
+      "may_be_incomplete": null,
+      "pairs": null,
+      "cost": null,
+      "not_listed": null
+    },
+    {
+      "number": 22,
+      "step_count": 7,
+      "instants": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "first_steps": [
+        "Register incident",
+        "Categorise",
+        "Assign to group",
+        "Reassign",
+        "Reassign",
+        "Resolve",
+        "Close"
+      ],
+      "cases": 5,
+      "order_dependent": false,
+      "verdict": "conforming",
+      "reason": null,
+      "limit_scope": null,
+      "may_be_incomplete": null,
+      "pairs": null,
+      "cost": null,
+      "not_listed": null
+    },
+    {
+      "number": 16,
+      "step_count": 7,
+      "instants": [
+        2,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "first_steps": [
+        "Categorise",
+        "Register incident",
+        "Assign to group",
+        "Resolve",
+        "Reopen",
+        "Resolve",
+        "Close"
+      ],
+      "cases": 4,
+      "order_dependent": true,
+      "verdict": "undetermined",
+      "reason": "order",
+      "limit_scope": null,
+      "may_be_incomplete": null,
+      "pairs": 8,
+      "cost": null,
+      "not_listed": null
+    },
+    {
+      "number": 9,
+      "step_count": 6,
+      "instants": [
+        2,
+        1,
+        1,
+        1,
+        1
+      ],
+      "first_steps": [
+        "Categorise",
+        "Register incident",
+        "Assign to group",
+        "Reassign",
+        "Resolve",
+        "Close"
+      ],
+      "cases": 3,
+      "order_dependent": true,
+      "verdict": "undetermined",
+      "reason": "order",
+      "limit_scope": null,
+      "may_be_incomplete": null,
+      "pairs": 7,
+      "cost": null,
+      "not_listed": null
+    },
+    {
+      "number": 26,
+      "step_count": 4,
+      "instants": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "first_steps": [
+        "Register incident",
+        "Categorise",
+        "Assign to group",
+        "Resolve"
+      ],
+      "cases": 3,
+      "order_dependent": false,
+      "verdict": "deviating",
+      "reason": null,
+      "limit_scope": null,
+      "may_be_incomplete": true,
+      "pairs": null,
+      "cost": 1,
+      "not_listed": null
+    },
+    {
+      "number": 17,
+      "step_count": 4,
+      "instants": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "first_steps": [
+        "Register incident",
+        "Categorise",
+        "Assign to group",
+        "Close"
+      ],
+      "cases": 2,
+      "order_dependent": false,
+      "verdict": "deviating",
+      "reason": null,
+      "limit_scope": null,
+      "may_be_incomplete": false,
+      "pairs": null,
+      "cost": 1,
+      "not_listed": null
+    },
+    {
+      "number": 19,
+      "step_count": 6,
+      "instants": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "first_steps": [
+        "Register incident",
+        "Categorise",
+        "Assign to group",
+        "Escalate",
+        "Resolve",
+        "Close"
+      ],
+      "cases": 2,
+      "order_dependent": false,
+      "verdict": "conforming",
+      "reason": null,
+      "limit_scope": null,
+      "may_be_incomplete": null,
+      "pairs": null,
+      "cost": null,
+      "not_listed": null
+    }
+  ],
+  "next_cursor": "cursor"
+}

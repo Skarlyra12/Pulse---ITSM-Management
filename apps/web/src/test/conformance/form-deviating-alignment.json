@@ -1,0 +1,35 @@
+{
+  "items": [
+    {
+      "place": 1,
+      "kind": "synchronous",
+      "activity": "Register incident",
+      "instant": 1
+    },
+    {
+      "place": 2,
+      "kind": "synchronous",
+      "activity": "Categorise",
+      "instant": 2
+    },
+    {
+      "place": 3,
+      "kind": "synchronous",
+      "activity": "Assign to group",
+      "instant": 3
+    },
+    {
+      "place": 4,
+      "kind": "synchronous",
+      "activity": "Resolve",
+      "instant": 4
+    },
+    {
+      "place": 5,
+      "kind": "missing",
+      "activity": "Close",
+      "instant": null
+    }
+  ],
+  "next_cursor": null
+}
