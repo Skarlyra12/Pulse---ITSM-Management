@@ -55,7 +55,8 @@ def forms(events: pl.DataFrame, named: Iterable[str] = ()) -> Forms:
 
     ``events`` has the columns of ``event_logs.service.read_trace_events``: case, activity,
     lifecycle (or null), timestamp and source position. ``named`` are activities that get a
-    number although the log may have no step of them: those of the model.
+    number although the log may have no step of them: those of the model, which every later
+    stage requires.
     """
     missing = [name for name in INPUT_COLUMNS if name not in events.columns]
     if missing:
