@@ -31,6 +31,7 @@ from pulse.modules.conformance.engine.model import (
     Model,
     ModelLimits,
     ModelRefused,
+    read_canonical,
     read_document,
 )
 from pulse.modules.conformance.engine.result import (
@@ -85,6 +86,7 @@ __all__ = [
     "check_forms",
     "conformance",
     "points",
+    "read_canonical",
     "read_document",
     "table_digest",
     "violations",

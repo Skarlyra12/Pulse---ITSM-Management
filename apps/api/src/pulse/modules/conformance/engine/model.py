@@ -1,8 +1,10 @@
 """Reading a reference-model document (ADR-0044): refusals, canonical form, identity and states.
 
-Bytes and limits in; a ``Model`` out, or ``ModelRefused``. Standard library only: no I/O, no
-settings. The eleven rules run in their order, each over the whole document before the next, and
-within a rule the first failure in document order answers. No answer holds a submitted value.
+Bytes and limits in; a ``Model`` out, or ``ModelRefused``. ``read_canonical`` reads a stored
+canonical document again, without limits. Standard library only: no I/O, no settings.
+
+The eleven rules run in their order, each over the whole document before the next, and within a
+rule the first failure in document order answers. No answer holds a submitted value.
 
 The model's states are found in two steps. The record's construction (expressions, simplified as
 they are formed, and read one activity at a time) gives the built states that rule 11 counts.
@@ -13,6 +15,7 @@ import contextlib
 import hashlib
 import json
 import re
+import sys
 from bisect import bisect_left
 from collections.abc import Iterable, Iterator, Mapping
 from dataclasses import dataclass, field
@@ -158,19 +161,21 @@ def _parse(body: bytes, limits: ModelLimits) -> Any:
         raise ModelRefused("too_deep", limit=limits.max_depth)
     parsed: list[Any] = []
     with contextlib.suppress(ValueError):
-        parsed.append(
-            json.loads(
-                text,
-                object_pairs_hook=_object,
-                # Kept as text: a parser's limit on the digits of an integer decides nothing.
-                parse_int=_Number,
-                parse_float=_Number,
-                parse_constant=_no_constant,
-            )
-        )
+        parsed.append(_json_value(text))
     if not parsed:
         raise ModelRefused("not_json")
     return parsed[0]
+
+
+def _json_value(text: str) -> Any:
+    return json.loads(
+        text,
+        object_pairs_hook=_object,
+        # Kept as text: a parser's limit on the digits of an integer decides nothing.
+        parse_int=_Number,
+        parse_float=_Number,
+        parse_constant=_no_constant,
+    )
 
 
 # --- Rule 3 ----------------------------------------------------------------------------------
@@ -706,18 +711,61 @@ def read_document(body: bytes, limits: ModelLimits) -> Model:
     _check_format(members)
     _check_names(members, blocks, limits)
     _check_blocks(blocks, limits)
+    return _model(dict(members)["name"], blocks, limits.max_states)
 
+
+_NO_LIMIT = sys.maxsize
+_UNLIMITED = ModelLimits(_NO_LIMIT, _NO_LIMIT, _NO_LIMIT, _NO_LIMIT, _NO_LIMIT)
+
+
+def _stored_blocks(document: bytes) -> list[_Block] | None:
+    """The blocks of a canonical document, or ``None`` when these bytes are not one."""
+    blocks: list[_Block] = []
+    try:
+        parsed = _json_value(document.decode("utf-8"))
+        if not isinstance(parsed, _Object):
+            return None
+        _read_block(dict(parsed.members).get("model"), "/model", 1, blocks)
+        # Writing what was read must give the bytes back: the members, their order, the
+        # format, the version, the spacing and every escape are compared at once.
+        if _canonical(blocks) != document:
+            return None
+        # What this module never writes, because no import accepts it.
+        _check_names(parsed.members, blocks, _UNLIMITED)
+        _check_blocks(blocks, _UNLIMITED)
+    except (ValueError, RecursionError, ModelRefused):
+        return None
+    return blocks
+
+
+def read_canonical(document: bytes, name: str) -> Model:
+    """A stored model, read again from the canonical document that ``read_document`` gave it.
+
+    For bytes that the store holds. No limit is applied: the document was accepted when it was
+    imported, and a limit that was lowered since refuses new imports and leaves stored models
+    usable. Bytes that are not a canonical document raise ``ValueError``: an internal error,
+    not the refusal of an import.
+    """
+    blocks = _stored_blocks(document)
+    if blocks is None:
+        # Raised outside the ``except`` above, so that no parser error travels with it.
+        raise ValueError("not a canonical model document")
+    return _model(name, blocks, _NO_LIMIT)
+
+
+def _model(name: str, blocks: list[_Block], max_states: int) -> Model:
+    """The model of blocks that have passed the rules before rule 11, which is applied here."""
     names = {block.activity for block in blocks if block.kind == "activity"}
     activities = tuple(sorted(names, key=str.encode))  # UTF-8 byte order
     expressions = _Expressions()
     start = _model_expression(
         expressions, blocks, {name: place for place, name in enumerate(activities)}
     )
-    edges, may_end, transitions = _construct(expressions, start, limits.max_states)
+    edges, may_end, transitions = _construct(expressions, start, max_states)
     machine, shortest_run = _machine(activities, edges, may_end, _merge(edges, may_end))
     canonical = _canonical(blocks)
     return Model(
-        name=dict(members)["name"],
+        name=name,
         canonical=canonical,
         checksum=hashlib.sha256(canonical).hexdigest(),
         blocks=len(blocks),

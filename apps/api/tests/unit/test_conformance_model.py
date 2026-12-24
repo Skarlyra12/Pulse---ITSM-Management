@@ -22,11 +22,13 @@ from pulse.modules.conformance.engine import (
     Model,
     ModelLimits,
     ModelRefused,
+    read_canonical,
     read_document,
 )
 from pulse.modules.conformance.engine import model as model_module
 
 FIXTURES = Path(__file__).resolve().parents[4] / "datasets" / "synthetic" / "conformance-fixtures"
+SCENARIOS = FIXTURES.parent / "reference-models"
 
 DEFAULTS = ModelLimits(
     max_bytes=262_144, max_blocks=1_000, max_depth=32, max_states=10_000, max_field_length=4_096
@@ -647,3 +649,202 @@ def test_a_long_sequence_of_optional_activities_needs_no_recursion() -> None:
     assert accepted.blocks == 999
     assert (accepted.states, accepted.shortest_run) == (500, 0)
     assert accepted.transitions == 499 * 500 // 2
+
+
+# --- rule 10: the empty run through sequences, parallel blocks and repetitions ----------------
+
+
+def _optional(name: str) -> dict[str, Any]:
+    return {"optional": _activity(name)}
+
+
+@pytest.mark.parametrize(
+    "inner",
+    [
+        # Both parts may be left out, so the whole may be empty.
+        {"parallel": [_optional("A"), _optional("B")]},
+        {"sequence": [_optional("A"), _optional("B")]},
+        # A repetition of what may be empty may be empty: the outer one is the first in the text.
+        {"repeat": _optional("A")},
+    ],
+)
+def test_a_repeat_of_what_has_the_empty_run_is_refused(inner: object) -> None:
+    assert _answer(_refusal(_body({"repeat": inner}))) == (
+        "empty_repetition",
+        None,
+        None,
+        None,
+        "/model",
+    )
+
+
+def test_a_repeat_of_a_sequence_with_one_part_that_must_occur_is_accepted() -> None:
+    # The runs are one or more of "A, then perhaps B". With R = A.{ε|B}, the built states are
+    # A.{ε|B}.R* (the start), {ε|B}.R* (after A) and R* (after B): A leads to the second from
+    # all three, and B from the second to the third. No two have the same completions.
+    model = read_document(
+        _body({"repeat": {"sequence": [_activity("A"), _optional("B")]}}), DEFAULTS
+    )
+
+    assert (model.blocks, model.activities) == (5, 2)
+    assert (model.built_states, model.transitions, model.states, model.shortest_run) == (3, 4, 3, 1)
+    machine = model.machine()
+    assert [(dict(machine.allowed(s)), machine.may_end(s)) for s in range(model.states)] == [
+        ({"A": 1}, False),
+        ({"A": 1, "B": 2}, True),
+        ({"A": 1}, True),
+    ]
+
+
+def test_a_repeat_of_a_parallel_block_with_one_part_that_must_occur_is_accepted() -> None:
+    # Each round needs A, so no round is empty, whatever becomes of B.
+    model = read_document(
+        _body({"repeat": {"parallel": [_activity("A"), _optional("B")]}}), DEFAULTS
+    )
+
+    assert (model.blocks, model.shortest_run) == (5, 1)
+
+
+# --- a stored document, read again --------------------------------------------------------------
+
+
+def _everything(model: Model) -> tuple[object, ...]:
+    """Every member of a model but its name, the machine written out."""
+    machine = model.machine()
+    return (
+        model.canonical,
+        model.checksum,
+        model.blocks,
+        model.activities,
+        model.built_states,
+        model.transitions,
+        model.states,
+        model.shortest_run,
+        machine.activities,
+        machine.start,
+        [(list(machine.allowed(s).items()), machine.may_end(s)) for s in range(model.states)],
+    )
+
+
+def _accepted_documents() -> list[Any]:
+    documents = [(name, *_read_fixture(name)[:2]) for name in _fixtures("model")]
+    scenarios = sorted(SCENARIOS.glob("*.json"))
+    documents += [(path.name, path.read_bytes(), DEFAULTS) for path in scenarios]
+    return [pytest.param(body, limits, id=name) for name, body, limits in documents]
+
+
+def test_the_three_scenario_models_are_there_to_be_read() -> None:
+    assert [path.name for path in sorted(SCENARIOS.glob("*.json"))] == [
+        "itsm.json",
+        "o2c.json",
+        "onboarding.json",
+    ]
+
+
+@pytest.mark.parametrize(("body", "limits"), _accepted_documents())
+def test_a_stored_document_is_the_model_that_was_imported(body: bytes, limits: ModelLimits) -> None:
+    imported = read_document(body, limits)
+
+    stored = read_canonical(imported.canonical, "another name")
+
+    assert stored.name == "another name"
+    assert _everything(stored) == _everything(imported)
+
+
+@pytest.mark.parametrize(
+    ("body", "raised"),
+    [
+        (_body({"sequence": [_activity("A")] * 1000}), _limits(max_blocks=1001)),
+        (_body(_optional_chain(33)), _limits(max_depth=33)),
+        (_body(_activity("a" * 4097)), _limits(max_field_length=4097)),
+        (
+            _body({"sequence": [_activity("a" * 4000)] * 70}),
+            _limits(max_bytes=400_000),
+        ),
+        (
+            _body({"parallel": [_activity(f"a{i:02}") for i in range(14)]}),
+            _limits(max_states=20_000),
+        ),
+    ],
+    ids=["blocks", "depth", "name-length", "bytes", "built-states"],
+)
+def test_a_stored_document_is_read_under_no_limit(body: bytes, raised: ModelLimits) -> None:
+    # Imported under a higher limit; under the defaults, a limit that was lowered since.
+    _refusal(body, DEFAULTS)
+    imported = read_document(body, raised)
+
+    assert _everything(read_canonical(imported.canonical, "x")) == _everything(imported)
+
+
+def _stored(model: str) -> bytes:
+    return f'{{"format":"pulse-process-model","model":{model},"version":1}}'.encode()
+
+
+# Written by hand from the record's rules: keys sorted, no space, é and / as themselves, and
+# U+001F as a lowercase escape.
+CANONICAL = _stored('{"sequence":[{"activity":"é/"},{"activity":"a\\u001f"}]}')
+
+
+def test_the_canonical_document_written_by_hand_is_read() -> None:
+    assert read_canonical(CANONICAL, "x").machine().activities == ("a\x1f", "é/")
+
+
+@pytest.mark.parametrize(
+    "document",
+    [
+        # Valid JSON for the same model, written in another way.
+        b'{"model":{"activity":"Secret"},"format":"pulse-process-model","version":1}',
+        CANONICAL.replace(b'"version":1', b'"version": 1'),
+        CANONICAL + b"\n",
+        CANONICAL.replace(b'"version":1', b'"name":"Secret","version":1'),
+        CANONICAL.replace(b'"version":1', b'"version":1,"name":5'),
+        CANONICAL.replace("é".encode(), b"\\u00e9"),
+        CANONICAL.replace(b"/", b"\\/"),
+        CANONICAL.replace(b"\\u001f", b"\\u001F"),
+        CANONICAL.replace(b'"version":1', b'"version":1.0'),
+        CANONICAL.replace(b'"version":1', b'"version":2'),
+        CANONICAL.replace(b'"version":1', b'"version":1,"version":1'),
+        CANONICAL.replace(b"pulse-process-model", b"Secret"),
+        # Not a document at all.
+        b"",
+        b"Secret",
+        b"[]",
+        b"\xff",
+        b"\xef\xbb\xbf" + CANONICAL,
+        b'{"format":"pulse-process-model","version":1}',
+        _stored('{"Secret":"A"}'),
+        _stored('{"optional":' * 100_000),
+        # Written as this module would write it, and accepted by no import.
+        _stored('{"sequence":[]}'),
+        _stored('{"repeat":{"optional":{"activity":"Secret"}}}'),
+        _stored('{"activity":""}'),
+        _stored('{"activity":"Secret\\u0000"}'),
+        _stored('{"activity":"Secret\\ud800"}'),
+    ],
+)
+def test_bytes_that_are_not_a_canonical_document_are_an_error_without_them(
+    document: bytes,
+) -> None:
+    with pytest.raises(ValueError, match=r"^not a canonical model document$") as raised:
+        read_canonical(document, "x")
+
+    assert type(raised.value) is ValueError
+    assert raised.value.args == ("not a canonical model document",)
+    assert raised.value.__context__ is None
+    assert raised.value.__cause__ is None
+
+
+# --- a long sequence ------------------------------------------------------------------------
+
+
+def test_a_sequence_of_999_activities_is_read_without_recursion() -> None:
+    # 999 activities and the sequence: 1,000 blocks, the limit. The expression nests 999 deep;
+    # one built state before each activity and one after the last.
+    model = read_document(
+        _body({"sequence": [_activity(f"a{i:03}") for i in range(999)]}), DEFAULTS
+    )
+
+    assert model.blocks == 1_000
+    assert (model.built_states, model.transitions) == (1_000, 999)
+    assert (model.states, model.shortest_run) == (1_000, 999)
+    assert _everything(read_canonical(model.canonical, "x")) == _everything(model)
