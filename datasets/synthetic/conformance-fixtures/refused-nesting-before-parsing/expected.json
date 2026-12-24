@@ -1,0 +1,5 @@
+{
+ "description": "Eight open brackets under a depth limit of 3: too deep before it is found to be no JSON.",
+ "limits": {"max_bytes": 262144, "max_blocks": 1000, "max_depth": 3, "max_states": 10000, "max_field_length": 4096},
+ "refused": {"rule": "too_deep", "limit": 3, "exceeded": null, "count": null, "position": null}
+}

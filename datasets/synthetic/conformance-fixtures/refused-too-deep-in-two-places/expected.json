@@ -1,0 +1,5 @@
+{
+ "description": "Two blocks pass the depth limit: the first in document order.",
+ "limits": {"max_bytes": 262144, "max_blocks": 1000, "max_depth": 2, "max_states": 10000, "max_field_length": 4096},
+ "refused": {"rule": "too_deep", "limit": 2, "exceeded": null, "count": null, "position": "/model/sequence/0/optional"}
+}

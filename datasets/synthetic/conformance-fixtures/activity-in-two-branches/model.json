@@ -1,0 +1,4 @@
+{"format": "pulse-process-model", "version": 1, "name": "A begins two branches",
+ "model": {"parallel": [
+   {"sequence": [{"activity": "A"}, {"activity": "B"}]},
+   {"sequence": [{"activity": "A"}, {"activity": "C"}]}]}}

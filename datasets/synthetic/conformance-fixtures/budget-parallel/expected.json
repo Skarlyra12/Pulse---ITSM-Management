@@ -1,0 +1,298 @@
+{
+ "description": "Check and alignment budgets over seven forms, with hand-counted pairs and sizes.",
+ "model": {
+  "name": "A, B and C in parallel",
+  "format_version": 1,
+  "document": "{\"format\":\"pulse-process-model\",\"model\":{\"parallel\":[{\"activity\":\"A\"},{\"activity\":\"B\"},{\"activity\":\"C\"}]},\"version\":1}",
+  "blocks": 4, "activities": 3, "states": 8, "shortest_run": 3
+ },
+ "runs": [
+  {
+   "name": "large budgets",
+   "events_file": "events.csv",
+   "budgets": {"check": {"per_form": 100000, "per_result": 10000000}, "alignment": {"per_form": 1000000, "per_result": 20000000}},
+   "result": {
+    "events": 28, "steps": 28, "other_events": {}, "cases": 11, "cases_without_steps": 0, "cases_with_other_events": 0,
+    "activities": 5, "activities_not_in_model": 2, "activities_not_in_log": 0, "forms": 7, "model_states": 8, "shortest_run": 3,
+    "conforming": 4, "deviating": 7, "deviating_may_be_incomplete": 2,
+    "undetermined_order": 0, "undetermined_limit_form": 0, "undetermined_limit_result": 0,
+    "forms_conforming": 2, "forms_deviating": 5, "forms_deviating_may_be_incomplete": 2,
+    "forms_undetermined_order": 0, "forms_undetermined_limit_form": 0, "forms_undetermined_limit_result": 0,
+    "check_pairs_used": 21,
+    "not_listed_form": 0, "not_listed_result": 0, "forms_not_listed_form": 0, "forms_not_listed_result": 0,
+    "alignment_size_used": 160, "aligned_cases": 11, "alignment_cost": 17, "alignment_worst": 61
+   },
+   "activities": [
+    {"number": 1, "activity": "A", "in_model": true, "steps": 14, "extra": 4, "missing": 1, "extra_cases": 4, "missing_cases": 1},
+    {"number": 2, "activity": "B", "in_model": true, "steps": 7, "extra": 0, "missing": 4, "extra_cases": 0, "missing_cases": 4},
+    {"number": 3, "activity": "C", "in_model": true, "steps": 5, "extra": 0, "missing": 6, "extra_cases": 0, "missing_cases": 6},
+    {"number": 4, "activity": "X", "in_model": false, "steps": 1, "extra": 1, "missing": 0, "extra_cases": 1, "missing_cases": 0},
+    {"number": 5, "activity": "Y", "in_model": false, "steps": 1, "extra": 1, "missing": 0, "extra_cases": 1, "missing_cases": 0}
+   ],
+   "forms": [
+    {"number": 1, "steps": [1, 1], "instants": [1, 1], "step_count": 2, "cases": 2, "order_dependent": false,
+     "verdict": "deviating", "reason": null, "limit_scope": null, "may_be_incomplete": false, "pairs": null,
+     "cost": 3, "move_kinds": [0, 1, 2, 2], "move_activities": [1, 1, 2, 3], "not_listed": null, "points": 3, "size": 24},
+    {"number": 2, "steps": [1, 2, 3], "instants": [1, 1, 1], "step_count": 3, "cases": 1, "order_dependent": false,
+     "verdict": "conforming", "reason": null, "limit_scope": null, "may_be_incomplete": null, "pairs": null,
+     "cost": null, "move_kinds": null, "move_activities": null, "not_listed": null},
+    {"number": 3, "steps": [1, 2], "instants": [2], "step_count": 2, "cases": 1, "order_dependent": true,
+     "verdict": "deviating", "reason": null, "limit_scope": null, "may_be_incomplete": true, "pairs": 4,
+     "cost": 1, "move_kinds": [0, 0, 2], "move_activities": [1, 2, 3], "not_listed": null, "points": 4, "size": 32},
+    {"number": 4, "steps": [1, 2, 1], "instants": [2, 1], "step_count": 3, "cases": 2, "order_dependent": true,
+     "verdict": "deviating", "reason": null, "limit_scope": null, "may_be_incomplete": false, "pairs": 4,
+     "cost": 2, "move_kinds": [0, 0, 1, 2], "move_activities": [1, 2, 1, 3], "not_listed": null, "points": 5, "size": 40},
+    {"number": 5, "steps": [1, 2, 3], "instants": [3], "step_count": 3, "cases": 3, "order_dependent": true,
+     "verdict": "conforming", "reason": null, "limit_scope": null, "may_be_incomplete": null, "pairs": 8,
+     "cost": null, "move_kinds": null, "move_activities": null, "not_listed": null},
+    {"number": 6, "steps": [1, 3], "instants": [2], "step_count": 2, "cases": 1, "order_dependent": true,
+     "verdict": "deviating", "reason": null, "limit_scope": null, "may_be_incomplete": true, "pairs": 4,
+     "cost": 1, "move_kinds": [0, 0, 2], "move_activities": [1, 3, 2], "not_listed": null, "points": 4, "size": 32},
+    {"number": 7, "steps": [4, 5], "instants": [2], "step_count": 2, "cases": 1, "order_dependent": true,
+     "verdict": "deviating", "reason": null, "limit_scope": null, "may_be_incomplete": false, "pairs": 1,
+     "cost": 5, "move_kinds": [1, 1, 2, 2, 2], "move_activities": [4, 5, 1, 2, 3], "not_listed": null, "points": 4, "size": 32}
+   ],
+   "cases": [
+    {"case_id": "P1", "form_number": 5, "verdict": "conforming", "reason": null, "limit_scope": null, "may_be_incomplete": null, "other_events": 0},
+    {"case_id": "P2", "form_number": 5, "verdict": "conforming", "reason": null, "limit_scope": null, "may_be_incomplete": null, "other_events": 0},
+    {"case_id": "P3", "form_number": 5, "verdict": "conforming", "reason": null, "limit_scope": null, "may_be_incomplete": null, "other_events": 0},
+    {"case_id": "Q1", "form_number": 4, "verdict": "deviating", "reason": null, "limit_scope": null, "may_be_incomplete": false, "other_events": 0},
+    {"case_id": "Q2", "form_number": 4, "verdict": "deviating", "reason": null, "limit_scope": null, "may_be_incomplete": false, "other_events": 0},
+    {"case_id": "R1", "form_number": 1, "verdict": "deviating", "reason": null, "limit_scope": null, "may_be_incomplete": false, "other_events": 0},
+    {"case_id": "R2", "form_number": 1, "verdict": "deviating", "reason": null, "limit_scope": null, "may_be_incomplete": false, "other_events": 0},
+    {"case_id": "S1", "form_number": 2, "verdict": "conforming", "reason": null, "limit_scope": null, "may_be_incomplete": null, "other_events": 0},
+    {"case_id": "T1", "form_number": 3, "verdict": "deviating", "reason": null, "limit_scope": null, "may_be_incomplete": true, "other_events": 0},
+    {"case_id": "U1", "form_number": 6, "verdict": "deviating", "reason": null, "limit_scope": null, "may_be_incomplete": true, "other_events": 0},
+    {"case_id": "V1", "form_number": 7, "verdict": "deviating", "reason": null, "limit_scope": null, "may_be_incomplete": false, "other_events": 0}
+   ],
+   "deviations": [
+    {"case_id": "Q1", "place": 3, "kind": "extra", "activity_number": 1, "event": 12, "before_event": null, "after_event": null},
+    {"case_id": "Q1", "place": 4, "kind": "missing", "activity_number": 3, "event": null, "before_event": 12, "after_event": null},
+    {"case_id": "Q2", "place": 3, "kind": "extra", "activity_number": 1, "event": 15, "before_event": null, "after_event": null},
+    {"case_id": "Q2", "place": 4, "kind": "missing", "activity_number": 3, "event": null, "before_event": 15, "after_event": null},
+    {"case_id": "R1", "place": 2, "kind": "extra", "activity_number": 1, "event": 17, "before_event": null, "after_event": null},
+    {"case_id": "R1", "place": 3, "kind": "missing", "activity_number": 2, "event": null, "before_event": 17, "after_event": null},
+    {"case_id": "R1", "place": 4, "kind": "missing", "activity_number": 3, "event": null, "before_event": 17, "after_event": null},
+    {"case_id": "R2", "place": 2, "kind": "extra", "activity_number": 1, "event": 19, "before_event": null, "after_event": null},
+    {"case_id": "R2", "place": 3, "kind": "missing", "activity_number": 2, "event": null, "before_event": 19, "after_event": null},
+    {"case_id": "R2", "place": 4, "kind": "missing", "activity_number": 3, "event": null, "before_event": 19, "after_event": null},
+    {"case_id": "T1", "place": 3, "kind": "missing", "activity_number": 3, "event": null, "before_event": 24, "after_event": null},
+    {"case_id": "U1", "place": 3, "kind": "missing", "activity_number": 2, "event": null, "before_event": 26, "after_event": null},
+    {"case_id": "V1", "place": 1, "kind": "extra", "activity_number": 4, "event": 27, "before_event": null, "after_event": null},
+    {"case_id": "V1", "place": 2, "kind": "extra", "activity_number": 5, "event": 28, "before_event": null, "after_event": null},
+    {"case_id": "V1", "place": 3, "kind": "missing", "activity_number": 1, "event": null, "before_event": 28, "after_event": null},
+    {"case_id": "V1", "place": 4, "kind": "missing", "activity_number": 2, "event": null, "before_event": 28, "after_event": null},
+    {"case_id": "V1", "place": 5, "kind": "missing", "activity_number": 3, "event": null, "before_event": 28, "after_event": null}
+   ]
+  },
+  {
+   "name": "check at its values",
+   "events_file": "events.csv",
+   "budgets": {"check": {"per_form": 8, "per_result": 21}, "alignment": {"per_form": 1000000, "per_result": 20000000}},
+   "result": {
+    "events": 28, "steps": 28, "other_events": {}, "cases": 11, "cases_without_steps": 0, "cases_with_other_events": 0,
+    "activities": 5, "activities_not_in_model": 2, "activities_not_in_log": 0, "forms": 7, "model_states": 8, "shortest_run": 3,
+    "conforming": 4, "deviating": 7, "deviating_may_be_incomplete": 2,
+    "undetermined_order": 0, "undetermined_limit_form": 0, "undetermined_limit_result": 0,
+    "forms_conforming": 2, "forms_deviating": 5, "forms_deviating_may_be_incomplete": 2,
+    "forms_undetermined_order": 0, "forms_undetermined_limit_form": 0, "forms_undetermined_limit_result": 0,
+    "check_pairs_used": 21,
+    "not_listed_form": 0, "not_listed_result": 0, "forms_not_listed_form": 0, "forms_not_listed_result": 0,
+    "alignment_size_used": 160, "aligned_cases": 11, "alignment_cost": 17, "alignment_worst": 61
+   },
+   "forms_that_differ": [],
+   "deviation_cases": ["Q1", "Q2", "R1", "R2", "T1", "U1", "V1"]
+  },
+  {
+   "name": "check: one pair short for the result",
+   "events_file": "events.csv",
+   "budgets": {"check": {"per_form": 8, "per_result": 20}, "alignment": {"per_form": 1000000, "per_result": 20000000}},
+   "result": {
+    "events": 28, "steps": 28, "other_events": {}, "cases": 11, "cases_without_steps": 0, "cases_with_other_events": 0,
+    "activities": 5, "activities_not_in_model": 2, "activities_not_in_log": 0, "forms": 7, "model_states": 8, "shortest_run": 3,
+    "conforming": 4, "deviating": 6, "deviating_may_be_incomplete": 2,
+    "undetermined_order": 0, "undetermined_limit_form": 0, "undetermined_limit_result": 1,
+    "forms_conforming": 2, "forms_deviating": 4, "forms_deviating_may_be_incomplete": 2,
+    "forms_undetermined_order": 0, "forms_undetermined_limit_form": 0, "forms_undetermined_limit_result": 1,
+    "check_pairs_used": 20,
+    "not_listed_form": 0, "not_listed_result": 0, "forms_not_listed_form": 0, "forms_not_listed_result": 0,
+    "alignment_size_used": 128, "aligned_cases": 10, "alignment_cost": 12, "alignment_worst": 56
+   },
+   "forms_that_differ": [
+    {"number": 7, "verdict": "undetermined", "reason": "limit", "limit_scope": "result", "may_be_incomplete": null, "pairs": null, "cost": null, "not_listed": null}
+   ],
+   "deviation_cases": ["Q1", "Q2", "R1", "R2", "T1", "U1"]
+  },
+  {
+   "name": "check: one pair short for one form",
+   "events_file": "events.csv",
+   "budgets": {"check": {"per_form": 7, "per_result": 21}, "alignment": {"per_form": 1000000, "per_result": 20000000}},
+   "result": {
+    "events": 28, "steps": 28, "other_events": {}, "cases": 11, "cases_without_steps": 0, "cases_with_other_events": 0,
+    "activities": 5, "activities_not_in_model": 2, "activities_not_in_log": 0, "forms": 7, "model_states": 8, "shortest_run": 3,
+    "conforming": 1, "deviating": 7, "deviating_may_be_incomplete": 2,
+    "undetermined_order": 0, "undetermined_limit_form": 3, "undetermined_limit_result": 0,
+    "forms_conforming": 1, "forms_deviating": 5, "forms_deviating_may_be_incomplete": 2,
+    "forms_undetermined_order": 0, "forms_undetermined_limit_form": 1, "forms_undetermined_limit_result": 0,
+    "check_pairs_used": 20,
+    "not_listed_form": 0, "not_listed_result": 0, "forms_not_listed_form": 0, "forms_not_listed_result": 0,
+    "alignment_size_used": 160, "aligned_cases": 8, "alignment_cost": 17, "alignment_worst": 43
+   },
+   "forms_that_differ": [
+    {"number": 5, "verdict": "undetermined", "reason": "limit", "limit_scope": "form", "may_be_incomplete": null, "pairs": null, "cost": null, "not_listed": null}
+   ],
+   "deviation_cases": ["Q1", "Q2", "R1", "R2", "T1", "U1", "V1"]
+  },
+  {
+   "name": "check: the result budget stops it, also for a form that would fit",
+   "events_file": "events.csv",
+   "budgets": {"check": {"per_form": 7, "per_result": 10}, "alignment": {"per_form": 1000000, "per_result": 20000000}},
+   "result": {
+    "events": 28, "steps": 28, "other_events": {}, "cases": 11, "cases_without_steps": 0, "cases_with_other_events": 0,
+    "activities": 5, "activities_not_in_model": 2, "activities_not_in_log": 0, "forms": 7, "model_states": 8, "shortest_run": 3,
+    "conforming": 1, "deviating": 2, "deviating_may_be_incomplete": 0,
+    "undetermined_order": 0, "undetermined_limit_form": 3, "undetermined_limit_result": 5,
+    "forms_conforming": 1, "forms_deviating": 1, "forms_deviating_may_be_incomplete": 0,
+    "forms_undetermined_order": 0, "forms_undetermined_limit_form": 1, "forms_undetermined_limit_result": 4,
+    "check_pairs_used": 7,
+    "not_listed_form": 0, "not_listed_result": 0, "forms_not_listed_form": 0, "forms_not_listed_result": 0,
+    "alignment_size_used": 24, "aligned_cases": 3, "alignment_cost": 6, "alignment_worst": 16
+   },
+   "forms_that_differ": [
+    {"number": 3, "verdict": "undetermined", "reason": "limit", "limit_scope": "result", "may_be_incomplete": null, "pairs": null, "cost": null, "not_listed": null},
+    {"number": 4, "verdict": "undetermined", "reason": "limit", "limit_scope": "result", "may_be_incomplete": null, "pairs": null, "cost": null, "not_listed": null},
+    {"number": 5, "verdict": "undetermined", "reason": "limit", "limit_scope": "form", "may_be_incomplete": null, "pairs": null, "cost": null, "not_listed": null},
+    {"number": 6, "verdict": "undetermined", "reason": "limit", "limit_scope": "result", "may_be_incomplete": null, "pairs": null, "cost": null, "not_listed": null},
+    {"number": 7, "verdict": "undetermined", "reason": "limit", "limit_scope": "result", "may_be_incomplete": null, "pairs": null, "cost": null, "not_listed": null}
+   ],
+   "deviation_cases": ["R1", "R2"]
+  },
+  {
+   "name": "check: a form budget equal to what remains still gives the scope form",
+   "events_file": "events.csv",
+   "budgets": {"check": {"per_form": 7, "per_result": 7}, "alignment": {"per_form": 1000000, "per_result": 20000000}},
+   "result": {
+    "events": 28, "steps": 28, "other_events": {}, "cases": 11, "cases_without_steps": 0, "cases_with_other_events": 0,
+    "activities": 5, "activities_not_in_model": 2, "activities_not_in_log": 0, "forms": 7, "model_states": 8, "shortest_run": 3,
+    "conforming": 1, "deviating": 2, "deviating_may_be_incomplete": 0,
+    "undetermined_order": 0, "undetermined_limit_form": 3, "undetermined_limit_result": 5,
+    "forms_conforming": 1, "forms_deviating": 1, "forms_deviating_may_be_incomplete": 0,
+    "forms_undetermined_order": 0, "forms_undetermined_limit_form": 1, "forms_undetermined_limit_result": 4,
+    "check_pairs_used": 7,
+    "not_listed_form": 0, "not_listed_result": 0, "forms_not_listed_form": 0, "forms_not_listed_result": 0,
+    "alignment_size_used": 24, "aligned_cases": 3, "alignment_cost": 6, "alignment_worst": 16
+   },
+   "forms_that_differ": [
+    {"number": 3, "verdict": "undetermined", "reason": "limit", "limit_scope": "result", "may_be_incomplete": null, "pairs": null, "cost": null, "not_listed": null},
+    {"number": 4, "verdict": "undetermined", "reason": "limit", "limit_scope": "result", "may_be_incomplete": null, "pairs": null, "cost": null, "not_listed": null},
+    {"number": 5, "verdict": "undetermined", "reason": "limit", "limit_scope": "form", "may_be_incomplete": null, "pairs": null, "cost": null, "not_listed": null},
+    {"number": 6, "verdict": "undetermined", "reason": "limit", "limit_scope": "result", "may_be_incomplete": null, "pairs": null, "cost": null, "not_listed": null},
+    {"number": 7, "verdict": "undetermined", "reason": "limit", "limit_scope": "result", "may_be_incomplete": null, "pairs": null, "cost": null, "not_listed": null}
+   ],
+   "deviation_cases": ["R1", "R2"]
+  },
+  {
+   "name": "alignment at its values",
+   "events_file": "events.csv",
+   "budgets": {"check": {"per_form": 100000, "per_result": 10000000}, "alignment": {"per_form": 40, "per_result": 160}},
+   "result": {
+    "events": 28, "steps": 28, "other_events": {}, "cases": 11, "cases_without_steps": 0, "cases_with_other_events": 0,
+    "activities": 5, "activities_not_in_model": 2, "activities_not_in_log": 0, "forms": 7, "model_states": 8, "shortest_run": 3,
+    "conforming": 4, "deviating": 7, "deviating_may_be_incomplete": 2,
+    "undetermined_order": 0, "undetermined_limit_form": 0, "undetermined_limit_result": 0,
+    "forms_conforming": 2, "forms_deviating": 5, "forms_deviating_may_be_incomplete": 2,
+    "forms_undetermined_order": 0, "forms_undetermined_limit_form": 0, "forms_undetermined_limit_result": 0,
+    "check_pairs_used": 21,
+    "not_listed_form": 0, "not_listed_result": 0, "forms_not_listed_form": 0, "forms_not_listed_result": 0,
+    "alignment_size_used": 160, "aligned_cases": 11, "alignment_cost": 17, "alignment_worst": 61
+   },
+   "forms_that_differ": [],
+   "deviation_cases": ["Q1", "Q2", "R1", "R2", "T1", "U1", "V1"]
+  },
+  {
+   "name": "alignment: one short for one form",
+   "events_file": "events.csv",
+   "budgets": {"check": {"per_form": 100000, "per_result": 10000000}, "alignment": {"per_form": 39, "per_result": 160}},
+   "result": {
+    "events": 28, "steps": 28, "other_events": {}, "cases": 11, "cases_without_steps": 0, "cases_with_other_events": 0,
+    "activities": 5, "activities_not_in_model": 2, "activities_not_in_log": 0, "forms": 7, "model_states": 8, "shortest_run": 3,
+    "conforming": 4, "deviating": 7, "deviating_may_be_incomplete": 2,
+    "undetermined_order": 0, "undetermined_limit_form": 0, "undetermined_limit_result": 0,
+    "forms_conforming": 2, "forms_deviating": 5, "forms_deviating_may_be_incomplete": 2,
+    "forms_undetermined_order": 0, "forms_undetermined_limit_form": 0, "forms_undetermined_limit_result": 0,
+    "check_pairs_used": 21,
+    "not_listed_form": 2, "not_listed_result": 0, "forms_not_listed_form": 1, "forms_not_listed_result": 0,
+    "alignment_size_used": 120, "aligned_cases": 9, "alignment_cost": 13, "alignment_worst": 49
+   },
+   "forms_that_differ": [
+    {"number": 4, "verdict": "deviating", "reason": null, "limit_scope": null, "may_be_incomplete": false, "pairs": 4, "cost": null, "not_listed": "form"}
+   ],
+   "deviation_cases": ["R1", "R2", "T1", "U1", "V1"]
+  },
+  {
+   "name": "alignment: a form left out for the result, a later one still aligned",
+   "events_file": "events.csv",
+   "budgets": {"check": {"per_form": 100000, "per_result": 10000000}, "alignment": {"per_form": 40, "per_result": 60}},
+   "result": {
+    "events": 28, "steps": 28, "other_events": {}, "cases": 11, "cases_without_steps": 0, "cases_with_other_events": 0,
+    "activities": 5, "activities_not_in_model": 2, "activities_not_in_log": 0, "forms": 7, "model_states": 8, "shortest_run": 3,
+    "conforming": 4, "deviating": 7, "deviating_may_be_incomplete": 2,
+    "undetermined_order": 0, "undetermined_limit_form": 0, "undetermined_limit_result": 0,
+    "forms_conforming": 2, "forms_deviating": 5, "forms_deviating_may_be_incomplete": 2,
+    "forms_undetermined_order": 0, "forms_undetermined_limit_form": 0, "forms_undetermined_limit_result": 0,
+    "check_pairs_used": 21,
+    "not_listed_form": 0, "not_listed_result": 4, "forms_not_listed_form": 0, "forms_not_listed_result": 3,
+    "alignment_size_used": 56, "aligned_cases": 7, "alignment_cost": 7, "alignment_worst": 39
+   },
+   "forms_that_differ": [
+    {"number": 4, "verdict": "deviating", "reason": null, "limit_scope": null, "may_be_incomplete": false, "pairs": 4, "cost": null, "not_listed": "result"},
+    {"number": 6, "verdict": "deviating", "reason": null, "limit_scope": null, "may_be_incomplete": true, "pairs": 4, "cost": null, "not_listed": "result"},
+    {"number": 7, "verdict": "deviating", "reason": null, "limit_scope": null, "may_be_incomplete": false, "pairs": 1, "cost": null, "not_listed": "result"}
+   ],
+   "deviation_cases": ["R1", "R2", "T1"]
+  },
+  {
+   "name": "alignment: one short for the result",
+   "events_file": "events.csv",
+   "budgets": {"check": {"per_form": 100000, "per_result": 10000000}, "alignment": {"per_form": 40, "per_result": 159}},
+   "result": {
+    "events": 28, "steps": 28, "other_events": {}, "cases": 11, "cases_without_steps": 0, "cases_with_other_events": 0,
+    "activities": 5, "activities_not_in_model": 2, "activities_not_in_log": 0, "forms": 7, "model_states": 8, "shortest_run": 3,
+    "conforming": 4, "deviating": 7, "deviating_may_be_incomplete": 2,
+    "undetermined_order": 0, "undetermined_limit_form": 0, "undetermined_limit_result": 0,
+    "forms_conforming": 2, "forms_deviating": 5, "forms_deviating_may_be_incomplete": 2,
+    "forms_undetermined_order": 0, "forms_undetermined_limit_form": 0, "forms_undetermined_limit_result": 0,
+    "check_pairs_used": 21,
+    "not_listed_form": 0, "not_listed_result": 1, "forms_not_listed_form": 0, "forms_not_listed_result": 1,
+    "alignment_size_used": 128, "aligned_cases": 10, "alignment_cost": 12, "alignment_worst": 56
+   },
+   "forms_that_differ": [
+    {"number": 7, "verdict": "deviating", "reason": null, "limit_scope": null, "may_be_incomplete": false, "pairs": 1, "cost": null, "not_listed": "result"}
+   ],
+   "deviation_cases": ["Q1", "Q2", "R1", "R2", "T1", "U1"]
+  },
+  {
+   "name": "alignment: a form over its own budget is left out for the form",
+   "events_file": "events.csv",
+   "budgets": {"check": {"per_form": 100000, "per_result": 10000000}, "alignment": {"per_form": 32, "per_result": 32}},
+   "result": {
+    "events": 28, "steps": 28, "other_events": {}, "cases": 11, "cases_without_steps": 0, "cases_with_other_events": 0,
+    "activities": 5, "activities_not_in_model": 2, "activities_not_in_log": 0, "forms": 7, "model_states": 8, "shortest_run": 3,
+    "conforming": 4, "deviating": 7, "deviating_may_be_incomplete": 2,
+    "undetermined_order": 0, "undetermined_limit_form": 0, "undetermined_limit_result": 0,
+    "forms_conforming": 2, "forms_deviating": 5, "forms_deviating_may_be_incomplete": 2,
+    "forms_undetermined_order": 0, "forms_undetermined_limit_form": 0, "forms_undetermined_limit_result": 0,
+    "check_pairs_used": 21,
+    "not_listed_form": 2, "not_listed_result": 3, "forms_not_listed_form": 1, "forms_not_listed_result": 3,
+    "alignment_size_used": 24, "aligned_cases": 6, "alignment_cost": 6, "alignment_worst": 34
+   },
+   "forms_that_differ": [
+    {"number": 3, "verdict": "deviating", "reason": null, "limit_scope": null, "may_be_incomplete": true, "pairs": 4, "cost": null, "not_listed": "result"},
+    {"number": 4, "verdict": "deviating", "reason": null, "limit_scope": null, "may_be_incomplete": false, "pairs": 4, "cost": null, "not_listed": "form"},
+    {"number": 6, "verdict": "deviating", "reason": null, "limit_scope": null, "may_be_incomplete": true, "pairs": 4, "cost": null, "not_listed": "result"},
+    {"number": 7, "verdict": "deviating", "reason": null, "limit_scope": null, "may_be_incomplete": false, "pairs": 1, "cost": null, "not_listed": "result"}
+   ],
+   "deviation_cases": ["R1", "R2"]
+  }
+ ]
+}

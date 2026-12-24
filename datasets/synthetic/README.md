@@ -32,6 +32,7 @@ extraction horizon, giving right-censored cases whose truth is known.
 | [`dfg-fixtures/`](dfg-fixtures/README.md) | Directly-follows graphs calculated by hand (Phase 02) | Written by hand |
 | [`analytics-fixtures/`](analytics-fixtures/README.md) | Temporal metrics calculated by hand (Phase 04) | Written by hand |
 | [`variant-fixtures/`](variant-fixtures/README.md) | Variant groupings, comparisons and clusters calculated by hand (Phase 05) | Written by hand |
+| [`conformance-fixtures/`](conformance-fixtures/README.md) | Reference models, event logs and refused documents for conformance, calculated by hand (Phase 06) | Written by hand |
 
 A noisy folder holds the same 100 cases as its clean folder, some of them changed: each case
 with probability 0.2 (`skip`, `swap`, `repeat` or `insert` of a whole execution), and a few

@@ -1,0 +1,12 @@
+{
+  "name": "Q \" B \\ C \u0001",
+  "version": 1,
+  "model": {"sequence": [
+    {"activity": "Say \"yes\"\\\t\u0001\u001F"},
+    {"activity": "\b\f\n\r"},
+    {"activity": "Caf\u00e9"},
+    {"activity": "Cafe\u0301"},
+    {"choice": [{"activity": "Zeta"}, {"activity": "A\/B"}, {"activity": "Zeta"}]}
+  ]},
+  "format": "pulse-process-model"
+}

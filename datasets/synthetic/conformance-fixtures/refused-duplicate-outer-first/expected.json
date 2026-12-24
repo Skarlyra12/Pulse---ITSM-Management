@@ -1,0 +1,5 @@
+{
+ "description": "A repeated member of an object stands before a repeated member inside that object.",
+ "limits": {"max_bytes": 262144, "max_blocks": 1000, "max_depth": 32, "max_states": 10000, "max_field_length": 4096},
+ "refused": {"rule": "duplicate_member", "limit": null, "exceeded": null, "count": null, "position": ""}
+}

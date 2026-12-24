@@ -1,0 +1,5 @@
+{
+ "description": "Sixty-six open brackets under the default depth limit of 32.",
+ "limits": {"max_bytes": 262144, "max_blocks": 1000, "max_depth": 32, "max_states": 10000, "max_field_length": 4096},
+ "refused": {"rule": "too_deep", "limit": 32, "exceeded": null, "count": null, "position": null}
+}

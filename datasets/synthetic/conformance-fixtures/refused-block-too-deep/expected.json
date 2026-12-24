@@ -1,0 +1,5 @@
+{
+ "description": "Blocks nest one deeper than the limit: the first block past it is named.",
+ "limits": {"max_bytes": 262144, "max_blocks": 1000, "max_depth": 2, "max_states": 10000, "max_field_length": 4096},
+ "refused": {"rule": "too_deep", "limit": 2, "exceeded": null, "count": null, "position": "/model/optional/sequence/0"}
+}

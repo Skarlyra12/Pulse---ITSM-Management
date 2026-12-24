@@ -1,0 +1,69 @@
+{
+ "description": "One log twice, with another written order of its same-instant events: the same result, other records.",
+ "model": {
+  "name": "Incident management",
+  "format_version": 1,
+  "document": "{\"format\":\"pulse-process-model\",\"model\":{\"sequence\":[{\"activity\":\"Register incident\"},{\"activity\":\"Categorise\"},{\"activity\":\"Assign to group\"},{\"optional\":{\"repeat\":{\"activity\":\"Reassign\"}}},{\"optional\":{\"activity\":\"Escalate\"}},{\"activity\":\"Resolve\"},{\"optional\":{\"sequence\":[{\"activity\":\"Reopen\"},{\"activity\":\"Resolve\"}]}},{\"activity\":\"Close\"}]},\"version\":1}",
+  "blocks": 15, "activities": 8, "states": 9, "shortest_run": 5
+ },
+ "runs": [
+  {
+   "events_file": "events.csv",
+   "budgets": {"check": {"per_form": 100000, "per_result": 10000000}, "alignment": {"per_form": 1000000, "per_result": 20000000}},
+   "result": {
+    "events": 17, "steps": 17, "other_events": {}, "cases": 3, "cases_without_steps": 0, "cases_with_other_events": 0,
+    "activities": 9, "activities_not_in_model": 1, "activities_not_in_log": 3, "forms": 3, "model_states": 9, "shortest_run": 5,
+    "conforming": 0, "deviating": 3, "deviating_may_be_incomplete": 1,
+    "undetermined_order": 0, "undetermined_limit_form": 0, "undetermined_limit_result": 0,
+    "forms_conforming": 0, "forms_deviating": 3, "forms_deviating_may_be_incomplete": 1,
+    "forms_undetermined_order": 0, "forms_undetermined_limit_form": 0, "forms_undetermined_limit_result": 0,
+    "check_pairs_used": 15,
+    "not_listed_form": 0, "not_listed_result": 0, "forms_not_listed_form": 0, "forms_not_listed_result": 0,
+    "alignment_size_used": 216, "aligned_cases": 3, "alignment_cost": 4, "alignment_worst": 32
+   },
+   "activities": [
+    {"number": 1, "activity": "Assign to group", "in_model": true, "steps": 3, "extra": 0, "missing": 0, "extra_cases": 0, "missing_cases": 0},
+    {"number": 2, "activity": "Categorise", "in_model": true, "steps": 3, "extra": 0, "missing": 0, "extra_cases": 0, "missing_cases": 0},
+    {"number": 3, "activity": "Close", "in_model": true, "steps": 2, "extra": 0, "missing": 1, "extra_cases": 0, "missing_cases": 1},
+    {"number": 4, "activity": "Escalate", "in_model": true, "steps": 0, "extra": 0, "missing": 0, "extra_cases": 0, "missing_cases": 0},
+    {"number": 5, "activity": "Reassign", "in_model": true, "steps": 0, "extra": 0, "missing": 0, "extra_cases": 0, "missing_cases": 0},
+    {"number": 6, "activity": "Register incident", "in_model": true, "steps": 3, "extra": 0, "missing": 0, "extra_cases": 0, "missing_cases": 0},
+    {"number": 7, "activity": "Reopen", "in_model": true, "steps": 0, "extra": 0, "missing": 0, "extra_cases": 0, "missing_cases": 0},
+    {"number": 8, "activity": "Resolve", "in_model": true, "steps": 4, "extra": 1, "missing": 0, "extra_cases": 1, "missing_cases": 0},
+    {"number": 9, "activity": "Update ticket", "in_model": false, "steps": 2, "extra": 2, "missing": 0, "extra_cases": 2, "missing_cases": 0}
+   ],
+   "forms": [
+    {"number": 1, "steps": [6, 2, 1, 8, 8, 9, 3], "instants": [1, 1, 1, 3, 1], "step_count": 7, "cases": 1, "order_dependent": true,
+     "verdict": "deviating", "reason": null, "limit_scope": null, "may_be_incomplete": false, "pairs": 5,
+     "cost": 2, "move_kinds": [0, 0, 0, 0, 1, 1, 0], "move_activities": [6, 2, 1, 8, 8, 9, 3], "not_listed": null, "points": 10, "size": 90},
+    {"number": 2, "steps": [6, 2, 1, 8, 9, 3], "instants": [1, 1, 1, 2, 1], "step_count": 6, "cases": 1, "order_dependent": true,
+     "verdict": "deviating", "reason": null, "limit_scope": null, "may_be_incomplete": false, "pairs": 5,
+     "cost": 1, "move_kinds": [0, 0, 0, 0, 1, 0], "move_activities": [6, 2, 1, 8, 9, 3], "not_listed": null, "points": 8, "size": 72},
+    {"number": 3, "steps": [6, 2, 1, 8], "instants": [1, 1, 2], "step_count": 4, "cases": 1, "order_dependent": true,
+     "verdict": "deviating", "reason": null, "limit_scope": null, "may_be_incomplete": true, "pairs": 5,
+     "cost": 1, "move_kinds": [0, 0, 0, 0, 2], "move_activities": [6, 2, 1, 8, 3], "not_listed": null, "points": 6, "size": 54}
+   ],
+   "cases": [
+    {"case_id": "J1", "form_number": 3, "verdict": "deviating", "reason": null, "limit_scope": null, "may_be_incomplete": true, "other_events": 0},
+    {"case_id": "J2", "form_number": 2, "verdict": "deviating", "reason": null, "limit_scope": null, "may_be_incomplete": false, "other_events": 0},
+    {"case_id": "J3", "form_number": 1, "verdict": "deviating", "reason": null, "limit_scope": null, "may_be_incomplete": false, "other_events": 0}
+   ],
+   "deviations": [
+    {"case_id": "J1", "place": 5, "kind": "missing", "activity_number": 3, "event": null, "before_event": 4, "after_event": null},
+    {"case_id": "J2", "place": 5, "kind": "extra", "activity_number": 9, "event": 9, "before_event": null, "after_event": null},
+    {"case_id": "J3", "place": 5, "kind": "extra", "activity_number": 8, "event": 16, "before_event": null, "after_event": null},
+    {"case_id": "J3", "place": 6, "kind": "extra", "activity_number": 9, "event": 15, "before_event": null, "after_event": null}
+   ]
+  }
+ ],
+ "rewritten": {
+  "events_file": "events-rewritten.csv",
+  "same_as_first_run": ["budgets", "result", "activities", "forms", "cases"],
+  "deviations": [
+   {"case_id": "J1", "place": 5, "kind": "missing", "activity_number": 3, "event": null, "before_event": 3, "after_event": null},
+   {"case_id": "J2", "place": 5, "kind": "extra", "activity_number": 9, "event": 8, "before_event": null, "after_event": null},
+   {"case_id": "J3", "place": 5, "kind": "extra", "activity_number": 8, "event": 16, "before_event": null, "after_event": null},
+   {"case_id": "J3", "place": 6, "kind": "extra", "activity_number": 9, "event": 14, "before_event": null, "after_event": null}
+  ]
+ }
+}

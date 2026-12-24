@@ -1,0 +1,69 @@
+{
+ "description": "A case fitness of 0 beside an alignment fitness that does not exist.",
+ "model": {
+  "name": "A then B",
+  "format_version": 1,
+  "document": "{\"format\":\"pulse-process-model\",\"model\":{\"sequence\":[{\"activity\":\"A\"},{\"activity\":\"B\"}]},\"version\":1}",
+  "blocks": 3, "activities": 2, "states": 3, "shortest_run": 2
+ },
+ "runs": [
+  {
+   "events_file": "events.csv",
+   "budgets": {"check": {"per_form": 100000, "per_result": 10000000}, "alignment": {"per_form": 6, "per_result": 6}},
+   "result": {
+    "events": 1, "steps": 1, "other_events": {}, "cases": 1, "cases_without_steps": 0, "cases_with_other_events": 0,
+    "activities": 2, "activities_not_in_model": 0, "activities_not_in_log": 1, "forms": 1, "model_states": 3, "shortest_run": 2,
+    "conforming": 0, "deviating": 1, "deviating_may_be_incomplete": 1,
+    "undetermined_order": 0, "undetermined_limit_form": 0, "undetermined_limit_result": 0,
+    "forms_conforming": 0, "forms_deviating": 1, "forms_deviating_may_be_incomplete": 1,
+    "forms_undetermined_order": 0, "forms_undetermined_limit_form": 0, "forms_undetermined_limit_result": 0,
+    "check_pairs_used": 0,
+    "not_listed_form": 0, "not_listed_result": 0, "forms_not_listed_form": 0, "forms_not_listed_result": 0,
+    "alignment_size_used": 6, "aligned_cases": 1, "alignment_cost": 1, "alignment_worst": 3
+   },
+   "activities": [
+    {"number": 1, "activity": "A", "in_model": true, "steps": 1, "extra": 0, "missing": 0, "extra_cases": 0, "missing_cases": 0},
+    {"number": 2, "activity": "B", "in_model": true, "steps": 0, "extra": 0, "missing": 1, "extra_cases": 0, "missing_cases": 1}
+   ],
+   "forms": [
+    {"number": 1, "steps": [1], "instants": [1], "step_count": 1, "cases": 1, "order_dependent": false,
+     "verdict": "deviating", "reason": null, "limit_scope": null, "may_be_incomplete": true, "pairs": null,
+     "cost": 1, "move_kinds": [0, 2], "move_activities": [1, 2], "not_listed": null, "points": 2, "size": 6}
+   ],
+   "cases": [
+    {"case_id": "U1", "form_number": 1, "verdict": "deviating", "reason": null, "limit_scope": null, "may_be_incomplete": true, "other_events": 0}
+   ],
+   "deviations": [
+    {"case_id": "U1", "place": 2, "kind": "missing", "activity_number": 2, "event": null, "before_event": 1, "after_event": null}
+   ]
+  },
+  {
+   "events_file": "events.csv",
+   "budgets": {"check": {"per_form": 100000, "per_result": 10000000}, "alignment": {"per_form": 5, "per_result": 5}},
+   "result": {
+    "events": 1, "steps": 1, "other_events": {}, "cases": 1, "cases_without_steps": 0, "cases_with_other_events": 0,
+    "activities": 2, "activities_not_in_model": 0, "activities_not_in_log": 1, "forms": 1, "model_states": 3, "shortest_run": 2,
+    "conforming": 0, "deviating": 1, "deviating_may_be_incomplete": 1,
+    "undetermined_order": 0, "undetermined_limit_form": 0, "undetermined_limit_result": 0,
+    "forms_conforming": 0, "forms_deviating": 1, "forms_deviating_may_be_incomplete": 1,
+    "forms_undetermined_order": 0, "forms_undetermined_limit_form": 0, "forms_undetermined_limit_result": 0,
+    "check_pairs_used": 0,
+    "not_listed_form": 1, "not_listed_result": 0, "forms_not_listed_form": 1, "forms_not_listed_result": 0,
+    "alignment_size_used": 0, "aligned_cases": 0, "alignment_cost": 0, "alignment_worst": 0
+   },
+   "activities": [
+    {"number": 1, "activity": "A", "in_model": true, "steps": 1, "extra": 0, "missing": 0, "extra_cases": 0, "missing_cases": 0},
+    {"number": 2, "activity": "B", "in_model": true, "steps": 0, "extra": 0, "missing": 0, "extra_cases": 0, "missing_cases": 0}
+   ],
+   "forms": [
+    {"number": 1, "steps": [1], "instants": [1], "step_count": 1, "cases": 1, "order_dependent": false,
+     "verdict": "deviating", "reason": null, "limit_scope": null, "may_be_incomplete": true, "pairs": null,
+     "cost": null, "move_kinds": null, "move_activities": null, "not_listed": "form", "points": 2, "size": 6}
+   ],
+   "cases": [
+    {"case_id": "U1", "form_number": 1, "verdict": "deviating", "reason": null, "limit_scope": null, "may_be_incomplete": true, "other_events": 0}
+   ],
+   "deviations": []
+  }
+ ]
+}

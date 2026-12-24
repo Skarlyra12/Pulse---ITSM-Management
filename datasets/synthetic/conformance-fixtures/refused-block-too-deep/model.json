@@ -1,0 +1,1 @@
+{"format":"pulse-process-model","version":1,"name":"x","model":{"optional":{"sequence":[{"activity":"A"},{"activity":"B"}]}}}
