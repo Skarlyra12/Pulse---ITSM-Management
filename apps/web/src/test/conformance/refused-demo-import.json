@@ -1,0 +1,8 @@
+{
+  "type": "urn:pulse:problem:demo-read-only",
+  "title": "Read-only demo",
+  "status": 403,
+  "detail": "This is a read-only demo; changes are not accepted.",
+  "instance": "/api/v1/reference-models",
+  "request_id": "request"
+}
