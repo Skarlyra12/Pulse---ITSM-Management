@@ -146,7 +146,7 @@ The list: case, verdict with reason or mark, deviations, form line. Its filters 
 as a sentence: "Deviating cases that may be incomplete", "Cases with an extra Resolve".
 
 One case: its verdict sentence, its form, and its deviations, each with the record it names: "extra: Resolve,
-record 1,204" and "missing: Close, after record 1,207". When the case has events that are not steps: "*n* of its
+record 1204" and "missing: Close, after record 1207". When the case has events that are not steps: "*n* of its
 events are not completed activities and are not part of the check." A link "Events of this case" opens the events
 table for the case, whose "Record" column shows the same numbers. The page reads the case from the list of cases
 narrowed to its ID (`case_id`), and its deviations from the list of deviations narrowed the same way; a case ID
@@ -246,6 +246,46 @@ and no meaning changes).
   alike: a number link carries no label of its own that repeats or replaces words of the sentence.
 - *A value of `exceeded` that the page does not know:* "The model is too large to build: a limit of *n* was
   passed." It never breaks the page.
+
+**Made exact for the forms, the alignments and the cases** (coordinator, 2026-12-24, on questions of the second
+interface task; no number and no meaning changes).
+
+- *An instant is never split.* In an alignment line an instant stays one item, its steps in name order as on the
+  form line, each with its word when it is extra. A missing move that the alignment places between two moves of
+  the same instant is written inside that item, after its steps: "A + B + missing: X". Two items would say that
+  one step of the instant came before the other, which the log does not record (owner, G1). A missing move between
+  two instants, before the first or after the last is an item of its own.
+- *Where a missing step is placed, on one form.* Three places: "missing: X, before Y, at the start", "missing: X,
+  between Y and Z", "missing: X, after Y, at the end". A neighbour is named as its instant, as the line shows it
+  ("between A + B and C"). When the step before and the step after are of the same instant: "missing: X, among
+  A + B".
+- *Where a missing step is placed, on one case:* "missing: X, before record *b*", "missing: X, between record *a*
+  and record *b*", "missing: X, after record *a*", with the two records as the API gives them. The page of one case
+  does not know whether two records share an instant; the sentence under the list says what the explanation does
+  not say.
+- *An extra step on one form:* "extra: X" when the form holds the activity once; otherwise its ordinal among the
+  steps of that activity in the order of the form line: "extra: the second X". Words up to "ninth", then "the 10th
+  X". On one case the record names the step and there is no ordinal.
+- *A record number* is written as the events table writes it, without a separator: it names a record and is not a
+  quantity.
+- *The verdict cell of a list:* "Conforming", "Deviating, may be incomplete", "Deviating, cannot be completed",
+  "Undetermined, order not recorded", "Undetermined, not checked: limit for one form", "Undetermined, not checked:
+  limit for all checks", "Not assessed". *The deviations cell* of a form or case whose deviations are not listed:
+  "not listed: limit for one explanation" or "not listed: limit for all explanations"; of a conforming one it is
+  empty, not a zero.
+- *The links above the forms table* are labels with their numbers, the whole of "Conforming: 6" being the link:
+  no sentence stands around them, so the label belongs to the link. All are always shown, zero counts included; the
+  one in force is marked as current. They are: All forms; Conforming; Deviating; Deviating, may be incomplete;
+  Deviating, cannot be completed; Undetermined; Undetermined, order not recorded; Undetermined, not checked. The
+  last is the sum of both scopes, and the list of forms with the reason `limit` has its length.
+- *The narrowing of the cases list as a sentence:* "All cases", "Conforming cases", "Deviating cases", "Deviating
+  cases that may be incomplete", "Deviating cases that cannot be completed", "Undetermined cases", "Undetermined
+  cases: order not recorded", "Undetermined cases: not checked" (with a scope: ", limit for one form" or ", limit
+  for all checks"), "Deviating cases whose deviations are not listed" (with a scope: ": limit for one explanation"
+  or ": limit for all explanations"), "Cases with events that are not completed activities", "Cases without a
+  completed activity", "Cases of form 26", "Cases with an extra Resolve", "Cases with a missing Close". Two
+  narrowings are joined in the order verdict, form, activity: "Deviating cases of form 26". On one form: "26 cases
+  have this form", the number a link.
 
 **Never.** An undetermined case is never counted or coloured as conforming. "Fits", "valid", "correct", "error" and
 "violation" are not used for a case; "deviation" is used only for an extra or missing step of a deviating case. A
