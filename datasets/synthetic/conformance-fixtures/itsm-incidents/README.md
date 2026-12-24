@@ -69,9 +69,9 @@ begins another comes first. So I2/I3 is 1, I5 is 2; I4 (fourth instant Reassign)
 is 4.
 
 **Totals.** Cases 5 = 1 conforming + 3 deviating (2 marked) + 1 undetermined. Events 29 = 6+4+4+10+5,
-all steps. Pairs used: the two forms with two admissible orders, 5 + 6 = 11. Sizes, "its points
-times the states of the model": form 1 has points 1 + 3 (inside {G, C}) + 1 + 1 = 6, times 9 = 54;
-form 4 has 7 points, 63; used 117. Alignment fitness is over I4 and the three deviating cases: 4
+all steps. Pairs used: the two forms with two admissible orders, 5 + 6 = 11. Sizes (ADR-0046):
+"The unit is the **size** of a form: its points (ADR-0045) times the states of the model." Form 1
+has points 1 + 3 (inside {G, C}) + 1 + 1 = 6, times 9 = 54; form 4 has 7 points, 63; used 117. Alignment fitness is over I4 and the three deviating cases: 4
 cases, costs 0+1+1+1 = 3, worst costs "its steps + the shortest run": 15 (I4) + 11 (I1) + 9 + 9 = 44.
 Case fitness: 1 of 4 decided. Per activity: Close missing in I2 and I3; Resolve extra in I1. Steps
 per activity add to 29: 5, 5, 3, 1, 2, 5, 1, 7.

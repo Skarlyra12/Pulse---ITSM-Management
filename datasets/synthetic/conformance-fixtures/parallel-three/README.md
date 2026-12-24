@@ -23,6 +23,6 @@ sets still to come and there are 3 + 3·2 + 3 = 12 transitions. No two have the 
 **Form order.** (A, B) as a list begins (A, B, C), so the forms of P3 and P2 come before P1's; P3's
 form begins P2's form, so it is first.
 
-**Totals.** Pairs used 4 + 4 + 8 = 16. Sizes, "its points times the states of the model": 4 points
-× 8 = 32 and (1 + 3 + 1) × 8 = 40, in all 72. Alignment fitness: costs 0 + 2 + 1 = 3, worst 6 + 6 +
-5 = 17.
+**Totals.** Pairs used 4 + 4 + 8 = 16. Sizes (ADR-0046): "The unit is the **size** of a form: its
+points (ADR-0045) times the states of the model." So 4 points × 8 = 32 and (1 + 3 + 1) × 8 = 40,
+in all 72. Alignment fitness: costs 0 + 2 + 1 = 3, worst 6 + 6 + 5 = 17.

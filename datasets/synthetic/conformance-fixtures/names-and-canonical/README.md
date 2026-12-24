@@ -34,6 +34,11 @@ states, shortest run 5 (S, X, P, Q, then B or Z).
 normalisation." The log has `Café` (one character é), Zeta and A/B, which are model activities, and
 `café`, `zeta` and `Zeta ` (a space at the end), which are not. No step is `Cafe\u0301`.
 
+**This log is given to the engine directly.** The platform's import trims outer whitespace from
+every activity name, so the step whose name ends with a space cannot arrive through the API with
+that name. ADR-0044 compares names exactly, so the fixture is right for the engine. A test of the
+API must not load it.
+
 Records: M1 1 and 2, M2 3 to 5, M3 6 and 7. No run begins with any first step, so all three cases
 are `cannot_be_completed`.
 

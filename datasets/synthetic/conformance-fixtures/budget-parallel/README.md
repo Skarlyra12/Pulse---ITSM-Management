@@ -30,7 +30,7 @@ turn (S1); 3 is {A, B} (T1); 4 is {A, B}, A (Q1, Q2); 5 is {A, B, C} (P1 to P3);
 
 ADR-0046, with *p* pairs, *F* per form, *r* left of *R*: decided if *p* ≤ *F* and *p* ≤ *r*
 (*r* − *p*); scope `form` if *p* > *F* and *F* ≤ *r* (*r* − *F*); otherwise scope `result`, "for
-this form and every later form with more than one admissible order. The check stops".
+this form **and for every later form with more than one admissible order**. The check stops".
 
 | F, R | Walk: form (left after it) | Pairs used |
 | --- | --- | --- |

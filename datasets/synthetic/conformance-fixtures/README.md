@@ -12,7 +12,7 @@ changes their own side to agree.
 
 ## The folders
 
-A folder is one of two kinds.
+There are 83 folders: 15 logs and 68 documents only. A folder is one of two kinds.
 
 | Kind | Files |
 | --- | --- |
@@ -56,7 +56,7 @@ Three folders give the columns only: `budget-parallel` has the model of `paralle
 `deviating-unlisted` has the sequence of A and B, listed in `accepted-blocks-at-limit`.
 
 In the expressions, `r·s` is a sequence, `{x | y}` alternatives, `r*` any number of runs of `r`,
-`[x ‖ y]` parts in parallel and `ε` the empty run. How an expression is written here, and the order
+`[x ‖ y]` parts in parallel and `ε` the empty run; round brackets group a sequence under `*`. How an expression is written here, and the order
 of the list, are notes for the reader: no rule gives built states an order.
 
 ### `runs`
@@ -85,8 +85,9 @@ rows above them:
 - in `result`, each count of cases or forms counts those rows with that verdict, reason, scope or
   mark.
 
-`points` and `size` on a form are **not stored columns**. They show the size of ADR-0045, "its points
-times the states of the model", which the alignment budget takes.
+`points` and `size` on a form are **not stored columns**. They show the size that the alignment
+budget takes. ADR-0046: "The unit is the **size** of a form: its points (ADR-0045) times the states
+of the model."
 
 Both fitness figures are given by their whole numbers: case fitness is `conforming` over
 `conforming + deviating`, and alignment fitness is `1 − alignment_cost / alignment_worst` over
@@ -116,22 +117,23 @@ The first column is the list of the plan, section 8, then what the task specific
 | Activity and sequence blocks | `itsm-incidents`, `onboarding-parallel`, `choice-after-a`, `activity-in-two-branches` |
 | Choice | `choice-after-a`, `beginning-or-end`, `budget-two-orders`, `empty-run`, `names-and-canonical` |
 | Parallel | `onboarding-parallel`, `parallel-three`, `activity-in-two-branches`, `empty-run` |
-| Repeat | `itsm-incidents`, `onboarding-parallel` |
+| Repeat | `itsm-incidents`, `onboarding-parallel`; of a block longer than one activity: `accepted-repeat-of-a-sequence` |
 | Optional | `itsm-incidents`, `empty-run` |
 | Normalisation, the empty run | `empty-run`, `names-and-canonical` |
 | An activity in several blocks | `activity-in-two-branches`, `itsm-incidents` (Resolve) |
 | Rule 1, `too_large` | `refused-too-large`, `accepted-bytes-at-limit` |
 | Rule 2, `not_json` | `refused-not-json-cut-short`, `refused-not-json-two-values`, `refused-not-json-nan`, `refused-not-utf8` |
 | Rule 3, `duplicate_member` | `refused-duplicate-member`, `refused-duplicate-escaped-name`, `refused-duplicate-inside-unknown-member`, `refused-duplicate-inside-unknown-block-member` |
-| Rule 4, `wrong_shape` | `refused-top-not-object`, `refused-member-missing`, `refused-member-unknown`, `refused-version-text`, `refused-version-boolean`, `refused-block-two-kinds`, `refused-block-unknown-kind`, `refused-activity-not-string`, `refused-list-not-array`, `refused-block-not-object` |
+| Rule 4, `wrong_shape` | `refused-top-not-object`, `refused-member-missing`, `refused-member-unknown`, `refused-version-text`, `refused-version-boolean`, `refused-block-two-kinds`, `refused-block-unknown-kind`, `refused-activity-not-string`, `refused-list-not-array`, `refused-block-not-object`, `refused-format-not-string`, `refused-name-not-string`, `refused-model-not-object`, `refused-repeat-not-object`, `refused-optional-not-object`, `refused-block-without-member` |
 | Rule 5, `unsupported_format` | `refused-format-other`, `refused-version-two`, `refused-version-fraction`, `refused-version-exponent` |
-| Rule 6, `invalid_name` | `refused-name-empty`, `refused-name-too-long`, `refused-name-nul`, `refused-activity-too-long`, `refused-activity-nul`, `refused-activity-surrogate`, `accepted-name-at-limit`, `accepted-activity-at-limit` |
+| Rule 6, `invalid_name` | `refused-name-empty`, `refused-name-too-long`, `refused-name-nul`, `refused-activity-too-long`, `refused-activity-nul`, `refused-activity-surrogate`, `refused-name-surrogate`, `accepted-name-at-limit`, `accepted-activity-at-limit` |
 | Rule 7, `too_many_blocks` | `refused-blocks-one-over`, `accepted-blocks-at-limit` |
 | Rule 8, `too_deep`, a block past the limit | `refused-block-too-deep`, `refused-too-deep-in-two-places` |
 | Rule 9, `empty_block` | `refused-empty-block`, `refused-empty-block-in-two-places` |
 | Rule 10, `empty_repetition` | `refused-empty-repetition`, `refused-empty-repetition-in-two-places` |
 | Rule 8, `too_deep`, found before parsing | `refused-nesting-before-parsing`, `refused-nesting-under-the-default-limit`, `refused-nesting-at-the-count-limit`, `accepted-brackets-in-a-name`, `accepted-blocks-at-limit` (a depth at the limit) |
 | Rule 11, `too_many_states` | `refused-built-states`, `accepted-states-at-limit`, `refused-transitions`, `accepted-transitions-at-limit` |
+| Rule 11 counts built states, not states | `refused-itsm-at-nine-built-states`, `accepted-itsm-at-ten-built-states` |
 | A document that breaks two rules | `refused-too-large-and-not-json`, `refused-shape-before-format`, `refused-format-and-version`, `refused-blocks-before-empty`, `refused-empty-block-before-repetition` |
 | A rule broken in two places | `refused-duplicate-in-two-places`, `refused-duplicate-outer-first`, `refused-shape-in-two-places`, `refused-shape-outer-first`, `refused-names-in-two-places`, `refused-too-deep-in-two-places`, `refused-empty-block-in-two-places`, `refused-empty-repetition-in-two-places` |
 | The version written as text, as `1.0` | `refused-version-text`, `refused-version-fraction` |
@@ -150,3 +152,4 @@ The first column is the list of the plan, section 8, then what the task specific
 | Fitness with an empty population | `empty-populations`, `deviating-unlisted` |
 | The five worked examples of ADR-0045 | 1 and 2 in `itsm-incidents`, 3 in `onboarding-parallel`, 4 in `choice-after-a`, 5 in `parallel-three` |
 | One log twice, with another order of its same-instant events | `same-instant-rewritten` |
+| One instant written with two offsets; two instants one microsecond apart | `offsets-and-microseconds` |

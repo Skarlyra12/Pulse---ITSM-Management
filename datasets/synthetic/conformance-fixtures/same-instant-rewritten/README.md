@@ -2,8 +2,9 @@
 
 The ITSM model of ADR-0044 (see [itsm-incidents](../itsm-incidents/README.md) for its states).
 `events-rewritten.csv` holds the same events as `events.csv`, with another written order inside an
-instant. ADR-0046: "Everything that the forms decide is equal ... Only the event positions in the
-deviation rows can differ".
+instant. ADR-0046: "Everything that the forms decide is equal: every total, and the tables of
+activities, forms and cases, row for row." and "Only the event positions in the deviation rows can
+differ, because a position belongs to the file".
 
 Records, `events.csv`: J1 1 to 4, J2 5 to 10, J3 11 to 17. The rewritten file keeps these ranges.
 
@@ -11,7 +12,8 @@ Records, `events.csv`: J1 1 to 4, J2 5 to 10, J3 11 to 17. The rewritten file ke
   one hour and no Close". The order Assign, Resolve is a beginning of a run, the other is not; neither
   is a run: `deviating`, `may_be_incomplete`. Pairs: start, after G, after C, {Assign}, {Assign,
   Resolve} = 5. Cost 1: Close missing after Resolve. The record before it is Resolve: **record 4**, or
-  **3** in the rewritten file ("it is the fourth record of the case ... it is the third").
+  **3** in the rewritten file. ADR-0045: "Written "Assign, Resolve", the Resolve is the fourth record
+  of the case; written "Resolve, Assign", it is the third."
 - **J2** has {Resolve, Update ticket} at one instant. Update ticket is not in the model, so no order
   is a beginning: `cannot_be_completed`. Pairs: start, G, C, A, {Resolve} = 5 (after Update ticket
   nothing is reached, and Close is never read). Cost 1: Update ticket extra. `synchronous` before
