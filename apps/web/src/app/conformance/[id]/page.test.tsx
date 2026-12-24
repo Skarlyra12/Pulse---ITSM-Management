@@ -3,7 +3,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { apiGet } from "@/lib/api";
 import { WHAT_A_VERDICT_SAYS } from "@/lib/conformance";
+import decided from "@/test/conformance/result-all-decided.json";
 import limited from "@/test/conformance/result-limited.json";
+import populations from "@/test/conformance/result-populations.json";
+import undecided from "@/test/conformance/result-undecided.json";
 import result from "@/test/conformance/result.json";
 
 import ResultPage from "./page";
@@ -117,6 +120,47 @@ describe("the result page", () => {
     expect(within(fitness).getByRole("link", { name: "6 deviating cases that are not counted" }).getAttribute("href")).toBe(
       `/conformance/${limited.id}/cases?not_listed=result`,
     );
+  });
+
+  it("shows the sentence, then the range, where no case could be decided", async () => {
+    await renderPage(ok(undecided));
+    expect([...region("Fitness").querySelectorAll("p")].map(plain)).toEqual([
+      "No case could be decided, so there is no fitness figure.",
+      "Counting the 1 undetermined case either way, between 0 and 1 of the 1 case with a completed activity conforms.",
+    ]);
+  });
+
+  it("states the rate and, apart from it, that no case is undetermined", async () => {
+    await renderPage(ok(decided));
+    expect([...region("Fitness").querySelectorAll("p")].map(plain)).toEqual([
+      "Case fitness: 100 of 100 decided cases conform.",
+      "No case is undetermined, so this is also the share of all cases with a completed activity.",
+      "Alignment fitness: 0 changes of at most 936 over the same 100 cases.",
+    ]);
+    expect(plain(region("Verdicts"))).toContain("Of those 100: 100 conform. 0 deviate:");
+  });
+
+  it("says each thing that is not assessed, with its cases and activities linked", async () => {
+    await renderPage(ok(populations));
+    const base = `/conformance/${populations.id}`;
+    const section = region("What is not assessed");
+    expect(within(section).getAllByRole("listitem").map(plain)).toEqual([
+      "1 case has no completed activity",
+      "2 events are not steps: 1 schedule, 1 start, in 2 cases",
+      "The model does not name 1 activity of the log",
+      "The log never has 1 activity of the model",
+    ]);
+    expect(hrefs(section).map(([, href]) => href)).toEqual([
+      `${base}/cases?verdict=without_steps`,
+      `${base}/cases?with_other_events=true`,
+      `${base}/activities?in_model=false`,
+      `${base}/activities?in_log=false`,
+    ]);
+    // Only the cases that have a list of their length are links.
+    expect(plain(region("Verdicts").querySelector("p")!)).toContain(
+      "Of 3 cases, 2 have a completed activity and 1 has none. Of those 2: 1 conforms. 1 deviates:",
+    );
+    expect(within(region("Verdicts")).queryByRole("link", { name: "2 with a completed activity" })).toBeNull();
   });
 
   it("marks a result of an earlier version", async () => {

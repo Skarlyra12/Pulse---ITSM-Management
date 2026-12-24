@@ -48,7 +48,7 @@ export function ConformanceSection({
                       {result.current ? "" : " (older version)"}
                     </th>
                     <td className={ui.mono}>{instant(result.created_at)}</td>
-                    <td>{summaryWords(result)}</td>
+                    <td className={styles.figures}>{summaryWords(result)}</td>
                   </tr>
                 ))}
               </tbody>

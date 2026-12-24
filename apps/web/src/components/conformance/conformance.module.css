@@ -19,10 +19,15 @@
   overflow-wrap: anywhere;
 }
 
+.answer,
+.lines,
+.figures {
+  font-variant-numeric: tabular-nums;
+}
+
 .answer a,
 .lines a {
   color: var(--ink);
-  font-variant-numeric: tabular-nums;
 }
 
 .head {

@@ -9,7 +9,11 @@ import { RequestConformance } from "@/app/datasets/[id]/RequestConformance";
 import ConformanceJobPage from "@/app/conformance-jobs/[id]/page";
 import { apiGet, type ConformanceJob, type ReferenceModel } from "@/lib/api";
 import { ApiProblem, callApi } from "@/lib/client";
+import refusedByJob from "@/test/conformance/delete-refused-live-job.json";
+import refusedByResult from "@/test/conformance/delete-refused-result.json";
 import completed from "@/test/conformance/job-completed.json";
+import liveJob from "@/test/conformance/model-with-live-job.json";
+import withResult from "@/test/conformance/model-with-result.json";
 import failed from "@/test/conformance/job-failed.json";
 import pending from "@/test/conformance/job-pending.json";
 import allModels from "@/test/conformance/model-list-all.json";
@@ -241,13 +245,27 @@ describe("deleting a model", () => {
     expect(screen.getByRole("alert").textContent).toBe(DEMO);
   });
 
-  it("reads the page again when something has named the model since", async () => {
-    vi.mocked(callApi).mockRejectedValue(
-      new ApiProblem(409, "Reference model in use", undefined, "urn:pulse:problem:reference-model-in-use", "r"),
-    );
-    show();
-    await confirm();
-    expect(refresh).toHaveBeenCalled();
+  it.each([refusedByResult, refusedByJob])(
+    "says why, and reads the page again, when something has named the model since %#",
+    async (body) => {
+      vi.mocked(callApi).mockRejectedValue(new ApiProblem(409, body.title, body.detail, body.type, "r"));
+      show();
+      await confirm();
+      expect(screen.getByRole("alert").textContent).toBe(`${body.title}: ${body.detail}`);
+      expect(refresh).toHaveBeenCalled();
+    },
+  );
+
+  it.each([
+    [
+      withResult,
+      "This model has 1 result. A result leaves only with its dataset, so the model cannot be deleted before them.",
+    ],
+    [liveJob, "A check against this model is waiting or running, so the model cannot be deleted yet."],
+  ])("has no button while something names it %#", (named, sentence) => {
+    render(<DeleteModel model={named as ReferenceModel} />);
+    expect(screen.getByText(sentence)).toBeTruthy();
+    expect(screen.queryByRole("button")).toBeNull();
   });
 });
 
