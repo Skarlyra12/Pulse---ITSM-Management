@@ -58,6 +58,12 @@ Small local commits on the task branch and a handoff report in the format of `do
 - A page of T12a would have to change beyond the forms table.
 
 ## Route
-Obtained with `scripts/agent_routing.py` when the task starts, and recorded here then.
+Obtained with `scripts/agent_routing.py` on 2026-12-24: tier medium (product code in web; governed by architecture decisions); engineer and the Claude independent-reviewer; Codex not needed; no skill; retrieval off (this spec names its ADRs). The coordinator runs the gates on the delivered commit. After the merge the map status is read; a stale map is refreshed at the end of the phase (T17). It runs in the session that wrote T12a.
+
+From the tasks before this one (coordinator, 2026-12-24):
+
+- The cost of a form is the number of its alignment moves that are not synchronous; the alignment list also holds the synchronous moves.
+- On the list of cases, `activity` without `kind` (or the reverse) is refused; `limit_scope` with another verdict or with `reason=order` gives an empty page; a form reference carries the whole array of instants and only `first_steps` is cut at 30.
+- What the review of T12a settled holds here too: a link's name is its number, without an aria-label; every sentence is asserted whole against the specification; each sum made in the browser is asserted with a value above zero.
 
 Placement: this machine (local), set up on this machine.
