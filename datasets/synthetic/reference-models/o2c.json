@@ -1,0 +1,11 @@
+{"format": "pulse-process-model", "version": 1, "name": "Order to cash",
+ "model": {"sequence": [
+   {"activity": "Create order"},
+   {"choice": [
+     {"sequence": [{"activity": "Check credit"}, {"activity": "Reject order"}]},
+     {"sequence": [
+       {"optional": {"activity": "Check credit"}},
+       {"activity": "Approve order"}, {"activity": "Pick goods"}, {"activity": "Ship goods"},
+       {"activity": "Send invoice"},
+       {"optional": {"repeat": {"activity": "Send payment reminder"}}},
+       {"activity": "Receive payment"}]}]}]}}
