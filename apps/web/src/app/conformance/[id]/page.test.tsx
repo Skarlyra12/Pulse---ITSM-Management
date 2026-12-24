@@ -1,8 +1,10 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { apiGet } from "@/lib/api";
-import { WHAT_A_VERDICT_SAYS } from "@/lib/conformance";
+import { callApi } from "@/lib/client";
+import { STEPS_AT_ONE_INSTANT, WHAT_A_VERDICT_SAYS } from "@/lib/conformance";
+import forms from "@/test/conformance/forms-first-page.json";
 import decided from "@/test/conformance/result-all-decided.json";
 import limited from "@/test/conformance/result-limited.json";
 import nobodyAligned from "@/test/conformance/result-nobody-aligned.json";
@@ -20,18 +22,28 @@ const notFound = vi.fn(() => {
 });
 vi.mock("next/navigation", () => ({ notFound: () => notFound() }));
 vi.mock("@/lib/api", () => ({ apiGet: vi.fn() }));
+vi.mock("@/lib/client", async (original) => ({ ...(await original<object>()), callApi: vi.fn() }));
+
+beforeEach(() => {
+  vi.mocked(callApi).mockResolvedValue(forms);
+});
 
 afterEach(() => {
   cleanup();
   vi.mocked(apiGet).mockReset();
+  vi.mocked(callApi).mockReset();
 });
 
 const ok = (data: unknown) => ({ kind: "ok" as const, data });
 
-async function renderPage(found: unknown, dataset: unknown = ok({ name: "Noisy ITSM", version: 1 })) {
+async function renderPage(
+  found: unknown,
+  dataset: unknown = ok({ name: "Noisy ITSM", version: 1 }),
+  query: Record<string, string> = {},
+) {
   vi.mocked(apiGet).mockImplementation((async (path: string) =>
     path.includes("/datasets/") ? dataset : found) as typeof apiGet);
-  render(await ResultPage({ params: Promise.resolve({ id: "r" }) }));
+  render(await ResultPage({ params: Promise.resolve({ id: "r" }), searchParams: Promise.resolve(query) }));
 }
 
 const region = (name: string) => screen.getByRole("region", { name });
@@ -249,6 +261,94 @@ describe("the result page", () => {
   it("marks a result of an earlier version", async () => {
     await renderPage(ok(notCurrent));
     expect(screen.getByText(/from an earlier version of this code/)).toBeTruthy();
+  });
+
+  it("links above the forms table to each narrowing, with the number of forms the result stores", async () => {
+    await renderPage(ok(result));
+    const list = screen.getByRole("list", { name: "Narrow the forms" });
+    expect(within(list).getAllByRole("listitem").map((item) => item.textContent)).toEqual([
+      "All forms: 34",
+      "Conforming: 6",
+      "Deviating: 22",
+      "May be incomplete: 4",
+      "Cannot be completed: 18",
+      "Undetermined: 6",
+      "Order not recorded: 6",
+      "Not checked: 0",
+    ]);
+    const at = `/conformance/${result.id}`;
+    expect(hrefs(list).map(([, href]) => href)).toEqual([
+      `${at}#forms`,
+      `${at}?verdict=conforming#forms`,
+      `${at}?verdict=deviating#forms`,
+      `${at}?verdict=deviating&may_be_incomplete=true#forms`,
+      `${at}?verdict=deviating&may_be_incomplete=false#forms`,
+      `${at}?verdict=undetermined#forms`,
+      `${at}?verdict=undetermined&reason=order#forms`,
+      `${at}?verdict=undetermined&reason=limit#forms`,
+    ]);
+    expect(within(list).getAllByRole("link")[0]!.getAttribute("aria-current")).toBe("page");
+    expect(vi.mocked(callApi).mock.calls[0]![0]).toBe(`/api/v1/conformance-results/${result.id}/forms?limit=50`);
+    expect(screen.getByRole("link", { name: "Deviations by activity" }).getAttribute("href")).toBe(`${at}/activities`);
+  });
+
+  it("sums the forms not checked over both scopes", async () => {
+    await renderPage(ok(limited));
+    const list = screen.getByRole("list", { name: "Narrow the forms" });
+    const notChecked = limited.verdicts.undetermined.limit_form.forms + limited.verdicts.undetermined.limit_result.forms;
+    expect(notChecked).toBe(11);
+    expect(within(list).getAllByRole("listitem").at(-1)!.textContent).toBe("Not checked: 11");
+  });
+
+  it("lists each form with its line, verdict, cases and deviations", async () => {
+    await renderPage(ok(result));
+    const rows = within(await screen.findByRole("table")).getAllByRole("row");
+    const cells = (row: HTMLElement) => [...row.children].map((cell) => cell.textContent);
+    expect(cells(rows[1]!)).toEqual([
+      "Form27",
+      "Register incidentCategoriseAssign to groupResolveClose",
+      "Conforming",
+      "Cases30",
+      "",
+    ]);
+    expect(cells(rows[2]!)).toEqual([
+      "Form15",
+      "Categorise + Register incident at the same instantAssign to groupResolveClose",
+      "Undetermined, order not recorded",
+      "Cases10",
+      "",
+    ]);
+    expect(cells(rows[8]!)[2]).toBe("Deviating, may be incomplete");
+    expect(cells(rows[9]!)[2]).toBe("Deviating, cannot be completed");
+    const at = `/conformance/${result.id}`;
+    expect(hrefs(rows[8]!)).toEqual([
+      ["26", `${at}/forms/26`],
+      ["3", `${at}/cases?form=26`],
+      ["1", `${at}/forms/26#alignment`],
+    ]);
+    expect(screen.getAllByText(STEPS_AT_ONE_INSTANT)).toHaveLength(1);
+  });
+
+  it("narrows the forms by the address, and loads none when it cannot be read", async () => {
+    await renderPage(ok(result), undefined, { verdict: "deviating", may_be_incomplete: "true" });
+    expect(vi.mocked(callApi).mock.calls[0]![0]).toBe(
+      `/api/v1/conformance-results/${result.id}/forms?verdict=deviating&may_be_incomplete=true&limit=50`,
+    );
+    const current = screen.getByRole("list", { name: "Narrow the forms" }).querySelector("[aria-current]")!;
+    expect(current.textContent).toBe("4");
+    cleanup();
+    vi.mocked(callApi).mockClear();
+    await renderPage(ok(result), undefined, { verdict: "secret", reason: "order" });
+    expect(screen.getByRole("alert").textContent).toBe("This address cannot be read. Correct verdict");
+    expect(callApi).not.toHaveBeenCalled();
+  });
+
+  it("says the scope of a limit that the forms were narrowed to", async () => {
+    await renderPage(ok(limited), undefined, { not_listed: "result" });
+    expect(screen.getByText("Deviating forms left out by the limit for all explanations of this result")).toBeTruthy();
+    cleanup();
+    await renderPage(ok(limited), undefined, { reason: "limit", limit_scope: "form" });
+    expect(screen.getByText("Forms left out by the limit for one form")).toBeTruthy();
   });
 
   it("shows a message while the API is unavailable, and is not found for a deleted dataset", async () => {
