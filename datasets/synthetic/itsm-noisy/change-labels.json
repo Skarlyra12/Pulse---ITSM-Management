@@ -1,0 +1,333 @@
+{
+ "generator": "pulse-synth/1+changes/1",
+ "seed": 20261214,
+ "rate": 0.2,
+ "changes": [
+  {
+   "case_id": "INC-000001",
+   "operator": "skip",
+   "position": 1,
+   "activities": [
+    "Register incident"
+   ],
+   "new_time": null,
+   "planted": false
+  },
+  {
+   "case_id": "INC-000002",
+   "operator": "skip",
+   "position": 3,
+   "activities": [
+    "Assign to group"
+   ],
+   "new_time": null,
+   "planted": true
+  },
+  {
+   "case_id": "INC-000003",
+   "operator": "insert",
+   "position": 3,
+   "activities": [
+    "Reopen"
+   ],
+   "new_time": true,
+   "planted": false
+  },
+  {
+   "case_id": "INC-000004",
+   "operator": "skip",
+   "position": 5,
+   "activities": [
+    "Close"
+   ],
+   "new_time": null,
+   "planted": true
+  },
+  {
+   "case_id": "INC-000005",
+   "operator": "repeat",
+   "position": 2,
+   "activities": [
+    "Categorise"
+   ],
+   "new_time": true,
+   "planted": true
+  },
+  {
+   "case_id": "INC-000005",
+   "operator": "skip",
+   "position": 4,
+   "activities": [
+    "Resolve"
+   ],
+   "new_time": null,
+   "planted": true
+  },
+  {
+   "case_id": "INC-000007",
+   "operator": "swap",
+   "position": 3,
+   "activities": [
+    "Assign to group",
+    "Resolve"
+   ],
+   "new_time": null,
+   "planted": false
+  },
+  {
+   "case_id": "INC-000010",
+   "operator": "skip",
+   "position": 4,
+   "activities": [
+    "Escalate"
+   ],
+   "new_time": null,
+   "planted": true
+  },
+  {
+   "case_id": "INC-000012",
+   "operator": "skip",
+   "position": 8,
+   "activities": [
+    "Close"
+   ],
+   "new_time": null,
+   "planted": false
+  },
+  {
+   "case_id": "INC-000013",
+   "operator": "swap",
+   "position": 1,
+   "activities": [
+    "Register incident",
+    "Categorise"
+   ],
+   "new_time": null,
+   "planted": true
+  },
+  {
+   "case_id": "INC-000014",
+   "operator": "skip",
+   "position": 5,
+   "activities": [
+    "Close"
+   ],
+   "new_time": null,
+   "planted": false
+  },
+  {
+   "case_id": "INC-000015",
+   "operator": "skip",
+   "position": 4,
+   "activities": [
+    "Resolve"
+   ],
+   "new_time": null,
+   "planted": true
+  },
+  {
+   "case_id": "INC-000019",
+   "operator": "swap",
+   "position": 3,
+   "activities": [
+    "Assign to group",
+    "Resolve"
+   ],
+   "new_time": null,
+   "planted": false
+  },
+  {
+   "case_id": "INC-000021",
+   "operator": "repeat",
+   "position": 1,
+   "activities": [
+    "Register incident"
+   ],
+   "new_time": true,
+   "planted": false
+  },
+  {
+   "case_id": "INC-000028",
+   "operator": "insert",
+   "position": 4,
+   "activities": [
+    "Reopen"
+   ],
+   "new_time": true,
+   "planted": false
+  },
+  {
+   "case_id": "INC-000031",
+   "operator": "skip",
+   "position": 6,
+   "activities": [
+    "Close"
+   ],
+   "new_time": null,
+   "planted": false
+  },
+  {
+   "case_id": "INC-000033",
+   "operator": "swap",
+   "position": 1,
+   "activities": [
+    "Register incident",
+    "Categorise"
+   ],
+   "new_time": null,
+   "planted": false
+  },
+  {
+   "case_id": "INC-000036",
+   "operator": "skip",
+   "position": 5,
+   "activities": [
+    "Resolve"
+   ],
+   "new_time": null,
+   "planted": false
+  },
+  {
+   "case_id": "INC-000038",
+   "operator": "repeat",
+   "position": 3,
+   "activities": [
+    "Assign to group"
+   ],
+   "new_time": true,
+   "planted": false
+  },
+  {
+   "case_id": "INC-000041",
+   "operator": "insert",
+   "position": 4,
+   "activities": [
+    "Close"
+   ],
+   "new_time": true,
+   "planted": false
+  },
+  {
+   "case_id": "INC-000045",
+   "operator": "skip",
+   "position": 4,
+   "activities": [
+    "Resolve"
+   ],
+   "new_time": null,
+   "planted": false
+  },
+  {
+   "case_id": "INC-000048",
+   "operator": "swap",
+   "position": 2,
+   "activities": [
+    "Categorise",
+    "Assign to group"
+   ],
+   "new_time": null,
+   "planted": false
+  },
+  {
+   "case_id": "INC-000052",
+   "operator": "repeat",
+   "position": 5,
+   "activities": [
+    "Close"
+   ],
+   "new_time": true,
+   "planted": false
+  },
+  {
+   "case_id": "INC-000055",
+   "operator": "insert",
+   "position": 3,
+   "activities": [
+    "Register incident"
+   ],
+   "new_time": true,
+   "planted": false
+  },
+  {
+   "case_id": "INC-000058",
+   "operator": "skip",
+   "position": 5,
+   "activities": [
+    "Close"
+   ],
+   "new_time": null,
+   "planted": false
+  },
+  {
+   "case_id": "INC-000063",
+   "operator": "skip",
+   "position": 5,
+   "activities": [
+    "Close"
+   ],
+   "new_time": null,
+   "planted": false
+  },
+  {
+   "case_id": "INC-000068",
+   "operator": "swap",
+   "position": 4,
+   "activities": [
+    "Resolve",
+    "Close"
+   ],
+   "new_time": null,
+   "planted": false
+  },
+  {
+   "case_id": "INC-000082",
+   "operator": "insert",
+   "position": 5,
+   "activities": [
+    "Reassign"
+   ],
+   "new_time": true,
+   "planted": false
+  },
+  {
+   "case_id": "INC-000084",
+   "operator": "repeat",
+   "position": 5,
+   "activities": [
+    "Close"
+   ],
+   "new_time": true,
+   "planted": false
+  },
+  {
+   "case_id": "INC-000087",
+   "operator": "insert",
+   "position": 1,
+   "activities": [
+    "Reassign"
+   ],
+   "new_time": true,
+   "planted": false
+  },
+  {
+   "case_id": "INC-000089",
+   "operator": "skip",
+   "position": 4,
+   "activities": [
+    "Resolve"
+   ],
+   "new_time": null,
+   "planted": false
+  },
+  {
+   "case_id": "INC-000092",
+   "operator": "insert",
+   "position": 3,
+   "activities": [
+    "Reassign"
+   ],
+   "new_time": true,
+   "planted": false
+  }
+ ]
+}
