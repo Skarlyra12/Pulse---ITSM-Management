@@ -408,6 +408,15 @@ describe("the job page", () => {
     expect(screen.queryByRole("link", { name: "The model of this check" })).toBeNull();
   });
 
+  it("says nothing of a failed job's model when it cannot be asked for", async () => {
+    vi.mocked(callApi).mockRejectedValue(down);
+    render(<ConformanceProgress initial={job(failed)} />);
+    await act(async () => {});
+    expect(callApi).toHaveBeenCalledWith(`/api/v1/reference-models/${failed.model_id}`);
+    expect(screen.queryByRole("link", { name: "The model of this check" })).toBeNull();
+    expect(screen.queryByText("The model of this check no longer exists")).toBeNull();
+  });
+
   it("says what is running", () => {
     render(<ConformanceProgress initial={job(running)} />);
     expect(screen.getByText("Checking")).toBeTruthy();

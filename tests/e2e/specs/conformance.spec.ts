@@ -259,6 +259,8 @@ test("the confirmation of a deletion, by keyboard", async ({ page, request }) =>
   await page.keyboard.press("Enter");
   await press(page, page.getByRole("button", { name: "Delete permanently" }), "Enter");
   await expect(page).toHaveURL(/\/reference-models$/);
+  // Only a loaded list can say that the model is not in it.
+  await expect(page.getByText(/\d+ shown/)).toBeVisible();
   await expect(page.getByRole("link", { name })).toHaveCount(0);
 });
 
