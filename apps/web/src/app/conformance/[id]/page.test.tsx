@@ -60,11 +60,10 @@ describe("the result page", () => {
         "20 because an order is not recorded, 0 because a limit was reached.",
     );
     expect(plain(verdicts)).toContain(WHAT_A_VERDICT_SAYS);
+    // The cases with a completed activity are text: no list holds them alone.
     expect(hrefs(verdicts).map(([, href]) => href)).toEqual([
       `${base}/cases`,
-      `${base}/cases`,
       `${base}/cases?verdict=without_steps`,
-      `${base}/cases`,
       `${base}/cases?verdict=conforming`,
       `${base}/cases?verdict=deviating`,
       `${base}/cases?verdict=deviating&may_be_incomplete=true`,
@@ -73,6 +72,32 @@ describe("the result page", () => {
       `${base}/cases?verdict=undetermined&reason=order`,
       `${base}/cases?verdict=undetermined&reason=limit`,
     ]);
+  });
+
+  it("sums both scopes of a limit, in a sentence whose links are named by their numbers", async () => {
+    await renderPage(ok(limited));
+    const paragraph = region("Verdicts").querySelector("p")!;
+    // No replacing of white space: this is what a screen reader reads.
+    expect(paragraph.textContent).toBe(
+      "Of 100 cases, 100 have a completed activity and 0 have none. Of those 100: 53 conform. " +
+        "21 deviate: 3 may be incomplete, 18 cannot be completed. 26 are undetermined: " +
+        "10 because an order is not recorded, 16 because a limit was reached.",
+    );
+    const cases = `/conformance/${limited.id}/cases`;
+    expect(hrefs(region("Verdicts"))).toEqual([
+      ["100", cases],
+      ["0", `${cases}?verdict=without_steps`],
+      ["53", `${cases}?verdict=conforming`],
+      ["21", `${cases}?verdict=deviating`],
+      ["3", `${cases}?verdict=deviating&may_be_incomplete=true`],
+      ["18", `${cases}?verdict=deviating&may_be_incomplete=false`],
+      ["26", `${cases}?verdict=undetermined`],
+      ["10", `${cases}?verdict=undetermined&reason=order`],
+      ["16", `${cases}?verdict=undetermined&reason=limit`],
+    ]);
+    for (const link of [...within(region("Verdicts")).getAllByRole("link"), ...within(region("Fitness")).getAllByRole("link")]) {
+      expect(link.getAttribute("aria-label")).toBeNull();
+    }
   });
 
   it("states the rate over the decided cases and the range as two statements", async () => {
@@ -117,7 +142,7 @@ describe("the result page", () => {
       "Alignment fitness: 19 changes of at most 717 over 68 cases." +
         "6 deviating cases are not counted: their deviations are not listed.",
     );
-    expect(within(fitness).getByRole("link", { name: "6 deviating cases that are not counted" }).getAttribute("href")).toBe(
+    expect(within(fitness).getByRole("link", { name: "6" }).getAttribute("href")).toBe(
       `/conformance/${limited.id}/cases?not_listed=result`,
     );
   });
@@ -156,11 +181,10 @@ describe("the result page", () => {
       `${base}/activities?in_model=false`,
       `${base}/activities?in_log=false`,
     ]);
-    // Only the cases that have a list of their length are links.
     expect(plain(region("Verdicts").querySelector("p")!)).toContain(
       "Of 3 cases, 2 have a completed activity and 1 has none. Of those 2: 1 conforms. 1 deviates:",
     );
-    expect(within(region("Verdicts")).queryByRole("link", { name: "2 with a completed activity" })).toBeNull();
+    expect(within(region("Verdicts")).queryByRole("link", { name: "2" })).toBeNull();
   });
 
   it("marks a result of an earlier version", async () => {

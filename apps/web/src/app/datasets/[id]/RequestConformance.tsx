@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import type { ConformanceJob, ReferenceModelPage, ReferenceModelSummary } from "@/lib/api";
 import { ApiProblem, callApi } from "@/lib/client";
@@ -25,16 +25,28 @@ export function RequestConformance({ datasetId, models }: { datasetId: string; m
   const [error, setError] = useState<string | null>(null);
   const [moreError, setMoreError] = useState<string | null>(null);
 
+  const [loading, setLoading] = useState(false);
+  // The ref refuses a second press that arrives before the page is drawn again.
+  const asking = useRef(false);
+  const choice = useRef<HTMLSelectElement>(null);
+
   async function more() {
+    if (asking.current) return;
+    asking.current = true;
+    setLoading(true);
     setMoreError(null);
     try {
       const params = new URLSearchParams({ limit: String(MODELS_PAGE), cursor: next! });
       const page = await callApi<ReferenceModelPage>(`/api/v1/reference-models?${params}`);
       setItems((previous) => [...previous, ...page.items]);
       setNext(page.next_cursor);
+      // The button may leave with the last page: focus goes to the list it filled.
+      choice.current?.focus();
     } catch (problem) {
       setMoreError(problem instanceof ApiProblem ? problem.message : "More models could not be loaded.");
     }
+    asking.current = false;
+    setLoading(false);
   }
 
   async function submit() {
@@ -80,6 +92,7 @@ export function RequestConformance({ datasetId, models }: { datasetId: string; m
           Reference model
         </label>
         <select
+          ref={choice}
           id="conformance-model"
           className={ui.select}
           value={chosen}
@@ -103,7 +116,7 @@ export function RequestConformance({ datasetId, models }: { datasetId: string; m
           Check against this model
         </button>
         {next ? (
-          <button type="button" className={ui.button} onClick={more}>
+          <button type="button" className={ui.button} aria-disabled={loading} onClick={more}>
             Load more models
           </button>
         ) : null}

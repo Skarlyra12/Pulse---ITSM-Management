@@ -24,7 +24,7 @@ export function Fitness({ result }: { result: ConformanceResult }) {
       ) : (
         <p>
           Case fitness:{" "}
-          <CasesLink href={casesHref(id, { verdict: "conforming" })} value={cases.conforming} label="conforming" /> of{" "}
+          <CasesLink href={casesHref(id, { verdict: "conforming" })} value={cases.conforming} /> of{" "}
           {count(cases.decided)} decided {cases.decided === 1 ? "case" : "cases"}{" "}
           {cases.conforming === 1 ? "conforms" : "conform"}.
         </p>
@@ -36,7 +36,7 @@ export function Fitness({ result }: { result: ConformanceResult }) {
       ) : (
         <p>
           Counting the{" "}
-          <CasesLink href={casesHref(id, { verdict: "undetermined" })} value={unknown} label="undetermined cases" />{" "}
+          <CasesLink href={casesHref(id, { verdict: "undetermined" })} value={unknown} />{" "}
           undetermined {unknown === 1 ? "case" : "cases"} either way, between {count(cases.at_least)} and{" "}
           {count(cases.at_most)} of the {count(cases.with_steps)}{" "}
           {cases.with_steps === 1 ? "case" : "cases"} with a completed activity{" "}
@@ -59,11 +59,7 @@ export function Fitness({ result }: { result: ConformanceResult }) {
           {both ? (
             count(notListed)
           ) : (
-            <CasesLink
-              href={casesHref(id, { not_listed: form > 0 ? "form" : "result" })}
-              value={notListed}
-              label="deviating cases that are not counted"
-            />
+            <CasesLink href={casesHref(id, { not_listed: form > 0 ? "form" : "result" })} value={notListed} />
           )}{" "}
           deviating {notListed === 1 ? "case is not counted: its" : "cases are not counted: their"} deviations are not
           listed
@@ -71,10 +67,9 @@ export function Fitness({ result }: { result: ConformanceResult }) {
             <>
               {" "}
               (
-              <CasesLink href={casesHref(id, { not_listed: "form" })} value={form} label="for the limit of one explanation" />{" "}
-              for the limit of one explanation,{" "}
-              <CasesLink href={casesHref(id, { not_listed: "result" })} value={whole} label="for the limit of all explanations" />{" "}
-              for the limit of all explanations)
+              <CasesLink href={casesHref(id, { not_listed: "form" })} value={form} /> for the limit of one explanation,{" "}
+              <CasesLink href={casesHref(id, { not_listed: "result" })} value={whole} /> for the limit of all
+              explanations)
             </>
           ) : null}
           .

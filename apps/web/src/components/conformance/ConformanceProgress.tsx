@@ -48,11 +48,33 @@ export function ConformanceProgress({ initial }: { initial: ConformanceJob }) {
     return () => clearTimeout(timer);
   }, [job, gone]);
 
+  // A failed job does not keep its model: ask whether it is still there before linking to it.
+  const [found, setFound] = useState<boolean | null>(null);
+  const failed = job.status === "failed";
+  const saidGone = job.error?.code === "model_not_found";
+  useEffect(() => {
+    if (!failed || saidGone) return;
+    let cancelled = false;
+    void (async () => {
+      let exists = true;
+      try {
+        await callApi<unknown>(`/api/v1/reference-models/${job.model_id}`);
+      } catch (problem) {
+        exists = !(problem instanceof ApiProblem && problem.status === 404);
+      }
+      if (!cancelled) setFound(exists);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [failed, saidGone, job.model_id]);
+
   const stages = STAGES.flatMap(([key, label]) => {
     const value = job.timings?.[key];
     return value === null || value === undefined ? [] : [`${label} ${count(value)} ms`];
   });
-  const modelGone = job.error?.code === "model_not_found";
+  const modelGone = saidGone || found === false;
+  const linked = !modelGone && (!failed || found === true);
   return (
     <section className={ui.section} aria-labelledby="job-title">
       <p>
@@ -79,8 +101,9 @@ export function ConformanceProgress({ initial }: { initial: ConformanceJob }) {
         <div className={ui.notice} role="alert">
           <p>
             <strong>The job failed</strong> ·{" "}
-            {modelGone ? "The model of this check no longer exists" : job.error.detail}
+            {saidGone ? "The model of this check no longer exists" : job.error.detail}
           </p>
+          {modelGone && !saidGone ? <p>The model of this check no longer exists</p> : null}
           <p className={ui.meta}>Code {job.error.code}</p>
         </div>
       ) : null}
@@ -94,11 +117,11 @@ export function ConformanceProgress({ initial }: { initial: ConformanceJob }) {
           </div>
         </>
       ) : null}
-      {modelGone ? null : (
+      {linked ? (
         <div className={ui.actions}>
           <Link href={modelHref(job.model_id)}>The model of this check</Link>
         </div>
-      )}
+      ) : null}
     </section>
   );
 }

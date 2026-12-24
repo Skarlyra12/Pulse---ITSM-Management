@@ -22,14 +22,10 @@ export function NotAssessed({ result }: { result: ConformanceResult }) {
       <div className={ui.sectionHead}>
         <h2 id="not-assessed-title">What is not assessed</h2>
       </div>
-      <ul className={styles.lines}>
+      <ul className={styles.lines} role="list">
         {without > 0 ? (
           <li>
-            <CasesLink
-              href={casesHref(result.id, { verdict: "without_steps" })}
-              value={without}
-              label="without a completed activity"
-            />{" "}
+            <CasesLink href={casesHref(result.id, { verdict: "without_steps" })} value={without} />{" "}
             {without === 1 ? "case has" : "cases have"} no completed activity
           </li>
         ) : null}

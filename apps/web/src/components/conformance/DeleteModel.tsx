@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { ApiProblem, callApi } from "@/lib/client";
 import { inUseWords } from "@/lib/conformance";
@@ -16,6 +16,19 @@ export function DeleteModel({ model }: { model: ReferenceModel }) {
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // The pressed button leaves the page: focus goes to the one that takes its place.
+  const opener = useRef<HTMLButtonElement>(null);
+  const keeper = useRef<HTMLButtonElement>(null);
+  const moved = useRef(false);
+
+  useEffect(() => {
+    if (moved.current) (confirming ? keeper : opener).current?.focus();
+  }, [confirming]);
+
+  function ask(open: boolean) {
+    moved.current = true;
+    setConfirming(open);
+  }
 
   async function remove() {
     setBusy(true);
@@ -55,7 +68,7 @@ export function DeleteModel({ model }: { model: ReferenceModel }) {
   if (!confirming) {
     return (
       <div className={ui.actions}>
-        <button type="button" className={ui.buttonDanger} onClick={() => setConfirming(true)}>
+        <button ref={opener} type="button" className={ui.buttonDanger} onClick={() => ask(true)}>
           Delete model
         </button>
       </div>
@@ -77,7 +90,7 @@ export function DeleteModel({ model }: { model: ReferenceModel }) {
         >
           {busy ? "Deleting…" : "Delete permanently"}
         </button>
-        <button type="button" className={ui.button} onClick={() => setConfirming(false)}>
+        <button ref={keeper} type="button" className={ui.button} onClick={() => ask(false)}>
           Keep model
         </button>
       </div>

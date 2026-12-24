@@ -22,7 +22,7 @@ export function ModelResults({ modelId }: { modelId: string }) {
   return (
     <>
       {page.items.length > 0 ? (
-        <ul className={styles.lines} aria-label="Results that use this model" aria-busy={page.loading}>
+        <ul className={styles.lines} role="list" aria-label="Results that use this model" aria-busy={page.loading}>
           {page.items.map((result) => (
             <li key={result.id}>
               <Link href={resultHref(result.id)}>Result of {instant(result.created_at)}</Link>

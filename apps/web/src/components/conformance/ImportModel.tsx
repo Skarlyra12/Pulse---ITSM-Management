@@ -18,7 +18,8 @@ export function ImportModel() {
   async function choose(file: File | undefined) {
     if (!file) return;
     try {
-      setDocument(await file.text());
+      // Fatal: a file in another encoding is refused here, never imported with altered names.
+      setDocument(new TextDecoder("utf-8", { fatal: true }).decode(await file.arrayBuffer()));
       setError(null);
     } catch {
       setError("The file could not be read.");

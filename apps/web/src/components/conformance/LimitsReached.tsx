@@ -62,7 +62,7 @@ export function LimitsReached({ result }: { result: ConformanceResult }) {
       <div className={ui.sectionHead}>
         <h2 id="limits-title">Limits that were reached</h2>
       </div>
-      <ul className={styles.lines}>
+      <ul className={styles.lines} role="list">
         {lines.map(({ key, left, narrow, deviating, why }) => {
           const one = left.forms === 1;
           return (

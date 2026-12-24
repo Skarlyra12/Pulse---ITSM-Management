@@ -110,14 +110,20 @@ export async function group(request: APIRequestContext, datasetId: string): Prom
   return { jobId: id, groupingId: job.outcome_id! };
 }
 
-/** Imports a reference model, or finds the stored one with the same content; returns its ID. */
-export async function importModel(request: APIRequestContext, document: string | Buffer): Promise<string> {
+/**
+ * Imports a reference model, or finds the stored one with the same content. `created` is true
+ * only when this import stored it: a caller never deletes a model that was there before.
+ */
+export async function importModel(
+  request: APIRequestContext,
+  document: string | Buffer,
+): Promise<{ id: string; created: boolean }> {
   const response = await request.post(`${API_URL}/api/v1/reference-models`, {
     headers: { "content-type": "application/json" },
     data: document.toString(),
   });
   expect([200, 201]).toContain(response.status());
-  return ((await response.json()) as { id: string }).id;
+  return { id: ((await response.json()) as { id: string }).id, created: response.status() === 201 };
 }
 
 /** Requests a conformance check and waits for it; returns the job's and the result's IDs. */
