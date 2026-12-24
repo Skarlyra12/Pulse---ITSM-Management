@@ -45,12 +45,26 @@ rules.
 Additional textbook models (sequence-only, pure parallelism, nested loops) are generated
 as minimal fixtures for algorithm unit tests.
 
+**What Phase 06 takes from this table (owner, G0, 2026-12-24).** The table is the Phase 00
+plan, and the scenarios built since are narrower: incident management, order through
+payment, and hire to first working day; change enablement is not built. Conformance
+checking in Phase 06 looks at the order of completed activities only
+([ADR-0045](../adr/0045-conformance-verdicts-over-admissible-orders.md), proposed). So the
+examples that depend on time or on data (an SLA breach by delay, a credit check skipped
+for a large amount) are not deviations for it, a reassignment loop is allowed by the
+scenario's model, and an example that names a step the scenario does not have (an approval
+before access) cannot be injected. The noisy logs of Phase 06 inject changes of order:
+a skipped, swapped, repeated or inserted step.
+
 ## Generation method
 
-1. **Control flow:** play out the process tree with a seeded PRNG (NumPy `Generator` with
-   `PCG64`, seed stored in the manifest) to produce clean traces.
-2. **Deviations:** apply deviation operators (skip, swap, repeat, insert) at configured
-   per-case rates. Record each one as a ground-truth label (case, operator, position).
+1. **Control flow:** play out the process with a seeded PRNG (Python's `random.Random`;
+   the seed is stored in the manifest) to produce clean traces.
+2. **Changes** *(Phase 06, planned)*: apply operators (skip, swap, repeat, insert) at a
+   configured per-case rate, from a random stream of their own, so that the clean datasets
+   stay byte-identical. Record each one as a **label**: case, operator, position and
+   activities. A label says what the generator did. It is not a verdict: a change can
+   leave a case that the model allows, or one that an unrecorded order could explain.
 3. **Time:** arrivals follow a non-homogeneous Poisson process shaped by a weekly
    calendar. Activity durations are drawn from log-normal distributions per activity.
    Waiting times arise from resource capacity, not from a random gap.
@@ -75,8 +89,14 @@ Every dataset ships with `manifest.json`:
 }
 ```
 
-`deviations.csv` lists every injected deviation by case, which makes conformance results
-exactly checkable.
+The committed manifests have no `ground_truth` member yet; the example shows the Phase 00
+plan. Phase 06 adds it for three new noisy datasets, beside the clean ones, with three
+parts: the scenario's reference model as a document
+([ADR-0044](../adr/0044-reference-models-are-declared-block-models.md), proposed), the
+generator's labels, and a **verdict per case, written by hand** from the model's text
+before the engine exists: conforming, deviating (and whether the case may be incomplete),
+or undetermined with its reason. The verdicts, not the labels, are what a conformance
+result is checked against. The file names are fixed in the phase's plan.
 
 ## Size tiers and what is committed
 
@@ -97,10 +117,13 @@ the generator deterministic.
   generated log must be permitted by the scenario's generating model. Containment, never
   equality: a finite sample need not show every permitted pair.
 - **Rediscovery (with a future miner):** discovering a model from a *noise-free* log must
-  yield the generating model (process tree equivalence), with token-based fitness of
-  exactly 1.0.
-- **Deviation detection:** conformance on a noisy log must flag exactly the cases in
-  `deviations.csv`; any extra or missing case fails the test.
+  yield the generating model (process tree equivalence), with a fitness of exactly 1.
+- **Deviation detection (Phase 06):** on each noisy log, conformance must call deviating
+  exactly the cases that the hand verdicts call deviating, and undetermined exactly those
+  they call undetermined, each with the same reason; every other case with a completed
+  activity must be conforming. Any extra or missing case fails the test. A case is not
+  expected to be flagged because the generator changed it: not every change is a violation
+  (owner, G0, 2026-12-24).
 - **Metric checks:** throughput and waiting times are recomputed independently, in plain
   Python over the `tiny` tier, and compared with the Polars implementation.
 - **Statistical checks:** generated distributions are compared with their parameters

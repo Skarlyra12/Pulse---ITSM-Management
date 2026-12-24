@@ -31,7 +31,6 @@ flowchart BT
     PV --> EL
     OI --> EL
     CC --> EL
-    CC --> PD
     SI --> PD
     SI --> PA
 ```
@@ -144,11 +143,21 @@ enforces it.
 
 ### 7. Conformance Checking
 
-- **Responsibility:** compare an event log version against a reference model:
-  token-based replay and alignments, fitness, precision, and deviations per case.
-- **Owns:** `conformance_run` and per-case deviation results.
-- **Depends on:** Event Log Management, and Process Discovery (or an imported reference
-  model, which is stored through Discovery's interface).
+- **Status: planned for Phase 06.** Scope decided by the owner at G0 (2026-12-24); the
+  design is proposed in
+  [ADR-0044](../adr/0044-reference-models-are-declared-block-models.md) to
+  [ADR-0046](../adr/0046-conformance-results-per-form-with-budgets.md).
+- **Responsibility:** compare the cases of an event log version with a reference model
+  that a person declares and imports: a verdict per case over every admissible order of
+  its same-instant steps (conforming, deviating or undetermined, with the reason),
+  alignments that explain the deviating cases, fitness, and deviations per case. Models
+  discovered from a log and token-based replay are outside this module's first phase.
+- **Owns:** the reference models (`reference_model`), which belong to no dataset, and the
+  results: `conformance_job`, `conformance_result` and its tables of activities, forms,
+  cases and deviations.
+- **Depends on:** Event Log Management's public service only (events, dataset identity
+  and lock). Not on Process Discovery: a declared model is not a discovered one, and the
+  module never receives Discovery's ORM rows or engine types.
 
 ### 8. Organizational Intelligence
 

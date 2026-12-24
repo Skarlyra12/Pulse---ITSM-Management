@@ -1,0 +1,101 @@
+
+## 1. The scenario models as documents
+itsm: 8 activities, states 9 (10 expressions before merging), shortest run 5 steps, a count read off the document would give 10; same starts, ends and pairs as the G0 model: True
+o2c: 9 activities, states 8 (9 expressions before merging), shortest run 3 steps, a count read off the document would give 16; same starts, ends and pairs as the G0 model: True
+onboarding: 8 activities, states 21 (21 expressions before merging), shortest run 8 steps, a count read off the document would give 21; same starts, ends and pairs as the G0 model: True
+
+## 2. Random block models (seed 20261224, depth up to 3, 6 activity names)
+{'built': 2886, 'built, expressions merged into fewer states': 291, 'built, more states than the count read off the document': 52, 'refused: a repetition of a block that may be empty': 114}
+largest number of states, as a multiple of the count read off the document: 1.39
+
+## 3 and 4. Verdicts, checks and alignments on the committed logs
+== itsm: 9 states; 1527 single changes leave the model
+  clock second: clean cases {'undetermined (order)': 30, 'conforming': 70}; distinct forms of clean cases 13, of them order-dependent 6
+    skip: {'deviating (cannot be completed)': 430, 'deviating (may be incomplete)': 100}
+    swap: {'undetermined (order)': 30, 'deviating (cannot be completed)': 431}
+    repeat: {'deviating (cannot be completed)': 536}
+    checks of order-dependent forms: clean 6 forms, 46 pairs; clean and changed 96 forms, largest 9 pairs, sum 477 pairs; most points in one form 12
+    alignments over admissible orders: 206 deviating forms, cost {1: 161, 2: 45}, at most 48 nodes taken; points times states: largest 108, sum 15408; changed cases whose written order costs more: 0
+  clock hour: clean cases {'undetermined (order)': 100}; distinct forms of clean cases 23, of them order-dependent 23
+    skip: {'deviating (cannot be completed)': 430, 'deviating (may be incomplete)': 100}
+    swap: {'undetermined (order)': 191, 'deviating (cannot be completed)': 270}
+    repeat: {'deviating (cannot be completed)': 536}
+    checks of order-dependent forms: clean 23 forms, 175 pairs; clean and changed 334 forms, largest 9 pairs, sum 1637 pairs; most points in one form 29
+    alignments over admissible orders: 319 deviating forms, cost {1: 270, 2: 49}, at most 79 nodes taken; points times states: largest 261, sum 35613; changed cases whose written order costs more: 28
+  clock day: clean cases {'undetermined (order)': 100}; distinct forms of clean cases 19, of them order-dependent 19
+    skip: {'deviating (cannot be completed)': 430, 'deviating (may be incomplete)': 100}
+    swap: {'undetermined (order)': 355, 'deviating (cannot be completed)': 106}
+    repeat: {'deviating (cannot be completed)': 536}
+    checks of order-dependent forms: clean 19 forms, 164 pairs; clean and changed 242 forms, largest 12 pairs, sum 1454 pairs; most points in one form 145
+    alignments over admissible orders: 223 deviating forms, cost {1: 202, 2: 21}, at most 180 nodes taken; points times states: largest 1305, sum 78552; changed cases whose written order costs more: 66
+== o2c: 8 states; 1735 single changes leave the model
+  clock second: clean cases {'conforming': 100}; distinct forms of clean cases 5, of them order-dependent 0
+    skip: {'deviating (cannot be completed)': 500, 'deviating (may be incomplete)': 100}
+    swap: {'deviating (cannot be completed)': 529}
+    repeat: {'deviating (cannot be completed)': 606}
+    checks of order-dependent forms: clean 0 forms, 0 pairs; clean and changed 0 forms, largest 0 pairs, sum 0 pairs; most points in one form 0
+    alignments over admissible orders: 90 deviating forms, cost {1: 69, 2: 21}, at most 39 nodes taken; points times states: largest 96, sum 6208; changed cases whose written order costs more: 0
+  clock hour: clean cases {'undetermined (order)': 82, 'conforming': 18}; distinct forms of clean cases 16, of them order-dependent 13
+    skip: {'deviating (cannot be completed)': 500, 'deviating (may be incomplete)': 100}
+    swap: {'undetermined (order)': 114, 'deviating (cannot be completed)': 415}
+    repeat: {'deviating (cannot be completed)': 606}
+    checks of order-dependent forms: clean 13 forms, 104 pairs; clean and changed 197 forms, largest 11 pairs, sum 904 pairs; most points in one form 14
+    alignments over admissible orders: 242 deviating forms, cost {1: 189, 2: 53}, at most 47 nodes taken; points times states: largest 112, sum 17944; changed cases whose written order costs more: 0
+  clock day: clean cases {'undetermined (order)': 100}; distinct forms of clean cases 15, of them order-dependent 15
+    skip: {'deviating (cannot be completed)': 500, 'deviating (may be incomplete)': 100}
+    swap: {'undetermined (order)': 377, 'deviating (cannot be completed)': 152}
+    repeat: {'deviating (cannot be completed)': 606}
+    checks of order-dependent forms: clean 15 forms, 127 pairs; clean and changed 223 forms, largest 12 pairs, sum 1233 pairs; most points in one form 97
+    alignments over admissible orders: 208 deviating forms, cost {1: 189, 2: 19}, at most 162 nodes taken; points times states: largest 776, sum 38208; changed cases whose written order costs more: 0
+== onboarding: 21 states; 1883 single changes leave the model
+  clock second: clean cases {'conforming': 100}; distinct forms of clean cases 36, of them order-dependent 0
+    skip: {'deviating (cannot be completed)': 691, 'deviating (may be incomplete)': 100}
+    swap: {'deviating (cannot be completed)': 392}
+    repeat: {'deviating (cannot be completed)': 700}
+    checks of order-dependent forms: clean 0 forms, 0 pairs; clean and changed 0 forms, largest 0 pairs, sum 0 pairs; most points in one form 0
+    alignments over admissible orders: 578 deviating forms, cost {1: 447, 2: 131}, at most 79 nodes taken; points times states: largest 273, sum 114639; changed cases whose written order costs more: 0
+  clock hour: clean cases {'conforming': 100}; distinct forms of clean cases 51, of them order-dependent 17
+    skip: {'deviating (cannot be completed)': 691, 'deviating (may be incomplete)': 100}
+    swap: {'deviating (cannot be completed)': 392}
+    repeat: {'deviating (cannot be completed)': 700}
+    checks of order-dependent forms: clean 17 forms, 174 pairs; clean and changed 293 forms, largest 11 pairs, sum 1671 pairs; most points in one form 13
+    alignments over admissible orders: 823 deviating forms, cost {1: 635, 2: 188}, at most 96 nodes taken; points times states: largest 273, sum 168798; changed cases whose written order costs more: 0
+  clock day: clean cases {'undetermined (order)': 98, 'conforming': 2}; distinct forms of clean cases 74, of them order-dependent 74
+    skip: {'deviating (cannot be completed)': 691, 'deviating (may be incomplete)': 100}
+    swap: {'deviating (cannot be completed)': 225, 'undetermined (order)': 167}
+    repeat: {'deviating (cannot be completed)': 700}
+    checks of order-dependent forms: clean 74 forms, 935 pairs; clean and changed 1228 forms, largest 22 pairs, sum 9240 pairs; most points in one form 98
+    alignments over admissible orders: 1154 deviating forms, cost {1: 988, 2: 166}, at most 305 nodes taken; points times states: largest 2058, sum 481530; changed cases whose written order costs more: 0
+
+## 4b. The canonical alignment on worked examples
+ITSM, two Resolve in a row: ('deviating', 'cannot be completed') (1, [('synchronous', 'Register incident'), ('synchronous', 'Categorise'), ('synchronous', 'Assign to group'), ('synchronous', 'Resolve'), ('extra', 'Resolve'), ('synchronous', 'Close')])
+ITSM, Register and Categorise at one instant, no Close: ('deviating', 'may be incomplete') (1, [('synchronous', 'Register incident'), ('synchronous', 'Categorise'), ('synchronous', 'Assign to group'), ('synchronous', 'Resolve'), ('missing', 'Close')])
+Onboarding without Prepare workplace: ('deviating', 'cannot be completed') (1, [('synchronous', 'Sign contract'), ('synchronous', 'Create employee record'), ('synchronous', 'Create accounts'), ('synchronous', 'Grant access rights'), ('synchronous', 'Order equipment'), ('synchronous', 'Deliver equipment'), ('missing', 'Prepare workplace'), ('synchronous', 'First working day')]) | places where the step fits: [2, 3, 4, 5, 6]
+A, then B C D E or F; the case A B: ('deviating', 'may be incomplete') (2, [('synchronous', 'A'), ('extra', 'B'), ('missing', 'F')])
+A, B and C in parallel; all three at one instant: ('conforming', '', 8) | A and B at one instant, then A: ('deviating', 'cannot be completed', 4) (2, [('synchronous', 'A'), ('synchronous', 'B'), ('extra', 'A'), ('missing', 'C')])
+
+## 5. Hostile inputs
+8 activities in parallel: 256 states, built in 0.00 s | a sequence with one step missing: cost 1, 51 nodes (points times states 2048), 0.00 s | all 8 steps at one instant: conforming, 256 pairs (points times states 65536), 0.00 s | 7 steps at one instant, one missing: cost 1, 1152 nodes (points times states 32768), 0.00 s
+10 activities in parallel: 1024 states, built in 0.01 s | a sequence with one step missing: cost 1, 74 nodes (points times states 10240), 0.00 s | all 10 steps at one instant: conforming, 1024 pairs (points times states 1048576), 0.00 s | 9 steps at one instant, one missing: cost 1, 5632 nodes (points times states 524288), 0.02 s
+12 activities in parallel: 4096 states, built in 0.08 s | a sequence with one step missing: cost 1, 101 nodes (points times states 49152), 0.00 s | all 12 steps at one instant: conforming, 4096 pairs (points times states 16777216), 0.01 s | 11 steps at one instant, one missing: cost 1, 26624 nodes (points times states 8388608), 0.13 s
+14 activities in parallel: 16384 states, built in 0.34 s | a sequence with one step missing: cost 1, 132 nodes (points times states 229376), 0.00 s | all 14 steps at one instant: conforming, 16384 pairs (points times states 268435456), 0.03 s | 13 steps at one instant, one missing: cost 1, 122880 nodes (points times states 134217728), 0.85 s
+2 parallel branches that all begin with A: 8 states (8 expressions before merging), 0.00 s
+4 parallel branches that all begin with A: 48 states (48 expressions before merging), 0.00 s
+6 parallel branches that all begin with A: 256 states (256 expressions before merging), 0.01 s
+8 parallel branches that all begin with A: 1280 states (1280 expressions before merging), 0.09 s
+10 parallel branches that all begin with A: 6144 states (6144 expressions before merging), 1.16 s
+a choice of 1,000 activities: 2 states, built in 0.22 s
+
+## 6. Precision under the decided semantics
+itsm, clock second: conforming cases 70 of 100; only those with one admissible order (70): (699, 732); as written: (699, 732); every admissible order (70 sequences): (699, 732)
+itsm, clock hour: conforming cases 0 of 100; only those with one admissible order (0): (0, 0); as written: (0, 0); every admissible order (0 sequences): (0, 0)
+itsm, clock day: conforming cases 0 of 100; only those with one admissible order (0): (0, 0); as written: (0, 0); every admissible order (0 sequences): (0, 0)
+o2c, clock second: conforming cases 100 of 100; only those with one admissible order (100): (958, 972); as written: (958, 972); every admissible order (100 sequences): (958, 972)
+o2c, clock hour: conforming cases 18 of 100; only those with one admissible order (18): (164, 172); as written: (164, 172); every admissible order (18 sequences): (164, 172)
+o2c, clock day: conforming cases 0 of 100; only those with one admissible order (0): (0, 0); as written: (0, 0); every admissible order (0 sequences): (0, 0)
+onboarding, clock second: conforming cases 100 of 100; only those with one admissible order (100): (1504, 1677); as written: (1504, 1677); every admissible order (100 sequences): (1504, 1677)
+onboarding, clock hour: conforming cases 100 of 100; only those with one admissible order (79): (1185, 1322); as written: (1504, 1677); every admissible order (125 sequences): (1892, 2102)
+onboarding, clock day: conforming cases 2 of 100; only those with one admissible order (0): (0, 0); as written: (20, 32); every admissible order (16 sequences): (214, 264)
+
+## 7. Rates of this instrument (plain Python, one run, this machine)
+checks on the logs: 23848 pairs in 0.025 s; checks of the wide instants: 21760 pairs in 0.035 s; alignments on the logs: 131813 nodes in 0.202 s

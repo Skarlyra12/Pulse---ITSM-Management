@@ -217,11 +217,31 @@ question (FM-01, pull request #17). What Phase 06 meets:
 
 ## Phase 06: Conformance checking
 
-Conformance against discovered or imported models: token-based replay, alignments,
-fitness, precision, and deviations per case.
+Scope as decided by the owner at G0 (2026-12-24,
+[record](engineering/ai-engineering/phase-06/g0-decision.md)); the records are proposed for G1
+([ADR-0044](adr/0044-reference-models-are-declared-block-models.md),
+[ADR-0045](adr/0045-conformance-verdicts-over-admissible-orders.md),
+[ADR-0046](adr/0046-conformance-results-per-form-with-budgets.md)):
 
-**Exit criteria:** on noisy synthetic logs, the flagged cases equal the injected-deviation
-ground truth exactly, in all three scenarios.
+- **Reference models** that a person declares and imports as a document: sequence, choice,
+  parallel work, repetition and optional parts.
+- **A verdict per case** over every admissible order of the steps that share an instant:
+  conforming when all orders fit the model, deviating when none does, undetermined
+  otherwise, with the reason (an unrecorded order, or a computational limit). A deviating
+  case that may only be unfinished is told apart.
+- **Alignments** that explain each deviating case step by step, **fitness**, and
+  **deviations per case**, each opening onto its cases and events.
+
+Models discovered from a log and token-based replay are not part of this phase (owner, G0).
+Precision was named in the first scope; the G1 package proposes to defer it, and the owner
+decides at G1.
+
+**Exit criteria:** in each of the three noisy synthetic logs, the cases the check calls
+deviating are exactly those the independent ground truth calls deviating, the undetermined
+cases are exactly those it calls undetermined, each with the same reason, and every other
+case with a completed activity is conforming. The ground truth is a verdict, written by
+hand before the engine, on what each injected change left behind: not every injected change
+is a violation.
 
 ## Phase 07: Organizational and SLA intelligence
 
