@@ -6171,7 +6171,7 @@
             }
           },
           "422": {
-            "description": "Parameters that cannot be combined (`invalid-conformance-request`), or an `activity` that the result does not have (`unknown-activity`).",
+            "description": "Parameters that cannot be combined (`invalid-conformance-request`).",
             "content": {
               "application/problem+json": {
                 "schema": {

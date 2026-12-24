@@ -9,12 +9,14 @@ import json
 import uuid
 from collections import Counter
 from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 import pytest
-from sqlalchemy import Engine, text
+from sqlalchemy import Engine, event, text
+from sqlalchemy.orm import Session
 from test_conformance import (
     _POPULATIONS_LOG,
     SECRET_ACTIVITY,
@@ -39,6 +41,7 @@ from test_discovery import (  # noqa: F401  # fixtures and helpers shared with d
 )
 
 from pulse.config import Mode, Settings
+from pulse.main import create_app
 from pulse.modules.conformance import identity, pipeline, service
 from pulse.pagination import cursor_scope, encode_cursor
 
@@ -594,26 +597,36 @@ def test_a_case_is_read_by_its_id_and_an_unknown_one_is_an_empty_page(
 
 # --- what is refused --------------------------------------------------------------------------
 
+_TOGETHER = "`activity` and `kind` are given together."
+_OF_UNDETERMINED = (
+    "`reason` belongs to the verdict `undetermined`: it cannot be combined with another."
+)
+_OF_DEVIATING = (
+    "`may_be_incomplete` and `not_listed` belong to the verdict `deviating`: they cannot "
+    "be combined with another."
+)
+
 
 @pytest.mark.parametrize(
-    ("template", "params"),
+    ("template", "params", "rule"),
     [
-        (CASES, {"kind": "extra"}),
-        (CASES, {"activity": "Close"}),
-        (CASES, {"reason": "order", "verdict": "conforming"}),
-        (CASES, {"reason": "limit", "verdict": "deviating"}),
-        (CASES, {"reason": "order", "verdict": "without_steps"}),
-        (CASES, {"may_be_incomplete": True, "verdict": "conforming"}),
-        (CASES, {"may_be_incomplete": False, "verdict": "undetermined"}),
-        (CASES, {"not_listed": "form", "verdict": "without_steps"}),
-        (FORMS, {"reason": "order", "verdict": "conforming"}),
-        (FORMS, {"may_be_incomplete": True, "verdict": "undetermined"}),
-        (FORMS, {"not_listed": "result", "verdict": "conforming"}),
+        (CASES, {"kind": "extra"}, _TOGETHER),
+        (CASES, {"activity": "Close"}, _TOGETHER),
+        (CASES, {"reason": "order", "verdict": "conforming"}, _OF_UNDETERMINED),
+        (CASES, {"reason": "limit", "verdict": "deviating"}, _OF_UNDETERMINED),
+        (CASES, {"reason": "order", "verdict": "without_steps"}, _OF_UNDETERMINED),
+        (CASES, {"may_be_incomplete": True, "verdict": "conforming"}, _OF_DEVIATING),
+        (CASES, {"may_be_incomplete": False, "verdict": "undetermined"}, _OF_DEVIATING),
+        (CASES, {"not_listed": "form", "verdict": "without_steps"}, _OF_DEVIATING),
+        (FORMS, {"reason": "order", "verdict": "conforming"}, _OF_UNDETERMINED),
+        (FORMS, {"may_be_incomplete": True, "verdict": "undetermined"}, _OF_DEVIATING),
+        (FORMS, {"not_listed": "result", "verdict": "conforming"}, _OF_DEVIATING),
     ],
 )
 def test_parameters_that_cannot_be_combined_are_refused_with_the_rule(
     template: str,
     params: dict[str, Any],
+    rule: str,
     env: Env,
     import_dataset: Import,  # noqa: F811
 ) -> None:
@@ -624,7 +637,7 @@ def test_parameters_that_cannot_be_combined_are_refused_with_the_rule(
     assert response.status_code == 422, response.text
     problem = response.json()
     assert problem["type"] == f"{PROBLEM}invalid-conformance-request"
-    assert "`" in problem["detail"]  # it names the parameters of the rule
+    assert problem["detail"] == rule
     assert "Close" not in response.text
 
 
@@ -805,18 +818,82 @@ def test_a_cursor_that_a_list_did_not_issue_is_refused(
             forged = encode_cursor(key, scope=scope)
             refused(lists, template, number, params, forged, "invalid-cursor")
 
-    # Another parameter is another list.
+    # Another form or another case is another list. The narrowed lists have their own test.
     changed: list[tuple[str, int | None, dict[str, Any]]] = [
-        (ACTIVITIES, None, {"in_log": True}),
-        (FORMS, None, {"verdict": "deviating"}),
         (STEPS, 2, {}),
         (ALIGNMENT, 2, {}),
-        (CASES, None, {"verdict": "deviating"}),
         (DEVIATIONS, None, {"case_id": "J1"}),
     ]
     for template, number, parameter in changed:
         name = next(name for name, listed, *_ in reads if listed == template)
         refused(lists, template, number, parameter, issued[name], "cursor-mismatch")
+
+
+def test_a_cursor_holds_only_for_the_value_of_every_parameter_it_was_issued_with(
+    env: Env,
+    import_dataset: Import,  # noqa: F811
+) -> None:
+    lists, result = noisy(env, import_dataset)
+    under_small = checked_under(env, uuid.UUID(result["dataset_id"]), result["model"]["id"], SMALL)
+    limited = Lists(env, under_small["id"])
+    names = [row["activity"] for row in lists.all(ACTIVITIES)]
+    numbers = [form["number"] for form in lists.all(FORMS)[:2]]
+    flags: list[Any] = [True, False, None]  # None: the parameter is not given
+    verdicts: list[Any] = ["deviating", "conforming", "undetermined", None]
+    reasons: list[Any] = ["order", "limit", None]
+    scopes: list[Any] = ["form", "result", None]
+    case_ids: list[Any] = ["INC-000001", "INC-000002", None]
+
+    # (list, parameter, its values, parameters held fixed beside it)
+    narrowings: list[tuple[str, str, list[Any], dict[str, Any]]] = [
+        (ACTIVITIES, "deviating", flags, {}),
+        (ACTIVITIES, "in_model", flags, {}),
+        (ACTIVITIES, "in_log", flags, {}),
+        (FORMS, "verdict", verdicts, {}),
+        (FORMS, "reason", reasons, {}),
+        (FORMS, "limit_scope", scopes, {}),
+        (FORMS, "may_be_incomplete", flags, {}),
+        (FORMS, "not_listed", scopes, {}),
+        (FORMS, "order_dependent", flags, {}),
+        (CASES, "case_id", case_ids, {}),
+        (CASES, "verdict", ["without_steps", *verdicts], {}),
+        (CASES, "reason", reasons, {}),
+        (CASES, "limit_scope", scopes, {}),
+        (CASES, "may_be_incomplete", flags, {}),
+        (CASES, "not_listed", scopes, {}),
+        (CASES, "with_other_events", flags, {}),
+        (CASES, "form", [*numbers, None], {}),
+        (CASES, "activity", names, {"kind": "extra"}),
+        (CASES, "kind", ["extra", "missing"], {"activity": "Close"}),
+    ]
+
+    documented = create_app(env.settings).openapi()["paths"]
+    for template in (ACTIVITIES, FORMS, CASES):
+        taken = {
+            parameter["name"]
+            for parameter in documented[template]["get"]["parameters"]
+            if parameter["in"] == "query"
+        }
+        covered = {name for of_list, name, *_ in narrowings if of_list == template}
+        assert covered == taken - {"cursor", "limit"}, template
+
+    for template, name, values, fixed in narrowings:
+        of = limited if name in ("reason", "limit_scope", "not_listed") else lists
+        asked = [fixed if value is None else {**fixed, name: value} for value in values]
+        for params in asked:
+            cursor = of.one(template, limit=1, **params)["next_cursor"]
+            if cursor is not None:
+                break
+        assert cursor is not None, (template, name)
+        # A case ID gives one row at most, so only the list without it has a second page.
+        assert name in params or name == "case_id", (template, name)
+
+        for other in asked:
+            if other == params:
+                continue
+            response = of.get(template, cursor=cursor, **other)
+            assert response.status_code == 400, (template, name, other, response.text)
+            assert response.json()["type"] == f"{PROBLEM}cursor-mismatch"
 
 
 # --- the timeout, older versions, demo mode ---------------------------------------------------
@@ -854,6 +931,89 @@ def test_a_read_that_takes_too_long_is_stopped(
     assert response.status_code == 503, response.text
     assert response.json()["type"] == f"{PROBLEM}provenance-timeout"
     assert SECRET_CASE not in response.text
+
+
+@contextmanager
+def deleted_before(
+    env: Env, result: dict[str, Any], statement: int
+) -> Iterator[list[dict[str, Any]]]:
+    """Delete the result, and the job that answers for it, just before the ``statement``-th
+    statement of the API's session, as the deletion of its dataset would between two statements of
+    a read. Gives the list that holds the result once that has happened."""
+    seen: list[Any] = []
+    gone: list[dict[str, Any]] = []
+
+    def before(state: Any) -> None:
+        seen.append(state)
+        if len(seen) != statement:
+            return
+        with env.engine.begin() as connection:
+            connection.execute(
+                text("DELETE FROM conformance_job WHERE dataset_id = :id"),
+                {"id": result["dataset_id"]},
+            )
+            connection.execute(
+                text("DELETE FROM conformance_result WHERE id = :id"), {"id": result["id"]}
+            )
+        gone.append(result)
+
+    event.listen(Session, "do_orm_execute", before)
+    try:
+        yield gone
+    finally:
+        event.remove(Session, "do_orm_execute", before)
+
+
+@pytest.mark.parametrize(
+    ("template", "number", "params"),
+    [
+        (ACTIVITIES, None, {}),
+        (FORMS, None, {}),
+        (FORM, 1, {}),
+        (STEPS, 1, {}),
+        (ALIGNMENT, 1, {}),
+        (CASES, None, {}),
+        (CASES, None, {"form": 1}),
+        (CASES, None, {"activity": "Close", "kind": "missing"}),
+        (DEVIATIONS, None, {"case_id": "J3"}),
+    ],
+    ids=[
+        "activities",
+        "forms",
+        "form",
+        "steps",
+        "alignment",
+        "cases",
+        "cases of a form",
+        "cases of an activity",
+        "deviations",
+    ],
+)
+def test_a_result_deleted_between_the_statements_of_a_read_is_not_found(
+    template: str,
+    number: int | None,
+    params: dict[str, Any],
+    env: Env,
+    import_dataset: Import,  # noqa: F811
+) -> None:
+    lists, result = fixture_result(env, import_dataset, "same-instant-rewritten")
+    dataset, model_id = uuid.UUID(result["dataset_id"]), result["model"]["id"]
+
+    # Before the first statement, then before the second, until the read has no more of them.
+    statement = 1
+    while True:
+        with deleted_before(env, result, statement) as gone:
+            response = lists.get(template, number, **params)
+        if not gone:
+            break
+        assert response.status_code == 404, (statement, response.text)
+        assert response.json()["type"] == f"{PROBLEM}conformance-result-not-found"
+        assert checked(env, dataset, model_id)["id"] == result["id"]  # stored again
+        statement += 1
+
+    assert response.status_code == 200, response.text
+    # The timeout, the result, at least one read, and the result again.
+    assert statement > 4
 
 
 def test_a_result_of_an_older_version_keeps_its_lists_beside_a_newer_one(
@@ -962,3 +1122,141 @@ def test_the_recorded_answers_of_the_lists_are_what_the_api_gives(
     assert answers["case-unknown"]["items"] == []
 
     _compare_recorded(answers, {})
+
+
+# A case whose two steps share their instant, under a model that has a step between them: the
+# alignment places the missing step inside the instant. No committed log shows that.
+_WITHIN_INSTANT_LOG = """case_id,activity,timestamp,lifecycle
+1,Open,2026-01-01T09:00:00Z,complete
+1,Close,2026-01-01T09:00:00Z,complete
+"""
+
+
+def places_shown(steps: list[dict[str, Any]], moves: list[dict[str, Any]]) -> set[str]:
+    """Where an alignment has its missing steps, and whether one of its extra steps is of an
+    activity that the form holds more than once."""
+    read, shown = 0, set()
+    held = Counter(step["activity"] for step in steps)
+    for move in moves:
+        if move["kind"] != "missing":
+            if move["kind"] == "extra" and held[move["activity"]] > 1:
+                shown.add("repeated-extra")
+            read += 1
+        elif read == 0:
+            shown.add("missing-first")
+        elif read == len(steps):
+            shown.add("missing-last")
+        elif steps[read - 1]["instant"] == steps[read]["instant"]:
+            shown.add("missing-within-instant")
+        else:
+            shown.add("missing-between")
+    return shown
+
+
+def page_of_a_form(lists: Lists, name: str, number: int) -> dict[str, Any]:
+    """The answers of one form's page, and the deviations of its first case."""
+    case_id = lists.all(CASES, form=number)[0]["case_id"]
+    return {
+        name: lists.one(FORM, number),
+        f"{name}-steps": lists.one(STEPS, number),
+        f"{name}-alignment": lists.one(ALIGNMENT, number),
+        f"{name}-deviations": lists.one(DEVIATIONS, case_id=case_id),
+    }
+
+
+def test_the_recorded_answers_of_the_states_of_the_pages_are_what_the_api_gives(
+    env: Env,
+    import_dataset: Import,  # noqa: F811
+    tmp_path: Path,
+) -> None:
+    """Forms of each verdict, a run that both check budgets stop, a form that one form's limit
+    leaves unlisted, second pages, activities that only the log or only the model has, and each
+    place of a missing step."""
+    dataset = imported_log(import_dataset, "itsm-noisy")
+    model = reference(env, "itsm.json")
+    lists = Lists(env, checked(env, dataset, model)["id"])
+    small = checked_under(env, dataset, model, SMALL)
+    limited = Lists(env, small["id"])
+    scoped = Lists(env, checked_under(env, dataset, model, BOTH_SCOPES)["id"])
+    (tmp_path / "populations").mkdir()
+    populated = _populations(env, import_dataset, tmp_path / "populations")
+    log = tmp_path / "within-instant.csv"
+    log.write_text(_WITHIN_INSTANT_LOG)
+    gap_model = import_model(
+        env,
+        document(
+            {"sequence": [{"activity": "Open"}, {"activity": "Check"}, {"activity": "Close"}]},
+            "Open, check, close",
+        ),
+    )
+    gap = Lists(env, checked(env, import_dataset(log, "within", MAPPING), gap_model)["id"])
+
+    forms = lists.all(FORMS)
+    conforming = next(f["number"] for f in forms if f["verdict"] == "conforming")
+    undetermined = next(f["number"] for f in forms if f["reason"] == "order")
+    by_form = limited.all(FORMS, limit_scope="form")[0]["number"]
+    by_result = limited.all(FORMS, limit_scope="result")[0]["number"]
+    unlisted = scoped.all(FORMS, not_listed="form")[0]["number"]
+    first_forms = lists.one(FORMS, limit=10)
+    first_cases = lists.one(CASES, limit=10)
+
+    refused = scoped.get(ALIGNMENT, unlisted)
+    assert refused.status_code == 404, refused.text
+    problem = refused.json()
+    for member in ("detail", "instance"):
+        # The result of these budgets is recorded as result-not-listed-both under this ID.
+        problem[member] = problem[member].replace(
+            scoped.result_id, "00000000-0000-4000-8000-000000000020"
+        )
+
+    answers: dict[str, Any] = {
+        "form-conforming": lists.one(FORM, conforming),
+        "form-conforming-steps": lists.one(STEPS, conforming),
+        "form-undetermined-order": lists.one(FORM, undetermined),
+        "form-undetermined-order-steps": lists.one(STEPS, undetermined),
+        "result-small-budgets": small,
+        "forms-reason-limit": limited.one(FORMS, reason="limit"),
+        "form-unchecked-form": limited.one(FORM, by_form),
+        "form-unchecked-result": limited.one(FORM, by_result),
+        "cases-limit-form": limited.one(CASES, reason="limit", limit_scope="form"),
+        "cases-limit-result": limited.one(CASES, reason="limit", limit_scope="result"),
+        "form-not-listed-form": scoped.one(FORM, unlisted),
+        "form-not-listed-form-alignment": problem,
+        "activities-populations": Lists(env, populated["id"]).one(ACTIVITIES),
+        "result-populations": populated,  # recorded already: the activities are of this result
+        "forms-second-page": lists.one(FORMS, limit=10, cursor=first_forms["next_cursor"]),
+        "cases-second-page": lists.one(CASES, limit=10, cursor=first_cases["next_cursor"]),
+    }
+
+    # The first deviating form in budget order with one deviation at each place.
+    wanted = ["missing-first", "missing-between", "missing-last", "repeated-extra"]
+    for form in (f for f in forms if f["cost"] == 1):
+        shown = places_shown(lists.all(STEPS, form["number"]), lists.all(ALIGNMENT, form["number"]))
+        for place in [place for place in wanted if place in shown]:
+            wanted.remove(place)
+            answers |= page_of_a_form(lists, f"form-{place}", form["number"])
+    assert wanted == []
+    answers |= page_of_a_form(gap, "form-missing-within-instant", 1)
+
+    # Each answer shows what its name says.
+    assert small["budgets"]["check"]["left_out_form"]["forms"] > 0
+    assert small["budgets"]["check"]["left_out_result"]["forms"] > 0
+    assert answers["form-unchecked-form"]["limit_scope"] == "form"
+    assert answers["form-unchecked-result"]["limit_scope"] == "result"
+    assert answers["form-not-listed-form"]["not_listed"] == "form"
+    for name in ("cases-limit-form", "cases-limit-result", "forms-second-page"):
+        assert answers[name]["items"], name
+    assert [
+        (move["kind"], move["activity"], move["instant"])
+        for move in answers["form-missing-within-instant-alignment"]["items"]
+    ] == [("synchronous", "Open", 1), ("missing", "Check", None), ("synchronous", "Close", 1)]
+
+    _compare_recorded(
+        answers,
+        {
+            str(dataset): "00000000-0000-4000-8000-000000000017",
+            small["id"]: _SHOWN_RESULT,
+            populated["id"]: "00000000-0000-4000-8000-000000000016",
+            populated["dataset_id"]: "00000000-0000-4000-8000-000000000013",
+        },
+    )

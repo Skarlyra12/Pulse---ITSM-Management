@@ -8343,7 +8343,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetail"];
                 };
             };
-            /** @description Parameters that cannot be combined (`invalid-conformance-request`), or an `activity` that the result does not have (`unknown-activity`). */
+            /** @description Parameters that cannot be combined (`invalid-conformance-request`). */
             422: {
                 headers: {
                     [name: string]: unknown;
