@@ -203,6 +203,12 @@ with their differences. ADR-0039 to ADR-0042 are accepted. Evidence and open poi
 [closure report](engineering/ai-engineering/phase-05/closure-report.md). TB-13 (one copy of the
 job code instead of four) comes before Phase 06, and TB-22 before a public demo.
 
+**Maintenance after Phase 05 (closed by the owner, 2026-12-23).** TB-13 is merged as pull request
+#18: the four job pipelines share one runner
+([ADR-0043](adr/0043-one-runner-for-leased-jobs.md)). Three routine stack commands run without a
+question (FM-01, pull request #17). What Phase 06 meets:
+[readiness](engineering/ai-engineering/maintenance/phase-06-readiness.md).
+
 ## Phase 06: Conformance checking
 
 Conformance against discovered or imported models: token-based replay, alignments,

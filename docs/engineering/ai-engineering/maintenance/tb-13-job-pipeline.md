@@ -1,8 +1,8 @@
 # TB-13: one runner for the four leased job pipelines
 
-- Status: **built and reviewed; waits for the owner's acceptance.** The owner ordered the task to be completed (2026-12-23) with
-  behaviour preserved, so the coordinator took the behaviour-preserving answer to every question of section 7; the owner confirms
-  or changes them at the review of the result. Section 10 has the result.
+- Status: **accepted by the owner and merged** (2026-12-23, pull request #18, merge commit `240afbe`). ADR-0043 is accepted, and
+  the owner confirmed every answer of section 7 as taken. The owner had ordered the task to be completed with behaviour preserved,
+  so the coordinator took the behaviour-preserving answer to each question. Section 10 has the result.
 - Ordered by the owner (G0 decision D8, 2026-12-21): "consolidate the four copies of the shared job infrastructure. Preserve existing
   behavior, contracts and module boundaries." Mandatory before the Phase 06 brief. Plan of record:
   [Phase 05 plan, section 12](../phase-05/plan.md). Backlog row: [TB-13](../../technical-backlog.md).
@@ -176,7 +176,8 @@ D-2 and D-3 are the two places where the copies have drifted and a plain merge w
 **Taken for the work (2026-12-23), for the owner to confirm at the review:** D-1 [ADR-0043](../../../adr/0043-one-runner-for-leased-jobs.md)
 is drafted as *Proposed*; D-2 and D-3 keep today's behaviour; D-4 is **not** part of this task, because it changes behaviour and an
 engine signature: it stays in TB-25, and step 6 is dropped; D-5 a new backlog row at closure; D-6 one branch. The branch starts from
-the FM-01 branch (`1a526dc`), not from `main`, because FM-01 is not merged yet; the diffs of section 5 are taken against `1a526dc`.
+the FM-01 branch (`1a526dc`), not from `main`, because FM-01 was not merged then; the diffs of section 5 are taken against `1a526dc`.
+**Confirmed by the owner on 2026-12-23:** all of the above, and ADR-0043 accepted.
 
 ## 8. Risks
 
@@ -251,7 +252,8 @@ Placement: this machine (local), set up on this machine.
 
 ## 10. Result (2026-12-23)
 
-Branch `maintenance/tb-13-job-pipeline`, on top of the FM-01 branch (`1a526dc`). Not pushed.
+Branch `maintenance/tb-13-job-pipeline`, on top of the FM-01 branch (`1a526dc`). Merged into `main` by the owner on 2026-12-23
+as pull request #18 (`240afbe`), after FM-01 (pull request #17, `47fe723`); see "After the merge" below.
 
 | Commit | What | `make check` |
 | --- | --- | --- |
@@ -277,3 +279,12 @@ Branch `maintenance/tb-13-job-pipeline`, on top of the FM-01 branch (`1a526dc`).
 - **Two stops on the way.** The first gate could not start because this brief named four paths that do not exist; the type checker
   refused ingestion's heartbeat against an existing test. Both are in the corrections of section 3.
 - **Not verified:** nothing ran under load or with a lease that really expires in a worker, beyond what the existing tests do.
+
+**After the merge (2026-12-23).** The owner asked for the end-to-end suite on the exact final commit before publication; the branch
+was already merged when the request was read, so the checks ran on the merged `main` (`240afbe`), whose tree is the tree of the
+branch's last commit `c0ee41e` (`git diff --stat`, empty):
+
+- `make app-refresh` (schema version `b7d3f9a2c6e1`, unchanged), then `make e2e`: 44 of 44 passed, with real workers.
+- `make check`: exit 0; 1,281 API tests, 370 web tests, 14 import contracts kept.
+- Remote CI is not evidence: the four latest runs on `main`, these two merges among them, end as failures. Their jobs were not
+  inspected; the account's billing lock (EX-1) has not been reported lifted, so CI counts as not executed.
