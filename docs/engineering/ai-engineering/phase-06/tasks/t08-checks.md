@@ -49,6 +49,8 @@ Small local commits on the task branch and a handoff report in the format of `do
 - A hand verdict and the engine differ: the architect works the case out from the ADR; nobody changes their own side to agree.
 
 ## Route
-Obtained with `scripts/agent_routing.py` when the task starts, and recorded here then.
+Obtained with `scripts/agent_routing.py` on 2026-12-24: tier critical (declared); this task is itself the QA of the engine, done by the author of the reference; the Claude independent-reviewer reviewed T6 and T7, and T16 reviews the branch. The script marks a Codex review as due for this tier; Codex stays deferred by the owner. No skill; retrieval off (this spec names its ADRs). The coordinator runs the gates on the delivered commit.
+
+Started from `0079711`, the merge of T7, T4 and T5, on which `make check` passed (1,766 API tests, 370 web tests, 15 import contracts). It runs in the session that wrote T5, at that session's high effort.
 
 Placement: this machine (local), set up on this machine.
