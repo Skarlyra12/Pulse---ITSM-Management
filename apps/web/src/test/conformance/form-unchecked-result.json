@@ -1,0 +1,30 @@
+{
+  "number": 7,
+  "step_count": 7,
+  "instants": [
+    2,
+    1,
+    1,
+    1,
+    1,
+    1
+  ],
+  "first_steps": [
+    "Categorise",
+    "Register incident",
+    "Assign to group",
+    "Reassign",
+    "Close",
+    "Resolve",
+    "Close"
+  ],
+  "cases": 1,
+  "order_dependent": true,
+  "verdict": "undetermined",
+  "reason": "limit",
+  "limit_scope": "result",
+  "may_be_incomplete": null,
+  "pairs": null,
+  "cost": null,
+  "not_listed": null
+}
