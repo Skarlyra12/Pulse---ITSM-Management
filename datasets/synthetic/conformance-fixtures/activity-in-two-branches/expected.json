@@ -1,0 +1,72 @@
+{
+ "description": "One activity begins two parallel branches, so a reading gives two alternatives.",
+ "model": {
+  "name": "A begins two branches",
+  "format_version": 1,
+  "document": "{\"format\":\"pulse-process-model\",\"model\":{\"parallel\":[{\"sequence\":[{\"activity\":\"A\"},{\"activity\":\"B\"}]},{\"sequence\":[{\"activity\":\"A\"},{\"activity\":\"C\"}]}]},\"version\":1}",
+  "blocks": 7, "activities": 3, "states": 8, "shortest_run": 4,
+  "built_states": ["[A·B ‖ A·C]", "{[B ‖ A·C] | [A·B ‖ C]}", "[B ‖ C]", "A·C", "A·B", "C", "B", "ε"],
+  "transitions": [
+   [0, "A", 1], [1, "A", 2], [1, "B", 3], [1, "C", 4], [2, "B", 5], [2, "C", 6],
+   [3, "A", 5], [4, "A", 6], [5, "C", 7], [6, "B", 7]
+  ],
+  "state_list": [
+   {"beginning": [], "built_states": [0], "may_end": false},
+   {"beginning": ["A"], "built_states": [1], "may_end": false},
+   {"beginning": ["A", "A"], "built_states": [2], "may_end": false},
+   {"beginning": ["A", "B"], "built_states": [3], "may_end": false},
+   {"beginning": ["A", "C"], "built_states": [4], "may_end": false},
+   {"beginning": ["A", "A", "B"], "built_states": [5], "may_end": false},
+   {"beginning": ["A", "A", "C"], "built_states": [6], "may_end": false},
+   {"beginning": ["A", "A", "B", "C"], "built_states": [7], "may_end": true}
+  ],
+  "a_shortest_run": ["A", "A", "B", "C"]
+ },
+ "runs": [
+  {
+   "events_file": "events.csv",
+   "budgets": {"check": {"per_form": 100000, "per_result": 10000000}, "alignment": {"per_form": 1000000, "per_result": 20000000}},
+   "result": {
+    "events": 13, "steps": 13, "other_events": {}, "cases": 4, "cases_without_steps": 0, "cases_with_other_events": 0,
+    "activities": 3, "activities_not_in_model": 0, "activities_not_in_log": 0, "forms": 4, "model_states": 8, "shortest_run": 4,
+    "conforming": 2, "deviating": 1, "deviating_may_be_incomplete": 0,
+    "undetermined_order": 1, "undetermined_limit_form": 0, "undetermined_limit_result": 0,
+    "forms_conforming": 2, "forms_deviating": 1, "forms_deviating_may_be_incomplete": 0,
+    "forms_undetermined_order": 1, "forms_undetermined_limit_form": 0, "forms_undetermined_limit_result": 0,
+    "check_pairs_used": 11,
+    "not_listed_form": 0, "not_listed_result": 0, "forms_not_listed_form": 0, "forms_not_listed_result": 0,
+    "alignment_size_used": 16, "aligned_cases": 3, "alignment_cost": 3, "alignment_worst": 21
+   },
+   "activities": [
+    {"number": 1, "activity": "A", "in_model": true, "steps": 6, "extra": 0, "missing": 2, "extra_cases": 0, "missing_cases": 1},
+    {"number": 2, "activity": "B", "in_model": true, "steps": 4, "extra": 0, "missing": 0, "extra_cases": 0, "missing_cases": 0},
+    {"number": 3, "activity": "C", "in_model": true, "steps": 3, "extra": 0, "missing": 1, "extra_cases": 0, "missing_cases": 1}
+   ],
+   "forms": [
+    {"number": 1, "steps": [1, 3, 1, 2], "instants": [1, 1, 1, 1], "step_count": 4, "cases": 1, "order_dependent": false,
+     "verdict": "conforming", "reason": null, "limit_scope": null, "may_be_incomplete": null, "pairs": null,
+     "cost": null, "move_kinds": null, "move_activities": null, "not_listed": null},
+    {"number": 2, "steps": [1, 1, 2, 3], "instants": [2, 2], "step_count": 4, "cases": 1, "order_dependent": true,
+     "verdict": "conforming", "reason": null, "limit_scope": null, "may_be_incomplete": null, "pairs": 6,
+     "cost": null, "move_kinds": null, "move_activities": null, "not_listed": null},
+    {"number": 3, "steps": [1, 2, 1, 3], "instants": [2, 2], "step_count": 4, "cases": 1, "order_dependent": true,
+     "verdict": "undetermined", "reason": "order", "limit_scope": null, "may_be_incomplete": null, "pairs": 5,
+     "cost": null, "move_kinds": null, "move_activities": null, "not_listed": null},
+    {"number": 4, "steps": [2], "instants": [1], "step_count": 1, "cases": 1, "order_dependent": false,
+     "verdict": "deviating", "reason": null, "limit_scope": null, "may_be_incomplete": false, "pairs": null,
+     "cost": 3, "move_kinds": [2, 0, 2, 2], "move_activities": [1, 2, 1, 3], "not_listed": null, "points": 2, "size": 16}
+   ],
+   "cases": [
+    {"case_id": "W1", "form_number": 2, "verdict": "conforming", "reason": null, "limit_scope": null, "may_be_incomplete": null, "other_events": 0},
+    {"case_id": "W2", "form_number": 3, "verdict": "undetermined", "reason": "order", "limit_scope": null, "may_be_incomplete": null, "other_events": 0},
+    {"case_id": "W3", "form_number": 4, "verdict": "deviating", "reason": null, "limit_scope": null, "may_be_incomplete": false, "other_events": 0},
+    {"case_id": "W4", "form_number": 1, "verdict": "conforming", "reason": null, "limit_scope": null, "may_be_incomplete": null, "other_events": 0}
+   ],
+   "deviations": [
+    {"case_id": "W3", "place": 1, "kind": "missing", "activity_number": 1, "event": null, "before_event": null, "after_event": 9},
+    {"case_id": "W3", "place": 3, "kind": "missing", "activity_number": 1, "event": null, "before_event": 9, "after_event": null},
+    {"case_id": "W3", "place": 4, "kind": "missing", "activity_number": 3, "event": null, "before_event": 9, "after_event": null}
+   ]
+  }
+ ]
+}

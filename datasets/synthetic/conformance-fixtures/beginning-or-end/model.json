@@ -1,0 +1,4 @@
+{"format": "pulse-process-model", "version": 1, "name": "A B, or B A C",
+ "model": {"choice": [
+   {"sequence": [{"activity": "A"}, {"activity": "B"}]},
+   {"sequence": [{"activity": "B"}, {"activity": "A"}, {"activity": "C"}]}]}}

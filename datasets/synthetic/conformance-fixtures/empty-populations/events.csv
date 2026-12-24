@@ -1,0 +1,4 @@
+case_id,activity,timestamp,lifecycle
+N1,A,2026-03-02T09:00:00+00:00,
+N1,B,2026-03-02T09:00:00+00:00,
+N2,A,2026-03-02T09:00:00+00:00,start

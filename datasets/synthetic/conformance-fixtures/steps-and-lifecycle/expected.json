@@ -1,0 +1,70 @@
+{
+ "description": "Events that are not steps, a case without a step, and records around a missing step.",
+ "model": {
+  "name": "Open, work, close",
+  "format_version": 1,
+  "document": "{\"format\":\"pulse-process-model\",\"model\":{\"sequence\":[{\"activity\":\"Open\"},{\"activity\":\"Work\"},{\"activity\":\"Close\"}]},\"version\":1}",
+  "blocks": 4, "activities": 3, "states": 4, "shortest_run": 3,
+  "built_states": ["Open·Work·Close", "Work·Close", "Close", "ε"],
+  "transitions": [[0, "Open", 1], [1, "Work", 2], [2, "Close", 3]],
+  "state_list": [
+   {"beginning": [], "built_states": [0], "may_end": false},
+   {"beginning": ["Open"], "built_states": [1], "may_end": false},
+   {"beginning": ["Open", "Work"], "built_states": [2], "may_end": false},
+   {"beginning": ["Open", "Work", "Close"], "built_states": [3], "may_end": true}
+  ],
+  "a_shortest_run": ["Open", "Work", "Close"]
+ },
+ "runs": [
+  {
+   "events_file": "events.csv",
+   "budgets": {"check": {"per_form": 100000, "per_result": 10000000}, "alignment": {"per_form": 1000000, "per_result": 20000000}},
+   "result": {
+    "events": 27, "steps": 16, "other_events": {"ate_abort": 1, "resume": 1, "schedule": 1, "start": 6, "suspend": 1, "unknown": 1},
+    "cases": 7, "cases_without_steps": 1, "cases_with_other_events": 6,
+    "activities": 3, "activities_not_in_model": 0, "activities_not_in_log": 0, "forms": 4, "model_states": 4, "shortest_run": 3,
+    "conforming": 3, "deviating": 3, "deviating_may_be_incomplete": 1,
+    "undetermined_order": 0, "undetermined_limit_form": 0, "undetermined_limit_result": 0,
+    "forms_conforming": 1, "forms_deviating": 3, "forms_deviating_may_be_incomplete": 1,
+    "forms_undetermined_order": 0, "forms_undetermined_limit_form": 0, "forms_undetermined_limit_result": 0,
+    "check_pairs_used": 0,
+    "not_listed_form": 0, "not_listed_result": 0, "forms_not_listed_form": 0, "forms_not_listed_result": 0,
+    "alignment_size_used": 40, "aligned_cases": 6, "alignment_cost": 4, "alignment_worst": 34
+   },
+   "activities": [
+    {"number": 1, "activity": "Close", "in_model": true, "steps": 5, "extra": 0, "missing": 1, "extra_cases": 0, "missing_cases": 1},
+    {"number": 2, "activity": "Open", "in_model": true, "steps": 6, "extra": 0, "missing": 0, "extra_cases": 0, "missing_cases": 0},
+    {"number": 3, "activity": "Work", "in_model": true, "steps": 5, "extra": 1, "missing": 2, "extra_cases": 1, "missing_cases": 2}
+   ],
+   "forms": [
+    {"number": 1, "steps": [2], "instants": [1], "step_count": 1, "cases": 1, "order_dependent": false,
+     "verdict": "deviating", "reason": null, "limit_scope": null, "may_be_incomplete": true, "pairs": null,
+     "cost": 2, "move_kinds": [0, 2, 2], "move_activities": [2, 3, 1], "not_listed": null, "points": 2, "size": 8},
+    {"number": 2, "steps": [2, 1], "instants": [1, 1], "step_count": 2, "cases": 1, "order_dependent": false,
+     "verdict": "deviating", "reason": null, "limit_scope": null, "may_be_incomplete": false, "pairs": null,
+     "cost": 1, "move_kinds": [0, 2, 0], "move_activities": [2, 3, 1], "not_listed": null, "points": 3, "size": 12},
+    {"number": 3, "steps": [2, 3, 1], "instants": [1, 1, 1], "step_count": 3, "cases": 3, "order_dependent": false,
+     "verdict": "conforming", "reason": null, "limit_scope": null, "may_be_incomplete": null, "pairs": null,
+     "cost": null, "move_kinds": null, "move_activities": null, "not_listed": null},
+    {"number": 4, "steps": [2, 3, 3, 1], "instants": [1, 1, 1, 1], "step_count": 4, "cases": 1, "order_dependent": false,
+     "verdict": "deviating", "reason": null, "limit_scope": null, "may_be_incomplete": false, "pairs": null,
+     "cost": 1, "move_kinds": [0, 0, 1, 0], "move_activities": [2, 3, 3, 1], "not_listed": null, "points": 5, "size": 20}
+   ],
+   "cases": [
+    {"case_id": "L1", "form_number": 3, "verdict": "conforming", "reason": null, "limit_scope": null, "may_be_incomplete": null, "other_events": 1},
+    {"case_id": "L2", "form_number": 3, "verdict": "conforming", "reason": null, "limit_scope": null, "may_be_incomplete": null, "other_events": 4},
+    {"case_id": "L3", "form_number": 2, "verdict": "deviating", "reason": null, "limit_scope": null, "may_be_incomplete": false, "other_events": 1},
+    {"case_id": "L4", "form_number": null, "verdict": null, "reason": null, "limit_scope": null, "may_be_incomplete": null, "other_events": 2},
+    {"case_id": "L5", "form_number": 3, "verdict": "conforming", "reason": null, "limit_scope": null, "may_be_incomplete": null, "other_events": 2},
+    {"case_id": "L6", "form_number": 1, "verdict": "deviating", "reason": null, "limit_scope": null, "may_be_incomplete": true, "other_events": 1},
+    {"case_id": "L7", "form_number": 4, "verdict": "deviating", "reason": null, "limit_scope": null, "may_be_incomplete": false, "other_events": 0}
+   ],
+   "deviations": [
+    {"case_id": "L3", "place": 2, "kind": "missing", "activity_number": 3, "event": null, "before_event": 12, "after_event": 14},
+    {"case_id": "L6", "place": 2, "kind": "missing", "activity_number": 3, "event": null, "before_event": 22, "after_event": null},
+    {"case_id": "L6", "place": 3, "kind": "missing", "activity_number": 1, "event": null, "before_event": 22, "after_event": null},
+    {"case_id": "L7", "place": 3, "kind": "extra", "activity_number": 3, "event": 26, "before_event": null, "after_event": null}
+   ]
+  }
+ ]
+}
