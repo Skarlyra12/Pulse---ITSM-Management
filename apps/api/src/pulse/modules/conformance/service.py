@@ -32,7 +32,7 @@ from fastapi.concurrency import run_in_threadpool
 from psycopg.errors import QueryCanceled
 from sqlalchemy import ColumnElement, Select, and_, exists, func, or_, select, text, tuple_
 from sqlalchemy.dialects.postgresql import insert as pg_insert
-from sqlalchemy.exc import DBAPIError, IntegrityError
+from sqlalchemy.exc import DBAPIError, IntegrityError, NoResultFound
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import defer
 
@@ -568,12 +568,33 @@ async def _result_exists(session: AsyncSession, result_id: uuid.UUID) -> None:
         raise ConformanceResultNotFoundError(f"No conformance result with id {result_id}.")
 
 
+@asynccontextmanager
+async def _reading(
+    session: AsyncSession, result_id: uuid.UUID, timeout_ms: int
+) -> AsyncIterator[None]:
+    """The statements of one answer about a stored result, under ``_bounded``; 404 for a result
+    that is not stored.
+
+    Each statement sees its own snapshot, and a result can leave between two of them with all its
+    rows (the deletion of its dataset, in one transaction). So the result is looked up before the
+    first read and again after the last: if it is still there, every read saw all of it. If it has
+    gone, whatever the reads made of the missing rows, an error or an empty page, is its 404."""
+    async with _bounded(session, timeout_ms):
+        await _result_exists(session, result_id)
+        try:
+            yield
+        except (LookupError, NoResultFound, PulseError):
+            await _result_exists(session, result_id)
+            raise
+        await _result_exists(session, result_id)
+
+
 def _no_form(result_id: uuid.UUID, number: int) -> ConformanceFormNotFoundError:
     return ConformanceFormNotFoundError(f"Result {result_id} has no form {number}.")
 
 
 async def _form_exists(session: AsyncSession, result_id: uuid.UUID, number: int) -> None:
-    await _result_exists(session, result_id)
+    """404 for a form that the result does not have. Call inside ``_reading``."""
     found = await session.scalar(
         select(ConformanceForm.number).where(
             ConformanceForm.result_id == result_id, ConformanceForm.number == number
@@ -642,8 +663,7 @@ async def list_activities(
         query = query.where(activity.steps > 0 if in_log else activity.steps == 0)
     if after is not None:
         query = query.where(activity.number > after)
-    async with _bounded(session, timeout_ms):
-        await _result_exists(session, result_id)
+    async with _reading(session, result_id, timeout_ms):
         rows = (await session.scalars(query.order_by(activity.number).limit(limit + 1))).all()
     page = rows[:limit]
     return page, (page[-1].number if len(rows) > limit and page else None)
@@ -688,7 +708,7 @@ _FORM_COLUMNS = (
 async def _form_rows(
     session: AsyncSession, result_id: uuid.UUID, found: Sequence[Any]
 ) -> list[FormRow]:
-    """Rows of ``_FORM_COLUMNS`` with their steps named. Call inside ``_bounded``."""
+    """Rows of ``_FORM_COLUMNS`` with their steps named. Call inside ``_reading``."""
     names = await _names(session, result_id, {step for row in found for step in row.first_steps})
     return [
         FormRow(
@@ -758,8 +778,7 @@ async def list_forms(
             or_(form.cases < cases, and_(form.cases == cases, form.number > number))
         )
     ordered = query.order_by(form.cases.desc(), form.number).limit(limit + 1)
-    async with _bounded(session, timeout_ms):
-        await _result_exists(session, result_id)
+    async with _reading(session, result_id, timeout_ms):
         rows = (await session.execute(ordered)).all()
         page = await _form_rows(session, result_id, rows[:limit])
     return page, ((page[-1].cases, page[-1].number) if len(rows) > limit and page else None)
@@ -781,8 +800,7 @@ async def _forms_by_number(
 async def get_form(
     session: AsyncSession, result_id: uuid.UUID, number: int, timeout_ms: int
 ) -> FormRow:
-    async with _bounded(session, timeout_ms):
-        await _result_exists(session, result_id)
+    async with _reading(session, result_id, timeout_ms):
         found = await _forms_by_number(session, result_id, {number})
     if number not in found:
         raise _no_form(result_id, number)
@@ -814,8 +832,7 @@ async def list_form_steps(
     """A form's steps, instant by instant, from the place after ``after`` (0 for the first)."""
     form = ConformanceForm
     mine = and_(form.result_id == result_id, form.number == number)
-    async with _bounded(session, timeout_ms):
-        await _result_exists(session, result_id)
+    async with _reading(session, result_id, timeout_ms):
         step_count = await session.scalar(select(form.step_count).where(mine))
         if step_count is None:
             raise _no_form(result_id, number)
@@ -857,8 +874,7 @@ async def list_alignment(
 ) -> tuple[list[MoveRow], int | None]:
     """The canonical alignment of a deviating form that has one, move by move."""
     form = ConformanceForm
-    async with _bounded(session, timeout_ms):
-        await _result_exists(session, result_id)
+    async with _reading(session, result_id, timeout_ms):
         found = (
             await session.execute(
                 select(form.instants, form.move_kinds, form.move_activities).where(
@@ -1014,10 +1030,8 @@ async def list_cases(
     query = _cases_query(result_id, selection)
     if after is not None:
         query = query.where(ConformanceCase.case_id > after)
-    async with _bounded(session, timeout_ms):
-        if selection.form is None:
-            await _result_exists(session, result_id)
-        else:
+    async with _reading(session, result_id, timeout_ms):
+        if selection.form is not None:
             await _form_exists(session, result_id, selection.form)
         if selection.activity is not None and selection.kind is not None:
             query = await _with_activity(
@@ -1087,8 +1101,7 @@ async def list_deviations(
     )
     if after is not None:
         query = query.where(deviation.place > after)
-    async with _bounded(session, timeout_ms):
-        await _result_exists(session, result_id)
+    async with _reading(session, result_id, timeout_ms):
         rows = (await session.execute(query.order_by(deviation.place).limit(limit + 1))).all()
     page = [
         DeviationRow(
