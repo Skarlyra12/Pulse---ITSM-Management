@@ -48,6 +48,8 @@ Small local commits on the task branch and a handoff report in the format of `do
 - A label does not match the events.
 
 ## Route
-Obtained with `scripts/agent_routing.py` when the task starts, and recorded here then.
+Obtained with `scripts/agent_routing.py` on 2026-12-24: tier medium; the role of this spec, then the Claude independent-reviewer; Codex not needed; no skill; retrieval off (this spec names its ADRs). The coordinator runs the gates on the delivered commit.
+
+From the review of T3 (coordinator, 2026-12-24): the order of a case's steps is read from the timestamps, never from the lines of the file. The generator also writes some records out of time order, and in a changed case that written disorder can differ from the clean log's without a label saying so. It changes no instant.
 
 Placement: this machine (local), set up on this machine.
