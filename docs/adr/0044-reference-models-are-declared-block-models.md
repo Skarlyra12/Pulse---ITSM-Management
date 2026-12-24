@@ -126,6 +126,24 @@ order in which the values begin in the submitted text. The answer never repeats 
   for anything inside the value of an unknown member, a duplicate found by rule 3 included, it is the object that
   holds that unknown member. A position therefore never holds a name that was submitted.
 
+**Made exact during implementation** (coordinator, 2026-12-24, on questions of the fixtures' author; the limits and
+the rules themselves are unchanged):
+
+- *Depth (rule 8)* is counted from the outside: the outermost block has depth 1, a block directly inside it depth
+  2, and so on. "An activity has depth 1" says where the count starts: a model that is one activity has depth 1.
+  The position is the first block in document order whose depth passes the limit. With a limit of 2, an optional
+  block that holds a sequence of two activities is refused at the first of those activities.
+- *The position of rules 9 and 10* is the block that the rule names: the `sequence`, `choice` or `parallel` block
+  that has no part, not its empty list; and the `repeat` block, not the block inside it.
+- *Document order within a rule* is the order in which the values **at the reported positions** begin. So a
+  repeated, missing or unknown member stands where the object that holds it begins, before every failure inside
+  that object. Two failures at one position give the same answer.
+- *Which limit rule 11 names.* The construction is walked in one order: built states in the order in which they are
+  first reached, starting with the model's expression, and at each built state the activities it can begin with in
+  UTF-8 byte order of their names. After each reading the built states reached so far are compared with their
+  limit first, then the transitions read so far with theirs. The import refuses at the first count that passes its
+  limit, and `exceeded` names that one. When only one of the two totals passes its limit, every order names it.
+
 | # | Rule | Refused when |
 | --- | --- | --- |
 | 1 | `too_large` | The body is longer than `PULSE_REFERENCE_MODEL_MAX_BYTES` (262,144). Checked before anything is read |
