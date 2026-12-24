@@ -1,0 +1,333 @@
+{
+ "generator": "pulse-synth/1+changes/1",
+ "seed": 20261214,
+ "rate": 0.2,
+ "changes": [
+  {
+   "case_id": "SO-000001",
+   "operator": "skip",
+   "position": 1,
+   "activities": [
+    "Create order"
+   ],
+   "new_time": null,
+   "planted": false
+  },
+  {
+   "case_id": "SO-000002",
+   "operator": "skip",
+   "position": 4,
+   "activities": [
+    "Ship goods"
+   ],
+   "new_time": null,
+   "planted": true
+  },
+  {
+   "case_id": "SO-000003",
+   "operator": "insert",
+   "position": 3,
+   "activities": [
+    "Send invoice"
+   ],
+   "new_time": true,
+   "planted": false
+  },
+  {
+   "case_id": "SO-000004",
+   "operator": "skip",
+   "position": 6,
+   "activities": [
+    "Receive payment"
+   ],
+   "new_time": null,
+   "planted": true
+  },
+  {
+   "case_id": "SO-000005",
+   "operator": "repeat",
+   "position": 6,
+   "activities": [
+    "Send payment reminder"
+   ],
+   "new_time": true,
+   "planted": true
+  },
+  {
+   "case_id": "SO-000006",
+   "operator": "swap",
+   "position": 4,
+   "activities": [
+    "Ship goods",
+    "Send invoice"
+   ],
+   "new_time": null,
+   "planted": true
+  },
+  {
+   "case_id": "SO-000006",
+   "operator": "repeat",
+   "position": 6,
+   "activities": [
+    "Receive payment"
+   ],
+   "new_time": true,
+   "planted": true
+  },
+  {
+   "case_id": "SO-000010",
+   "operator": "swap",
+   "position": 2,
+   "activities": [
+    "Approve order",
+    "Pick goods"
+   ],
+   "new_time": null,
+   "planted": false
+  },
+  {
+   "case_id": "SO-000011",
+   "operator": "skip",
+   "position": 4,
+   "activities": [
+    "Ship goods"
+   ],
+   "new_time": null,
+   "planted": false
+  },
+  {
+   "case_id": "SO-000013",
+   "operator": "skip",
+   "position": 5,
+   "activities": [
+    "Send invoice"
+   ],
+   "new_time": null,
+   "planted": false
+  },
+  {
+   "case_id": "SO-000018",
+   "operator": "swap",
+   "position": 3,
+   "activities": [
+    "Pick goods",
+    "Ship goods"
+   ],
+   "new_time": null,
+   "planted": false
+  },
+  {
+   "case_id": "SO-000020",
+   "operator": "repeat",
+   "position": 6,
+   "activities": [
+    "Receive payment"
+   ],
+   "new_time": true,
+   "planted": false
+  },
+  {
+   "case_id": "SO-000021",
+   "operator": "repeat",
+   "position": 4,
+   "activities": [
+    "Ship goods"
+   ],
+   "new_time": true,
+   "planted": false
+  },
+  {
+   "case_id": "SO-000024",
+   "operator": "swap",
+   "position": 2,
+   "activities": [
+    "Approve order",
+    "Pick goods"
+   ],
+   "new_time": null,
+   "planted": false
+  },
+  {
+   "case_id": "SO-000030",
+   "operator": "skip",
+   "position": 6,
+   "activities": [
+    "Receive payment"
+   ],
+   "new_time": null,
+   "planted": false
+  },
+  {
+   "case_id": "SO-000032",
+   "operator": "swap",
+   "position": 1,
+   "activities": [
+    "Create order",
+    "Approve order"
+   ],
+   "new_time": null,
+   "planted": false
+  },
+  {
+   "case_id": "SO-000035",
+   "operator": "skip",
+   "position": 5,
+   "activities": [
+    "Send invoice"
+   ],
+   "new_time": null,
+   "planted": false
+  },
+  {
+   "case_id": "SO-000037",
+   "operator": "repeat",
+   "position": 3,
+   "activities": [
+    "Pick goods"
+   ],
+   "new_time": true,
+   "planted": false
+  },
+  {
+   "case_id": "SO-000045",
+   "operator": "skip",
+   "position": 2,
+   "activities": [
+    "Check credit"
+   ],
+   "new_time": null,
+   "planted": true
+  },
+  {
+   "case_id": "SO-000046",
+   "operator": "insert",
+   "position": 6,
+   "activities": [
+    "Check credit"
+   ],
+   "new_time": true,
+   "planted": false
+  },
+  {
+   "case_id": "SO-000049",
+   "operator": "swap",
+   "position": 2,
+   "activities": [
+    "Approve order",
+    "Pick goods"
+   ],
+   "new_time": null,
+   "planted": false
+  },
+  {
+   "case_id": "SO-000053",
+   "operator": "repeat",
+   "position": 6,
+   "activities": [
+    "Send payment reminder"
+   ],
+   "new_time": true,
+   "planted": false
+  },
+  {
+   "case_id": "SO-000054",
+   "operator": "repeat",
+   "position": 6,
+   "activities": [
+    "Receive payment"
+   ],
+   "new_time": true,
+   "planted": false
+  },
+  {
+   "case_id": "SO-000055",
+   "operator": "insert",
+   "position": 3,
+   "activities": [
+    "Create order"
+   ],
+   "new_time": true,
+   "planted": false
+  },
+  {
+   "case_id": "SO-000058",
+   "operator": "skip",
+   "position": 5,
+   "activities": [
+    "Ship goods"
+   ],
+   "new_time": null,
+   "planted": false
+  },
+  {
+   "case_id": "SO-000063",
+   "operator": "skip",
+   "position": 6,
+   "activities": [
+    "Receive payment"
+   ],
+   "new_time": null,
+   "planted": false
+  },
+  {
+   "case_id": "SO-000067",
+   "operator": "insert",
+   "position": 3,
+   "activities": [
+    "Check credit"
+   ],
+   "new_time": true,
+   "planted": false
+  },
+  {
+   "case_id": "SO-000076",
+   "operator": "skip",
+   "position": 4,
+   "activities": [
+    "Ship goods"
+   ],
+   "new_time": null,
+   "planted": false
+  },
+  {
+   "case_id": "SO-000085",
+   "operator": "repeat",
+   "position": 5,
+   "activities": [
+    "Send invoice"
+   ],
+   "new_time": true,
+   "planted": false
+  },
+  {
+   "case_id": "SO-000088",
+   "operator": "insert",
+   "position": 6,
+   "activities": [
+    "Create order"
+   ],
+   "new_time": true,
+   "planted": false
+  },
+  {
+   "case_id": "SO-000092",
+   "operator": "insert",
+   "position": 2,
+   "activities": [
+    "Ship goods"
+   ],
+   "new_time": true,
+   "planted": false
+  },
+  {
+   "case_id": "SO-000093",
+   "operator": "insert",
+   "position": 3,
+   "activities": [
+    "Reject order"
+   ],
+   "new_time": true,
+   "planted": false
+  }
+ ]
+}
