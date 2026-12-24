@@ -21,12 +21,21 @@ from fastapi.testclient import TestClient
 from sqlalchemy import Connection, Engine, text
 from sqlalchemy.exc import IntegrityError, OperationalError
 from sqlalchemy.ext.asyncio import AsyncSession
+from test_discovery import (  # noqa: F401  # fixtures and helpers shared with discovery
+    MAPPING,
+    SYNTHETIC,
+    RecordingQueue,
+    import_dataset,
+)
 from test_ingestion_api import ContractClient
 
 from pulse.config import Mode, Settings
+from pulse.leasing import Outcome
 from pulse.main import create_app
 from pulse.modules.conformance import service
+from pulse.modules.conformance.api import get_conformance_queue
 from pulse.modules.conformance.engine import Model, ModelLimits, read_document
+from pulse.modules.conformance.pipeline import ConformancePipeline
 from pulse.pagination import cursor_scope, encode_cursor
 
 pytestmark = pytest.mark.integration
@@ -40,6 +49,7 @@ MODELS = "/api/v1/reference-models"
 MODEL = "/api/v1/reference-models/{model_id}"
 PROBLEM = "urn:pulse:problem:"
 SECRET = "Secret-Activity-Name"  # noqa: S105  # a marker that no answer or log may hold
+TINY = SYNTHETIC / "itsm-tiny" / "events.csv"
 
 
 def fixtures(kind: str) -> list[str]:
@@ -555,17 +565,23 @@ def test_a_model_that_nothing_names_is_deleted_and_can_be_imported_again(
 def test_a_model_that_a_result_or_a_live_job_names_is_not_deleted(
     api: ContractClient,
     sync_engine: Engine,
-    monkeypatch: pytest.MonkeyPatch,
+    ingestion_settings: Settings,
+    import_dataset: Callable[..., uuid.UUID],  # noqa: F811
     results: int,
     live_jobs: int,
 ) -> None:
-    """Nothing can name a model before the result tables exist, so the usage is stood in for."""
     model_id = imported(api, document(sequence("A")))["id"]
-
-    async def named(_session: AsyncSession, _model_id: uuid.UUID) -> service.ModelUsage:
-        return service.ModelUsage(results=results, live_jobs=live_jobs)
-
-    monkeypatch.setattr(service, "_usage", named)
+    queue = RecordingQueue()
+    api.client.app.dependency_overrides[get_conformance_queue] = lambda: queue  # type: ignore[attr-defined]
+    for number in range(results or live_jobs):  # one dataset per job
+        dataset = import_dataset(TINY, f"named-{number}", MAPPING)
+        requested = api.client.post(
+            f"/api/v1/datasets/{dataset}/conformance", json={"model_id": model_id}
+        )
+        assert requested.status_code == 202, requested.text
+    if results:  # a completed job is not live: what names the model is its result
+        pipeline = ConformancePipeline(sync_engine, ingestion_settings)
+        assert pipeline.run(queue.sent[0]) is Outcome.COMPLETED
 
     refused = delete(api, model_id)
 

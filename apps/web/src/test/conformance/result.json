@@ -1,0 +1,129 @@
+{
+  "id": "00000000-0000-4000-8000-000000000005",
+  "dataset_id": "00000000-0000-4000-8000-000000000001",
+  "model": {
+    "id": "00e8bce9-7dde-5286-8453-53b211da7721",
+    "name": "Incident management"
+  },
+  "algorithm": "conformance",
+  "algorithm_version": "1.0.0",
+  "current": true,
+  "cases": 100,
+  "cases_with_steps": 100,
+  "conforming": 53,
+  "deviating": 27,
+  "undetermined": 20,
+  "created_at": "2026-01-01T00:00:00Z",
+  "schema_version": 1,
+  "config": {
+    "steps": "completed_activities",
+    "orders": "all_admissible_orders",
+    "check": {
+      "per_form": 100000,
+      "per_result": 10000000
+    },
+    "alignment": {
+      "cost": "unit",
+      "order": "synchronous_extra_missing_then_bytes",
+      "per_form": 1000000,
+      "per_result": 20000000
+    }
+  },
+  "model_checksum": "186ca2aa3c43e0a11677fdd7850b31e398cdb02d343e53fbea52ea2df6bc27e1",
+  "events": 569,
+  "steps": 569,
+  "other_events": [],
+  "cases_without_steps": 0,
+  "cases_with_other_events": 0,
+  "activities": 8,
+  "activities_not_in_model": 0,
+  "activities_not_in_log": 0,
+  "forms": 34,
+  "model_states": 9,
+  "shortest_run": 5,
+  "verdicts": {
+    "conforming": {
+      "cases": 53,
+      "forms": 6
+    },
+    "deviating": {
+      "cases": 27,
+      "forms": 22,
+      "may_be_incomplete": {
+        "cases": 6,
+        "forms": 4
+      },
+      "cannot_be_completed": {
+        "cases": 21,
+        "forms": 18
+      }
+    },
+    "undetermined": {
+      "cases": 20,
+      "forms": 6,
+      "order": {
+        "cases": 20,
+        "forms": 6
+      },
+      "limit_form": {
+        "cases": 0,
+        "forms": 0
+      },
+      "limit_result": {
+        "cases": 0,
+        "forms": 0
+      }
+    }
+  },
+  "case_fitness": {
+    "conforming": 53,
+    "decided": 80,
+    "with_steps": 100,
+    "at_least": 53,
+    "at_most": 73
+  },
+  "alignment_fitness": {
+    "cost": 32,
+    "worst": 851,
+    "cases": 80,
+    "left_out": {
+      "undetermined": 20,
+      "not_listed": 0
+    }
+  },
+  "budgets": {
+    "check": {
+      "per_form": 100000,
+      "per_result": 10000000,
+      "used": 90,
+      "left_out_form": {
+        "cases": 0,
+        "forms": 0
+      },
+      "left_out_result": {
+        "cases": 0,
+        "forms": 0
+      }
+    },
+    "alignment": {
+      "per_form": 1000000,
+      "per_result": 20000000,
+      "used": 1395,
+      "left_out_form": {
+        "cases": 0,
+        "forms": 0
+      },
+      "left_out_result": {
+        "cases": 0,
+        "forms": 0
+      }
+    }
+  },
+  "dataset_fingerprint": "0000000000000000000000000000000000000000000000000000000000000000",
+  "checksum": "9e5a6f737f500d02073b79391d9e89bfc983e26a1292fd83d3f09b86568da9ab",
+  "library_versions": {
+    "pulse": "0.0.0",
+    "python": "3.12.0",
+    "polars": "1.0.0"
+  }
+}

@@ -2,13 +2,13 @@
 
 The parity file shows that a job fails once its attempts are used up. It does not show that
 the last allowed attempt still runs, and it names the retry options of the run tasks one by
-one, so an added option would pass. Both are pinned here, for all four pipelines.
+one, so an added option would pass. Both are pinned here, for all five pipelines.
 """
 
 import pytest
 from sqlalchemy import Engine, update
 from test_discovery import import_dataset  # noqa: F401  # a fixture the subjects need
-from test_job_runner_parity import Subject, _row, subject  # noqa: F401  # the four pipelines
+from test_job_runner_parity import Subject, _row, subject  # noqa: F401  # the five pipelines
 
 from pulse.config import Settings
 from pulse.leasing import LEASED_TASK, TRANSIENT_ERRORS, Outcome

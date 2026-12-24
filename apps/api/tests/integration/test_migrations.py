@@ -453,3 +453,90 @@ def test_the_reference_model_migration_leaves_existing_data_alone_and_reverses(
         assert _current_revision(empty_database_url) == {REFERENCE_MODEL_REVISION}
     finally:
         engine.dispose()
+
+
+CONFORMANCE_REVISION = "a3d8f1c6b2e9"
+CONFORMANCE_TABLES = {
+    "conformance_job",
+    "conformance_result",
+    "conformance_activity",
+    "conformance_form",
+    "conformance_case",
+    "conformance_deviation",
+}
+# Every trigger that uses the one function of this phase: reference models, then the result tables.
+CONFORMANCE_TRIGGERS = (
+    "SELECT count(*) FROM pg_trigger JOIN pg_proc ON pg_proc.oid = pg_trigger.tgfoid "
+    "WHERE pg_proc.proname = 'pulse_reject_conformance_update'"
+)
+
+
+def _insert_a_reference_model(engine: Engine) -> None:
+    """A stored reference model, as migration 1 of this phase left it."""
+    with engine.begin() as connection:
+        connection.execute(
+            text(
+                """
+                INSERT INTO reference_model (id, name, format_version, document, checksum,
+                    submitted_sha256, blocks, activities, states, shortest_run)
+                VALUES (:id, 'orders', 1, '{}', :key, :key, 1, 1, 2, 1)
+                """
+            ),
+            {"id": uuid.uuid4(), "key": "8" * 64},
+        )
+
+
+def _reference_models(engine: Engine) -> list[tuple[Any, ...]]:
+    with engine.connect() as connection:
+        return [tuple(row) for row in connection.execute(text("SELECT * FROM reference_model"))]
+
+
+def _conformance_tables(engine: Engine) -> set[str]:
+    with engine.connect() as connection:
+        return set(inspect(connection).get_table_names()) & CONFORMANCE_TABLES
+
+
+def test_the_conformance_result_migration_leaves_existing_data_alone_and_reverses(
+    empty_database_url: str,
+) -> None:
+    config = _alembic(empty_database_url)
+    command.upgrade(config, REFERENCE_MODEL_REVISION)
+    engine = create_engine(empty_database_url)
+
+    def stored() -> tuple[Any, ...]:
+        everything = _existing_rows_and_columns(engine)
+        for table in CONFORMANCE_TABLES:
+            everything["columns"].pop(table, None)
+        return everything, _grouping_rows(engine), _reference_models(engine)
+
+    try:
+        _insert_a_dataset_a_model_and_an_analytics_result(engine)
+        _insert_a_grouping(engine)
+        _insert_a_reference_model(engine)
+        before = stored()
+        assert len(before[2]) == 1
+        assert _conformance_tables(engine) == set()
+
+        command.upgrade(config, CONFORMANCE_REVISION)
+
+        assert _conformance_tables(engine) == CONFORMANCE_TABLES
+        assert stored() == before  # additive: nothing else changed
+        assert _count(engine, REFERENCE_FUNCTION) == 1  # the function of migration 1, used again
+        assert _count(engine, CONFORMANCE_TRIGGERS) == 6
+        assert _count(engine, TRIGGERS) == 8
+
+        command.downgrade(config, REFERENCE_MODEL_REVISION)
+
+        assert _conformance_tables(engine) == set()  # exactly what the revision created is gone
+        assert stored() == before
+        assert _count(engine, REFERENCE_FUNCTION) == 1
+        assert _count(engine, CONFORMANCE_TRIGGERS) == 1
+        assert _current_revision(empty_database_url) == {REFERENCE_MODEL_REVISION}
+
+        command.upgrade(config, CONFORMANCE_REVISION)
+
+        assert _conformance_tables(engine) == CONFORMANCE_TABLES
+        assert stored() == before
+        assert _current_revision(empty_database_url) == {CONFORMANCE_REVISION}
+    finally:
+        engine.dispose()
