@@ -1,0 +1,13 @@
+{
+  "type": "urn:pulse:problem:reference-model-not-valid",
+  "title": "Reference model not valid",
+  "status": 422,
+  "detail": "The document is refused by the rule `unsupported_format`.",
+  "instance": "/api/v1/reference-models",
+  "request_id": "request",
+  "rule": "unsupported_format",
+  "limit": null,
+  "exceeded": null,
+  "count": null,
+  "position": "/format"
+}
