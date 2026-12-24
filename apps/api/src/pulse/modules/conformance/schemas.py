@@ -515,3 +515,189 @@ class ConformanceResult(ConformanceResultSummary):
 class ConformanceResultPage(BaseModel):
     items: list[ConformanceResultSummary]
     next_cursor: str | None
+
+
+# --- the lists behind a result ---------------------------------------------------------------
+
+Verdict = Literal["conforming", "deviating", "undetermined"]
+CaseVerdict = Literal["conforming", "deviating", "undetermined", "without_steps"]
+Reason = Literal["order", "limit"]
+# Which budget stopped a check, and which left a deviating form without an alignment: each can
+# gain a value of its own.
+LimitScope = Literal["form", "result"]
+NotListedScope = Literal["form", "result"]
+DeviationKind = Literal["extra", "missing"]
+MoveKind = Literal["synchronous", "extra", "missing"]
+
+
+class FormRef(BaseModel):
+    """A form of a result: its instants, each with its steps in name order. The names of the
+    first steps are sent; ``step_count`` says how many steps there are."""
+
+    number: int = Field(description="The form's place in form order, from 1.")
+    step_count: int
+    instants: list[int] = Field(description="The number of steps of each instant, in order.")
+    first_steps: list[str] = Field(description="The names of the first steps, at most 30.")
+    cases: int
+
+    @classmethod
+    def of(cls, form: service.FormRow) -> "FormRef":
+        return cls(**_form_ref(form))
+
+
+def _form_ref(form: service.FormRow) -> dict[str, Any]:
+    return {
+        "number": form.number,
+        "step_count": form.step_count,
+        "instants": form.instants,
+        "first_steps": form.first_steps,
+        "cases": form.cases,
+    }
+
+
+class ConformanceForm(FormRef):
+    order_dependent: bool = Field(description="The log allows more than one order of the steps.")
+    verdict: Verdict
+    reason: Reason | None = Field(description="Why the form is undetermined.")
+    limit_scope: LimitScope | None = Field(description="Which budget stopped the check.")
+    may_be_incomplete: bool | None = Field(description="The mark of a deviating form.")
+    pairs: int | None = Field(description="The reachable pairs of a completed check of orders.")
+    cost: int | None = Field(
+        description="The changes of a deviating form. Null when its alignment was not computed."
+    )
+    not_listed: NotListedScope | None = Field(
+        description="Which budget left a deviating form without an alignment."
+    )
+
+    @classmethod
+    def of(cls, form: service.FormRow) -> "ConformanceForm":
+        return cls.model_validate(
+            {
+                **_form_ref(form),
+                "order_dependent": form.order_dependent,
+                "verdict": form.verdict,
+                "reason": form.reason,
+                "limit_scope": form.limit_scope,
+                "may_be_incomplete": form.may_be_incomplete,
+                "pairs": form.pairs,
+                "cost": form.cost,
+                "not_listed": form.not_listed,
+            }
+        )
+
+
+class ConformanceFormPage(BaseModel):
+    items: list[ConformanceForm]
+    next_cursor: str | None
+
+
+class FormStep(BaseModel):
+    place: int = Field(description="The place in the form's steps, from 1.")
+    instant: int = Field(description="The number of the instant in the form, from 1.")
+    activity: str
+
+
+class FormStepPage(BaseModel):
+    items: list[FormStep]
+    next_cursor: str | None
+
+
+class AlignmentMove(BaseModel):
+    place: int = Field(description="The place among all moves of the alignment, from 1.")
+    kind: MoveKind
+    activity: str
+    instant: int | None = Field(
+        description="The instant of the step that the move reads. A missing move reads none."
+    )
+
+
+class AlignmentMovePage(BaseModel):
+    items: list[AlignmentMove]
+    next_cursor: str | None
+
+
+class ConformanceActivity(BaseModel):
+    """An activity of the log or the model. The deviations are those of the deviating cases
+    whose alignment was computed."""
+
+    number: int
+    activity: str
+    in_model: bool
+    steps: int = Field(description="Its steps in the log. 0: only the model names it.")
+    extra: int
+    extra_cases: int
+    missing: int
+    missing_cases: int
+
+    @classmethod
+    def of(cls, row: rows.ConformanceActivity) -> "ConformanceActivity":
+        return cls(
+            number=row.number,
+            activity=row.activity,
+            in_model=row.in_model,
+            steps=row.steps,
+            extra=row.extra,
+            extra_cases=row.extra_cases,
+            missing=row.missing,
+            missing_cases=row.missing_cases,
+        )
+
+
+class ConformanceActivityPage(BaseModel):
+    items: list[ConformanceActivity]
+    next_cursor: str | None
+
+
+class ConformanceCase(BaseModel):
+    case_id: str
+    form: FormRef | None = Field(description="Null for a case without a completed activity.")
+    verdict: Verdict | None
+    reason: Reason | None
+    limit_scope: LimitScope | None
+    may_be_incomplete: bool | None
+    cost: int | None = Field(description="The number of the case's deviations, when listed.")
+    not_listed: NotListedScope | None
+    other_events: int = Field(description="The case's events that are not steps.")
+
+    @classmethod
+    def of(cls, case: service.CaseRow) -> "ConformanceCase":
+        form = case.form
+        return cls.model_validate(
+            {
+                "case_id": case.case_id,
+                "form": None if form is None else FormRef.of(form),
+                "verdict": case.verdict,
+                "reason": case.reason,
+                "limit_scope": case.limit_scope,
+                "may_be_incomplete": case.may_be_incomplete,
+                "cost": None if form is None else form.cost,
+                "not_listed": None if form is None else form.not_listed,
+                "other_events": case.other_events,
+            }
+        )
+
+
+class ConformanceCasePage(BaseModel):
+    items: list[ConformanceCase]
+    next_cursor: str | None
+
+
+class Deviation(BaseModel):
+    """One change that separates a case from the model. A record is an event's position in the
+    source file, as the events of a case show it."""
+
+    place: int = Field(description="The place of the move in the form's alignment.")
+    kind: DeviationKind
+    activity: str
+    record: int | None = Field(description="The record of an extra step.")
+    before_record: int | None = Field(
+        description="For a missing step: the record of the nearest step before it."
+    )
+    after_record: int | None = Field(
+        description="For a missing step: the record of the nearest step after it."
+    )
+
+
+class DeviationPage(BaseModel):
+    items: list[Deviation]
+    next_cursor: str | None
