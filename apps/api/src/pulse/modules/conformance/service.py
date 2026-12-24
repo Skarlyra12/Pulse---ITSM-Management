@@ -25,7 +25,7 @@ from fastapi.concurrency import run_in_threadpool
 from psycopg.errors import QueryCanceled
 from sqlalchemy import ColumnElement, func, select, text, tuple_
 from sqlalchemy.dialects.postgresql import insert as pg_insert
-from sqlalchemy.exc import DBAPIError
+from sqlalchemy.exc import DBAPIError, IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import defer
 
@@ -371,37 +371,43 @@ async def request_check(
     budgets = budgets_of_settings(settings)
     for _ in range(3):  # a live job can fail between our insert and our read
         job_id = uuid.uuid4()
-        async with _bounded(session, settings.provenance_timeout_ms):
-            checksum = await session.scalar(
-                select(ReferenceModel.checksum)
-                .where(ReferenceModel.id == model_id)
-                .with_for_update(read=True, key_share=True)
-            )
-            if checksum is None:
-                raise _no_model(model_id)
-            key = cache_key_of(fingerprint, checksum, budgets)
-            inserted = await session.scalar(
-                pg_insert(ConformanceJob)
-                .values(
-                    id=job_id,
-                    dataset_id=dataset_id,
-                    model_id=model_id,
-                    model_checksum=checksum,
-                    status=ConformanceStatus.PENDING,
-                    cache_key=key,
-                    dataset_fingerprint=fingerprint,
-                    algorithm=ALGORITHM,
-                    algorithm_version=ALGORITHM_VERSION,
-                    config=budgets.config(),
-                    attempts=0,
+        try:
+            async with _bounded(session, settings.provenance_timeout_ms):
+                checksum = await session.scalar(
+                    select(ReferenceModel.checksum)
+                    .where(ReferenceModel.id == model_id)
+                    .with_for_update(read=True, key_share=True)
                 )
-                .on_conflict_do_nothing(
-                    index_elements=[ConformanceJob.cache_key],
-                    index_where=text("status <> 'failed'"),
+                if checksum is None:
+                    raise _no_model(model_id)
+                key = cache_key_of(fingerprint, checksum, budgets)
+                inserted = await session.scalar(
+                    pg_insert(ConformanceJob)
+                    .values(
+                        id=job_id,
+                        dataset_id=dataset_id,
+                        model_id=model_id,
+                        model_checksum=checksum,
+                        status=ConformanceStatus.PENDING,
+                        cache_key=key,
+                        dataset_fingerprint=fingerprint,
+                        algorithm=ALGORITHM,
+                        algorithm_version=ALGORITHM_VERSION,
+                        config=budgets.config(),
+                        attempts=0,
+                    )
+                    .on_conflict_do_nothing(
+                        index_elements=[ConformanceJob.cache_key],
+                        index_where=text("status <> 'failed'"),
+                    )
+                    .returning(ConformanceJob.id)
                 )
-                .returning(ConformanceJob.id)
-            )
-            await session.commit()
+                await session.commit()
+        except IntegrityError:
+            await session.rollback()
+            # 404 when the dataset was deleted after its identity was read.
+            await event_logs.get_dataset_identity(session, dataset_id)
+            raise
         if inserted is not None:
             try:
                 await run_in_threadpool(queue.enqueue, job_id)
