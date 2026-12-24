@@ -1,0 +1,5 @@
+{
+ "description": "One built state more than the state limit.",
+ "limits": {"max_bytes": 262144, "max_blocks": 1000, "max_depth": 32, "max_states": 3, "max_field_length": 4096},
+ "refused": {"rule": "too_many_states", "limit": 3, "exceeded": "built_states", "count": null, "position": null}
+}

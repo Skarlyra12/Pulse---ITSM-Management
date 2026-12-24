@@ -1,0 +1,5 @@
+{
+ "description": "One block more than the limit.",
+ "limits": {"max_bytes": 262144, "max_blocks": 3, "max_depth": 32, "max_states": 10000, "max_field_length": 4096},
+ "refused": {"rule": "too_many_blocks", "limit": 3, "exceeded": null, "count": 4, "position": null}
+}
