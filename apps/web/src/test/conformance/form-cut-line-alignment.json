@@ -1,0 +1,221 @@
+{
+  "items": [
+    {
+      "place": 1,
+      "kind": "synchronous",
+      "activity": "Open",
+      "instant": 1
+    },
+    {
+      "place": 2,
+      "kind": "synchronous",
+      "activity": "Update",
+      "instant": 2
+    },
+    {
+      "place": 3,
+      "kind": "synchronous",
+      "activity": "Update",
+      "instant": 3
+    },
+    {
+      "place": 4,
+      "kind": "synchronous",
+      "activity": "Update",
+      "instant": 4
+    },
+    {
+      "place": 5,
+      "kind": "synchronous",
+      "activity": "Update",
+      "instant": 5
+    },
+    {
+      "place": 6,
+      "kind": "synchronous",
+      "activity": "Update",
+      "instant": 6
+    },
+    {
+      "place": 7,
+      "kind": "synchronous",
+      "activity": "Update",
+      "instant": 7
+    },
+    {
+      "place": 8,
+      "kind": "synchronous",
+      "activity": "Update",
+      "instant": 8
+    },
+    {
+      "place": 9,
+      "kind": "synchronous",
+      "activity": "Update",
+      "instant": 9
+    },
+    {
+      "place": 10,
+      "kind": "synchronous",
+      "activity": "Update",
+      "instant": 10
+    },
+    {
+      "place": 11,
+      "kind": "synchronous",
+      "activity": "Update",
+      "instant": 11
+    },
+    {
+      "place": 12,
+      "kind": "synchronous",
+      "activity": "Update",
+      "instant": 12
+    },
+    {
+      "place": 13,
+      "kind": "synchronous",
+      "activity": "Update",
+      "instant": 13
+    },
+    {
+      "place": 14,
+      "kind": "synchronous",
+      "activity": "Update",
+      "instant": 14
+    },
+    {
+      "place": 15,
+      "kind": "synchronous",
+      "activity": "Update",
+      "instant": 15
+    },
+    {
+      "place": 16,
+      "kind": "synchronous",
+      "activity": "Update",
+      "instant": 16
+    },
+    {
+      "place": 17,
+      "kind": "synchronous",
+      "activity": "Update",
+      "instant": 17
+    },
+    {
+      "place": 18,
+      "kind": "synchronous",
+      "activity": "Update",
+      "instant": 18
+    },
+    {
+      "place": 19,
+      "kind": "synchronous",
+      "activity": "Update",
+      "instant": 19
+    },
+    {
+      "place": 20,
+      "kind": "synchronous",
+      "activity": "Update",
+      "instant": 20
+    },
+    {
+      "place": 21,
+      "kind": "synchronous",
+      "activity": "Update",
+      "instant": 21
+    },
+    {
+      "place": 22,
+      "kind": "synchronous",
+      "activity": "Update",
+      "instant": 22
+    },
+    {
+      "place": 23,
+      "kind": "synchronous",
+      "activity": "Update",
+      "instant": 23
+    },
+    {
+      "place": 24,
+      "kind": "synchronous",
+      "activity": "Update",
+      "instant": 24
+    },
+    {
+      "place": 25,
+      "kind": "synchronous",
+      "activity": "Update",
+      "instant": 25
+    },
+    {
+      "place": 26,
+      "kind": "synchronous",
+      "activity": "Update",
+      "instant": 26
+    },
+    {
+      "place": 27,
+      "kind": "synchronous",
+      "activity": "Update",
+      "instant": 27
+    },
+    {
+      "place": 28,
+      "kind": "synchronous",
+      "activity": "Update",
+      "instant": 28
+    },
+    {
+      "place": 29,
+      "kind": "synchronous",
+      "activity": "Approve",
+      "instant": 29
+    },
+    {
+      "place": 30,
+      "kind": "synchronous",
+      "activity": "Assign",
+      "instant": 29
+    },
+    {
+      "place": 31,
+      "kind": "synchronous",
+      "activity": "Notify",
+      "instant": 29
+    },
+    {
+      "place": 32,
+      "kind": "synchronous",
+      "activity": "Comment",
+      "instant": 30
+    },
+    {
+      "place": 33,
+      "kind": "synchronous",
+      "activity": "Comment",
+      "instant": 31
+    },
+    {
+      "place": 34,
+      "kind": "extra",
+      "activity": "Escalate",
+      "instant": 32
+    },
+    {
+      "place": 35,
+      "kind": "missing",
+      "activity": "Review",
+      "instant": null
+    },
+    {
+      "place": 36,
+      "kind": "synchronous",
+      "activity": "Close",
+      "instant": 33
+    }
+  ],
+  "next_cursor": null
+}

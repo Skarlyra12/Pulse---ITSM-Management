@@ -1411,7 +1411,7 @@ def test_the_recorded_answers_at_the_edges_and_of_single_cases_are_what_the_api_
     lists = Lists(env, checked(env, dataset, model)["id"])
     small = Lists(env, checked_under(env, dataset, model, SMALL)["id"])
     scoped = Lists(env, checked_under(env, dataset, model, BOTH_SCOPES)["id"])
-    kinds: list[tuple[str, Lists, dict[str, str]]] = [
+    kinds: list[tuple[str, Lists, dict[str, Any]]] = [
         ("case-undetermined-order", lists, {"reason": "order"}),
         ("case-undetermined-limit-form", small, {"reason": "limit", "limit_scope": "form"}),
         ("case-undetermined-limit-result", small, {"reason": "limit", "limit_scope": "result"}),
