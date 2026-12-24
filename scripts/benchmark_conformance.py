@@ -9,16 +9,24 @@ sizes and the first and middle page of every list after each. If the slowest run
 1.5 times the median the series is repeated once; both are kept and the second counts. Each
 database is dropped as soon as its log is measured. Nothing is optimised. The development
 database is never read or written: every database here is created and removed by this script.
+Its name begins with ``pulse_bench_p06_`` and is written to a ledger in the work folder before the
+database is created. No file of an earlier run is overwritten: every name carries the time.
 
 Modes:
 
-    --trial            one small log, one long alignment, a few documents; ends PASS or FAILED
+    --trial            every section at small size; ends PASS, MATERIAL or FAILED
     (none)             everything
     --only NAME        one section (repeatable): log:NAME, import, state-sizes, long-alignment
     --render A.json .. write the report from earlier raw files (a later section replaces an
                        earlier one, which is kept under ``superseded``)
+    --leftovers        list the databases of the ledger that still exist (after an interruption)
+    --drop-leftovers   drop exactly those
     --documents DIR    write the import documents and their expected outcomes; no database
     --generate-only    write the log files and print their seed and SHA-256; no database
+    --self-test        check that addresses and passwords are removed from texts; no database
+
+PASS is exit status 0. MATERIAL (a result of the plan, section 9, that stops the work) and FAILED
+(something was not measured as it has to be) are not.
 
 Run it where the earlier reports were run, in the API container (see the handoff of T11):
 
@@ -27,8 +35,8 @@ Run it where the earlier reports were run, in the API container (see the handoff
 
 or on the host: ``uv run --project apps/api python scripts/benchmark_conformance.py --trial``.
 The administration address is PULSE_BENCH_DATABASE_URL, else it is made from PULSE_DATABASE_URL.
-The pure parts (``--documents``, ``--generate-only``, ``--render``) need no database and no
-installed package.
+The pure parts (``--documents``, ``--generate-only``, ``--render``, ``--self-test``) need no
+database and no installed package.
 """
 
 import argparse
@@ -45,19 +53,23 @@ import random
 import re
 import resource
 import shutil
+import socket
 import statistics
 import subprocess
 import sys
 import threading
 import time
+import traceback
 import types
 import urllib.error
 import urllib.parse
 import urllib.request
 import uuid
-from collections.abc import Callable
+from collections.abc import Callable, Iterator, Mapping
+from contextlib import contextmanager
 from dataclasses import asdict, astuple, dataclass
 from datetime import UTC, datetime, timedelta
+from itertools import pairwise
 from pathlib import Path
 from typing import Any
 
@@ -75,7 +87,15 @@ GIB = 2**30
 MB = 10**6
 NEEDED_GIB_FULL = 8.0
 NEEDED_GIB_PER_LOG = 5.0
+NEEDED_GIB_BETWEEN_RUNS = 3.0
 NEEDED_GIB_TRIAL = 2.0
+TRIAL_EVENTS = 10_000
+TRIAL_RUNS = 2
+DATABASE_PREFIX = "pulse_bench_p06_"
+DATABASE_NAME = re.compile(rf"^{DATABASE_PREFIX}[0-9a-f]{{12}}$")
+LEDGER = "databases.ledger"
+CHILD_URL = "PULSE_BENCH_CHILD_DATABASE_URL"  # how a child gets an address: never an argument
+BUDGETS = "docs/engineering/ai-engineering/phase-06/budgets.md"
 STATE_SIZES = (8, 9, 10, 11)  # never 12 or more: it puts the machine at risk
 STATE_SIZE_TIMEOUT_SECONDS = 120
 CHILD_TIMEOUT_SECONDS = 3600
@@ -128,18 +148,111 @@ LOGS: dict[str, LogSpec] = {
     "parallel-instant": LogSpec("parallel-instant", "parallel", 100_000, None),
 }
 LONG_LOG = LogSpec("long-alignment", "long", 2 * LONG_STEPS + 1, None)
-# name: (time target in s, origin of the time, storage target in MB or None, origin of storage)
-TARGETS: dict[str, tuple[float, str, float | None, str]] = {
-    "itsm-changes": (6, "derived", 60, "derived"),
-    "o2c-changes": (6, "derived", 60, "derived"),
-    "itsm-dates": (20, "chosen", 60, "derived"),
-    "onboarding-changes": (20, "chosen", 100, "chosen"),
-    "parallel-instant": (60, "chosen", None, "chosen"),
+
+
+@dataclass(frozen=True)
+class Budget:
+    """A row of the table of section 5 of the budgets document, with each target's origin."""
+
+    line: int  # of the budgets document
+    seconds: float
+    time_origin: str
+    memory_origin: str
+    stored_mb: float | None  # None: the row says "reported"
+    stored_origin: str
+    pages_origin: str
+
+
+# The row of the dates-only log names an origin for its time, memory and storage, not for its
+# pages: a miss there is judged as a derived one, the stricter of the two.
+UNSTATED = "not stated in the row, judged as derived"
+TARGETS: dict[str, Budget] = {
+    "itsm-changes": Budget(159, 6, "derived", "derived", 60, "derived", "derived"),
+    "o2c-changes": Budget(160, 6, "derived", "derived", 60, "derived", "derived"),
+    "itsm-dates": Budget(161, 20, "chosen", "derived", 60, "derived", UNSTATED),
+    "onboarding-changes": Budget(162, 20, "chosen", "chosen", 100, "chosen", "chosen"),
+    "parallel-instant": Budget(163, 60, "chosen", "chosen", None, "chosen", "chosen"),
 }
+IMPORT_LINE = 164  # the import's 2 s, and the other request's page target: derived
 
 
 def _say(message: str) -> None:
     sys.stderr.write(f"[{datetime.now(UTC):%H:%M:%S}] {message}\n")
+
+
+# --- nothing secret is printed or kept ----------------------------------------------------------
+
+
+def _redact(text: str, environment: Mapping[str, str] | None = None) -> str:
+    """``text`` without addresses' credentials, passwords and the values of environment variables.
+    The numeric limits of conformance and of models stay. Every error text and everything this
+    script prints passes through here."""
+    environment = os.environ if environment is None else environment
+    passwords: set[str] = set()
+    values: set[str] = set()
+    for name, value in environment.items():
+        if re.match(r"PULSE_(CONFORMANCE|REFERENCE_MODEL)_", name) and value.isdigit():
+            continue
+        if found := re.match(r"[\w+.-]+://[^:@/]*:(.*)@", value):
+            passwords |= {found.group(1), urllib.parse.unquote(found.group(1))}
+        if re.search("PASSWORD|SECRET|TOKEN|KEY", name, re.IGNORECASE):
+            passwords.add(value)
+        if len(value) >= 6:
+            values.add(value)
+    for value in sorted(values, key=len, reverse=True):  # first: a whole value, host and all
+        text = text.replace(value, "***")
+    text = re.sub(r"\b([A-Za-z][\w+.-]*://)\S*@", r"\1***@", text)
+    text = re.sub(
+        r"""(?i)\b(password['"]?\s*[=:]\s*)('[^']*'|"[^"]*"|[^\s,;]+)""", r"\1***", text
+    )
+    for password in sorted(passwords - {""}, key=len, reverse=True):
+        if len(password) >= 8:
+            text = text.replace(password, "***")
+        else:  # a short one only where it stands alone: "pulse" is also the package's name
+            text = re.sub(rf"(?<![\w.-]){re.escape(password)}(?![\w.-])", "***", text)
+    return text
+
+
+def _safe(error: BaseException) -> str:
+    """The text of an error as it may be printed, stored and reported."""
+    return _redact(f"{type(error).__name__}: {error}")[:600]
+
+
+class _Redacting(io.TextIOBase):
+    """Standard output or error of the parent: the product's log lines pass through it too."""
+
+    def __init__(self, stream: Any) -> None:
+        self.stream = stream
+
+    def write(self, text: str) -> int:
+        self.stream.write(_redact(text))
+        return len(text)
+
+    def flush(self) -> None:
+        self.stream.flush()
+
+
+def _self_test() -> int:
+    """The redaction, fed with invented addresses and passwords; no database, no package."""
+    secret, short = "s3cr3t/p@ss-word", "pw9"
+    environment = {
+        "PULSE_DATABASE_URL": f"postgresql+psycopg://bench:{secret}@db.internal:5432/pulse",
+        "OTHER_DATABASE_URL": f"postgresql://bench:{short}@db.internal/pulse",
+        "SOME_API_TOKEN": "tok-abcdef123456",
+        "PULSE_CONFORMANCE_MAX_EVENTS": "1000000",
+    }
+    text = _redact(
+        f"Command failed: {environment['PULSE_DATABASE_URL']} and"
+        f" postgresql://u:{secret}@h/d; password={secret}; the password {short} was refused;"
+        f" tok-abcdef123456; 1000000 events",
+        environment,
+    )
+    leaked = [s for s in (secret, short, "tok-abcdef123456", "db.internal:5432") if s in text]
+    if leaked or "1000000 events" not in text:
+        sys.stdout.write(f"self-test FAILED: {len(leaked)} secrets left; {text!r}\n")
+        return 1
+    sys.stdout.write(f"self-test ok: {text}\n")
+    return 0
 
 
 # --- without the installed package ------------------------------------------------------------
@@ -327,17 +440,6 @@ def _import_cases(models: Path) -> list[Case]:
     return cases
 
 
-TRIAL_DOCUMENTS = (
-    "scenario model: itsm",
-    "13 parallel then a sequence of 980",
-    "both limits of rule 11, exactly",
-    "one transition over",
-    "one built state over",
-    "bytes: exactly the limit",
-    "bytes: one over",
-)
-
-
 def _model_body(name: str, models: Path) -> bytes:
     if name == "parallel":
         return _document(_parallel_of(PARALLEL_WIDTH), "Benchmark: 13 parallel")
@@ -475,15 +577,27 @@ def _write_log(spec: LogSpec, events: int, path: Path) -> dict[str, Any]:
 # --- subprocesses ---------------------------------------------------------------------------------
 
 
-def _child(request: dict[str, Any], timeout: float = CHILD_TIMEOUT_SECONDS) -> dict[str, Any]:
+def _child(
+    request: dict[str, Any], timeout: float = CHILD_TIMEOUT_SECONDS, url: str | None = None
+) -> dict[str, Any]:
+    """One subprocess. The database address goes in its environment: an argument would show in
+    the process list and in the text of the error when the child fails or is stopped."""
     command = [sys.executable, str(Path(__file__).resolve()), "--child", json.dumps(request)]
+    environment = dict(os.environ)
+    if url is not None:
+        environment[CHILD_URL] = url
     completed = subprocess.run(  # noqa: S603
-        command, stdout=subprocess.PIPE, text=True, check=True, timeout=timeout
+        command, capture_output=True, text=True, check=False, timeout=timeout, env=environment
     )
-    *logged, answer = completed.stdout.strip().splitlines()
-    for line in logged:  # the product's log lines, a traceback among them
-        sys.stderr.write(line + "\n")
-    found: dict[str, Any] = json.loads(answer)
+    said = _redact(completed.stderr)
+    sys.stderr.write(said)
+    lines = completed.stdout.strip().splitlines()
+    if completed.returncode or not lines:
+        msg = f"the {request['kind']} child ended with status {completed.returncode}: {said[-400:]}"
+        raise RuntimeError(msg)
+    for line in lines[:-1]:  # the product's log lines, a traceback among them
+        sys.stderr.write(_redact(line) + "\n")
+    found: dict[str, Any] = json.loads(lines[-1])
     return found
 
 
@@ -517,6 +631,126 @@ def _shared(name: str) -> Any:
     """A sibling benchmark script, for the parts that are the same here."""
     _admin_environment()
     return importlib.import_module(name)
+
+
+def _admin(statement: str, **values: Any) -> list[Any]:
+    """A statement on the server's administration database."""
+    address: str = _shared("benchmark_ingestion").ADMIN_URL
+    return _sql(address, statement, autocommit=True, **values)
+
+
+def _drop(name: str) -> None:
+    if not DATABASE_NAME.match(name):
+        msg = f"not a database of this script: {name}"
+        raise RuntimeError(msg)
+    _admin(f'DROP DATABASE IF EXISTS "{name}" WITH (FORCE)')
+
+
+def _record(work: Path, name: str) -> None:
+    """The name is on disk before the database exists, so that an interrupted run can be told
+    what it left."""
+    work.mkdir(parents=True, exist_ok=True)
+    with (work / LEDGER).open("a", encoding="ascii") as ledger:
+        ledger.write(name + "\n")
+        ledger.flush()
+        os.fsync(ledger.fileno())
+
+
+@contextmanager
+def _throwaway(work: Path) -> Iterator[tuple[str, str]]:
+    """A new, migrated database: its name and address. It is dropped on the way out."""
+    from alembic import command  # noqa: PLC0415
+    from alembic.config import Config  # noqa: PLC0415
+    from sqlalchemy.engine import make_url  # noqa: PLC0415
+
+    ingestion = _shared("benchmark_ingestion")
+    name = f"{DATABASE_PREFIX}{uuid.uuid4().hex[:12]}"
+    _record(work, name)
+    try:
+        _admin(f'CREATE DATABASE "{name}"')
+        url = make_url(ingestion.ADMIN_URL).set(database=name).render_as_string(hide_password=False)
+        config = Config(str(ingestion.ALEMBIC_INI))
+        config.attributes["database_url"] = url
+        command.upgrade(config, "head")
+        yield name, url
+    finally:
+        _drop(name)
+
+
+def _leftovers(work: Path) -> list[str]:
+    """The databases that the ledger names, that match the prefix and that exist."""
+    ledger = work / LEDGER
+    if not ledger.exists():
+        return []
+    named = [n for n in ledger.read_text(encoding="ascii").split() if DATABASE_NAME.match(n)]
+    existing = {row[0] for row in _admin("SELECT datname FROM pg_database")}
+    return [name for name in dict.fromkeys(named) if name in existing]
+
+
+def _handle_leftovers(work: Path, drop: bool) -> int:
+    found = _leftovers(work)
+    sys.stdout.write(f"{len(found)} database(s) of the ledger {work / LEDGER} exist\n")
+    for name in found:
+        if drop:
+            _drop(name)
+        sys.stdout.write(f"  {'dropped' if drop else 'left'}: {name}\n")
+    return 0
+
+
+class _Server:
+    """The API of the product in a process of its own on a free local port, as
+    ``benchmark_variants`` starts it, with what it prints passed through ``_redact``."""
+
+    def __init__(self, database_url: str) -> None:
+        with socket.socket() as probe:
+            probe.bind(("127.0.0.1", 0))
+            self.port = probe.getsockname()[1]
+        environment = {
+            **os.environ,
+            "PULSE_DATABASE_URL": database_url,
+            "PULSE_REDIS_URL": os.environ.get("PULSE_REDIS_URL", "redis://127.0.0.1:6379/15"),
+            "PULSE_LOG_LEVEL": "WARNING",
+        }
+        command = [
+            sys.executable, "-m", "uvicorn", "--factory", "pulse.main:create_app",
+            "--host", "127.0.0.1", "--port", str(self.port), "--log-level", "warning",
+            "--no-access-log",
+        ]  # fmt: skip
+        self.process = subprocess.Popen(  # noqa: S603
+            command,
+            env=environment,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
+            errors="replace",
+        )
+        threading.Thread(target=self._forward, daemon=True).start()
+        deadline = time.monotonic() + 60
+        while True:
+            try:
+                with urllib.request.urlopen(self.url("/health/live"), timeout=2):  # noqa: S310
+                    return
+            except OSError:
+                if time.monotonic() > deadline or self.process.poll() is not None:
+                    self.stop()
+                    msg = "the API did not start"
+                    raise RuntimeError(msg) from None
+                time.sleep(0.2)
+
+    def _forward(self) -> None:
+        for line in self.process.stdout or ():
+            sys.stderr.write(_redact(line))
+
+    def url(self, path: str, query: dict[str, Any] | None = None) -> str:
+        suffix = f"?{urllib.parse.urlencode(query)}" if query else ""
+        return f"http://127.0.0.1:{self.port}{path}{suffix}"
+
+    def stop(self) -> None:
+        self.process.terminate()
+        try:
+            self.process.wait(timeout=30)
+        except subprocess.TimeoutExpired:
+            self.process.kill()
 
 
 def _settings(database_url: str, work: Path, **values: Any) -> Any:
@@ -665,9 +899,12 @@ def _attempt(request: dict[str, Any]) -> dict[str, Any]:
     from pulse.modules.conformance.engine import alignment, result  # noqa: PLC0415
     from pulse.modules.conformance.models import ConformanceJob  # noqa: PLC0415
 
-    url, work = request["url"], Path(request["work"])
+    url, work = os.environ[CHILD_URL], Path(request["work"])
     job_id = uuid.UUID(request["job_id"])
-    values = {"conformance_lease_seconds": request.get("lease_seconds", 600)}
+    # The lease in effect, unless the run that shows renewal inside a form asks for another.
+    values: dict[str, Any] = {}
+    if "lease_seconds" in request:
+        values["conformance_lease_seconds"] = request["lease_seconds"]
     functions: dict[str, Any] = {}
     for name in ("read_canonical", "forms", "check_forms", "align_forms", "assemble", "violations"):
         _timed(pipeline, name, functions)
@@ -678,11 +915,13 @@ def _attempt(request: dict[str, Any]) -> dict[str, Any]:
     engine = create_engine(url)
     runner = pipeline.ConformancePipeline(engine, _settings(url, work, **values))
     renewals = [0]
+    renewed: list[float] = []  # when the attempt started, each renewal, and its end
     beat = runner._heartbeat
 
     def counted(job: Any) -> None:
         beat(job)
         renewals[0] += 1
+        renewed.append(time.monotonic())
 
     runner._heartbeat = counted  # type: ignore[method-assign]
     longest = {"ms": 0.0, "renewals_inside": 0}
@@ -699,7 +938,9 @@ def _attempt(request: dict[str, Any]) -> dict[str, Any]:
     alignment.Aligner.align = aligned  # type: ignore[method-assign]
     before = _peak_rss_mib()
     started = time.perf_counter()
+    renewed.append(time.monotonic())
     outcome = runner.run(job_id)
+    renewed.append(time.monotonic())
     elapsed = time.perf_counter() - started
     peak = _peak_rss_mib()
     table: Any = ConformanceJob.__table__
@@ -713,6 +954,7 @@ def _attempt(request: dict[str, Any]) -> dict[str, Any]:
         "functions": functions,
         "longest_alignment": longest,
         "lease_renewals": renewals[0],
+        "longest_without_renewal_ms": round(max(b - a for a, b in pairwise(renewed)) * 1000, 1),
         "attempt_ms": round(elapsed * 1000),
         "peak_rss_mib": round(peak, 1),
         "rss_before_mib": round(before, 1),
@@ -731,7 +973,7 @@ def _engine_alone(request: dict[str, Any]) -> dict[str, Any]:
     from pulse.modules.conformance.models import ReferenceModel  # noqa: PLC0415
     from pulse.modules.event_logs.service import read_trace_events  # noqa: PLC0415
 
-    url = request["url"]
+    url = os.environ[CHILD_URL]
     database = create_engine(url)
     snapshot = database.connect().execution_options(isolation_level="REPEATABLE READ")
     with snapshot as reader, reader.begin():
@@ -825,6 +1067,34 @@ FORM_LISTS: tuple[tuple[str, dict[str, Any]], ...] = (
     ("forms.not_listed_result", {"not_listed": "result"}),
     ("forms.order_dependent", {"order_dependent": True}),
 )
+
+
+ACTIVITY_LISTS: tuple[tuple[str, dict[str, bool]], ...] = (
+    ("activities", {}),
+    ("activities.deviating", {"deviating": True}),
+    ("activities.not_deviating", {"deviating": False}),
+    ("activities.in_model", {"in_model": True}),
+    ("activities.not_in_model", {"in_model": False}),
+    ("activities.in_log", {"in_log": True}),
+    ("activities.not_in_log", {"in_log": False}),
+)
+
+
+def _activity_statement(result_id: uuid.UUID, selection: dict[str, bool]) -> Any:
+    """The activities that a selection keeps, by number, narrowed as the service narrows them."""
+    from sqlalchemy import select  # noqa: PLC0415
+
+    from pulse.modules.conformance.models import ConformanceActivity as Activity  # noqa: PLC0415
+
+    query = select(Activity.number).where(Activity.result_id == result_id)
+    if "deviating" in selection:
+        deviations = Activity.extra + Activity.missing
+        query = query.where(deviations > 0 if selection["deviating"] else deviations == 0)
+    if "in_model" in selection:
+        query = query.where(Activity.in_model.is_(selection["in_model"]))
+    if "in_log" in selection:
+        query = query.where(Activity.steps > 0 if selection["in_log"] else Activity.steps == 0)
+    return query.order_by(Activity.number)
 
 
 class _Lists:
@@ -943,28 +1213,21 @@ def _page_requests(url: str, result_id: uuid.UUID) -> Requests:
     from sqlalchemy import create_engine, select  # noqa: PLC0415
 
     from pulse.modules.conformance.api import CaseParameters, FormParameters  # noqa: PLC0415
-    from pulse.modules.conformance.models import (  # noqa: PLC0415
-        ConformanceActivity,
-        ConformanceDeviation,
-    )
+    from pulse.modules.conformance.models import ConformanceDeviation  # noqa: PLC0415
 
     narrowed = _narrowed_lists(url, result_id)
     engine = create_engine(url)
     with engine.connect() as connection:
         lists = _Lists(connection, result_id)
-        activities = (
-            select(ConformanceActivity.number)
-            .where(ConformanceActivity.result_id == result_id)
-            .order_by(ConformanceActivity.number)
-        )
-        lists.add(
-            "activities",
-            "/activities",
-            {},
-            "conformance-activities/1",
-            (None, None, None),
-            activities,
-        )
+        for name, wanted in ACTIVITY_LISTS:
+            lists.add(
+                name,
+                "/activities",
+                {**wanted},
+                "conformance-activities/1",
+                (wanted.get("deviating"), wanted.get("in_model"), wanted.get("in_log")),
+                _activity_statement(result_id, wanted),
+            )
         for name, selection in FORM_LISTS:
             lists.add(
                 name,
@@ -1108,7 +1371,7 @@ def _time_pages(url: str, requests: Requests) -> dict[str, Any]:
     took, and the run goes on."""
     variants = _shared("benchmark_variants")
     pages: dict[str, Any] = {}
-    server = variants._Server(url, "itsm")
+    server = _Server(url)
     try:
         for name, (path, params, cursor) in requests.items():
             query = {**params, "limit": variants.PAGE_SIZE}
@@ -1159,7 +1422,7 @@ def _one_run(
     variants = _shared("benchmark_variants")
     job_id, request_ms = _request_check(url, work, dataset_id, model_id)
     load_before = variants._load()
-    run = _child({"kind": "attempt", "url": url, "work": str(work), "job_id": str(job_id)})
+    run = _child({"kind": "attempt", "work": str(work), "job_id": str(job_id)}, url=url)
     if run["outcome"] != "completed":
         msg = f"the attempt ended as {run['outcome']} ({run['error']})"
         raise RuntimeError(msg)
@@ -1180,6 +1443,7 @@ def _series(
     runs: list[dict[str, Any]] = []
     for number in range(count):
         if runs:
+            _require_space(work, min(NEEDED_GIB_BETWEEN_RUNS, _needed_at_start(count)))
             _sql(url, "TRUNCATE conformance_job, conformance_result CASCADE")
         run = _one_run(url, work, ids[0], ids[1], pages=True)
         _say(
@@ -1247,39 +1511,48 @@ def _require_space(work: Path, needed: float) -> None:
         raise RuntimeError(msg)
 
 
+def _needed_at_start(runs: int) -> float:
+    return NEEDED_GIB_TRIAL if runs == TRIAL_RUNS else NEEDED_GIB_FULL
+
+
 def _measure_log(
-    name: str, spec: LogSpec, events: int, work: Path, models: Path, runs: int
+    name: str,
+    spec: LogSpec,
+    events: int,
+    work: Path,
+    models: Path,
+    runs: int,
+    repeat: bool = False,
 ) -> dict[str, Any]:
-    ingestion = _shared("benchmark_ingestion")
+    """``repeat`` repeats the series whatever its times: the trial runs that path once."""
     source = work / f"log-{name}-{events}.csv"
     _say(f"{name}: generating {events} events")
     log = _child({"kind": "log", "spec": asdict(spec), "events": events, "path": str(source)})
-    database, url = ingestion._fresh_database()
     try:
-        _say(f"{name}: database {database}; importing")
-        dataset_id = _import_log(url, work, source, spec.dates_only)
-        model_id = _import_model(url, work, _model_body(spec.model, models))
-        ids = (dataset_id, model_id)
-        series = [_series(url, work, ids, runs, "series 1")]
-        if _unstable(series[0]):
-            _say("  the slowest run took more than 1.5 times the median: repeating the series")
-            _sql(url, "TRUNCATE conformance_job, conformance_result CASCADE")
-            series.append(_series(url, work, ids, runs, "series 2"))
-        found = _log_result(series)
-        found["log"] = log
-        found["explain"] = _explains(url, uuid.UUID(found["result"]["result_id"]))
-        found["engine_alone"] = _child(
-            {
-                "kind": "engine",
-                "url": url,
-                "work": str(work),
-                "dataset_id": str(dataset_id),
-                "model_id": str(model_id),
-            }
-        )
-        return found
+        with _throwaway(work) as (database, url):
+            _say(f"{name}: database {database}; importing")
+            dataset_id = _import_log(url, work, source, spec.dates_only)
+            model_id = _import_model(url, work, _model_body(spec.model, models))
+            ids = (dataset_id, model_id)
+            series = [_series(url, work, ids, runs, "series 1")]
+            if repeat or _unstable(series[0]):
+                _say("  repeating the series")
+                _sql(url, "TRUNCATE conformance_job, conformance_result CASCADE")
+                series.append(_series(url, work, ids, runs, "series 2"))
+            found = _log_result(series)
+            found["log"] = log
+            found["explain"] = _explains(url, uuid.UUID(found["result"]["result_id"]))
+            found["engine_alone"] = _child(
+                {
+                    "kind": "engine",
+                    "work": str(work),
+                    "dataset_id": str(dataset_id),
+                    "model_id": str(model_id),
+                },
+                url=url,
+            )
+            return found
     finally:
-        ingestion._drop_database(database)  # only the database that this script created
         source.unlink(missing_ok=True)
 
 
@@ -1287,7 +1560,6 @@ def _measure_log(
 
 
 def _measure_long(work: Path, models: Path) -> dict[str, Any]:
-    ingestion = _shared("benchmark_ingestion")
     source = work / "log-long-alignment.csv"
     log = _child(
         {
@@ -1297,46 +1569,51 @@ def _measure_long(work: Path, models: Path) -> dict[str, Any]:
             "path": str(source),
         }
     )
-    database, url = ingestion._fresh_database()
     try:
-        _say(f"long alignment: database {database}")
-        dataset_id = _import_log(url, work, source, dates_only=False)
-        model_id = _import_model(url, work, _model_body("long", models))
-        as_built = _one_run(url, work, dataset_id, model_id, pages=False)
-        forms = _sql(
-            url,
-            "SELECT step_count, cost, not_listed FROM conformance_form ORDER BY step_count",
-        )
-        _sql(url, "TRUNCATE conformance_job, conformance_result CASCADE")
-        job_id, _ms = _request_check(url, work, dataset_id, model_id)
-        renewing = _child(
-            {
-                "kind": "attempt",
-                "url": url,
-                "work": str(work),
-                "job_id": str(job_id),
-                "lease_seconds": 5,
-                "renew_always": True,
+        with _throwaway(work) as (database, url):
+            _say(f"long alignment: database {database}")
+            dataset_id = _import_log(url, work, source, dates_only=False)
+            model_id = _import_model(url, work, _model_body("long", models))
+            as_built = _one_run(url, work, dataset_id, model_id, pages=False)
+            forms = _sql(
+                url,
+                "SELECT step_count, cost, not_listed FROM conformance_form ORDER BY step_count",
+            )
+            _sql(url, "TRUNCATE conformance_job, conformance_result CASCADE")
+            job_id, _ms = _request_check(url, work, dataset_id, model_id)
+            renewing = _child(
+                {
+                    "kind": "attempt",
+                    "work": str(work),
+                    "job_id": str(job_id),
+                    "lease_seconds": 5,
+                    "renew_always": True,
+                },
+                url=url,
+            )
+            if renewing["outcome"] != "completed":
+                msg = (
+                    "the attempt with a lease of 5 s ended as"
+                    f" {renewing['outcome']} ({renewing['error']})"
+                )
+                raise RuntimeError(msg)
+            alone = _child(
+                {
+                    "kind": "engine",
+                    "work": str(work),
+                    "dataset_id": str(dataset_id),
+                    "model_id": str(model_id),
+                },
+                url=url,
+            )
+            return {
+                "log": log,
+                "forms": [list(row) for row in forms],
+                "as_built": as_built,
+                "renewing_at_every_report": renewing,
+                "engine_alone": alone,
             }
-        )
-        alone = _child(
-            {
-                "kind": "engine",
-                "url": url,
-                "work": str(work),
-                "dataset_id": str(dataset_id),
-                "model_id": str(model_id),
-            }
-        )
-        return {
-            "log": log,
-            "forms": [list(row) for row in forms],
-            "as_built": as_built,
-            "renewing_at_every_report": renewing,
-            "engine_alone": alone,
-        }
     finally:
-        ingestion._drop_database(database)
         source.unlink(missing_ok=True)
 
 
@@ -1381,7 +1658,9 @@ def _import_through_api(server: Any, body: bytes) -> dict[str, Any]:
         _http(server.url(f"/api/v1/reference-models/{found['id']}"), "DELETE")
     return {
         "status": status,
-        "rule": found.get("rule") or found.get("code"),
+        "rule": found.get("rule"),
+        "code": found.get("code"),
+        "exceeded": found.get("exceeded"),
         "ms": round(spent, 1),
         "other_requests": len(during),
         "other_max_ms": round(max(during), 1) if during else None,
@@ -1389,14 +1668,11 @@ def _import_through_api(server: Any, body: bytes) -> dict[str, Any]:
     }
 
 
-def _measure_import(work: Path, models: Path, only: tuple[str, ...] | None, runs: int) -> Any:
-    ingestion = _shared("benchmark_ingestion")
-    variants = _shared("benchmark_variants")
-    cases = [c for c in _import_cases(models) if only is None or c.name in only]
-    database, url = ingestion._fresh_database()
+def _measure_import(work: Path, models: Path, runs: int) -> Any:
+    cases = _import_cases(models)
     path = work / "document.json"
-    try:
-        server = variants._Server(url, "itsm")
+    with _throwaway(work) as (_database, url):
+        server = _Server(url)
         try:
             other = server.url("/api/v1/reference-models", {"limit": 1})
             idle = [_http(other)[2] for _ in range(20)]
@@ -1418,9 +1694,7 @@ def _measure_import(work: Path, models: Path, only: tuple[str, ...] | None, runs
                 )
         finally:
             server.stop()
-    finally:
-        ingestion._drop_database(database)
-        path.unlink(missing_ok=True)
+            path.unlink(missing_ok=True)
     return {"other_request_idle_ms": _summary(idle), "documents": documents}
 
 
@@ -1478,19 +1752,29 @@ def _failed(value: Any) -> bool:
     return isinstance(value, dict) and "error" in value
 
 
-def _import_problems(found: dict[str, Any]) -> list[str]:
-    problems = []
-    for document in found["documents"]:
-        engine = document["engine"][0]
-        got = (engine["outcome"], engine["exceeded"])
-        wanted = (document["expected"], document["expected_exceeded"])
+def _mismatch(document: dict[str, Any]) -> str | None:
+    """How the engine's or the API's answers to a document differ from the expected one."""
+    wanted = (document["expected"], document["expected_exceeded"])
+    for run in document["engine"]:
+        got = (run["outcome"], run.get("exceeded"))
         if got != wanted:
-            problems.append(f"import {document['name']}: expected {wanted}, got {got}")
-        statuses = {run["status"] for run in document["api"]}
-        allowed = {201} if document["expected"] == "accepted" else {413, 422}
-        if not statuses <= allowed:
-            problems.append(f"import {document['name']}: the API answered {sorted(statuses)}")
-    return problems
+            return f"the engine answered {got}, expected {wanted}"
+    accepted = document["expected"] == "accepted"
+    for run in document["api"]:
+        allowed = (201,) if accepted else (413, 422)
+        other_rule = run.get("rule") not in (None, document["expected"])
+        other_limit = run.get("exceeded") not in (None, document["expected_exceeded"])
+        if run["status"] not in allowed or (not accepted and (other_rule or other_limit)):
+            return f"the API answered {run['status']} {run.get('rule') or run.get('code') or ''}"
+    return None
+
+
+def _import_problems(found: dict[str, Any]) -> list[str]:
+    return [
+        f"import {document['name']}: {differs}"
+        for document in found["documents"]
+        if (differs := _mismatch(document))
+    ]
 
 
 # --- the report -----------------------------------------------------------------------------------
@@ -1504,6 +1788,14 @@ class Target:
     measured: str
     status: str
     proposed: str = ""
+    note: str = ""
+
+
+PROPOSAL_RULE = (
+    "The proposed values are the proposal of this task (T11) for the owner at G2; neither the plan"
+    " nor the budgets document has a rule for them. Rule: the measured value plus a quarter,"
+    " rounded up to one decimal."
+)
 
 
 def _judge(
@@ -1521,35 +1813,52 @@ def _judge(
         else:
             status = "recorded (no rule of section 9 names it: for the owner)"
         if status != "material":
-            proposed = f"{math.ceil(value * 1.25 * 10) / 10:g} {unit} (measured plus a quarter)"
+            proposed = f"{math.ceil(value * 1.25 * 10) / 10:g} {unit}"
     return Target(
         measure, what, f"≤ {limit:g} {unit} ({origin})", f"{value:g} {unit}", status, proposed
     )
 
 
 def _log_targets(name: str, found: dict[str, Any]) -> list[Target]:
-    seconds, origin, stored, stored_origin = TARGETS[name]
-    memory_origin = "chosen" if name == "parallel-instant" else "derived"
+    budget = TARGETS[name]
     end = found["stages_ms"]["end_to_end_ms"]["median"] / 1000
     peak = found["peak_rss_mib_highest"] / 1024
     firsts = {k: v["median"] for k, v in found["pages_ms"].items() if k.endswith(".first")}
     slowest = max(firsts, key=lambda k: firsts[k])
     targets = [
-        _judge("Check, end to end", name, round(end, 2), seconds, "s", origin, "time"),
-        _judge("Peak memory", name, round(peak, 3), 1.0, "GiB", memory_origin, "memory"),
+        _judge(
+            "Check, end to end",
+            name,
+            round(end, 2),
+            budget.seconds,
+            "s",
+            budget.time_origin,
+            "time",
+        ),
+        _judge("Peak memory", name, round(peak, 3), 1.0, "GiB", budget.memory_origin, "memory"),
         _judge(
             f"First page of each list, slowest: {slowest}",
             name,
             firsts[slowest],
             100,
             "ms",
-            memory_origin,
+            budget.pages_origin,
             "time",
         ),
     ]
-    if stored is not None:
+    if budget.stored_mb is not None:
         size = round(found["stored_bytes_highest"] / MB, 1)
-        targets.append(_judge("Stored result", name, size, stored, "MB", stored_origin, "storage"))
+        targets.append(
+            _judge(
+                "Stored result",
+                name,
+                size,
+                budget.stored_mb,
+                "MB",
+                budget.stored_origin,
+                "storage",
+            )
+        )
     result = found["result"]
     undetermined = result["undetermined_limit_form"] + result["undetermined_limit_result"]
     if name == "parallel-instant":
@@ -1582,7 +1891,33 @@ def _log_targets(name: str, found: dict[str, Any]) -> list[Target]:
             "met" if found["checksums_equal"] else "material",
         )
     )
+    if name == "itsm-dates":
+        note = (
+            f"this log has {result['forms']:,} forms; the target's origin is a far more varied log,"
+            " so a met here says little about a log with many forms"
+        )
+        targets[0] = Target(**{**asdict(targets[0]), "note": note})
     return targets
+
+
+def _targets(sections: dict[str, Any]) -> list[Target]:
+    targets: list[Target] = []
+    for name in LOGS:
+        found = sections.get(f"log:{name}")
+        if found and not _failed(found):
+            targets += _log_targets(name, found)
+    imports = sections.get("import")
+    if imports and not _failed(imports):
+        targets += _import_targets(imports)
+    return targets
+
+
+def _verdict(sections: dict[str, Any]) -> list[str]:
+    """``FAILED`` and ``MATERIAL``, each when it applies; else ``PASS``."""
+    words = ["FAILED"] if _problems(sections) else []
+    if any(t.status == "material" for t in _targets(sections)):
+        words.append("MATERIAL")
+    return words or ["PASS"]
 
 
 def _import_targets(found: dict[str, Any]) -> list[Target]:
@@ -1674,9 +2009,10 @@ def _log_report(name: str, found: dict[str, Any]) -> list[str]:
 def _deviation_report(found: dict[str, Any], runs: list[dict[str, Any]]) -> list[str]:
     storage = found["storage"]
     table = storage["tables"]["conformance_deviation"]
-    build = [r["functions"]["assemble"] for r in runs]
-    rows_built = [r["functions"]["_deviation_rows"] for r in runs]
-    written = [r["functions"].get("copy conformance_deviation", {}).get("ms", 0) for r in runs]
+    empty = {"ms": 0, "peak_before_mib": 0, "peak_after_mib": 0}
+    build = [r["functions"].get("assemble", empty) for r in runs]
+    rows_built = [r["functions"].get("_deviation_rows", empty) for r in runs]
+    written = [r["functions"].get("copy conformance_deviation", empty)["ms"] for r in runs]
     return [
         f"**Deviation rows:** {storage['rows']['conformance_deviation']:,}. Building the tables"
         f" (`assemble`): peak at its end {max(b['peak_after_mib'] for b in build)} MiB, at its"
@@ -1838,94 +2174,296 @@ def _long_report(found: dict[str, Any]) -> list[str]:
         "",
         *_table(["Steps", "Cost", "Not listed"], found["forms"]),
         *_alignment_report(alone),
-        f"As built (lease 600 s, renewal at most every 5 s): attempt {built['attempt_ms']} ms,"
-        f" peak {built['peak_rss_mib']} MiB, renewals {built['lease_renewals']}, of them inside the"
-        f" long alignment {built['longest_alignment']['renewals_inside']}.",
+        f"As built: attempt {built['attempt_ms']} ms, peak {built['peak_rss_mib']} MiB, renewals"
+        f" {built['lease_renewals']} (inside the long alignment"
+        f" {built['longest_alignment']['renewals_inside']}), longest time without a renewal"
+        f" {built['longest_without_renewal_ms']} ms, longest single alignment"
+        f" {built['longest_alignment']['ms']} ms.",
         "",
         "With the renewal interval set to 0 by the benchmark and a lease of 5 s, so that every"
         f" progress report renews: the long alignment took {renewing['longest_alignment']['ms']}"
         f" ms and the lease was renewed {renewing['longest_alignment']['renewals_inside']} times"
-        f" inside it; the attempt ended {renewing['outcome']}.",
+        f" inside it; the attempt ended {renewing['outcome']}. This shows only that the progress"
+        " report renews inside one form.",
         "",
     ]
 
 
-def _statements(sections: dict[str, Any]) -> list[list[str]]:
-    """Each limit and budget of the budgets document, with what was measured about it."""
-    logs = {k[4:]: v for k, v in sections.items() if k.startswith("log:") and not _failed(v)}
-    scenario = {k: v for k, v in logs.items() if k != "parallel-instant"}
+# label, setting, the documents that sit at the limit and over it
+IMPORT_LIMITS: tuple[tuple[str, str, tuple[str, ...]], ...] = (
+    (
+        "REFERENCE_MODEL_MAX_BYTES 262,144",
+        "reference_model_max_bytes",
+        ("bytes: exactly the limit", "bytes: one over", "bytes: brackets only"),
+    ),
+    (
+        "REFERENCE_MODEL_MAX_BLOCKS 1,000",
+        "reference_model_max_blocks",
+        ("choice of 999 activities", "choice of 1000 activities (1001 blocks)"),
+    ),
+    (
+        "REFERENCE_MODEL_MAX_DEPTH 32",
+        "reference_model_max_depth",
+        ("depth 32 of optional", "depth 33 of optional", "depth 32 of choice",
+         "depth 33 of choice"),
+    ),
+    (
+        "REFERENCE_MODEL_MAX_STATES 10,000 built states",
+        "reference_model_max_states",
+        ("13 parallel then a sequence of 980", "13 parallel activities",
+         "both limits of rule 11, exactly", "one built state over", "14 parallel activities"),
+    ),
+    (
+        "Transitions, 20 x the states limit: 200,000",
+        "reference_model_max_states",
+        ("both limits of rule 11, exactly", "one transition over", "8 parallel choices of 120",
+         "10 parallel choices of 98", "12 parallel choices of 80", "13 parallel choices of 75"),
+    ),
+    (
+        "Length of an activity name 4,096",
+        "max_field_length",
+        ("activity name of 4096", "activity name of 4097"),
+    ),
+    (
+        "Length of the model's name 200",
+        "",
+        ("model name of 200", "model name of 201"),
+    ),
+)  # fmt: skip
+# setting, its default, what the engine alone says was used, what the result says was left out
+BUDGET_LIMITS: tuple[tuple[str, int, str, str], ...] = (
+    (
+        "conformance_check_pairs_per_form",
+        100_000,
+        "largest_pairs_of_a_form",
+        "undetermined_limit_form",
+    ),
+    (
+        "conformance_check_pairs_per_result",
+        10_000_000,
+        "pairs_used",
+        "undetermined_limit_result",
+    ),
+    (
+        "conformance_alignment_size_per_form",
+        1_000_000,
+        "largest_size_aligned",
+        "forms_not_listed_form",
+    ),
+    (
+        "conformance_alignment_size_per_result",
+        20_000_000,
+        "alignment_size_used",
+        "forms_not_listed_result",
+    ),
+)
+SCENARIO_LOGS = tuple(name for name in LOGS if name != "parallel-instant")
+
+
+def _changed(environments: list[dict[str, Any]], setting: str) -> bool:
+    return any(e.get("settings", {}).get(setting, {}).get("differs") for e in environments)
+
+
+def _why_missing(sections: dict[str, Any], key: str) -> str:
+    found = sections.get(key)
+    if found is None:
+        return f"{key} did not run"
+    if _failed(found):
+        return f"{key} failed"
+    events = found.get("log", {}).get("events", 0)
+    return f"{key} ran with {events:,} events, not {LOGS[key[4:]].events:,}"
+
+
+def _short_of_full(sections: dict[str, Any], names: tuple[str, ...]) -> list[str]:
+    """Why the logs that did not run at their full size did not: empty when all of them did."""
+    missing = []
+    for name in names:
+        found = sections.get(f"log:{name}")
+        if not found or _failed(found) or found["log"]["events"] < LOGS[name].events:
+            missing.append(_why_missing(sections, f"log:{name}"))
+    return missing
+
+
+def _sent(document: dict[str, Any]) -> str:
+    engine = document["engine"][0]
+    exceeded = f" ({engine['exceeded']})" if engine.get("exceeded") else ""
+    answers = sorted(
+        {f"{r['status']} {r.get('rule') or r.get('code') or ''}".strip() for r in document["api"]}
+    )
+    spent = statistics.median(r["ms"] for r in document["api"])
+    return (
+        f"{document['name']}, {document['bytes']:,} bytes: engine {engine['outcome']}{exceeded},"
+        f" API {', '.join(answers)}, {spent:g} ms"
+    )
+
+
+def _import_statements(
+    sections: dict[str, Any], environments: list[dict[str, Any]]
+) -> list[list[str]]:
     imports = sections.get("import")
-    rows: list[list[str]] = []
-    if imports and not _failed(imports):
-        slowest = max(statistics.median(r["ms"] for r in d["api"]) for d in imports["documents"])
-        verdict = "confirmed" if slowest <= 2000 else "not confirmed: the owner reads the table"
-        for name in ("MAX_BYTES", "MAX_BLOCKS", "MAX_DEPTH", "MAX_STATES", "transitions (20 x)"):
-            rows.append([name, f"slowest import of all documents {slowest:g} ms of 2,000", verdict])
-        rows.append(["Name lengths 4,096 and 200", "accepted at, refused over", verdict])
-    if scenario:
-        worst = max(v["peak_rss_mib_highest"] for v in scenario.values())
-        rows.append(
-            [
-                "CONFORMANCE_MAX_EVENTS 1,000,000",
-                f"highest peak {worst} MiB at the limit",
-                "confirmed" if worst <= 1024 else "not confirmed: peak above 1.0 GiB",
-            ]
+    rows = []
+    for label, setting, names in IMPORT_LIMITS:
+        if not imports or _failed(imports):
+            state = "failed" if imports else "did not run"
+            rows.append([label, "nothing", f"not measured: the import section {state}"])
+            continue
+        documents = {d["name"]: d for d in imports["documents"]}
+        sent = [documents[name] for name in names if name in documents]
+        wrong = [d["name"] for d in sent if _mismatch(d)]
+        slow = [d["name"] for d in sent if statistics.median(r["ms"] for r in d["api"]) > 2000]
+        absent = [name for name in names if name not in documents]
+        if _changed(environments, setting):
+            verdict = "not measured: the setting differs from the default the documents are for"
+        elif wrong:
+            verdict = f"not confirmed: not the expected answer for {', '.join(wrong)}"
+        elif slow:
+            verdict = f"not confirmed: over 2 s for {', '.join(slow)}"
+        elif absent:
+            verdict = f"not measured: not sent: {', '.join(absent)}"
+        else:
+            verdict = "confirmed by these documents"
+        rows.append([label, "<br>".join(_sent(d) for d in sent) or "nothing", verdict])
+    return rows
+
+
+def _log_statements(
+    sections: dict[str, Any], environments: list[dict[str, Any]]
+) -> list[list[str]]:
+    ran = {
+        name: found
+        for name in SCENARIO_LOGS
+        if (found := sections.get(f"log:{name}")) and not _failed(found)
+    }
+    missing = _short_of_full(sections, SCENARIO_LOGS)
+    peaks = {name: found["peak_rss_mib_highest"] for name, found in ran.items()}
+    if any(peak > 1024 for peak in peaks.values()):
+        verdict = "not confirmed: a peak above 1.0 GiB"
+    elif _changed(environments, "conformance_max_events"):
+        verdict = "not measured: the setting differs from its default"
+    elif missing:
+        verdict = f"not measured at the limit: {'; '.join(missing)}"
+    else:
+        verdict = "confirmed for these logs"
+    measured = "; ".join(
+        f"{name}: {found['log']['events']:,} events, peak {peaks[name]} MiB"
+        for name, found in ran.items()
+    )
+    rows = [["CONFORMANCE_MAX_EVENTS 1,000,000", measured or "nothing", verdict]]
+    for setting, budget, member, left_out in BUDGET_LIMITS:
+        used = [found["engine_alone"][member] for found in ran.values()]
+        reached = {k: v["result"][left_out] for k, v in ran.items() if v["result"][left_out]}
+        measured = (
+            f"largest used {max(used):,} of {budget:,}; left out: {reached or 'none'}"
+            if used
+            else "nothing"
         )
-        used = (
-            ("CHECK_PAIRS_PER_FORM 100,000", "largest_pairs_of_a_form", 100_000),
-            ("CHECK_PAIRS_PER_RESULT 10,000,000", "pairs_used", 10_000_000),
-            ("ALIGNMENT_SIZE_PER_FORM 1,000,000", "largest_size_aligned", 1_000_000),
-            ("ALIGNMENT_SIZE_PER_RESULT 20,000,000", "alignment_size_used", 20_000_000),
-        )
-        stopped = {
-            "CHECK_PAIRS_PER_FORM 100,000": "undetermined_limit_form",
-            "CHECK_PAIRS_PER_RESULT 10,000,000": "undetermined_limit_result",
-            "ALIGNMENT_SIZE_PER_FORM 1,000,000": "forms_not_listed_form",
-            "ALIGNMENT_SIZE_PER_RESULT 20,000,000": "forms_not_listed_result",
-        }
-        for name, member, budget in used:
-            highest = max(v["engine_alone"][member] for v in scenario.values())
-            left_out = {k: v["result"][stopped[name]] for k, v in scenario.items()}
-            reached = {k: n for k, n in left_out.items() if n}
-            rows.append(
-                [
-                    name,
-                    f"largest used {highest:,} of {budget:,}; left out: {reached or 'none'}",
-                    "confirmed for these logs"
-                    if not reached
-                    else "reached: no value is derived here, the owner reads the counts",
-                ]
-            )
+        if _changed(environments, setting):
+            verdict = "not measured: the setting differs from its default"
+        elif reached:
+            verdict = "reached: no value is derived here, the owner reads the counts"
+        elif missing:
+            verdict = f"not measured: {'; '.join(missing)}"
+        else:
+            verdict = "confirmed for these logs"
+        rows.append([f"{setting.upper()} {budget:,}", measured, verdict])
+    return rows
+
+
+def _attempts(sections: dict[str, Any]) -> list[dict[str, Any]]:
+    """Every attempt run as built: each run of each series, and the long alignment's first."""
+    runs = [
+        run
+        for key, found in sections.items()
+        if key.startswith("log:") and not _failed(found)
+        for series in found["series"]
+        for run in series["runs"]
+    ]
     long = sections.get("long-alignment")
     if long and not _failed(long):
-        inside = long["renewing_at_every_report"]["longest_alignment"]["renewals_inside"]
+        runs.append(long["as_built"])
+    return runs
+
+
+def _lease_statements(
+    sections: dict[str, Any], environments: list[dict[str, Any]]
+) -> list[list[str]]:
+    label = "CONFORMANCE_LEASE_SECONDS 600"
+    long = sections.get("long-alignment")
+    long_ran = bool(long) and not _failed(long)
+    missing = _short_of_full(sections, tuple(LOGS))
+    if not long_ran:
+        missing.append("long-alignment " + ("failed" if long else "did not run"))
+    runs = _attempts(sections)
+    rows = []
+    if runs:
+        gap = max(run["longest_without_renewal_ms"] for run in runs) / 1000
+        single = max(run["longest_alignment"]["ms"] for run in runs) / 1000
+        measured = (
+            f"as built, {len(runs)} attempts: longest time between two renewals (the start and the"
+            f" end of an attempt count as one) {gap:.1f} s; longest single alignment"
+            f" {single:.1f} s; each against 600 s"
+        )
+    else:
+        gap = single = 0.0
+        measured = "nothing"
+    if max(gap, single) >= 600:
+        verdict = "not confirmed: 600 s reached"
+    elif _changed(environments, "conformance_lease_seconds"):
+        verdict = "not measured: the setting differs from its default"
+    elif missing:
+        verdict = f"not measured: {'; '.join(missing)}"
+    else:
+        verdict = "confirmed for these runs"
+    rows.append([label, measured, verdict])
+    if long and long_ran:
+        patched = long["renewing_at_every_report"]["longest_alignment"]
         rows.append(
             [
-                "CONFORMANCE_LEASE_SECONDS 600",
-                f"renewals inside one long alignment: {inside}",
-                "confirmed" if inside else "not confirmed: no renewal inside a form",
+                "Renewal inside one form",
+                f"lease 5 s and interval 0: {patched['renewals_inside']} renewals inside one"
+                f" alignment of {patched['ms']} ms",
+                "the progress report renews inside one form; this says nothing about 600 s"
+                if patched["renewals_inside"]
+                else "not shown: no renewal inside the form",
             ]
         )
-    rows.append(["CONFORMANCE_MAX_ATTEMPTS 3", "not a matter of a benchmark", "not measured"])
-    rows.append(["Every ceiling", "no run at a ceiling", "not measured"])
+    else:
+        rows.append(["Renewal inside one form", "nothing", f"not measured: {missing[-1]}"])
     return rows
+
+
+def _statements(
+    sections: dict[str, Any], environments: list[dict[str, Any]]
+) -> list[list[str]]:
+    """Each limit and budget of the budgets document, with what was measured about it."""
+    return [
+        *_import_statements(sections, environments),
+        *_log_statements(sections, environments),
+        *_lease_statements(sections, environments),
+        ["CONFORMANCE_MAX_ATTEMPTS 3", "nothing", "not measured: no benchmark measures it"],
+        ["Every ceiling", "nothing", "not measured: no run at a ceiling"],
+    ]
 
 
 def _report(raw: dict[str, Any]) -> str:
     sections = raw["sections"]
+    parts = raw.get("parts") or [{"environment": raw["environment"]}]
+    environments = [part["environment"] for part in parts]
     lines = ["# Conformance benchmarks (Phase 06, T11)", ""]
     lines.append(
         "Written by `scripts/benchmark_conformance.py` from its own run; the numbers are in"
         " [`phase-06-conformance.json`](phase-06-conformance.json)."
     )
-    lines += ["", "## Environment", ""]
-    lines += _table(["", ""], [[k, v] for k, v in raw["environment"].items()])
+    lines += ["", f"**Verdict of the run: {' and '.join(_verdict(sections))}.**", ""]
+    lines += _environment_report(raw)
+    runs = TRIAL_RUNS if raw["environment"].get("trial") else RUNS
     lines += [
         "## Method",
         "",
         "Throwaway, migrated databases; the production pipeline; one cold attempt per fresh"
-        " process; three runs, median and range (a series is repeated once if its slowest run takes"
-        " over 1.5 times the median; both are in the raw report). Peak memory is the process's"
+        f" process; {runs} runs, median and range (a series is repeated once if its slowest run"
+        " takes over 1.5 times the median; both are in the raw report). Peak memory is the"
+        " process's"
         " `VmHWM` on Linux and `ru_maxrss` on macOS. Pages: the median of five requests in each"
         " run. Nothing was optimised.",
         "",
@@ -1938,37 +2476,91 @@ def _report(raw: dict[str, Any]) -> str:
     problems = _problems(sections)
     if problems:
         lines += ["## Problems of this run", "", *(f"- {p}" for p in problems), ""]
-    targets: list[Target] = []
-    for name in LOGS:
-        found = sections.get(f"log:{name}")
-        if found and not _failed(found):
-            targets += _log_targets(name, found)
-    imports = sections.get("import")
-    if imports and not _failed(imports):
-        targets += _import_targets(imports)
-    lines += ["## Targets", ""]
+    targets = _targets(sections)
+    header = ["Measure", "Log or document", "Target", "Measured", "Status"]
+    header += ["Proposed by this task", "Note"]
+    material = [t for t in targets if t.status == "material"]
+    if material:
+        lines += [
+            "## Material: the work stops and the owner decides (plan, section 9)",
+            "",
+            *_table(header, [list(astuple(t)) for t in material]),
+        ]
+    lines += ["## Targets", "", PROPOSAL_RULE, ""]
+    lines += _table(header, [list(astuple(t)) for t in targets])
+    lines += [f"Origins of the targets, from the table of section 5 of `{BUDGETS}`:", ""]
     lines += _table(
-        ["Measure", "Log or document", "Target", "Measured", "Status", "Proposed"],
-        [list(astuple(t)) for t in targets],
+        ["Log", "Line", "Time", "Memory", "Storage", "First pages"],
+        [
+            [
+                name,
+                b.line,
+                b.time_origin,
+                b.memory_origin,
+                b.stored_origin if b.stored_mb is not None else "reported, no target",
+                b.pages_origin,
+            ]
+            for name, b in TARGETS.items()
+        ],
     )
-    lines += ["## Limits and budgets", ""]
-    lines += _table(["Setting", "Measured", "Statement"], _statements(sections))
-    for name in LOGS:
-        found = sections.get(f"log:{name}")
-        if found and not _failed(found):
-            lines += _log_report(name, found)
-    if imports and not _failed(imports):
-        lines += _import_report(imports)
-    states = sections.get("state-sizes")
-    if states and not _failed(states):
-        lines += _state_report(states)
-    long = sections.get("long-alignment")
-    if long and not _failed(long):
-        lines += _long_report(long)
+    lines += [
+        f"The import's 2 s and the other request's page target: derived (line {IMPORT_LINE}).",
+        "",
+        "## Limits and budgets",
+        "",
+    ]
+    lines += _table(["Setting", "Measured", "Statement"], _statements(sections, environments))
+    for key in _section_names():
+        lines += _section_report(key, sections.get(key))
+    for earlier in raw.get("superseded", []):
+        for key, value in earlier.items():
+            lines += [f"## Superseded: an earlier measurement of {key}", ""]
+            if _failed(value):
+                lines += [f"It failed: {value['error']}", ""]
+            else:
+                lines += [
+                    "#" + line if line.startswith("## ") else line
+                    for line in _section_report(key, value)
+                ]
     missing = [k for k in _section_names() if k not in sections]
     if missing:
         lines += ["## Not measured", "", *(f"- {k}" for k in missing), ""]
+    if raw["environment"].get("trial"):
+        lines += ["## Not exercised by this trial", "", *(f"- {x}" for x in NOT_EXERCISED), ""]
     return "\n".join(lines)
+
+
+def _section_report(key: str, value: Any) -> list[str]:
+    if value is None or _failed(value):
+        return []
+    if key.startswith("log:"):
+        return _log_report(key[4:], value)
+    if key == "import":
+        return _import_report(value)
+    if key == "state-sizes":
+        return _state_report(value)
+    return _long_report(value)
+
+
+def _environment_report(raw: dict[str, Any]) -> list[str]:
+    """The environment of every part of the report: one, or one for each rendered file."""
+    parts = raw.get("parts") or [{"environment": raw["environment"]}]
+    lines = ["## Environment", ""]
+    for part in parts:
+        if "file" in part:
+            lines += [f"### {part['file']}: {', '.join(part['sections'])}", ""]
+        environment = part["environment"]
+        lines += _table(
+            ["", ""], [[k, v] for k, v in environment.items() if k != "settings"]
+        )
+        lines += _table(
+            ["Setting", "In effect", "Default", "Differs"],
+            [
+                [name, s["value"], s["default"], "YES" if s["differs"] else ""]
+                for name, s in environment.get("settings", {}).items()
+            ],
+        )
+    return lines
 
 
 # --- running --------------------------------------------------------------------------------------
@@ -1978,7 +2570,36 @@ def _section_names() -> list[str]:
     return [*(f"log:{name}" for name in LOGS), "import", "state-sizes", "long-alignment"]
 
 
-def _environment(work: Path) -> dict[str, Any]:
+def _commit_of_run() -> str | None:
+    """The commit, from git or from PULSE_BENCH_COMMIT; only something that is one is kept."""
+    found = str(_shared("benchmark_variants")._commit() or "")
+    return found if re.fullmatch(r"[0-9a-f]{7,40}", found) else None
+
+
+def _container_limit(read: Callable[[str], str]) -> str:
+    for path in ("/sys/fs/cgroup/memory.max", "/sys/fs/cgroup/memory/memory.limit_in_bytes"):
+        if found := read(path).strip():
+            if found.isdigit() and int(found) < 2**60:
+                return f"{int(found) / GIB:.2f} GiB"
+            return "none"
+    return "not readable (not in a container)"
+
+
+def _settings_in_effect(settings: Any) -> dict[str, dict[str, Any]]:
+    """Every conformance setting and model limit, by name, with its value and its default."""
+    fields = type(settings).model_fields
+    names = [n for n in fields if n.startswith(("conformance_", "reference_model_"))]
+    return {
+        name: {
+            "value": getattr(settings, name),
+            "default": fields[name].default,
+            "differs": getattr(settings, name) != fields[name].default,
+        }
+        for name in [*names, "max_field_length"]
+    }
+
+
+def _environment(work: Path, trial: bool) -> dict[str, Any]:
     variants = _shared("benchmark_variants")
     ingestion = _shared("benchmark_ingestion")
     import polars  # noqa: PLC0415
@@ -2002,23 +2623,28 @@ def _environment(work: Path) -> dict[str, Any]:
         "postgresql": version,
         "pulse": __version__,
         "algorithm": f"{ALGORITHM} {ALGORITHM_VERSION}",
-        "budgets": (
-            f"pairs {settings.conformance_check_pairs_per_form} per form,"
-            f" {settings.conformance_check_pairs_per_result} per result; size"
-            f" {settings.conformance_alignment_size_per_form} per form,"
-            f" {settings.conformance_alignment_size_per_result} per result"
-        ),
-        "commit": variants._commit(),
+        "shared_buffers": _sql(ingestion.ADMIN_URL, "SHOW shared_buffers")[0][0],
+        "work_mem": _sql(ingestion.ADMIN_URL, "SHOW work_mem")[0][0],
+        "container_memory_limit": _container_limit(variants._read),
+        "settings": _settings_in_effect(settings),
+        "commit": _commit_of_run(),
+        "trial": trial,
         "started": datetime.now(UTC).isoformat(timespec="seconds"),
         "free_gib_at_start": round(_free_gib(work), 1),
-        "arguments": " ".join(sys.argv[1:]),
+        "arguments": _redact(" ".join(sys.argv[1:])),
     }
+
+
+def _stamp() -> str:
+    return f"{datetime.now(UTC):%Y%m%dT%H%M%S}"
 
 
 def _write(raw: dict[str, Any], work: Path, stem: str) -> None:
     work.mkdir(parents=True, exist_ok=True)
-    (work / f"{stem}.json").write_text(json.dumps(raw, indent=1, default=str) + "\n")
-    (work / f"{stem}.md").write_text(_report(json.loads(json.dumps(raw, default=str))))
+    text = json.dumps(raw, indent=1, default=str)
+    text = re.sub(r"\b([A-Za-z][\w+.-]*://)[^\s\"]*@", r"\1***@", text)
+    (work / f"{stem}.json").write_text(text + "\n")
+    (work / f"{stem}.md").write_text(_report(json.loads(text)))
 
 
 def _guarded(sections: dict[str, Any], key: str, measure: Callable[[], Any]) -> None:
@@ -2026,67 +2652,117 @@ def _guarded(sections: dict[str, Any], key: str, measure: Callable[[], Any]) -> 
     try:
         sections[key] = measure()
     except Exception as error:  # noqa: BLE001  # recorded, reported, and the exit code says so
-        _say(f"{key}: FAILED, {type(error).__name__}: {error}")
-        sections[key] = {"error": f"{type(error).__name__}: {str(error)[:600]}"}
+        _say(f"{key}: FAILED, {_safe(error)}")
+        sections[key] = {"error": _safe(error)}
+
+
+NOT_EXERCISED = (
+    "times, memory and storage at 1,000,000 events (100,000 for the parallel log), and so every"
+    " target and limit that depends on size",
+    "a third run of a series; a series repeated because of its times (the repeat itself runs once,"
+    " forced, for itsm-changes)",
+    "state sizes n = 10 and 11, and the 120 s limit of one",
+    "lists behind a budget that 10,000 events do not reach (they are asked for and answer empty)",
+    "--only, a failed section, a page stopped by the statement timeout, --drop-leftovers with a"
+    " database left over",
+)
+
+
+def _conclude(sections: dict[str, Any]) -> int:
+    """The last lines: PASS with what is recorded, or MATERIAL and FAILED with their rows."""
+    targets = _targets(sections)
+    words = _verdict(sections)
+    if "FAILED" in words:
+        sys.stdout.write("FAILED\n" + "".join(f"  {p}\n" for p in _problems(sections)))
+    if "MATERIAL" in words:
+        sys.stdout.write("MATERIAL\n")
+    for status, rows in (
+        ("material", [t for t in targets if t.status == "material"]),
+        ("recorded", [t for t in targets if t.status.startswith("recorded")]),
+    ):
+        for t in rows:
+            sys.stdout.write(
+                f"  {status}: {t.measure}, {t.what}: {t.measured}, target {t.target}\n"
+            )
+    if words == ["PASS"]:
+        sys.stdout.write("PASS\n")
+        return 0
+    return 1 if "FAILED" in words else 2
 
 
 def _run(args: argparse.Namespace) -> int:
     work, models = args.work.resolve(), args.models.resolve()
-    _require_space(work, NEEDED_GIB_TRIAL if args.trial else NEEDED_GIB_FULL)
-    stem = "trial" if args.trial else "phase-06-conformance"
-    if args.only:  # a rerun of some sections never overwrites the full run
-        stem = f"rerun-{datetime.now(UTC):%Y%m%dT%H%M%S}"
-    raw: dict[str, Any] = {"environment": _environment(work), "sections": {}}
-    sections = raw["sections"]
-    if args.trial:
-        chosen = ["log:itsm-changes", "import", "state-sizes", "long-alignment"]
-    else:
-        chosen = args.only or _section_names()
+    chosen = args.only or _section_names()
     unknown = sorted(set(chosen) - set(_section_names()))
     if unknown:
         msg = f"unknown section(s) {unknown}; choose from {_section_names()}"
         raise SystemExit(msg)
-    runs = 1 if args.trial else RUNS
+    if args.trial:
+        chosen = _section_names()
+    _require_space(work, NEEDED_GIB_TRIAL if args.trial else NEEDED_GIB_FULL)
+    # Every name carries the time: nothing of an earlier run is overwritten.
+    kind = "trial" if args.trial else "rerun" if args.only else "phase-06-conformance"
+    stem = f"{kind}-{_stamp()}"
+    raw: dict[str, Any] = {"environment": _environment(work, args.trial), "sections": {}}
+    sections = raw["sections"]
+    runs = TRIAL_RUNS if args.trial else RUNS
 
     def log(name: str) -> Any:
-        if not args.trial:
-            _require_space(work, NEEDED_GIB_PER_LOG)
-        events = 10_000 if args.trial else LOGS[name].events
-        return _measure_log(name, LOGS[name], events, work, models, runs)
+        _require_space(work, NEEDED_GIB_TRIAL if args.trial else NEEDED_GIB_PER_LOG)
+        events = min(TRIAL_EVENTS, LOGS[name].events) if args.trial else LOGS[name].events
+        repeat = args.trial and name == "itsm-changes"
+        return _measure_log(name, LOGS[name], events, work, models, runs, repeat)
 
     for key in chosen:
         if key.startswith("log:"):
             _guarded(sections, key, lambda: log(key[4:]))  # noqa: B023  # called at once
         elif key == "import":
-            only = TRIAL_DOCUMENTS if args.trial else None
-            _guarded(sections, key, lambda: _measure_import(work, models, only, runs))  # noqa: B023
+            import_runs = 1 if args.trial else RUNS
+            _guarded(
+                sections,
+                key,
+                lambda: _measure_import(work, models, import_runs),  # noqa: B023
+            )
         elif key == "state-sizes":
-            sizes = STATE_SIZES[:1] if args.trial else STATE_SIZES
-            _guarded(sections, key, lambda: _measure_state_sizes(work, sizes, runs))  # noqa: B023
+            sizes = STATE_SIZES[:2] if args.trial else STATE_SIZES
+            size_runs = 1 if args.trial else RUNS
+            _guarded(
+                sections,
+                key,
+                lambda: _measure_state_sizes(work, sizes, size_runs),  # noqa: B023
+            )
         else:
             _guarded(sections, key, lambda: _measure_long(work, models))
         _write(raw, work, stem)  # after every section, so that a stopped run keeps what it has
-    problems = _problems(sections)
     sys.stdout.write(f"report: {work / stem}.md\nraw: {work / stem}.json\n")
-    if problems:
-        sys.stdout.write("FAILED\n" + "".join(f"  {p}\n" for p in problems))
-        return 1
-    sys.stdout.write("PASS\n")
-    return 0
+    if args.trial:  # the report writer of a later round, and the listing of leftovers
+        _render([work / f"{stem}.json"], work, "trial-rendered")
+        _handle_leftovers(work, drop=False)
+        sys.stdout.write("not exercised by this trial:\n")
+        sys.stdout.write("".join(f"  {line}\n" for line in NOT_EXERCISED))
+    return _conclude(sections)
 
 
-def _render(paths: list[Path], work: Path) -> int:
-    merged: dict[str, Any] = {"environment": {}, "sections": {}, "superseded": []}
+def _render(paths: list[Path], work: Path, kind: str = "phase-06-conformance-rendered") -> int:
+    merged: dict[str, Any] = {"environment": {}, "sections": {}, "superseded": [], "parts": []}
     for path in paths:
         raw = json.loads(path.read_text())
         merged["environment"] = merged["environment"] or raw["environment"]
+        merged["parts"] += raw.get("parts") or [
+            {
+                "file": path.name,
+                "environment": raw["environment"],
+                "sections": list(raw["sections"]),
+            }
+        ]
         merged["superseded"] += raw.get("superseded", [])
         for key, value in raw["sections"].items():
             if key in merged["sections"]:
                 merged["superseded"].append({key: merged["sections"][key]})
             merged["sections"][key] = value
-    _write(merged, work, "phase-06-conformance")
-    sys.stdout.write(f"report: {work / 'phase-06-conformance.md'}\n")
+    stem = f"{kind}-{_stamp()}"
+    _write(merged, work, stem)
+    sys.stdout.write(f"report: {work / stem}.md\n")
     return 0
 
 
@@ -2110,7 +2786,10 @@ def _write_documents(directory: Path, models: Path) -> int:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
-    parser.add_argument("--trial", action="store_true", help="one small log; PASS or FAILED")
+    parser.add_argument("--trial", action="store_true", help="every section at small size")
+    parser.add_argument("--leftovers", action="store_true", help="list databases left behind")
+    parser.add_argument("--drop-leftovers", action="store_true", help="drop those databases")
+    parser.add_argument("--self-test", action="store_true", help="check the redaction")
     parser.add_argument("--only", action="append", help="a section, e.g. log:o2c-changes")
     parser.add_argument("--work", type=Path, default=REPOSITORY / "dist" / "bench-conformance")
     parser.add_argument(
@@ -2122,9 +2801,24 @@ def main() -> int:
     parser.add_argument("--events", type=int, help="with --generate-only: fewer events")
     parser.add_argument("--child", help=argparse.SUPPRESS)
     args = parser.parse_args()
-    if args.child:
-        sys.stdout.write(json.dumps(_run_child(json.loads(args.child)), default=str) + "\n")
-        return 0
+    try:
+        if args.child:  # its parent redacts what it prints
+            sys.stdout.write(json.dumps(_run_child(json.loads(args.child)), default=str) + "\n")
+            return 0
+        output: Any = _Redacting(sys.stdout)
+        errors: Any = _Redacting(sys.stderr)
+        sys.stdout, sys.stderr = output, errors
+        return _dispatch(args)
+    except Exception:  # printed here, redacted, and not by the interpreter
+        sys.stderr.write(_redact(traceback.format_exc()))
+        return 1
+
+
+def _dispatch(args: argparse.Namespace) -> int:
+    if args.self_test:
+        return _self_test()
+    if args.leftovers or args.drop_leftovers:
+        return _handle_leftovers(args.work.resolve(), drop=args.drop_leftovers)
     if args.render:
         return _render(args.render, args.work)
     if args.documents:
