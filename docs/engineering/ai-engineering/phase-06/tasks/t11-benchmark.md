@@ -1,0 +1,56 @@
+Benchmark conformance checks and confirm the limits and budgets
+
+## Role
+engineer. Read `.claude/agents/engineer.md`, `.claude/rules/ai-engineering.md` and [the rules for every task of this phase](README.md), and follow them.
+Model: Sonnet, medium effort.
+
+## Goal
+Every target of the budgets document is measured with the approved method, and the result is reported as it is: met, recorded with a proposed value, or material.
+
+## Base
+- Branch: phase-06/conformance-checking
+- Commit: the head your worktree starts from, after T10 is merged. Record it with `git rev-parse HEAD`.
+
+## Context sources
+Governed by: ADR-0046, ADR-0044, ADR-0022. Read each whole. The owner's G1 decision, recorded in this phase's folder, binds this task.
+
+1. `docs/engineering/ai-engineering/phase-06/budgets.md`, whole: the limits, the budgets, the logs and targets of section 5, and section 6.
+2. `docs/engineering/ai-engineering/phase-06/plan.md`, section 9: method, who runs it, and what happens with a result.
+3. `scripts/benchmark_variants.py` and `docs/benchmarks/phase-05-variants.md`: the pattern, and how peak memory is read (TB-24).
+4. `docs/operations/resource-budget.md`.
+
+## May edit
+- `scripts/`: only the new file benchmark_conformance.py
+- `docs/benchmarks/`: only the new files phase-06-conformance.md and phase-06-conformance.json
+- `docs/operations/resource-budget.md`: the lines for conformance checks
+
+## Must not edit
+Product code and its settings. Limits, budgets and targets. The Makefile and everything under `scripts/stack/`.
+
+## Constraints
+- You wrote none of T6, T7 and T10.
+- **You write the script and the owner runs it** in their own terminal (plan, section 9). Hand over the exact commands: first a short trial on one small log, then the full run. No make target, stack script or permission is added.
+- The logs are those of the budgets document, section 5, generated with the noisy generator of T3 at the rate of the committed noisy datasets. Record the seed and SHA-256 of each.
+- Also measure: the import of a model at each limit of section 2, with the adversarial documents named there; the largest ratio of expressions built to states that any model shows; the number of forms, pairs and deviation rows of each log; how often a form's deviations are not listed.
+- Throwaway databases only. Remove only the ones that this script created.
+- Measure with nothing else running on the machine. Report a disturbed run and repeat it, and keep both in the raw report.
+- The script also records `EXPLAIN (ANALYZE, BUFFERS)` of the list of forms, the cases of a verdict and the cases behind an activity's count.
+- **Do not optimise anything.** Slow stages go into the report with their share of the time.
+
+## Acceptance evidence
+- The report gives, per log: stages, end to end, peak memory, sizes of each table and index, and page times of every list (first and middle page); all three runs, with the statistic that the plan names; equal checksums.
+- One table of targets with *met*, *recorded* with the proposed value, or *material*.
+- The statement, for each limit and budget of the budgets document, that it is confirmed, or which value the measurement supports.
+- No case of a scenario log is undetermined for `limit`.
+
+## Deliverable
+Small local commits on the task branch and a handoff report in the format of `docs/engineering/ai-engineering/templates/handoff-report.md`.
+
+## Escalate when
+- A result is material (plan, section 9). Hand over what you have and stop; the owner decides.
+- The method cannot be followed on this machine.
+
+## Route
+Obtained with `scripts/agent_routing.py` when the task starts, and recorded here then.
+
+Placement: this machine (local), set up on this machine.

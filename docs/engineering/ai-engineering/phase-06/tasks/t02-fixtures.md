@@ -1,0 +1,62 @@
+Write the hand-calculated conformance fixtures
+
+## Role
+qa-engineer. Read `.claude/agents/qa-engineer.md`, `.claude/rules/ai-engineering.md` and [the rules for every task of this phase](README.md), and follow them.
+Model: Sonnet, high effort.
+
+## Goal
+Small models and logs with every expected value worked out by hand from the ADR text are committed test data, before any engine exists.
+
+## Base
+- Branch: phase-06/conformance-checking
+- Commit: the head your worktree starts from, after the owner approves G1. Record it with `git rev-parse HEAD`.
+
+## Context sources
+Governed by: ADR-0044, ADR-0045, ADR-0046, ADR-0039, ADR-0014. Read each whole. The owner's G1 decision, recorded in this phase's folder, binds this task.
+
+1. `docs/engineering/ai-engineering/phase-06/plan.md`, sections 7 and 8: what the fixtures must cover.
+2. `docs/engineering/ai-engineering/phase-06/data-and-api.md`, sections 1 and 4: the names of the values.
+3. `datasets/synthetic/variant-fixtures/README.md` and one of its folders: how a fixture is laid out and explained.
+4. `datasets/synthetic/README.md`.
+
+## May edit
+- `datasets/synthetic/`: only the new folder conformance-fixtures, with a README.md and one folder per fixture
+- `datasets/synthetic/README.md`: one row for the new folder
+- `apps/api/tests/unit/test_analytics_engine.py`: only the expected set of its test over every committed dataset, and only if a fixture has to be listed
+
+## Must not edit
+Every other dataset. Product code. Every other test.
+
+**Do not open** `docs/engineering/ai-engineering/phase-06/evidence/g0_measurements.py` or `docs/engineering/ai-engineering/phase-06/evidence/g1_measurements.py`.
+
+## Constraints
+- You do not take T4, T5, T6 or T7 afterwards.
+- **By hand.** Every expected value is derived in the fixture's README from a quoted rule of an ADR, step by step. No program computes one, not even a throwaway one.
+- One folder per fixture: the model as a document, the events as a CSV with the columns of the committed datasets, and one file of expected values. The README of the folder fixes the names of the expected values; they are those of the data model.
+- **A fixture of a refused document** holds the document, the rule that refuses it, and the limit, count and position of the answer.
+- **Expected for a model:** its canonical document as text, its states (listed, with one beginning each), and its shortest run.
+- **Expected for a log:** every form with its instants, cases, verdict, reason, mark, reachable pairs where it has several admissible orders, cost and canonical alignment; every case with its form; every deviation of every deviating case with its record numbers; the per-activity counts; the whole numbers of both fitness figures.
+- **Expected under a budget:** for at least two fixtures, the outcome at a small budget and at one above it, for each of the four budgets, with the pairs and sizes counted by hand.
+- Cover every item of the plan's section 8, first bullet. Keep each fixture small enough to check on paper.
+- **The five worked examples of ADR-0045 are fixtures too.** The ITSM model is the document of ADR-0044. The record does not write out the onboarding model; use this one: Sign contract, then Create employee record, then in parallel "Create accounts, then one or more Grant access rights", "Prepare workplace" and "Order equipment, then Deliver equipment", then First working day. If your hand calculation differs from the record's table, stop and report it.
+- If the test over every committed dataset reports a case of a new fixture, work out by hand from ADR-0038 whether that is correct before you list it, and show the calculation in the handoff.
+- **If a rule gives two answers, stop and report it.** Do not choose.
+
+## Acceptance evidence
+- A table in the fixtures' README: which fixture covers which item of the plan's section 8.
+- Every expected value has its derivation in words.
+- The architect's comparison with the instrument of the G1 package reports no difference, or each difference is settled from the ADR text and recorded.
+- `make check` passes.
+- The coordinator's secret scan of the branch reports nothing.
+
+## Deliverable
+Small local commits on the task branch and a handoff report in the format of `docs/engineering/ai-engineering/templates/handoff-report.md`.
+
+## Escalate when
+- An ADR rule is ambiguous, or two rules disagree.
+- A value cannot be worked out by hand.
+
+## Route
+Obtained with `scripts/agent_routing.py` when the task starts, and recorded here then.
+
+Placement: this machine (local), set up on this machine.

@@ -1,0 +1,376 @@
+# Phase 06: Conformance checking, G1 architectural plan
+
+- Status: **Proposed**, for the owner's G1 review. Nothing is implemented.
+- Date: 2026-12-24. Base: `main` at `43b7359`; branch `phase-06/conformance-checking`, local only.
+- Follows the [G0 brief](g0-brief.md) and the [owner's G0 decision](g0-decision.md): D1 to D14 approved with
+  refinements, D6 changed.
+
+**The package**
+
+| Part | Where |
+| --- | --- |
+| What a reference model is; the document, what is refused, identity, states | [ADR-0044](../../../adr/0044-reference-models-are-declared-block-models.md) |
+| Verdicts over admissible orders, marks, alignments, fitness | [ADR-0045](../../../adr/0045-conformance-verdicts-over-admissible-orders.md) |
+| Stored results, budgets, identity, tables, invariants | [ADR-0046](../../../adr/0046-conformance-results-per-form-with-budgets.md) |
+| Every limit, budget and target, with its origin | [Budgets](budgets.md) |
+| Columns, migrations, API, settings, contract updates | [Data model and API](data-and-api.md) |
+| Pages, states and the exact words | [Interface](interface.md) |
+| Measurements | [G0](evidence/g0-measurements.txt) and [G1](evidence/g1-measurements.txt), with their scripts |
+| Task specifications | [Tasks](tasks/README.md) |
+| Scope, acceptance, tests, execution, gates, risks, decisions | This document |
+
+**In one paragraph.** A new module, `conformance`, lets a person import a reference model and check a dataset
+against it in the worker. Every case with a completed activity gets one of three verdicts over every admissible
+order of its same-instant steps: conforming, deviating or undetermined, the last with its reason. A deviating case
+is marked when it may only be incomplete, and is explained by an alignment of least cost. Results are stored per
+form and open again with the same numbers. The phase adds seven tables in two additive migrations, sixteen API
+operations and eight pages. It adds no dependency, and changes no existing table or path and no rule of an accepted
+ADR. Before the engine exists, other agents write hand-calculated fixtures, three noisy logs and a hand verdict on
+their cases. **Section 15 lists the thirteen decisions for the owner.**
+
+## 1. What changed since G0
+
+| Change | Why |
+| --- | --- |
+| Three ADRs written, all Proposed | Owner, G1 |
+| Conforming needs **every** admissible order to fit. "Order-sensitive" is gone; such a case is undetermined | Owner, D6 |
+| `not_checked` is gone: a limit gives `undetermined` with the reason `limit` and its scope | Owner, D12 |
+| **The written order has no role.** The brief took the deviations and the cost from the written order (D5) | With verdicts over all orders, the written order would only remain as a caveat. Measured: 28 and 66 changed ITSM cases need more deviations as written, by the hour and with dates only. Decision G1-4 |
+| The stored unit is the **form**, not the written sequence | It follows from the row above. Still seven tables |
+| "Stops early" became the mark `may_be_incomplete`, defined on the form | Owner, D7. Decision G1-3 |
+| A model has **states**, defined on its runs, and a limit on them at import | It bounds every later step, and closes the re-review's point about an activity that begins several parallel branches |
+| Budgets are properties of the input: reachable pairs for the check, points times states for an alignment | A second implementation reaches the same outcome at a limit. The brief counted search states |
+| The proposed threat-model entry sits in ADR-0044 until the code exists | No control is built yet |
+| Precision has no ADR and no task | It is proposed for deferral. Decision G1-6, and section 13 |
+
+## 2. Scope
+
+**In scope**, as decided at G0: declared reference models and their import; the three verdicts with reasons; the
+mark of a deviating case; alignments, deviations per case and both fitness figures; stored results with their
+drill-downs; the pages; three noisy synthetic logs with independent ground truth.
+
+**Not in this phase:** models discovered from a log, in any form (D2); token-based replay (D3); precision, if G1-6
+is approved; Petri nets, PNML and BPMN; rules on data, time or resources; probabilities and durations in a model; a
+drawing of a model; deviations on the process map; comparing two results; editing a model in the browser; costs
+other than 1; removing old results (TB-06); rate limits (RB-8); a bound on a page in bytes (TB-22); seeding the
+demo (Phase 10).
+
+## 3. Architecture and ownership
+
+```mermaid
+flowchart TB
+    subgraph web["apps/web"]
+        P["reference-models, conformance,<br/>conformance-jobs"]
+    end
+    subgraph conformance["pulse.modules.conformance (new)"]
+        API[api, schemas] --> S[service]
+        T[tasks] --> PL[pipeline]
+        PL & S --> EN["engine: model, forms,<br/>verdicts, alignment, result, invariants"]
+        S & PL --> M[(seven tables)]
+    end
+    P -->|generated types| API
+    S -->|enqueue| Q[(Redis)] --> T
+    PL & S --> EL["event_logs.service<br/>(unchanged)"]
+    PL & S --> L["pulse.leasing (unchanged)"]
+```
+
+| Part | Owns | May depend on |
+| --- | --- | --- |
+| The engine package | Every rule of ADR-0044 to 0046 that is computation: the document, its states, forms, verdicts, alignments, fitness, invariants, checksum | Polars and the standard library only |
+| Identity, jobs, pipeline, tasks | Cache keys and IDs; the lease binding on `LeasedPipeline`; one attempt; the Celery entry points | The engine, the models, `pulse.leasing`, `event_logs.service` |
+| The service | Imports, requests and reads. The module's only public interface | The same, never the pipeline |
+| API and schemas | HTTP and the public contract | The service |
+
+**Import-linter contracts** (T6 and T9): the conformance engine is pure, with the forbidden list of the variants
+engine; the module reaches Event Log Management only through its service, and not Ingestion, Discovery, Analytics
+or Variants; none of those imports it.
+
+**Fixed interface of the engine,** so that T7, T9 and the reference can be written side by side:
+
+```python
+# engine/model.py (T6)
+def read_document(body: bytes, limits: ModelLimits) -> Model: ...   # raises ModelRefused(rule, limit, count, position)
+class Model:      # name, canonical (bytes), checksum, blocks, activities, states, shortest_run
+    def machine(self) -> Machine: ...
+class Machine:    # start; next(state, activity) -> state | None; may_end(state) -> bool; activities
+
+# engine/forms.py, verdicts.py, alignment.py, result.py, invariants.py (T7)
+def forms(events: pl.DataFrame) -> Forms: ...                       # activities, forms, cases, other events
+def check(machine: Machine, form: Form, allowed: int) -> Check: ... # verdict, reason, mark, pairs; at most allowed + 1 pairs
+def align(machine: Machine, form: Form) -> Alignment: ...           # cost, canonical moves
+def conformance(events: pl.DataFrame, model: Model, budgets: Budgets,
+                progress: Callable[[], None]) -> Result: ...        # progress is called between forms, to renew the lease
+def violations(result: Result, model: Model) -> list[str]: ...
+```
+
+`Result` holds the frames of the five result tables with the columns of the data model, and `checksum()` over what
+ADR-0046 lists. The pipeline stores nothing while `violations` returns a line.
+
+## 4. Data, API and interface
+
+- Seven tables in two additive migrations, the identities, sixteen operations and eleven settings:
+  [data model and API](data-and-api.md). Migration 1 is the model table (T9); migration 2 the job and the five
+  result tables (T10).
+- Pages, states and words: [interface](interface.md). It keeps the direction approved in Phase 05.
+- **Going back** to code from before this phase needs the downgrade of that document first (ADR-0011).
+- **Demo:** visitors read prepared models and results. The three writes are refused by the existing write guard.
+
+## 5. Ground truth
+
+The roadmap's criterion is read as the owner decided: the truth is a verdict on what each injected change left
+behind. Three things are added before the engine, by other agents than its author.
+
+| Part | What | Task |
+| --- | --- | --- |
+| The three reference models | One document per scenario, written by hand from the scenario's code, in a new folder for reference models under `datasets/synthetic/` | T3 |
+| Change operators in the generator | Skip, swap, repeat and insert, on whole executions (a start event goes with its step), from a random stream of their own. The clean datasets stay byte-identical | T3 |
+| Three noisy datasets | 100 cases each, beside the clean ones, complete cases only. Each case is changed with probability 0.2, and a few **planted** changes make sure that every class below occurs | T3 |
+| Labels | Per changed case: operator, position, activities, and whether a new timestamp was needed. Generated; a label is not a verdict | T3 |
+| **Hand verdicts** | For every case with a label, and every case in which two different activities share an instant: the verdict, the reason or the mark, and the reasoning in words, from the model's text | T4 |
+
+Every case without a label and without such an instant is conforming by rule; T8 confirms that with the reference.
+
+**The classes that must occur,** in every scenario where they can:
+
+| Class | Example |
+| --- | --- |
+| Changed, deviating, cannot be completed | A skipped middle step |
+| Changed, deviating, may be incomplete | A skipped last step |
+| Changed, still conforming | A skipped optional step; two parallel steps swapped (onboarding) |
+| Changed, undetermined for order | Register and Categorise swapped inside their shared second (ITSM) |
+| Unchanged, undetermined for order | An incident created by monitoring (ITSM, about 30 in 100) |
+| Changed twice | Two changes in one case, one verdict on the result |
+| Deviating with same-instant steps | A skipped step in an incident created by monitoring (ITSM) |
+
+No case of the three noisy logs may be undetermined for the reason `limit`, and no deviating form unlisted.
+
+## 6. Traceability: every number has a way back
+
+| Shown | Opens | Ends at |
+| --- | --- | --- |
+| Cases per verdict, reason, mark; cases without a step | `cases` with that parameter | The events of each case, with file and record |
+| Forms per verdict, reason, mark | `forms` with that parameter | A form, then its cases |
+| Deviations of a form | Its alignment and its cases | Each case's deviations |
+| An extra step of a case | Its record number | That event, in the case's events |
+| A missing step of a case | The records before and after it | Those events. A missing step has no event of its own (ADR-0045) |
+| Extra and missing counts of an activity | `cases` with `activity` and `kind` | The cases, then their deviations |
+| Both fitness figures | The verdict counts and the cost sums behind them | The lists above |
+
+The length of each list equals the number it came from. T14 checks this over every page (AC-5).
+
+## 7. Acceptance criteria
+
+| # | Criterion | Proved by | Task |
+| --- | --- | --- | --- |
+| **AC-1** | **The roadmap's exit criterion.** In each of the three noisy logs, through the API: the deviating cases are exactly those the hand verdicts call deviating, with the same mark; the undetermined cases are exactly those called undetermined, all for the reason `order`; every other case with a step is conforming; every case with a label or a shared instant has a verdict; no case is undetermined for `limit`; no deviating form is unlisted | Three literal tests, set against set | T8 (engine), T10 (API) |
+| AC-2 | The clean logs under their scenario's model: ITSM 70 conforming and 30 undetermined for order; order-to-cash and onboarding 100 conforming; no deviating case | Test on the committed datasets | T8, T10 |
+| AC-3 | Every hand-calculated fixture agrees with the engine (verdict, reason, mark, pairs, cost, canonical alignment, fitness numbers, refusals, states) and with the reference | Expected values committed before the engine | T2, T5, T6, T7, T8 |
+| AC-4 | One checksum: for two computations; for one log as CSV, JSON and XES; and for the same log written with another order of its same-instant events | Integration tests | T10 |
+| AC-5 | Every displayed number of cases or forms equals the rows of its list, and every deviation names a record of its case with that activity | Reconciliation over the API and the pages | T14 |
+| AC-6 | Each of the four budgets behaves as ADR-0046's tables say, at and above its value, with the scope stored; which cases are deviating does not change when same-instant events are rewritten, also at a limit; another budget is another result | Unit tests with hand-counted pairs and sizes; integration test | T7, T10 |
+| AC-7 | Each refusal rule of a model, at and above its limit, answers with the rule, the limit or count and a position, and never with a submitted value; the same content twice is one model; the canonical form and checksum are pinned | Unit and integration tests | T6, T9 |
+| AC-8 | The check is the fifth leased job: the parity test pins its log events, failure texts and stage names; the lease is renewed during a computation longer than the lease; a lost lease and a stale attempt store nothing; identical requests share one job | Integration tests | T10 |
+| AC-9 | A stored result is immutable, opens unchanged beside a newer version, and leaves with its dataset; a model cannot be deleted while a result or a live job names it; a job whose model is gone fails with `model_not_found` | Integration tests | T9, T10 |
+| AC-10 | On random models and forms, the verdict and the mark equal a check of every admissible order one by one, and the cost equals the least over those orders; each invariant catches the corruption it guards | Property tests against the reference | T8 |
+| AC-11 | The pages use the words of the interface specification; the three verdicts are shown together with every denominator; an undetermined case is never shown or counted as conforming; every list of deviations says that another explanation can be equally short; an empty population shows no figure | Component and end-to-end tests | T12 |
+| AC-12 | Demo mode refuses the three writes and serves stored models and results | The test that enumerates every state-changing operation; integration test | T9, T10 |
+| AC-13 | Both migrations are additive and reversible, rehearsed, and leave existing rows unchanged | Migration tests from the previous head with data; `make migration-rehearsal` | T9, T10 |
+| AC-14 | The clean datasets are byte-identical after the generator change; the noisy ones regenerate byte for byte; every label is complete | `test_synthetic.py` | T3 |
+| AC-15 | Every page and state passes axe at 1440, 390 and 320 CSS pixels, works by keyboard alone and does not scroll sideways at 320 | End-to-end suite | T12, T14 |
+| AC-16 | The targets of the [budgets](budgets.md), section 5, are measured and reported as they are | Benchmark report | T11 |
+
+## 8. Test strategy, independence and disagreement
+
+- **Hand-calculated fixtures first** (T2): small models and logs with every expected value worked out by hand from
+  the ADR text. They cover each kind of block; an activity in several blocks; each refusal rule; states and
+  shortest runs; one, several and no admissible order that fits; both marks; cases without a step and lifecycle
+  events that are not steps; unknown activities; equal-cost alignments and where a missing step is placed; hand-counted
+  pairs and sizes at and above a small budget; both fitness figures, also with an empty population.
+- **An independent reference** (T5), standard library only, from the ADR text: it lists the runs of a model up to a
+  length, tries every admissible order, takes the least number of insertions and deletions as the cost, and picks
+  the canonical alignment by listing every alignment of that cost. It has no budgets.
+- **Checks against the reference** (T8): random models and forms, the fixtures, the clean and the noisy datasets.
+- **Property tests:** as AC-10; cost 0 exactly when a form is not deviating; the cost never exceeds the steps plus
+  the shortest run; results do not depend on the hash seed, the order of the input rows or the written order.
+- **Reconciliation with variants, in tests only:** for a log without same-instant steps the forms are the
+  sequences of the stored grouping; for the others the instants agree with what the grouping stores.
+- **Deliberate breaks** (T14): "every order" read as "some order"; the mark; the order of kinds in the canonical
+  alignment; each budget's boundary; the stop at the result budget; the population of each fitness figure; a
+  refusal rule. Each has to be caught.
+- **End to end:** T12 runs the whole suite before its merge, and T14 again on the final commit.
+
+**How independence is kept, by the existing means.** Nothing enforces what an agent reads; these rules are in the
+specs, and each handoff states that they were followed.
+
+| Rule | Where |
+| --- | --- |
+| The engine's author (T6, T7) never opens the hand verdicts, the reference or its tests, or the two evidence scripts of this package | *Must not edit* and the context lists of T6 and T7 |
+| T4 and T5 work on their own branches. The coordinator merges them into the phase branch only after T7 is handed over, so the engine's worktree never holds them | Integration order, section 10 |
+| The reference's author (T5) never opens the engine package, and writes T8 only after handing T5 over | T5 and T8 |
+| The fixtures (T2), the verdicts (T4) and the reference (T5) are written by three different sessions, none of which is the engine's | Roles in section 10 |
+| The fixtures' author does not use the evidence scripts. The architect compares the fixtures with the instrument of this package before they are merged, and reports a difference in terms of the ADR | T2 |
+
+**How a disagreement is settled.** When the fixtures, the verdicts, the reference and the engine do not agree,
+nobody changes their own side to agree. The finder describes the case in terms of the ADR, without code. The
+architect works it out from the ADR text and says which side is wrong. If the text allows both, or is wrong, the
+task stops and the owner decides; an accepted answer is then written into the record before work goes on. A hand
+verdict is never changed to match the engine without that step.
+
+## 9. Performance
+
+**Method**, as in Phase 05: the production pipeline on a throwaway, migrated database; one cold attempt per fresh
+subprocess; three runs, median and range; every rerun must give the same checksum; stages timed by the pipeline;
+first and middle pages of each list through the HTTP API; table and index sizes from the catalog; the raw JSON
+committed with the report. The logs, limits, budgets and targets are those of the [budgets](budgets.md).
+
+**Who runs it.** An engineer writes a new benchmark script beside the existing ones in `scripts/` (T11). The owner
+runs the prepared commands in their own terminal, first a short trial on one small log, then the full run
+(decision G1-12). No make target, stack script or permission is added, because the framework is frozen.
+
+**What happens with a result**
+
+| Result | Action |
+| --- | --- |
+| Every target met | Recorded. Work continues without approval |
+| A time over its target by at most 10%, or a miss of a target whose origin is "chosen" in the budgets, other than memory | Recorded with the measurement and a proposed value, and reported at G2. Work continues |
+| **Material:** a derived time more than 10% over; peak memory above 1.0 GiB for any log; a checksum that differs between runs; a case of the three scenarios undetermined for `limit`; or a fix that would change a limit, a budget, an ADR or a table | **Stop.** The owner decides |
+
+A benchmark is never made to pass by changing its log, runs or target. Nothing relies on a limit before T11 has
+measured it.
+
+## 10. Execution plan
+
+```mermaid
+flowchart LR
+    G1{{G1}} --> T2[T2 fixtures] & T3[T3 models, generator, noisy logs]
+    T3 --> T4[T4 hand verdicts]
+    T2 --> T5[T5 reference] & T6[T6 model document]
+    T6 --> T7[T7 engine] & T9[T9 models: store and serve]
+    T4 & T5 & T7 --> T8[T8 checks]
+    T8 & T9 --> T10[T10 results: store and serve]
+    T10 --> T11[T11 benchmark] & T12[T12 pages]
+    T11 --> T13[T13 documents]
+    T11 & T12 --> T14[T14 QA]
+    T13 & T14 --> T15[T15 security audit] & T16[T16 independent review] --> T17[T17 fixes and closing] --> G2{{G2}}
+```
+
+| Task | Role | Model, effort | Needs |
+| --- | --- | --- | --- |
+| T1 This package; **owner gate G1** | architect | | G0 |
+| [T2](tasks/t02-fixtures.md) Hand-calculated fixtures | qa-engineer | Sonnet, high | G1 |
+| [T3](tasks/t03-models-generator-noisy-logs.md) Scenario models, change operators, three noisy logs | engineer, not T6's, T7's or T10's | Sonnet, medium | G1 |
+| [T4](tasks/t04-hand-verdicts.md) Hand verdicts for the noisy logs | qa-engineer, not T2's or T5's | Sonnet, high | T3 |
+| [T5](tasks/t05-reference.md) Independent reference | qa-engineer, not T2's or T4's | Sonnet, high | T2 |
+| [T6](tasks/t06-model-document.md) The model document: reading, refusals, identity, states | engineer | Sonnet, high | T2 |
+| [T7](tasks/t07-engine.md) The engine: forms, verdicts, alignments, fitness, invariants | engineer, T6's | **Opus, high** | T6 |
+| [T8](tasks/t08-checks.md) Checks against the reference, the fixtures and the verdicts | qa-engineer, T5's | Sonnet, medium | T4, T5, T7 |
+| [T9](tasks/t09-models-service.md) Store and serve models: migration 1, import, API | engineer | Sonnet, high | T6 |
+| [T10](tasks/t10-results-service.md) Store and serve results: migration 2, the job, API | engineer | Sonnet, high | T8, T9 |
+| [T11](tasks/t11-benchmark.md) Benchmark, and the limits confirmed | engineer, not T6's, T7's or T10's | Sonnet, medium | T10 |
+| [T12](tasks/t12-pages.md) Pages and the end-to-end suite | engineer | Sonnet, medium | T10 |
+| [T13](tasks/t13-documents.md) Threat model, module map, glossary, operations notes | architect | Sonnet, medium | T11 |
+| [T14](tasks/t14-qa.md) QA of the whole phase | qa-engineer | Sonnet, medium | T11, T12 |
+| [T15](tasks/t15-security-audit.md) Security audit | security-auditor | Sonnet, medium | T13, T14 |
+| [T16](tasks/t16-independent-review.md) Independent review of the whole branch | independent-reviewer | **Opus, high** | T13, T14 |
+| [T17](tasks/t17-closing.md) Fix round, acceptance report, map refresh | architect, coordinator | Sonnet, medium | T15, T16 |
+
+**Order and isolation**
+
+- One worktree and branch per task, from the head of `phase-06/conformance-checking`. Workers reuse finished
+  worktrees, because the disk is short. The coordinator merges with merge commits, locally. Workers cannot push,
+  merge or approve.
+- **Gates take turns.** One `make check` at a time on this machine, 7 to 8 minutes each (TB-27). The coordinator
+  hands out the turn. No change to the gates is proposed.
+- **Side by side:** T2 and T3; then T4, T5 and T6; then T7 and T9; then T11, T12 and, after T11, T13; then T15
+  and T16. Tasks that share a file run in the order of the [tasks README](tasks/README.md).
+- **Integration order:** T2, T3, T6, T7, then T4 and T5 (held back until T7 is handed over), T8, T9, T10, T11,
+  T12, T13, T14.
+- **Only one task at a time** has a migration or the contracts: T9, then T10.
+- Routes come from `scripts/agent_routing.py`, run on each spec when its task starts, and are recorded in the spec
+  then. Retrieval stays off: each task names its ADRs and documents. Codex is not used.
+
+**What will ask the owner during the phase.** These are permission prompts of the existing settings, not gates:
+
+| When | Command | What it does |
+| --- | --- | --- |
+| T9 and T10, before their handoff | `make migration-rehearsal`, once each | Tries the pending migration up, back and up on a database of its own |
+| After T10 is merged | `make up`, once | Rebuilds the stack and applies both migrations to the local `pulse` database. Data stays; an older build then needs the downgrade first |
+| T11 | The benchmark commands, in the owner's terminal | A short trial, then the full run on generated logs |
+| T17 | The incremental codebase map update | As at the end of Phase 05 |
+
+`make app-refresh`, `make app-stop` and `make db-report` need no approval and are used for every end-to-end run
+after the migrations are applied.
+
+## 11. Gates
+
+| Gate | Who decides | What has to be true |
+| --- | --- | --- |
+| **G1** | **Owner** | This package, reviewed independently, is approved |
+| Task handoff | Coordinator | Acceptance evidence item by item, only *May edit* files changed, and `make check` passes on the delivered commit |
+| Task review | independent-reviewer | Every task that changes product code, from the spec and the diff only. One fix round, more only for a blocker |
+| Engine accepted | qa-engineer | T8 passes: reference, fixtures, verdicts |
+| Benchmark | Section 9 | Met or recorded: continue. Material: **owner** |
+| Interface merge | Coordinator | `make e2e` on the merged branch, axe included |
+| Phase QA, audit, review | T14, T15, T16 | Every finding triaged; every blocker and major fixed and checked again |
+| **G2** | **Owner** | On one commit: `make check`, `make e2e`, contracts and migrations current, secret scan of the history clean, codebase map current, acceptance report complete |
+| G3, G4 | **Owner** | Architectural review and merge |
+
+**Stop for the owner** also on: a new dependency; a change to an existing table, path or accepted ADR; a third
+migration; a disagreement that the ADR text does not settle (section 8); a new secret-scan exemption; a permission,
+sandbox or framework change; work outside this plan. Routine operations do not stop.
+
+## 12. Security and privacy
+
+- New surface: one write that takes a document, with the refusals of ADR-0044; one write that only enqueues bounded
+  work; one deletion; thirteen reads with typed, bounded parameters. No file, no outgoing request, no new secret.
+- Activity names from a model or a log reach SQL as parameters only and the page as text only. Errors, failure
+  texts and logs hold rules, counts and positions, never a name or a case ID.
+- The proposed threat-model entry is the table in ADR-0044. T13 writes it into the threat model as built, with its
+  tests, and T15 audits it. RB-8 gets the new paths added to its scope, and TB-22 the new lists.
+
+## 13. If the owner keeps precision
+
+Nothing in T2 to T17 depends on it. Keeping it adds, after T11: an ADR-0047 that first settles how a conforming case
+with several admissible orders counts (three readings give three numbers, ADR-0045), approved by the owner before
+any work; fixtures and a reference function for it; one engine function; a third migration with one table; two API
+operations and a section of the result page; a line in the benchmark. That is one more task of the size of T10,
+and one more owner decision.
+
+## 14. Risks
+
+| Risk | Effect | Response |
+| --- | --- | --- |
+| A mistake shared by truth, reference and engine | Wrong verdicts that agree | Three different authors from the ADR text; hand fixtures first; the architect's instrument as a fourth reading; an independent review |
+| The ADR text has a gap | Two correct implementations differ | Section 8: stop, the owner decides, the record is corrected before work goes on |
+| The generator change alters a committed dataset | Pinned checksums fail | A random stream of its own; `test_synthetic.py` proves byte identity before anything else is merged |
+| Random changes miss a class | AC-1 proves less than it says | Planted changes, and a test that every class of section 5 occurs |
+| A model with many states, or many steps at one instant | Undetermined for `limit`, or deviations not listed | Limits at import, four budgets, scopes stored and shown; measured for 14 parallel activities |
+| Logs with coarse clocks | Few conforming cases: none in two of the three logs with dates only | Correct, and said on the page |
+| The ITSM scenario shows 30 undetermined cases in 100 | A reader expects 100 conforming | The verdict paragraph explains the reason; noted for the owner (G1-13) |
+| Time, memory and storage of a check are not measured | A killed worker, or a missed target | T11 before anything relies on a limit |
+| Two implementations of steps and forms | They drift | The reconciliation test |
+| Results accumulate | Disk growth | One result per dataset, model and configuration; TB-06 |
+| One gate at a time; one intermittent failure without a name (TB-28) | Waiting; a gate that fails without a defect | Few tasks; the failing test's name is recorded if it returns; no retry to make it pass |
+| No CI since the billing lock (EX-1) | Local evidence only | Gates on the exact commit, results recorded |
+
+## 15. Decisions for the owner at G1
+
+Everything decided at G0 is applied and not asked again.
+
+| # | Decision | Recommendation |
+| --- | --- | --- |
+| **G1-1** | The three ADRs as the basis for implementation. They stay *Proposed* until you accept them at the end of the phase. With them: a model's name is not part of its identity; a model may have the empty run; "extra" comes before "missing" in the canonical order | Approve |
+| **G1-2** | Seven tables, two migrations, sixteen API operations, eleven settings with their lines in `compose.yaml`, and a threat-model section written as built: the approval for exactly those | Approve |
+| **G1-3** | A deviating case that may only be incomplete. **Deviating with the mark** `may_be_incomplete`, counted apart everywhere; or **undetermined** with a third reason. Measured: the mark applies to 100 of 530, 600 and 791 single skipped steps, the skip of each case's last step. Under the first reading a skipped last step is flagged and AC-1 expects it among the deviating cases; under the second it is never flagged and AC-1 expects it among the undetermined | Deviating with the mark: it is your definition of deviating, and the mark keeps the two apart |
+| **G1-4** | Deviations and cost over every admissible order, not in the written order. This changes the approved D5 | Approve: the whole result then depends on what the log recorded and on nothing else |
+| **G1-5** | A case without a completed activity is not assessed, and is counted beside the three verdicts | Approve: it follows ADR-0039 |
+| **G1-6** | Precision is deferred. Evidence: three readings give 1,185 of 1,322, 1,504 of 1,677 and 1,892 of 2,102 on one log; with dates only it is computed from 0, 0 and 2 of 100 cases; it is a task of the size of T10. It needs a backlog row, and the roadmap's sentence then says "deferred" | Defer. Section 13 says what keeping it adds |
+| **G1-7** | The limits, budgets and targets of the [budgets](budgets.md) as initial values, and "material" as section 9 defines it | Approve |
+| **G1-8** | The reworded texts of stage A: the roadmap's section and exit criterion for Phase 06, the dataset strategy, the glossary and the module map | Approve |
+| **G1-9** | The ground truth of section 5: three new noisy datasets of 100 cases, a change rate of 0.2 with planted changes, labels from the generator, and hand verdicts for every labelled case and every case with a shared instant | Approve |
+| **G1-10** | The interface specification: no new direction, and the words of its section 3 | Approve |
+| **G1-11** | Models: Opus with high effort for the engine (T7) and the final review (T16); Sonnet otherwise | Approve: the pattern of Phase 05, on your existing subscription |
+| **G1-12** | The four kinds of prompt in section 10: two migration rehearsals, one `make up` that applies both migrations to your local database, the benchmark run by you in your terminal, and the map update at the end | Approve for this phase. No setting changes, no volume is removed |
+| **G1-13** | To note, not to decide: under the decided verdicts the ITSM scenario shows 30 undetermined cases in 100 at full precision, in the clean log and in the demo | Noted |
+
+**After approval,** T2 and T3 start. The next owner gate is G2, unless something material happens before.
