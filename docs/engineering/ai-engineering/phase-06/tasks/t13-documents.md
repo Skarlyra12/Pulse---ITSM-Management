@@ -53,6 +53,11 @@ Small local commits on the task branch and a handoff report in the format of `do
 - The code and an ADR disagree.
 
 ## Route
-Obtained with `scripts/agent_routing.py` when the task starts, and recorded here then.
+Obtained with `scripts/agent_routing.py` on 2026-12-24: tier critical (the threat model; declared); architect, the Claude independent-reviewer, the security-auditor (T15 audits the phase and reads B12) and QA (T14). The script marks a Codex review as due for this tier; Codex stays deferred by the owner, so the Claude independent-reviewer reviews it. No skill; retrieval off (this spec names its ADRs). The coordinator runs the gates on the delivered commit.
+
+Two differences from the text above (coordinator, 2026-12-24):
+
+- **It starts before the benchmark has run**, so that the documents do not wait for the owner's terminal. Every place that needs a benchmark number says that it is not measured yet; `docs/operations/resource-budget.md` waits for a short second round after the run. Three decisions that are open with the owner (the size of one built state, a budget on deviation rows, frame locals in the JSON log) are written as open residual risks, as built today.
+- **More rows are opened for it:** in the technical backlog, the conformance lists in the scope of TB-23 and new rows after TB-30 for findings of the tasks and their reviews; the line of the dataset strategy that still says "planned"; and in the budgets document, section 1, the block count of the order-to-cash model, corrected to the committed file (17). No limit, budget or target changes.
 
 Placement: this machine (local), set up on this machine.

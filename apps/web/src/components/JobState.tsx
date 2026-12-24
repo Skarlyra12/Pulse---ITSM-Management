@@ -1,4 +1,4 @@
-import type { AnalyticsJob, DiscoveryJob, IngestionJob, VariantJob } from "@/lib/api";
+import type { AnalyticsJob, ConformanceJob, DiscoveryJob, IngestionJob, VariantJob } from "@/lib/api";
 
 import ui from "../app/ui.module.css";
 
@@ -58,6 +58,23 @@ export function VariantState({ status, kind }: { status: VariantJob["status"]; k
     <span className={tone} data-status={status}>
       <span className={ui.marker} aria-hidden="true" />
       {label}
+    </span>
+  );
+}
+
+const CONFORMANCE_LABELS: Record<ConformanceJob["status"], string> = {
+  pending: "Waiting for a worker",
+  running: "Checking",
+  completed: "Completed",
+  failed: "Failed",
+};
+
+export function ConformanceState({ status }: { status: ConformanceJob["status"] }) {
+  const tone = status === "completed" ? ui.pass : status === "failed" ? ui.fail : ui.active;
+  return (
+    <span className={tone} data-status={status}>
+      <span className={ui.marker} aria-hidden="true" />
+      {CONFORMANCE_LABELS[status]}
     </span>
   );
 }

@@ -110,6 +110,51 @@ export async function group(request: APIRequestContext, datasetId: string): Prom
   return { jobId: id, groupingId: job.outcome_id! };
 }
 
+/**
+ * Imports a reference model, or finds the stored one with the same content. `created` is true
+ * only when this import stored it: a caller never deletes a model that was there before.
+ */
+export async function importModel(
+  request: APIRequestContext,
+  document: string | Buffer,
+): Promise<{ id: string; created: boolean }> {
+  const response = await request.post(`${API_URL}/api/v1/reference-models`, {
+    headers: { "content-type": "application/json" },
+    data: document.toString(),
+  });
+  expect([200, 201]).toContain(response.status());
+  return { id: ((await response.json()) as { id: string }).id, created: response.status() === 201 };
+}
+
+/** Requests a conformance check and waits for it; returns the job's and the result's IDs. */
+export async function checkConformance(
+  request: APIRequestContext,
+  datasetId: string,
+  modelId: string,
+): Promise<{ jobId: string; resultId: string }> {
+  const response = await request.post(`${API_URL}/api/v1/datasets/${datasetId}/conformance`, {
+    data: { model_id: modelId },
+  });
+  expect([200, 202]).toContain(response.status());
+  const id = ((await response.json()) as { id: string }).id;
+  const job = await poll(
+    async () =>
+      (await (await request.get(`${API_URL}/api/v1/conformance-jobs/${id}`)).json()) as {
+        status: string;
+        outcome_id: string | null;
+      },
+    300_000,
+  );
+  expect(job.status).toBe("completed");
+  return { jobId: id, resultId: job.outcome_id! };
+}
+
+/** Deletes a model when nothing names it; one that a result or a job names stays. */
+export async function removeModel(request: APIRequestContext, modelId: string): Promise<void> {
+  const response = await request.delete(`${API_URL}/api/v1/reference-models/${modelId}`);
+  expect([204, 404, 409]).toContain(response.status());
+}
+
 export async function removeDataset(request: APIRequestContext, datasetId: string): Promise<void> {
   const response = await request.delete(`${API_URL}/api/v1/datasets/${datasetId}`);
   expect([204, 404]).toContain(response.status());
