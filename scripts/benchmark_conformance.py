@@ -25,8 +25,9 @@ Modes:
     --generate-only    write the log files and print their seed and SHA-256; no database
     --self-test        check that addresses and passwords are removed from texts; no database
 
-PASS is exit status 0. MATERIAL (a result of the plan, section 9, that stops the work) and FAILED
-(something was not measured as it has to be) are not.
+PASS is exit status 0. FAILED (1: something was not measured as it has to be), MATERIAL (2: a
+result of the plan, section 9, that stops the work) and INCOMPLETE (3: a section did not run)
+are not.
 
 Run it where the earlier reports were run, in the API container (see the handoff of T11):
 
@@ -42,6 +43,7 @@ database and no installed package.
 import argparse
 import asyncio
 import csv
+import fcntl
 import hashlib
 import importlib
 import io
@@ -184,32 +186,25 @@ def _say(message: str) -> None:
 
 
 def _redact(text: str, environment: Mapping[str, str] | None = None) -> str:
-    """``text`` without addresses' credentials, passwords and the values of environment variables.
-    The numeric limits of conformance and of models stay. Every error text and everything this
-    script prints passes through here."""
+    """``text`` without what is secret: addresses with credentials, the passwords in them and
+    the values of variables whose names say password, secret, token or key. Paths and other
+    values stay readable. Every error text and everything this script prints passes here."""
     environment = os.environ if environment is None else environment
-    passwords: set[str] = set()
-    values: set[str] = set()
+    secrets: set[str] = set()
     for name, value in environment.items():
-        if re.match(r"PULSE_(CONFORMANCE|REFERENCE_MODEL)_", name) and value.isdigit():
-            continue
         if found := re.match(r"[\w+.-]+://[^:@/]*:(.*)@", value):
-            passwords |= {found.group(1), urllib.parse.unquote(found.group(1))}
-        if re.search("PASSWORD|SECRET|TOKEN|KEY", name, re.IGNORECASE):
-            passwords.add(value)
-        if len(value) >= 6:
-            values.add(value)
-    for value in sorted(values, key=len, reverse=True):  # first: a whole value, host and all
-        text = text.replace(value, "***")
-    text = re.sub(r"\b([A-Za-z][\w+.-]*://)\S*@", r"\1***@", text)
+            secrets |= {found.group(1), urllib.parse.unquote(found.group(1))}
+        if re.search("PASSWORD|SECRET|TOKEN|KEY", name, re.IGNORECASE) and len(value) >= 3:
+            secrets.add(value)
+    text = re.sub(r"""\b[A-Za-z][\w+.-]*://\S*@[^\s"']*""", "***", text)
     text = re.sub(
         r"""(?i)\b(password['"]?\s*[=:]\s*)('[^']*'|"[^"]*"|[^\s,;]+)""", r"\1***", text
     )
-    for password in sorted(passwords - {""}, key=len, reverse=True):
-        if len(password) >= 8:
-            text = text.replace(password, "***")
-        else:  # a short one only where it stands alone: "pulse" is also the package's name
-            text = re.sub(rf"(?<![\w.-]){re.escape(password)}(?![\w.-])", "***", text)
+    for secret in sorted(secrets - {""}, key=len, reverse=True):
+        if len(secret) >= 8:
+            text = text.replace(secret, "***")
+        else:  # a short one only where it stands alone: "pulse" is also in names and paths
+            text = re.sub(rf"(?<![\w./-]){re.escape(secret)}(?![\w./-])", "***", text)
     return text
 
 
@@ -240,15 +235,17 @@ def _self_test() -> int:
         "OTHER_DATABASE_URL": f"postgresql://bench:{short}@db.internal/pulse",
         "SOME_API_TOKEN": "tok-abcdef123456",
         "PULSE_CONFORMANCE_MAX_EVENTS": "1000000",
+        "PULSE_UPLOAD_DIR": "/out/conformance/uploads",
     }
+    readable = "1000000 events, report: /out/conformance/uploads"
     text = _redact(
         f"Command failed: {environment['PULSE_DATABASE_URL']} and"
         f" postgresql://u:{secret}@h/d; password={secret}; the password {short} was refused;"
-        f" tok-abcdef123456; 1000000 events",
+        f" tok-abcdef123456; {readable}",
         environment,
     )
     leaked = [s for s in (secret, short, "tok-abcdef123456", "db.internal:5432") if s in text]
-    if leaked or "1000000 events" not in text:
+    if leaked or readable not in text:
         sys.stdout.write(f"self-test FAILED: {len(leaked)} secrets left; {text!r}\n")
         return 1
     sys.stdout.write(f"self-test ok: {text}\n")
@@ -633,10 +630,39 @@ def _shared(name: str) -> Any:
     return importlib.import_module(name)
 
 
+def _admin_address() -> str:
+    """The administration address. One whose query names a database is refused: it would win
+    over the throwaway name in the migration and in every other connection."""
+    address: str = _shared("benchmark_ingestion").ADMIN_URL
+    query = urllib.parse.parse_qs(urllib.parse.urlsplit(address).query, keep_blank_values=True)
+    if named := sorted({"dbname", "database", "dsn", "conninfo", "service"} & set(query)):
+        msg = f"the administration address names a database in its query ({', '.join(named)})"
+        raise RuntimeError(msg)
+    return address
+
+
 def _admin(statement: str, **values: Any) -> list[Any]:
     """A statement on the server's administration database."""
-    address: str = _shared("benchmark_ingestion").ADMIN_URL
-    return _sql(address, statement, autocommit=True, **values)
+    return _sql(_admin_address(), statement, autocommit=True, **values)
+
+
+_WRITTEN: set[str] = set()  # the databases that this run wrote to the ledger
+
+
+def _require_throwaway(url: str) -> None:
+    """Before a migration or an emptying: the connection is in the very database that the address
+    names, and that one is a throwaway of this run."""
+    named = urllib.parse.urlsplit(url).path.lstrip("/")
+    current = _sql(url, "SELECT current_database()")[0][0]
+    if current != named or current not in _WRITTEN:
+        msg = f"connected to {current}, not to a database of this run; nothing was changed"
+        raise RuntimeError(msg)
+
+
+def _empty(url: str) -> None:
+    """Removes the jobs and results of a throwaway database, between two runs."""
+    _require_throwaway(url)
+    _sql(url, "TRUNCATE conformance_job, conformance_result CASCADE")
 
 
 def _drop(name: str) -> None:
@@ -654,6 +680,21 @@ def _record(work: Path, name: str) -> None:
         ledger.write(name + "\n")
         ledger.flush()
         os.fsync(ledger.fileno())
+    _WRITTEN.add(name)
+
+
+@contextmanager
+def _run_lock(work: Path) -> Iterator[None]:
+    """One run at a time in a work folder, and no dropping of leftovers beside a run. The lock
+    goes with the process, so a killed run leaves none behind."""
+    work.mkdir(parents=True, exist_ok=True)
+    with (work / "run.lock").open("a") as handle:
+        try:
+            fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            msg = f"a run is active in {work}; nothing was done"
+            raise SystemExit(msg) from None
+        yield
 
 
 @contextmanager
@@ -664,13 +705,15 @@ def _throwaway(work: Path) -> Iterator[tuple[str, str]]:
     from sqlalchemy.engine import make_url  # noqa: PLC0415
 
     ingestion = _shared("benchmark_ingestion")
+    address = _admin_address()
     name = f"{DATABASE_PREFIX}{uuid.uuid4().hex[:12]}"
     _record(work, name)
     try:
         _admin(f'CREATE DATABASE "{name}"')
-        url = make_url(ingestion.ADMIN_URL).set(database=name).render_as_string(hide_password=False)
+        url = make_url(address).set(database=name).render_as_string(hide_password=False)
         config = Config(str(ingestion.ALEMBIC_INI))
         config.attributes["database_url"] = url
+        _require_throwaway(url)
         command.upgrade(config, "head")
         yield name, url
     finally:
@@ -1444,7 +1487,7 @@ def _series(
     for number in range(count):
         if runs:
             _require_space(work, min(NEEDED_GIB_BETWEEN_RUNS, _needed_at_start(count)))
-            _sql(url, "TRUNCATE conformance_job, conformance_result CASCADE")
+            _empty(url)
         run = _one_run(url, work, ids[0], ids[1], pages=True)
         _say(
             f"  {label} run {number + 1}: {_end_to_end(run):.0f} ms, {run['peak_rss_mib']} MiB,"
@@ -1537,7 +1580,7 @@ def _measure_log(
             series = [_series(url, work, ids, runs, "series 1")]
             if repeat or _unstable(series[0]):
                 _say("  repeating the series")
-                _sql(url, "TRUNCATE conformance_job, conformance_result CASCADE")
+                _empty(url)
                 series.append(_series(url, work, ids, runs, "series 2"))
             found = _log_result(series)
             found["log"] = log
@@ -1579,7 +1622,7 @@ def _measure_long(work: Path, models: Path) -> dict[str, Any]:
                 url,
                 "SELECT step_count, cost, not_listed FROM conformance_form ORDER BY step_count",
             )
-            _sql(url, "TRUNCATE conformance_job, conformance_result CASCADE")
+            _empty(url)
             job_id, _ms = _request_check(url, work, dataset_id, model_id)
             renewing = _child(
                 {
@@ -1655,7 +1698,10 @@ def _import_through_api(server: Any, body: bytes) -> dict[str, Any]:
     status, content, spent = answer[0]
     found = json.loads(content)
     if status == 201:  # make the next run cold: the same content would be answered as stored
-        _http(server.url(f"/api/v1/reference-models/{found['id']}"), "DELETE")
+        deleted = _http(server.url(f"/api/v1/reference-models/{found['id']}"), "DELETE")[0]
+        if deleted not in (200, 204):
+            msg = f"the deletion of an imported model answered {deleted}"
+            raise RuntimeError(msg)
     return {
         "status": status,
         "rule": found.get("rule"),
@@ -1897,7 +1943,19 @@ def _log_targets(name: str, found: dict[str, Any]) -> list[Target]:
             " so a met here says little about a log with many forms"
         )
         targets[0] = Target(**{**asdict(targets[0]), "note": note})
-    return targets
+    if found["log"]["events"] >= LOGS[name].events:
+        return targets
+    return [_not_at_size(target) for target in targets]
+
+
+def _not_at_size(target: Target) -> Target:
+    """A row of a log smaller than its full size is not judged. The checksum does not depend on
+    size, and a case found undetermined stays what it is."""
+    size_free = target.measure == "One checksum in every run"
+    found_already = target.measure.startswith("Cases undetermined") and target.status != "met"
+    if size_free or found_already:
+        return target
+    return Target(**{**asdict(target), "status": "not measured at size", "proposed": ""})
 
 
 def _targets(sections: dict[str, Any]) -> list[Target]:
@@ -1912,11 +1970,46 @@ def _targets(sections: dict[str, Any]) -> list[Target]:
     return targets
 
 
-def _verdict(sections: dict[str, Any]) -> list[str]:
-    """``FAILED`` and ``MATERIAL``, each when it applies; else ``PASS``."""
-    words = ["FAILED"] if _problems(sections) else []
-    if any(t.status == "material" for t in _targets(sections)):
+def _material(raw: dict[str, Any]) -> list[Target]:
+    """Every material row of a report: of its sections, of the measurements that a rerun
+    replaced, and of checksums that differ between a measurement and its repetition."""
+    rows = [t for t in _targets(raw["sections"]) if t.status == "material"]
+    earlier = raw.get("superseded", [])
+    for sections in earlier:
+        rows += [
+            Target(**{**asdict(t), "note": "of a measurement that a rerun replaced"})
+            for t in _targets(sections)
+            if t.status == "material"
+        ]
+    for name in LOGS:
+        key = f"log:{name}"
+        measured = [
+            found
+            for sections in (raw["sections"], *earlier)
+            if (found := sections.get(key)) and not _failed(found)
+        ]
+        checksums = {checksum for found in measured for checksum in found["checksums"]}
+        if len(measured) > 1 and len(checksums) > 1:
+            count = str(len(checksums))
+            rows.append(Target("One checksum across reruns", name, "1", count, "material"))
+    return rows
+
+
+def _absent(sections: dict[str, Any]) -> list[str]:
+    return [key for key in _section_names() if key not in sections]
+
+
+# the word, and the exit status when it is the gravest that applies (the first of the list)
+STATUS = {"FAILED": 1, "MATERIAL": 2, "INCOMPLETE": 3, "PASS": 0}
+
+
+def _verdict(raw: dict[str, Any]) -> list[str]:
+    """``FAILED``, ``MATERIAL`` and ``INCOMPLETE``, each when it applies; else ``PASS``."""
+    words = ["FAILED"] if _problems(raw["sections"]) else []
+    if _material(raw):
         words.append("MATERIAL")
+    if _absent(raw["sections"]):
+        words.append("INCOMPLETE")
     return words or ["PASS"]
 
 
@@ -2454,7 +2547,7 @@ def _report(raw: dict[str, Any]) -> str:
         "Written by `scripts/benchmark_conformance.py` from its own run; the numbers are in"
         " [`phase-06-conformance.json`](phase-06-conformance.json)."
     )
-    lines += ["", f"**Verdict of the run: {' and '.join(_verdict(sections))}.**", ""]
+    lines += ["", f"**Verdict of the run: {' and '.join(_verdict(raw))}.**", ""]
     lines += _environment_report(raw)
     runs = TRIAL_RUNS if raw["environment"].get("trial") else RUNS
     lines += [
@@ -2479,7 +2572,7 @@ def _report(raw: dict[str, Any]) -> str:
     targets = _targets(sections)
     header = ["Measure", "Log or document", "Target", "Measured", "Status"]
     header += ["Proposed by this task", "Note"]
-    material = [t for t in targets if t.status == "material"]
+    material = _material(raw)
     if material:
         lines += [
             "## Material: the work stops and the owner decides (plan, section 9)",
@@ -2522,7 +2615,7 @@ def _report(raw: dict[str, Any]) -> str:
                     "#" + line if line.startswith("## ") else line
                     for line in _section_report(key, value)
                 ]
-    missing = [k for k in _section_names() if k not in sections]
+    missing = _absent(sections)
     if missing:
         lines += ["## Not measured", "", *(f"- {k}" for k in missing), ""]
     if raw["environment"].get("trial"):
@@ -2665,29 +2758,32 @@ NOT_EXERCISED = (
     "lists behind a budget that 10,000 events do not reach (they are asked for and answer empty)",
     "--only, a failed section, a page stopped by the statement timeout, --drop-leftovers with a"
     " database left over",
+    "three runs for each state size",
+    "the space checks at their full-run values",
+    "rendering several files with superseded sections",
 )
 
 
-def _conclude(sections: dict[str, Any]) -> int:
-    """The last lines: PASS with what is recorded, or MATERIAL and FAILED with their rows."""
-    targets = _targets(sections)
-    words = _verdict(sections)
+def _conclude(raw: dict[str, Any]) -> int:
+    """The last lines: PASS with what is recorded, or what stands against it with its rows."""
+    sections = raw["sections"]
+    words = _verdict(raw)
     if "FAILED" in words:
         sys.stdout.write("FAILED\n" + "".join(f"  {p}\n" for p in _problems(sections)))
     if "MATERIAL" in words:
         sys.stdout.write("MATERIAL\n")
-    for status, rows in (
-        ("material", [t for t in targets if t.status == "material"]),
-        ("recorded", [t for t in targets if t.status.startswith("recorded")]),
-    ):
+    recorded = [t for t in _targets(sections) if t.status.startswith("recorded")]
+    for status, rows in (("material", _material(raw)), ("recorded", recorded)):
         for t in rows:
+            note = f" ({t.note})" if t.note else ""
             sys.stdout.write(
-                f"  {status}: {t.measure}, {t.what}: {t.measured}, target {t.target}\n"
+                f"  {status}: {t.measure}, {t.what}: {t.measured}, target {t.target}{note}\n"
             )
+    if "INCOMPLETE" in words:
+        sys.stdout.write("INCOMPLETE\n" + "".join(f"  not run: {k}\n" for k in _absent(sections)))
     if words == ["PASS"]:
         sys.stdout.write("PASS\n")
-        return 0
-    return 1 if "FAILED" in words else 2
+    return STATUS[words[0]]
 
 
 def _run(args: argparse.Namespace) -> int:
@@ -2699,6 +2795,12 @@ def _run(args: argparse.Namespace) -> int:
         raise SystemExit(msg)
     if args.trial:
         chosen = _section_names()
+    _admin_address()  # refused here, before anything, when its query names a database
+    with _run_lock(work):
+        return _measure(args, chosen, work, models)
+
+
+def _measure(args: argparse.Namespace, chosen: list[str], work: Path, models: Path) -> int:
     _require_space(work, NEEDED_GIB_TRIAL if args.trial else NEEDED_GIB_FULL)
     # Every name carries the time: nothing of an earlier run is overwritten.
     kind = "trial" if args.trial else "rerun" if args.only else "phase-06-conformance"
@@ -2717,7 +2819,7 @@ def _run(args: argparse.Namespace) -> int:
         if key.startswith("log:"):
             _guarded(sections, key, lambda: log(key[4:]))  # noqa: B023  # called at once
         elif key == "import":
-            import_runs = 1 if args.trial else RUNS
+            import_runs = TRIAL_RUNS if args.trial else RUNS
             _guarded(
                 sections,
                 key,
@@ -2736,14 +2838,20 @@ def _run(args: argparse.Namespace) -> int:
         _write(raw, work, stem)  # after every section, so that a stopped run keeps what it has
     sys.stdout.write(f"report: {work / stem}.md\nraw: {work / stem}.json\n")
     if args.trial:  # the report writer of a later round, and the listing of leftovers
-        _render([work / f"{stem}.json"], work, "trial-rendered")
+        _render([work / f"{stem}.json"], work, "trial-rendered", conclude=False)
         _handle_leftovers(work, drop=False)
         sys.stdout.write("not exercised by this trial:\n")
         sys.stdout.write("".join(f"  {line}\n" for line in NOT_EXERCISED))
-    return _conclude(sections)
+    return _conclude(raw)
 
 
-def _render(paths: list[Path], work: Path, kind: str = "phase-06-conformance-rendered") -> int:
+def _render(
+    paths: list[Path],
+    work: Path,
+    kind: str = "phase-06-conformance-rendered",
+    conclude: bool = True,
+) -> int:
+    """One report from earlier raw files, with its verdict and that verdict's exit status."""
     merged: dict[str, Any] = {"environment": {}, "sections": {}, "superseded": [], "parts": []}
     for path in paths:
         raw = json.loads(path.read_text())
@@ -2760,10 +2868,13 @@ def _render(paths: list[Path], work: Path, kind: str = "phase-06-conformance-ren
             if key in merged["sections"]:
                 merged["superseded"].append({key: merged["sections"][key]})
             merged["sections"][key] = value
+    if len({bool(part["environment"].get("trial")) for part in merged["parts"]}) > 1:
+        msg = "trial files and full files are not mixed in one report"
+        raise SystemExit(msg)
     stem = f"{kind}-{_stamp()}"
     _write(merged, work, stem)
     sys.stdout.write(f"report: {work / stem}.md\n")
-    return 0
+    return _conclude(merged) if conclude else 0
 
 
 def _write_documents(directory: Path, models: Path) -> int:
@@ -2817,8 +2928,11 @@ def main() -> int:
 def _dispatch(args: argparse.Namespace) -> int:
     if args.self_test:
         return _self_test()
-    if args.leftovers or args.drop_leftovers:
-        return _handle_leftovers(args.work.resolve(), drop=args.drop_leftovers)
+    if args.drop_leftovers:
+        with _run_lock(args.work.resolve()):
+            return _handle_leftovers(args.work.resolve(), drop=True)
+    if args.leftovers:
+        return _handle_leftovers(args.work.resolve(), drop=False)
     if args.render:
         return _render(args.render, args.work)
     if args.documents:
