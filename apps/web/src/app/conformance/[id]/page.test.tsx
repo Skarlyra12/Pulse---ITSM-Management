@@ -93,9 +93,9 @@ describe("the result page", () => {
     const limits = region("Limits that were reached");
     const id = `/conformance/${limited.id}`;
     expect(within(limits).getAllByRole("listitem").map(plain)).toEqual([
-      "4 forms, with 9 cases: The check of this form's orders needs more than the limit of 6 pairs.",
-      "7 forms, with 7 cases: The limit for all checks of this result (40 pairs) was used up before this form.",
-      "6 forms, with 6 cases: Deviating. Its deviations are not listed: the limit for all explanations of this result (600) was used up.",
+      "4 forms, with 9 cases, were not checked: the check of each needs more than the limit of 6 pairs.",
+      "7 forms, with 7 cases, were not checked: the limit for all checks of this result (40 pairs) was used up before them.",
+      "6 deviating forms, with 6 cases, have no listed deviations: the limit for all explanations of this result (600) was used up before them.",
     ]);
     expect(hrefs(limits).map(([, href]) => href)).toEqual([
       `${id}?reason=limit&limit_scope=form#forms`,

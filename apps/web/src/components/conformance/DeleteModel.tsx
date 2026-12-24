@@ -36,7 +36,17 @@ export function DeleteModel({ model }: { model: ReferenceModel }) {
     }
   }
 
-  if (!model.deletable) return <p className={ui.body}>{inUseWords(model)}</p>;
+  if (!model.deletable) {
+    return (
+      <>
+        {inUseWords(model).map((sentence) => (
+          <p key={sentence} className={ui.body}>
+            {sentence}
+          </p>
+        ))}
+      </>
+    );
+  }
   const failure = error ? (
     <div id="delete-model-error" className={ui.notice} role="alert">
       <p>{error}</p>

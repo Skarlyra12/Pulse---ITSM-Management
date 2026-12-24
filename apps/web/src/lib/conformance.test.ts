@@ -43,7 +43,7 @@ describe("a refused document", () => {
         "Parallel blocks and long choices multiply them.",
     );
     expect(refusal("too_many_states", { exceeded: "something_new", limit: 7 })).toBe(
-      "The model is too large to build: it passes the limit of 7.",
+      "The model is too large to build: a limit of 7 was passed.",
     );
     expect(refusal("a_rule_of_tomorrow")).toBe("This document is not accepted as a reference model.");
   });

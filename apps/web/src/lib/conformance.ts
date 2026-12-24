@@ -48,15 +48,20 @@ export function modelCountsWords(model: ReferenceModel): string {
   );
 }
 
-/** "This model has 2 results. …": why a model with results stays. */
-export function inUseWords(model: ReferenceModel): string {
+/** Why a model stays: the sentence on its results first, then the one on a live check. */
+export function inUseWords(model: ReferenceModel): string[] {
+  const words: string[] = [];
   if (model.results > 0) {
-    return (
+    words.push(
       `This model has ${counted(model.results, "result")}. A result leaves only with its dataset, ` +
-      "so the model cannot be deleted before them."
+        "so the model cannot be deleted before them.",
     );
   }
-  return "A check of this model is waiting or running, so the model cannot be deleted yet.";
+  // A model that is not deletable and has no result is named by a job.
+  if (model.live_jobs > 0 || words.length === 0) {
+    words.push("A check against this model is waiting or running, so the model cannot be deleted yet.");
+  }
+  return words;
 }
 
 // --- refusals --------------------------------------------------------------------------------
@@ -117,7 +122,7 @@ export function refusalSentence(body: RefusalBody): string {
       }
       return limit === null
         ? "The model is too large to build."
-        : `The model is too large to build: it passes the limit of ${limit}.`;
+        : `The model is too large to build: a limit of ${limit} was passed.`;
     default:
       return "This document is not accepted as a reference model.";
   }

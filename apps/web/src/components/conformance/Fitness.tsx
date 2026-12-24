@@ -13,13 +13,10 @@ export function Fitness({ result }: { result: ConformanceResult }) {
   const { id, case_fitness: cases, alignment_fitness: alignment, verdicts, budgets } = result;
   const unknown = verdicts.undetermined.cases;
   const notListed = alignment.left_out.not_listed;
-  // The list of what was not listed is per scope: one scope must hold the whole number.
-  const scope =
-    budgets.alignment.left_out_form.cases === notListed
-      ? "form"
-      : budgets.alignment.left_out_result.cases === notListed
-        ? "result"
-        : null;
+  // The list of what was not listed is per scope: with both, each has its own number.
+  const form = budgets.alignment.left_out_form.cases;
+  const whole = budgets.alignment.left_out_result.cases;
+  const both = form > 0 && whole > 0;
   return (
     <div className={styles.answer}>
       {cases.decided === 0 ? (
@@ -48,7 +45,7 @@ export function Fitness({ result }: { result: ConformanceResult }) {
       )}
       {alignment.cases === 0 ? (
         cases.decided === 0 ? null : (
-          <p>Alignment fitness has no figure.</p>
+          <p>Alignment fitness has no figure: no case conforms, and the deviations of no deviating case are listed.</p>
         )
       ) : (
         <p>
@@ -59,17 +56,28 @@ export function Fitness({ result }: { result: ConformanceResult }) {
       )}
       {notListed > 0 ? (
         <p>
-          {scope === null ? (
+          {both ? (
             count(notListed)
           ) : (
             <CasesLink
-              href={casesHref(id, { not_listed: scope })}
+              href={casesHref(id, { not_listed: form > 0 ? "form" : "result" })}
               value={notListed}
               label="deviating cases that are not counted"
             />
           )}{" "}
           deviating {notListed === 1 ? "case is not counted: its" : "cases are not counted: their"} deviations are not
-          listed.
+          listed
+          {both ? (
+            <>
+              {" "}
+              (
+              <CasesLink href={casesHref(id, { not_listed: "form" })} value={form} label="for the limit of one explanation" />{" "}
+              for the limit of one explanation,{" "}
+              <CasesLink href={casesHref(id, { not_listed: "result" })} value={whole} label="for the limit of all explanations" />{" "}
+              for the limit of all explanations)
+            </>
+          ) : null}
+          .
         </p>
       ) : null}
     </div>
