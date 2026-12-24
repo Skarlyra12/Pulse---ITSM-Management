@@ -11,6 +11,8 @@ import CasePage from "@/app/conformance/[id]/case/page";
 import CasesPage from "@/app/conformance/[id]/cases/page";
 import FormPage from "@/app/conformance/[id]/forms/[number]/page";
 import { CaseDeviations } from "@/components/conformance/CaseDeviations";
+import { CasesTable } from "@/components/conformance/CasesTable";
+import { FormSteps } from "@/components/conformance/FormSteps";
 import { FormAlignment } from "@/components/conformance/FormAlignment";
 import { AlignmentLine, firstInstants, FormLine } from "@/components/conformance/FormLine";
 import { FormsTable } from "@/components/conformance/FormsTable";
@@ -27,6 +29,26 @@ import {
   WHAT_A_VERDICT_SAYS,
 } from "@/lib/conformance";
 import populationActivities from "@/test/conformance/activities-populations.json";
+import cutDeviations from "@/test/conformance/case-cut-line-deviations.json";
+import cutCase from "@/test/conformance/case-cut-line.json";
+import notListedByForm from "@/test/conformance/case-not-listed-form.json";
+import notListedByResult from "@/test/conformance/case-not-listed-result.json";
+import otherCase from "@/test/conformance/case-other-events.json";
+import undeterminedForm from "@/test/conformance/case-undetermined-limit-form.json";
+import undeterminedResult from "@/test/conformance/case-undetermined-limit-result.json";
+import undeterminedOrder from "@/test/conformance/case-undetermined-order.json";
+import cutCases from "@/test/conformance/cases-cut-line.json";
+import cutMoves from "@/test/conformance/form-cut-line-alignment.json";
+import cutSteps from "@/test/conformance/form-cut-line-steps.json";
+import cutForm from "@/test/conformance/form-cut-line.json";
+import longMovesFirst from "@/test/conformance/form-long-alignment-first-page.json";
+import longMovesSecond from "@/test/conformance/form-long-alignment-second-page.json";
+import longAlignment from "@/test/conformance/form-long-alignment.json";
+import longStepsFirst from "@/test/conformance/form-long-steps-first-page.json";
+import longStepsSecond from "@/test/conformance/form-long-steps-second-page.json";
+import longSteps from "@/test/conformance/form-long-steps.json";
+import cutForms from "@/test/conformance/forms-cut-line.json";
+import otherEvents from "@/test/conformance/result-other-events.json";
 import activities from "@/test/conformance/activities.json";
 import limitForm from "@/test/conformance/cases-limit-form.json";
 import limitResult from "@/test/conformance/cases-limit-result.json";
@@ -609,32 +631,61 @@ describe("one case", () => {
     expect(screen.getByText(/from an earlier version of this code/)).toBeTruthy();
   });
 
-  /** A page of one recorded row, shown as its case. */
-  const showRow = async (row: { case_id: string }) => {
-    await show({ items: [row], next_cursor: null }, caseDeviations, result, row.case_id);
+  /** A recorded case beside the recorded result it was read from. */
+  const open = async (of: { id: string }, row: { items: { case_id: string }[] }, deviations?: unknown) => {
+    const path = `/api/v1/conformance-results/${of.id}`;
+    const asked = row.items[0]!.case_id;
+    answer(
+      { [path]: of, [`${path}/cases?case_id=${asked}`]: row },
+      deviations ? { [`${path}/deviations?case_id=${asked}&limit=100`]: deviations } : {},
+    );
+    render(await CasePage({ params: params({ id: of.id }), searchParams: params({ case: asked }) }));
   };
 
-  it("says under the deviations that steps share an instant, when the form has such steps", async () => {
-    // The recorded row of a form with two steps at one instant, beside the recorded
-    // deviations of another case.
-    const row = firstCases.items[2]!;
-    await showRow(row);
+  it("shortens the line before a cut instant, and says that steps share an instant", async () => {
+    // A recorded case of 35 steps whose 30th falls inside an instant of three.
+    await open(result, cutCase, cutDeviations);
     expect(await screen.findByRole("list", { name: "Deviations of this case" })).toBeTruthy();
+    const line = items("Steps of case 1");
+    expect(line).toHaveLength(29);
+    expect(line.at(-2)).toContain("Update");
+    expect(line.at(-1)).toBe("and 7 more");
+    expect(line.join(" ")).not.toMatch(/Approve|Assign|Notify/);
+    expect(items("Deviations of this case")).toEqual([
+      "extra: Escalate, record 34",
+      "missing: Review, between record 34 and record 35",
+    ]);
     expect(screen.getByText(SHARED_INSTANT)).toBeTruthy();
     expect(screen.getByText(STEPS_AT_ONE_INSTANT)).toBeTruthy();
   });
 
   it.each([
-    ["order not recorded", secondCases.items[2]!, "Undetermined, order not recorded"],
-    ["the limit for one form", limitForm.items[0]!, "Undetermined, not checked: limit for one form"],
-    ["the limit for all checks", limitResult.items[0]!, "Undetermined, not checked: limit for all checks"],
-  ])("shows no explanation and no deviations for a case undetermined by %s", async (_, row, label) => {
-    await showRow(row);
+    [result, undeterminedOrder, "Undetermined, order not recorded"],
+    [smallBudgets, undeterminedForm, "Undetermined, not checked: limit for one form"],
+    [smallBudgets, undeterminedResult, "Undetermined, not checked: limit for all checks"],
+  ])("shows no explanation and no deviations for an undetermined case: %#", async (of, row, label) => {
+    await open(of, row);
     expect(screen.getByText(label)).toBeTruthy();
     expect(screen.getByText("The log does not decide.")).toBeTruthy();
     expect(screen.queryByRole("region", { name: "Deviations" })).toBeNull();
     expect(screen.queryByText(ONE_EXPLANATION)).toBeNull();
     expect(callApi).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [smallBudgets, notListedByResult, "the limit for all explanations of this result (600) was used up."],
+    [tight, notListedByForm, "this form is larger than the limit for one explanation (60)."],
+  ])("says why a deviating case has no listed deviations, and shows no list: %#", async (of, row, why) => {
+    await open(of, row);
+    expect(plain(region("Deviations"))).toBe(`DeviationsDeviating. Its deviations are not listed: ${why}`);
+    expect(screen.queryByText(ONE_EXPLANATION)).toBeNull();
+    expect(callApi).not.toHaveBeenCalled();
+  });
+
+  it("says in the plural how many events are not part of the check", async () => {
+    await open(otherEvents, otherCase);
+    expect(screen.getByText("Conforming")).toBeTruthy();
+    expect(screen.getByText("3 of its events are not completed activities and are not part of the check.")).toBeTruthy();
   });
 
   it("shows loading until the deviations arrive", async () => {
@@ -708,38 +759,101 @@ describe("an instant is whole in every line", () => {
     expect(items("Line")).toEqual([...names.slice(0, 10), "and 20 more"]);
   });
 
-  it("holds back an instant that the next page of moves completes", async () => {
-    // Two pages written by hand: the boundary falls inside the second instant, which also
-    // holds a missing step.
-    const move = (place: number, kind: "synchronous" | "missing", activity: string, instant: number | null) => ({
-      place,
-      kind,
-      activity,
-      instant,
-    });
+  // The items of a long list, without the cost of asking for each role.
+  const long = (name: string) => [...screen.getByRole("list", { name }).children].map(plain);
+
+  it("holds back an instant of steps that the next page completes, and counts what is shown", async () => {
     answer(
       {},
       {
-        "/a?limit=500": {
-          items: [
-            move(1, "synchronous", "Open", 1),
-            move(2, "synchronous", "B", 2),
-            move(3, "missing", "Check", null),
-          ],
-          next_cursor: "c",
-        },
-        "/a?limit=500&cursor=c": {
-          items: [move(4, "synchronous", "A", 2), move(5, "synchronous", "Close", 3)],
-          next_cursor: null,
-        },
+        "/s?limit=200": longStepsFirst,
+        "/s?limit=200&cursor=cursor": longStepsSecond,
       },
     );
-    render(<FormAlignment path="/a" number={1} instants={[1, 2, 1]} />);
-    const more = await screen.findByRole("button", { name: "Load 500 more" });
-    expect(items("Alignment of form 1")).toEqual(["Open"]);
+    render(<FormSteps path="/s" number={1} instants={longSteps.instants} />);
+    const more = await screen.findByRole("button", { name: "Load 200 more" });
+    expect(long("Steps of form 1")).toHaveLength(198);
+    expect(long("Steps of form 1").join(" ")).not.toMatch(/Approve|Assign/);
+    expect(screen.getByText("198 shown")).toBeTruthy();
     await userEvent.click(more);
-    expect(await screen.findByText("5 shown · end of list")).toBeTruthy();
-    expect(items("Alignment of form 1")).toEqual(["Open", "A + B + missing: Check at the same instant", "Close"]);
+    expect(await screen.findByText("205 shown · end of list")).toBeTruthy();
+    expect(long("Steps of form 1")).toHaveLength(202);
+    expect(long("Steps of form 1")[198]).toBe("Approve + Assign + Notify + Record at the same instant");
+  });
+
+  it("holds back an instant of moves that holds a missing step across two pages", async () => {
+    answer(
+      {},
+      {
+        "/a?limit=500": longMovesFirst,
+        "/a?limit=500&cursor=cursor": longMovesSecond,
+      },
+    );
+    render(<FormAlignment path="/a" number={1} instants={longAlignment.instants} />);
+    const more = await screen.findByRole("button", { name: "Load 500 more" });
+    expect(long("Alignment of form 1")).toHaveLength(498);
+    expect(long("Alignment of form 1").join(" ")).not.toMatch(/Approve|Review/);
+    expect(screen.getByText("498 shown")).toBeTruthy();
+    expect(screen.queryByText(/missing: Review/)).toBeNull();
+    await userEvent.click(more);
+    expect(await screen.findByText("503 shown · end of list")).toBeTruthy();
+    expect(long("Alignment of form 1")[498]).toBe("Approve + Close + missing: Review at the same instant");
+    expect(long("Alignment of form 1")).toHaveLength(501);
+    expect(items("Deviations of form 1")).toEqual(["missing: Review, among Approve + Close"]);
+  });
+
+  it("loads on without a press when one instant is longer than a page", async () => {
+    // Two pages written by hand.
+    const step = (place: number, activity: string) => ({ place, instant: 1, activity });
+    answer(
+      {},
+      {
+        "/s?limit=200": { items: [step(1, "A"), step(2, "B")], next_cursor: "c" },
+        "/s?limit=200&cursor=c": { items: [step(3, "C")], next_cursor: null },
+      },
+    );
+    render(<FormSteps path="/s" number={1} instants={[3]} />);
+    expect(await screen.findByText("3 shown · end of list")).toBeTruthy();
+    expect(items("Steps of form 1")).toEqual(["A + B + C at the same instant"]);
+    expect(screen.queryByText("No steps")).toBeNull();
+  });
+
+  it("shows a form of 35 steps whole, with its alignment", async () => {
+    answer(
+      { [base]: result, [`${base}/forms/1`]: cutForm },
+      {
+        [`${base}/forms/1/steps?limit=200`]: cutSteps,
+        [`${base}/forms/1/alignment?limit=500`]: cutMoves,
+      },
+    );
+    render(await FormPage({ params: params({ id: result.id, number: "1" }) }));
+    await screen.findByRole("list", { name: "Alignment of form 1" });
+    await screen.findByRole("list", { name: "Steps of form 1" });
+    expect(items("Steps of form 1")[28]).toBe("Approve + Assign + Notify at the same instant");
+    expect(items("Steps of form 1")).toHaveLength(33);
+    expect(items("Deviations of form 1")).toHaveLength(2);
+  });
+
+  // The tables show the first 12 steps of a form (interface, "Result").
+  it.each([
+    ["forms", <FormsTable key="f" resultId="r" path="/l" />, cutForms, "Steps of form 1"],
+    ["cases", <CasesTable key="c" resultId="r" path="/l" />, cutCases, "Steps of case 1"],
+  ])("cuts the line of the %s table and counts the rest", async (_, table, page, name) => {
+    answer({}, { [`/l?limit=${_ === "forms" ? 50 : 100}`]: page });
+    render(table);
+    await screen.findByRole("table");
+    expect(items(name)).toHaveLength(13);
+    expect(items(name).at(-1)).toBe("and 23 more");
+  });
+
+  it.each([
+    [notListedByResult, "Deviationsnot listed: limit for all explanations"],
+    [notListedByForm, "Deviationsnot listed: limit for one explanation"],
+  ])("says in the cases table which limit left a case unlisted: %#", async (page, cell) => {
+    answer({}, { "/c?limit=100": page });
+    render(<CasesTable resultId="r" path="/c" />);
+    const rows = within(await screen.findByRole("table")).getAllByRole("row");
+    expect(rows[1]!.children[2]!.textContent).toBe(cell);
   });
 
   it("says in the forms table which limit left a form without listed deviations", async () => {

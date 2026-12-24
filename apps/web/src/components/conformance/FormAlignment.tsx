@@ -9,6 +9,7 @@ import { usePaged } from "@/lib/usePaged";
 import ui from "../../app/ui.module.css";
 import { AlignmentLine } from "./FormLine";
 import styles from "./conformance.module.css";
+import { useLoadToShow } from "./useLoadToShow";
 
 const PAGE_SIZE = 500;
 
@@ -27,6 +28,8 @@ function whole(moves: AlignmentMove[], instants: number[]): AlignmentMove[] {
 export function FormAlignment({ path, number, instants }: { path: string; number: number; instants: number[] }) {
   const page = usePaged<AlignmentMove>(path, PAGE_SIZE);
   const shared = instants.some((size) => size > 1);
+  const drawn = page.next ? whole(page.items, instants) : page.items;
+  const unfinished = useLoadToShow(page, drawn.length);
   if (page.error && page.items.length === 0) {
     return <ListFailure what="The alignment" error={page.error} loading={page.loading} onRetry={page.loadMore} />;
   }
@@ -35,10 +38,7 @@ export function FormAlignment({ path, number, instants }: { path: string; number
     <>
       {page.items.length > 0 ? (
         <>
-          <AlignmentLine
-            label={`Alignment of form ${number}`}
-            moves={page.next ? whole(page.items, instants) : page.items}
-          />
+          <AlignmentLine label={`Alignment of form ${number}`} moves={drawn} />
           <ul className={styles.lines} role="list" aria-label={`Deviations of form ${number}`}>
             {deviations.map((deviation) => (
               <li key={deviation.place}>{deviation.words}</li>
@@ -50,9 +50,9 @@ export function FormAlignment({ path, number, instants }: { path: string; number
       ) : null}
       {/* Always there: its live region announces the loaded page. */}
       <PagedFooter
-        shown={page.items.length}
+        shown={drawn.length}
         next={page.next}
-        loading={page.loading}
+        loading={page.loading || unfinished}
         error={page.error}
         pageSize={PAGE_SIZE}
         onMore={page.loadMore}
