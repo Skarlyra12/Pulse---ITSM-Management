@@ -46,7 +46,7 @@ from pulse.main import create_app
 from pulse.modules.conformance import identity, pipeline, service
 from pulse.modules.conformance import jobs as conformance_jobs
 from pulse.modules.conformance.api import get_conformance_queue
-from pulse.modules.conformance.engine import Result, verdicts
+from pulse.modules.conformance.engine import Result, check_forms, verdicts
 from pulse.modules.conformance.engine import alignment as alignment_engine
 from pulse.modules.conformance.models import (
     ConformanceActivity,
@@ -57,7 +57,7 @@ from pulse.modules.conformance.models import (
     ConformanceResult,
 )
 from pulse.modules.conformance.pipeline import FAILURE_TEXTS, ConformancePipeline
-from pulse.modules.event_logs.service import DatasetIdentity
+from pulse.modules.event_logs.service import DatasetIdentity, read_dataset_identity
 from pulse.observability import configure_logging
 from pulse.pagination import cursor_scope, encode_cursor
 
@@ -957,7 +957,6 @@ def test_an_attempt_that_loses_its_lease_stores_nothing(
             connection.execute(update(ConformanceJob).values(lease_owner="worker-b"))
 
     if at == "inside the check":
-        real_check = pipeline.check_forms
         short = env.settings.model_copy(update={"conformance_lease_seconds": 1})
         went_on: list[bool] = []
 
@@ -966,7 +965,7 @@ def test_an_attempt_that_loses_its_lease_stores_nothing(
             time.sleep(0.5)
             progress()  # the renewal is refused, and the computation ends here
             went_on.append(True)
-            return real_check(found, model, budgets, progress)
+            return check_forms(found, model, budgets, progress)
 
         monkeypatch.setattr(pipeline, "check_forms", stolen)
         assert run(env, job_id, short) is Outcome.SKIPPED
@@ -1053,7 +1052,6 @@ def _secret_check(env: Env, import_dataset: Import, tmp_path: Path) -> str:  # n
 def _breaks(code: str, env: Env, monkeypatch: pytest.MonkeyPatch) -> Settings:
     """Make the next attempt end with this code; the settings it runs under."""
     settings = env.settings
-    real_identity = pipeline.read_dataset_identity
 
     def change(statement: str) -> None:
         with env.engine.begin() as connection:
@@ -1063,7 +1061,7 @@ def _breaks(code: str, env: Env, monkeypatch: pytest.MonkeyPatch) -> Settings:
         """The worker reads an identity that differs from the stored one in ``changes``."""
 
         def read(connection: Connection, dataset_id: uuid.UUID) -> DatasetIdentity:
-            found = real_identity(connection, dataset_id)
+            found = read_dataset_identity(connection, dataset_id)
             assert found is not None
             return replace(found, **changes)
 
@@ -1150,8 +1148,12 @@ def test_an_invariant_that_does_not_hold_stores_nothing(
 # --- stored results ----------------------------------------------------------------------------
 
 
-def test_a_result_and_its_tables_cannot_be_changed(env: Env, tiny: uuid.UUID) -> None:
-    checked(env, tiny, reference(env, "itsm.json"))
+def test_a_result_and_its_tables_cannot_be_changed(
+    env: Env,
+    import_dataset: Import,  # noqa: F811
+) -> None:
+    # A noisy log: every one of the five tables has rows, the deviations included.
+    checked(env, imported_log(import_dataset, "itsm-noisy"), reference(env, "itsm.json"))
 
     for table in TABLES:
         assert scalar(env.engine, f"SELECT count(*) FROM {table}") > 0, table  # noqa: S608
@@ -1243,7 +1245,7 @@ def test_the_tables_refuse_rows_that_contradict_themselves(
     with pytest.raises(IntegrityError, match="conformance_status"), engine.begin() as connection:
         connection.execute(text("UPDATE conformance_job SET status = 'x'"))
     with engine.begin() as connection:  # a failed job leaves its key free
-        connection.execute(insert(ConformanceJob.__table__).values(**job | {"status": "failed"}))
+        connection.execute(insert(ConformanceJob).values(**job | {"status": "failed"}))
     with pytest.raises(IntegrityError, match="conformance_result"), engine.begin() as connection:
         connection.execute(text("DELETE FROM reference_model"))
 
@@ -1336,7 +1338,7 @@ def test_a_deletion_waits_for_a_request_that_holds_the_model_and_is_then_refused
 
     with ThreadPoolExecutor(max_workers=2) as pool, env.engine.connect() as other:
         backend = other.execute(text("SELECT pg_backend_pid()")).scalar_one()
-        other.execute(insert(ConformanceJob.__table__).values(**job | {"id": uuid.uuid4()}))
+        other.execute(insert(ConformanceJob).values(**job | {"id": uuid.uuid4()}))
         asking = pool.submit(request, env, tiny, model)
         _until_a_session_waits_for(env.engine, backend, asking)
         holder = scalar(
@@ -1401,7 +1403,7 @@ def test_the_two_lists_are_newest_first_and_total(env: Env, tiny: uuid.UUID) -> 
     with env.engine.begin() as connection:
         for number in range(3):
             connection.execute(
-                insert(ConformanceResult.__table__).values(
+                insert(ConformanceResult).values(
                     **row | {"id": uuid.UUID(int=number + 1), "cache_key": f"{number:064d}"}
                 )
             )

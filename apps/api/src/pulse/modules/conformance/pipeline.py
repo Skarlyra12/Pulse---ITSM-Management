@@ -67,9 +67,6 @@ FAILURE_TEXTS: Final = {
     "checksum_mismatch": "a recomputed result differs from the stored one",
 }
 
-# The tables below a result, in the order in which their foreign keys allow them to be written.
-_ARRAY_COLUMNS = ("steps", "instants", "move_kinds", "move_activities")
-
 # A computation reports progress far more often than a lease needs renewing.
 _RENEWAL_SECONDS = 5.0
 
@@ -260,6 +257,7 @@ def _publish(
         if stored != checksum:
             raise ConformanceFailedError("checksum_mismatch")
         return
+    # In the order in which the foreign keys allow the rows to be written.
     for table, frame in (
         ("conformance_activity", result.activities),
         ("conformance_form", result.forms),
@@ -277,7 +275,8 @@ def library_versions() -> dict[str, str]:
 def _as_rows(frame: pl.DataFrame, result_id: uuid.UUID) -> pl.DataFrame:
     """The rows of one result as ``COPY`` reads them: the result's ID first, and a list column as
     the text of a PostgreSQL array such as ``{1,2,3}``. A null list stays null."""
-    arrays = [name for name in _ARRAY_COLUMNS if name in frame.columns]
+    # By type, not by name: an activity's ``steps`` is a count, a form's ``steps`` is a list.
+    arrays = [name for name, dtype in frame.schema.items() if isinstance(dtype, pl.List)]
     return frame.with_columns(
         pl.concat_str(
             pl.lit("{"),
