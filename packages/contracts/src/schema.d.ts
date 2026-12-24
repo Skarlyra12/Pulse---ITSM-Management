@@ -1093,6 +1093,140 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/conformance-results/{result_id}/activities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The activities of a result, with their deviations
+         * @description Every activity of the log and of the model, by number. `deviating` keeps those that a deviation names, `in_model=false` those of the log that the model does not name, and `in_log=false` those of the model without a step in the log.
+         */
+        get: operations["list_conformance_activities_api_v1_conformance_results__result_id__activities_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/conformance-results/{result_id}/forms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The forms of a result, most cases first
+         * @description Forms by their number of cases, most first, then by number. The parameters combine with *and*. Each count of forms of the result equals the list behind it.
+         */
+        get: operations["list_conformance_forms_api_v1_conformance_results__result_id__forms_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/conformance-results/{result_id}/forms/{number}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One form: its verdict, its cases and what its check and alignment took */
+        get: operations["get_conformance_form_api_v1_conformance_results__result_id__forms__number__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/conformance-results/{result_id}/forms/{number}/steps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A form's steps, instant by instant */
+        get: operations["list_conformance_form_steps_api_v1_conformance_results__result_id__forms__number__steps_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/conformance-results/{result_id}/forms/{number}/alignment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The alignment of a deviating form, move by move
+         * @description One explanation with the fewest changes. A conforming or undetermined form has none, nor has a deviating form that a budget left unlisted (`alignment-not-available`): the form says which.
+         */
+        get: operations["list_conformance_alignment_api_v1_conformance_results__result_id__forms__number__alignment_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/conformance-results/{result_id}/cases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The cases behind a number of a result, by case ID
+         * @description The parameters combine with *and*. `verdict=without_steps` lists the cases without a completed activity. `activity` and `kind`, given together, list the cases with such a deviation. Each count of cases of the result equals the list behind it. The events of a case come from `GET /datasets/{id}/events?case_id=`.
+         */
+        get: operations["list_conformance_cases_api_v1_conformance_results__result_id__cases_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/conformance-results/{result_id}/deviations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The deviations of one case, by place in the alignment
+         * @description Empty for a case that is not deviating, whose form was not aligned, or that the result does not have.
+         */
+        get: operations["list_conformance_deviations_api_v1_conformance_results__result_id__deviations_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1260,6 +1394,33 @@ export interface components {
              * @description Deviating cases whose changes were not computed.
              */
             not_listed: number;
+        };
+        /** AlignmentMove */
+        AlignmentMove: {
+            /**
+             * Place
+             * @description The place among all moves of the alignment, from 1.
+             */
+            place: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "synchronous" | "extra" | "missing";
+            /** Activity */
+            activity: string;
+            /**
+             * Instant
+             * @description The instant of the step that the move reads. A missing move reads none.
+             */
+            instant: number | null;
+        };
+        /** AlignmentMovePage */
+        AlignmentMovePage: {
+            /** Items */
+            items: components["schemas"]["AlignmentMove"][];
+            /** Next Cursor */
+            next_cursor: string | null;
         };
         /** AnalyticsError */
         AnalyticsError: {
@@ -1700,6 +1861,39 @@ export interface components {
              */
             detail?: string | null;
         };
+        /**
+         * ConformanceActivity
+         * @description An activity of the log or the model. The deviations are those of the deviating cases
+         *     whose alignment was computed.
+         */
+        ConformanceActivity: {
+            /** Number */
+            number: number;
+            /** Activity */
+            activity: string;
+            /** In Model */
+            in_model: boolean;
+            /**
+             * Steps
+             * @description Its steps in the log. 0: only the model names it.
+             */
+            steps: number;
+            /** Extra */
+            extra: number;
+            /** Extra Cases */
+            extra_cases: number;
+            /** Missing */
+            missing: number;
+            /** Missing Cases */
+            missing_cases: number;
+        };
+        /** ConformanceActivityPage */
+        ConformanceActivityPage: {
+            /** Items */
+            items: components["schemas"]["ConformanceActivity"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
         /** ConformanceAlignmentConfig */
         ConformanceAlignmentConfig: {
             /** Cost */
@@ -1737,6 +1931,40 @@ export interface components {
             /** @description Left out: deviating, changes not listed. */
             alignment: components["schemas"]["ConformanceBudgetUse"];
         };
+        /** ConformanceCase */
+        ConformanceCase: {
+            /** Case Id */
+            case_id: string;
+            /** @description Null for a case without a completed activity. */
+            form: components["schemas"]["FormRef"] | null;
+            /** Verdict */
+            verdict: ("conforming" | "deviating" | "undetermined") | null;
+            /** Reason */
+            reason: ("order" | "limit") | null;
+            /** Limit Scope */
+            limit_scope: ("form" | "result") | null;
+            /** May Be Incomplete */
+            may_be_incomplete: boolean | null;
+            /**
+             * Cost
+             * @description The number of the case's deviations, when listed.
+             */
+            cost: number | null;
+            /** Not Listed */
+            not_listed: ("form" | "result") | null;
+            /**
+             * Other Events
+             * @description The case's events that are not steps.
+             */
+            other_events: number;
+        };
+        /** ConformanceCasePage */
+        ConformanceCasePage: {
+            /** Items */
+            items: components["schemas"]["ConformanceCase"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
         /** ConformanceCheckConfig */
         ConformanceCheckConfig: {
             /**
@@ -1772,6 +2000,75 @@ export interface components {
             may_be_incomplete: components["schemas"]["Count"];
             /** @description Deviating, and no steps can complete it. */
             cannot_be_completed: components["schemas"]["Count"];
+        };
+        /** ConformanceForm */
+        ConformanceForm: {
+            /**
+             * Number
+             * @description The form's place in form order, from 1.
+             */
+            number: number;
+            /** Step Count */
+            step_count: number;
+            /**
+             * Instants
+             * @description The number of steps of each instant, in order.
+             */
+            instants: number[];
+            /**
+             * First Steps
+             * @description The names of the first steps, at most 30.
+             */
+            first_steps: string[];
+            /** Cases */
+            cases: number;
+            /**
+             * Order Dependent
+             * @description The log allows more than one order of the steps.
+             */
+            order_dependent: boolean;
+            /**
+             * Verdict
+             * @enum {string}
+             */
+            verdict: "conforming" | "deviating" | "undetermined";
+            /**
+             * Reason
+             * @description Why the form is undetermined.
+             */
+            reason: ("order" | "limit") | null;
+            /**
+             * Limit Scope
+             * @description Which budget stopped the check.
+             */
+            limit_scope: ("form" | "result") | null;
+            /**
+             * May Be Incomplete
+             * @description The mark of a deviating form.
+             */
+            may_be_incomplete: boolean | null;
+            /**
+             * Pairs
+             * @description The reachable pairs of a completed check of orders.
+             */
+            pairs: number | null;
+            /**
+             * Cost
+             * @description The changes of a deviating form. Null when its alignment was not computed.
+             */
+            cost: number | null;
+            /**
+             * Not Listed
+             * @description Which budget left a deviating form without an alignment.
+             */
+            not_listed: ("form" | "result") | null;
+        };
+        /** ConformanceFormPage */
+        ConformanceFormPage: {
+            /** Items */
+            items: components["schemas"]["ConformanceForm"][];
+            /** Next Cursor */
+            next_cursor: string | null;
         };
         /** ConformanceJob */
         ConformanceJob: {
@@ -2128,6 +2425,47 @@ export interface components {
              */
             published_at: string;
         };
+        /**
+         * Deviation
+         * @description One change that separates a case from the model. A record is an event's position in the
+         *     source file, as the events of a case show it.
+         */
+        Deviation: {
+            /**
+             * Place
+             * @description The place of the move in the form's alignment.
+             */
+            place: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "extra" | "missing";
+            /** Activity */
+            activity: string;
+            /**
+             * Record
+             * @description The record of an extra step.
+             */
+            record: number | null;
+            /**
+             * Before Record
+             * @description For a missing step: the record of the nearest step before it.
+             */
+            before_record: number | null;
+            /**
+             * After Record
+             * @description For a missing step: the record of the nearest step after it.
+             */
+            after_record: number | null;
+        };
+        /** DeviationPage */
+        DeviationPage: {
+            /** Items */
+            items: components["schemas"]["Deviation"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
         /** DiscoveryError */
         DiscoveryError: {
             /**
@@ -2417,6 +2755,54 @@ export interface components {
              * @example missing
              */
             code: string;
+        };
+        /**
+         * FormRef
+         * @description A form of a result: its instants, each with its steps in name order. The names of the
+         *     first steps are sent; ``step_count`` says how many steps there are.
+         */
+        FormRef: {
+            /**
+             * Number
+             * @description The form's place in form order, from 1.
+             */
+            number: number;
+            /** Step Count */
+            step_count: number;
+            /**
+             * Instants
+             * @description The number of steps of each instant, in order.
+             */
+            instants: number[];
+            /**
+             * First Steps
+             * @description The names of the first steps, at most 30.
+             */
+            first_steps: string[];
+            /** Cases */
+            cases: number;
+        };
+        /** FormStep */
+        FormStep: {
+            /**
+             * Place
+             * @description The place in the form's steps, from 1.
+             */
+            place: number;
+            /**
+             * Instant
+             * @description The number of the instant in the form, from 1.
+             */
+            instant: number;
+            /** Activity */
+            activity: string;
+        };
+        /** FormStepPage */
+        FormStepPage: {
+            /** Items */
+            items: components["schemas"]["FormStep"][];
+            /** Next Cursor */
+            next_cursor: string | null;
         };
         /** GraphViewResponse */
         GraphViewResponse: {
@@ -7833,6 +8219,412 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ConformanceResult"];
+                };
+            };
+            /** @description No such resource. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Client error, as RFC 9457 problem details */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Server error, as RFC 9457 problem details */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    list_conformance_activities_api_v1_conformance_results__result_id__activities_get: {
+        parameters: {
+            query?: {
+                deviating?: boolean | null;
+                in_model?: boolean | null;
+                in_log?: boolean | null;
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                result_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConformanceActivityPage"];
+                };
+            };
+            /** @description No such resource. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Client error, as RFC 9457 problem details */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Server error, as RFC 9457 problem details */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    list_conformance_forms_api_v1_conformance_results__result_id__forms_get: {
+        parameters: {
+            query?: {
+                cursor?: string | null;
+                limit?: number;
+                verdict?: ("conforming" | "deviating" | "undetermined") | null;
+                reason?: ("order" | "limit") | null;
+                limit_scope?: ("form" | "result") | null;
+                may_be_incomplete?: boolean | null;
+                not_listed?: ("form" | "result") | null;
+                order_dependent?: boolean | null;
+            };
+            header?: never;
+            path: {
+                result_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConformanceFormPage"];
+                };
+            };
+            /** @description No such resource. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Parameters that cannot be combined (`invalid-conformance-request`), or an `activity` that the result does not have (`unknown-activity`). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Client error, as RFC 9457 problem details */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Server error, as RFC 9457 problem details */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    get_conformance_form_api_v1_conformance_results__result_id__forms__number__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                result_id: string;
+                /** @description The number of a form. */
+                number: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConformanceForm"];
+                };
+            };
+            /** @description No such resource. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Client error, as RFC 9457 problem details */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Server error, as RFC 9457 problem details */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    list_conformance_form_steps_api_v1_conformance_results__result_id__forms__number__steps_get: {
+        parameters: {
+            query?: {
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                result_id: string;
+                /** @description The number of a form. */
+                number: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FormStepPage"];
+                };
+            };
+            /** @description No such resource. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Client error, as RFC 9457 problem details */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Server error, as RFC 9457 problem details */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    list_conformance_alignment_api_v1_conformance_results__result_id__forms__number__alignment_get: {
+        parameters: {
+            query?: {
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                result_id: string;
+                /** @description The number of a form. */
+                number: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AlignmentMovePage"];
+                };
+            };
+            /** @description No such resource. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Client error, as RFC 9457 problem details */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Server error, as RFC 9457 problem details */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    list_conformance_cases_api_v1_conformance_results__result_id__cases_get: {
+        parameters: {
+            query?: {
+                cursor?: string | null;
+                limit?: number;
+                /** @description Exactly this case: one row, or none. */
+                case_id?: string | null;
+                verdict?: ("conforming" | "deviating" | "undetermined" | "without_steps") | null;
+                reason?: ("order" | "limit") | null;
+                limit_scope?: ("form" | "result") | null;
+                may_be_incomplete?: boolean | null;
+                not_listed?: ("form" | "result") | null;
+                with_other_events?: boolean | null;
+                form?: number | null;
+                activity?: string | null;
+                kind?: ("extra" | "missing") | null;
+            };
+            header?: never;
+            path: {
+                result_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConformanceCasePage"];
+                };
+            };
+            /** @description No such resource. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Parameters that cannot be combined (`invalid-conformance-request`), or an `activity` that the result does not have (`unknown-activity`). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Client error, as RFC 9457 problem details */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Server error, as RFC 9457 problem details */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    list_conformance_deviations_api_v1_conformance_results__result_id__deviations_get: {
+        parameters: {
+            query: {
+                case_id: string;
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                result_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeviationPage"];
                 };
             };
             /** @description No such resource. */
