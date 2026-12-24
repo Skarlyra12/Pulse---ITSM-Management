@@ -62,6 +62,8 @@ Small local commits on the task branch and a handoff report in the format of `do
 - A sentence of section 3 cannot be shown as written.
 
 ## Route
-Obtained with `scripts/agent_routing.py` when the task starts, and recorded here then.
+Obtained with `scripts/agent_routing.py` on 2026-12-24: tier medium; engineer with the Unslop skill, then the Claude independent-reviewer with Unslop's checklist; Codex not needed; retrieval off (this spec names its ADRs). **The direction is approved:** the interface specification carries the direction of Phase 05 unchanged and was approved with G1, so the engineer does not stop for Unslop's direction step and uses the skill's passes and checklist on the new pages only. No generated image, no sample data, no snapshot or story script. The coordinator runs the gates on the delivered commit.
+
+Started from the merge of T10a before the migrations were applied to the shared database (coordinator, 2026-12-24): the component work needs no stack. The end-to-end part is written in this task and run by the coordinator after the owner's `make up`.
 
 Placement: this machine (local), set up on this machine.
