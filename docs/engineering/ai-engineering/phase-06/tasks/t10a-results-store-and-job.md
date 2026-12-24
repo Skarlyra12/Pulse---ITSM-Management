@@ -59,6 +59,19 @@ The engine folder of the module, `apps/api/src/pulse/leasing.py`, `apps/api/src/
 - A figure is sent as its whole numbers. No answer, failure text or log line holds an activity name or a case ID.
 - The service is the only public interface.
 
+## From the tasks before this one (coordinator, 2026-12-24)
+
+These come from the handoffs and reviews of T6, T7 and T9. They bind this task like its constraints.
+
+- **Building the model in the worker.** The store keeps the canonical document, which has no name, and `read_document` refuses it. Use `read_canonical(document, name)` of the engine: it reads stored bytes under no limit and gives the model of the import. It is for bytes from the store only.
+- **The stages, in this order,** so that each can be timed: `forms(events, model.machine().activities)` from `pulse.modules.conformance.engine.forms` (the second argument is needed); `progress()`; `check_forms(found, model, budgets, progress)`; `align_forms(found, checks, model, budgets, progress)`; `assemble(found, checks, alignments, model, budgets)`; `violations(result, model, events=..., cases=...)`. Let go of the events frame after the first stage.
+- **Pass the dataset's own counts** of events and cases to `violations`. Without them the result is only checked against itself, and events lost before the engine would not be seen.
+- **Renew the lease at each stage boundary** as well. `assemble`, `violations` and `checksum()` call no `progress`, and the checksum walks the case and deviation rows.
+- **A job cannot appear during a model's deletion** (review of T9, R-3). `conformance_job.model_id` has no foreign key, so the deletion's lock on the model row does not stop a new job by itself. The request of a check locks the model row `FOR KEY SHARE` in the transaction that inserts the job, and a test shows it: a deletion that holds the row makes the request wait, and a request that holds it makes the deletion answer 409 or wait, never a job whose model is gone without a refusal. Then the deletion's docstring is true again.
+- **The two usage queries** of a deletion go into `_usage` in `service.py`; `delete_model` already locks the row before it counts. Replace the stand-in of T9's test with real rows.
+- **Migration 2 revises `e5a1c7b4d920`** and reuses the function `pulse_reject_conformance_update`.
+- **Import contracts:** add identity.py, jobs.py, pipeline.py and tasks.py to the forbidden list of the pure engine's contract.
+
 ## Acceptance evidence
 - **AC-2:** the clean logs under their scenario's model: the totals of the stored result (ITSM 70 conforming and 30 undetermined for order; the other two 100 conforming; no deviating case).
 - **AC-1, as counts only:** for each noisy log, the result's counts per verdict, mark and reason equal the counts of the hand verdicts. The comparison set against set needs the list of cases and is T10b's.
