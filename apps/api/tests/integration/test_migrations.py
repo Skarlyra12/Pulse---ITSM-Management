@@ -395,3 +395,61 @@ def test_the_clustering_migration_leaves_stored_results_alone_and_reverses(
         assert _current_revision(empty_database_url) == {VARIANT_CLUSTERING_REVISION}
     finally:
         engine.dispose()
+
+
+REFERENCE_MODEL_REVISION = "e5a1c7b4d920"
+REFERENCE_FUNCTION = (
+    "SELECT count(*) FROM pg_proc WHERE proname = 'pulse_reject_conformance_update'"
+)
+REFERENCE_TRIGGERS = "SELECT count(*) FROM pg_trigger WHERE tgname = 'reference_model_immutable'"
+
+
+def _has_reference_models(engine: Engine) -> bool:
+    with engine.connect() as connection:
+        return inspect(connection).has_table("reference_model")
+
+
+def test_the_reference_model_migration_leaves_existing_data_alone_and_reverses(
+    empty_database_url: str,
+) -> None:
+    config = _alembic(empty_database_url)
+    command.upgrade(config, VARIANT_CLUSTERING_REVISION)
+    engine = create_engine(empty_database_url)
+
+    def stored() -> tuple[Any, ...]:
+        everything = _existing_rows_and_columns(engine)
+        everything["columns"].pop("reference_model", None)
+        return everything, _grouping_rows(engine)
+
+    try:
+        _insert_a_dataset_a_model_and_an_analytics_result(engine)
+        _insert_a_grouping(engine)
+        before = stored()
+        assert [len(rows) for rows in before[0]["rows"].values()] == [1, 1, 1]
+        assert [len(rows) for rows in before[1].values()] == [1, 1, 1, 1, 1]
+        assert not _has_reference_models(engine)
+
+        command.upgrade(config, REFERENCE_MODEL_REVISION)
+
+        assert _has_reference_models(engine)
+        assert _count(engine, REFERENCE_FUNCTION) == 1
+        assert _count(engine, REFERENCE_TRIGGERS) == 1
+        assert stored() == before  # additive: nothing else changed
+        assert _count(engine, TRIGGERS) == 8  # the variant triggers are as they were
+
+        command.downgrade(config, VARIANT_CLUSTERING_REVISION)
+
+        assert not _has_reference_models(engine)  # exactly what the revision created is gone
+        assert _count(engine, REFERENCE_FUNCTION) == 0
+        assert _count(engine, REFERENCE_TRIGGERS) == 0
+        assert stored() == before
+        assert _current_revision(empty_database_url) == {VARIANT_CLUSTERING_REVISION}
+
+        command.upgrade(config, REFERENCE_MODEL_REVISION)
+
+        assert _has_reference_models(engine)
+        assert _count(engine, REFERENCE_FUNCTION) == 1
+        assert stored() == before
+        assert _current_revision(empty_database_url) == {REFERENCE_MODEL_REVISION}
+    finally:
+        engine.dispose()

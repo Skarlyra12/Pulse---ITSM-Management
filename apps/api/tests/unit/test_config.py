@@ -86,6 +86,51 @@ def test_variant_settings_are_read_from_prefixed_environment_variables(
     assert settings.variants_cluster_max_steps == 44
 
 
+def test_reference_model_settings_have_the_documented_defaults(
+    make_settings: SettingsFactory,
+) -> None:
+    settings = make_settings()
+
+    assert settings.reference_model_max_bytes == 262_144
+    assert settings.reference_model_max_blocks == 1_000
+    assert settings.reference_model_max_depth == 32
+    assert settings.reference_model_max_states == 10_000
+
+
+@pytest.mark.parametrize(
+    ("name", "ceiling"),
+    [
+        ("reference_model_max_bytes", 1_048_576),
+        ("reference_model_max_blocks", 10_000),
+        ("reference_model_max_depth", 64),
+        ("reference_model_max_states", 100_000),
+    ],
+)
+def test_reference_model_settings_are_bounded(
+    make_settings: SettingsFactory, name: str, ceiling: int
+) -> None:
+    assert getattr(make_settings(**{name: ceiling}), name) == ceiling
+    for refused in (0, ceiling + 1):
+        with pytest.raises(ValidationError, match=name):
+            make_settings(**{name: refused})
+
+
+def test_reference_model_settings_are_read_from_prefixed_environment_variables(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("PULSE_REFERENCE_MODEL_MAX_BYTES", "1024")
+    monkeypatch.setenv("PULSE_REFERENCE_MODEL_MAX_BLOCKS", "12")
+    monkeypatch.setenv("PULSE_REFERENCE_MODEL_MAX_DEPTH", "7")
+    monkeypatch.setenv("PULSE_REFERENCE_MODEL_MAX_STATES", "99")
+
+    settings = load_settings()
+
+    assert settings.reference_model_max_bytes == 1024
+    assert settings.reference_model_max_blocks == 12
+    assert settings.reference_model_max_depth == 7
+    assert settings.reference_model_max_states == 99
+
+
 def test_production_requires_json_logs(make_settings: SettingsFactory) -> None:
     with pytest.raises(ValidationError, match="LOG_FORMAT must be 'json'"):
         make_settings(

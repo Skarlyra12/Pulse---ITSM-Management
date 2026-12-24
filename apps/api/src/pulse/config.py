@@ -104,6 +104,13 @@ class Settings(BaseSettings):
     # the square of the steps.
     variants_cluster_max_variants: int = Field(default=1_000, ge=1, le=10_000)
     variants_cluster_max_steps: int = Field(default=200, ge=1, le=1_000)
+    # --- Reference models (ADR-0044): what an import accepts. They refuse only, so they are not
+    # part of an identity. The bytes are the body limit of the import. The states are the built
+    # states of the record's construction; transitions get twenty times as many.
+    reference_model_max_bytes: int = Field(default=256 * 1024, ge=1, le=1024 * 1024)
+    reference_model_max_blocks: int = Field(default=1_000, ge=1, le=10_000)
+    reference_model_max_depth: int = Field(default=32, ge=1, le=64)
+    reference_model_max_states: int = Field(default=10_000, ge=1, le=100_000)
 
     @field_validator("database_url", mode="before")
     @classmethod
