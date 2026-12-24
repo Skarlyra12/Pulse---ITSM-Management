@@ -51,6 +51,15 @@ Small local commits on the task branch and a handoff report in the format of `do
 - The method cannot be followed on this machine.
 
 ## Route
-Obtained with `scripts/agent_routing.py` when the task starts, and recorded here then.
+Obtained with `scripts/agent_routing.py` on 2026-12-24: tier medium (governed by architecture decisions); engineer and the Claude independent-reviewer; Codex not needed; no skill; retrieval off (this spec names its ADRs). The coordinator runs the gates on the delivered commit. A new worker session, which wrote none of T6, T7, T10a and T10b.
+
+From the tasks before this one (coordinator, 2026-12-24), measured and reported as built, none of them fixed here:
+
+- The size of one built state: a parallel block of n branches that each begin with the same activity, for n = 8 to 11, each in a subprocess with a time limit. Not n of 12 or more (0.8 to 1.2 GiB measured at 12).
+- The deviation rows of each log: their number, the memory peak of the stage that builds them, the time of the stage that writes them, and the size of their table.
+- One long alignment: the most expensive of each log, and one form that just fits the default alignment budget of one form and one that just does not; the lease renewed meanwhile.
+- The size in bytes of every page that is timed, and the plans of the lists narrowed by reason, limit scope, the incomplete mark and not listed.
+
+The report is written by the script from the owner's run and committed after it, in a second round. No report is committed before the run.
 
 Placement: this machine (local), set up on this machine.
