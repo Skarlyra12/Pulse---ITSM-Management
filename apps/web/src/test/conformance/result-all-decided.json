@@ -1,0 +1,134 @@
+{
+  "id": "00000000-0000-4000-8000-000000000015",
+  "dataset_id": "00000000-0000-4000-8000-000000000012",
+  "model": {
+    "id": "04668598-033a-5c5f-a795-ab6f15e200ac",
+    "name": "Order to cash"
+  },
+  "algorithm": "conformance",
+  "algorithm_version": "1.0.0",
+  "current": true,
+  "cases": 100,
+  "cases_with_steps": 100,
+  "conforming": 100,
+  "deviating": 0,
+  "undetermined": 0,
+  "created_at": "2026-01-01T00:00:00Z",
+  "schema_version": 1,
+  "config": {
+    "steps": "completed_activities",
+    "orders": "all_admissible_orders",
+    "check": {
+      "per_form": 100000,
+      "per_result": 10000000
+    },
+    "alignment": {
+      "cost": "unit",
+      "order": "synchronous_extra_missing_then_bytes",
+      "per_form": 1000000,
+      "per_result": 20000000
+    }
+  },
+  "model_checksum": "605b2b2deb31b9b9a35e30c6ae24ce678521e0083e29aff40d7aca2bd752e3fd",
+  "events": 736,
+  "steps": 636,
+  "other_events": [
+    {
+      "lifecycle": "start",
+      "events": 100
+    }
+  ],
+  "cases_without_steps": 0,
+  "cases_with_other_events": 100,
+  "activities": 9,
+  "activities_not_in_model": 0,
+  "activities_not_in_log": 1,
+  "forms": 5,
+  "model_states": 8,
+  "shortest_run": 3,
+  "verdicts": {
+    "conforming": {
+      "cases": 100,
+      "forms": 5
+    },
+    "deviating": {
+      "cases": 0,
+      "forms": 0,
+      "may_be_incomplete": {
+        "cases": 0,
+        "forms": 0
+      },
+      "cannot_be_completed": {
+        "cases": 0,
+        "forms": 0
+      }
+    },
+    "undetermined": {
+      "cases": 0,
+      "forms": 0,
+      "order": {
+        "cases": 0,
+        "forms": 0
+      },
+      "limit_form": {
+        "cases": 0,
+        "forms": 0
+      },
+      "limit_result": {
+        "cases": 0,
+        "forms": 0
+      }
+    }
+  },
+  "case_fitness": {
+    "conforming": 100,
+    "decided": 100,
+    "with_steps": 100,
+    "at_least": 100,
+    "at_most": 100
+  },
+  "alignment_fitness": {
+    "cost": 0,
+    "worst": 936,
+    "cases": 100,
+    "left_out": {
+      "undetermined": 0,
+      "not_listed": 0
+    }
+  },
+  "budgets": {
+    "check": {
+      "per_form": 100000,
+      "per_result": 10000000,
+      "used": 0,
+      "left_out_form": {
+        "cases": 0,
+        "forms": 0
+      },
+      "left_out_result": {
+        "cases": 0,
+        "forms": 0
+      }
+    },
+    "alignment": {
+      "per_form": 1000000,
+      "per_result": 20000000,
+      "used": 0,
+      "left_out_form": {
+        "cases": 0,
+        "forms": 0
+      },
+      "left_out_result": {
+        "cases": 0,
+        "forms": 0
+      }
+    }
+  },
+  "dataset_fingerprint": "0000000000000000000000000000000000000000000000000000000000000000",
+  "checksum": "5841065631ef8af06b69b95482fe18bb9ee134e0c95003980bd96f5ec72f8060",
+  "library_versions": {
+    "pulse": "0.0.0",
+    "python": "3.12.0",
+    "polars": "1.0.0"
+  }
+}

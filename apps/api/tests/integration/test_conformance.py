@@ -63,7 +63,11 @@ from pulse.modules.conformance.models import (
     ReferenceModel,
 )
 from pulse.modules.conformance.pipeline import FAILURE_TEXTS, ConformancePipeline
-from pulse.modules.event_logs.service import DatasetIdentity, read_dataset_identity
+from pulse.modules.event_logs.service import (
+    DatasetIdentity,
+    lock_published_dataset,
+    read_dataset_identity,
+)
 from pulse.observability import configure_logging
 from pulse.pagination import cursor_scope, encode_cursor
 
@@ -1195,9 +1199,10 @@ def test_a_dataset_that_the_publication_does_not_find_ends_the_job(
     """The lock's answer is a stand-in: a published dataset cannot be unpublished (a trigger),
     and a deletion takes the job with it (below)."""
     job_id = requested(env, tiny, reference(env, "itsm.json"))
-    real = pipeline.lock_published_dataset
     monkeypatch.setattr(
-        pipeline, "lock_published_dataset", lambda *arguments: real(*arguments) and False
+        pipeline,
+        "lock_published_dataset",
+        lambda *arguments: lock_published_dataset(*arguments) and False,
     )
 
     assert run(env, job_id) is Outcome.FAILED
@@ -1834,6 +1839,12 @@ def test_the_recorded_answers_of_a_check_are_what_the_api_gives(
     assert limited["verdicts"]["undetermined"]["limit_result"]["cases"] > 0
     assert limited["verdicts"]["deviating"]["cases"] > 0
 
+    _compare_recorded(answers, names)
+
+
+def _compare_recorded(answers: dict[str, Any], names: dict[str, str]) -> None:
+    """Fail with the names of the answers that differ from the recorded ones, after writing the
+    new ones."""
     differing = []
     for name, answer in answers.items():
         found = _fixed(answer, names)
@@ -1845,3 +1856,91 @@ def test_the_recorded_answers_of_a_check_are_what_the_api_gives(
             )
             differing.append(name)
     assert differing == []
+
+
+# A log with each population that a result counts beside its verdicts, under a model of Open,
+# Work, an optional Escalate and Close: case 2 has an activity that the model does not name
+# (Review) and an event that is not a step, case 3 has no step, and no case has Escalate.
+_POPULATIONS_LOG = """case_id,activity,timestamp,lifecycle
+1,Open,2026-01-01T09:00:00Z,complete
+1,Work,2026-01-01T10:00:00Z,complete
+1,Close,2026-01-01T11:00:00Z,complete
+2,Open,2026-01-02T09:00:00Z,complete
+2,Work,2026-01-02T09:30:00Z,start
+2,Work,2026-01-02T10:00:00Z,complete
+2,Review,2026-01-02T10:30:00Z,complete
+2,Close,2026-01-02T11:00:00Z,complete
+3,Open,2026-01-03T09:00:00Z,schedule
+"""
+
+
+def test_the_recorded_answers_of_other_outcomes_are_what_the_api_gives(
+    env: Env,
+    import_dataset: Import,  # noqa: F811
+    tmp_path: Path,
+    tiny: uuid.UUID,
+) -> None:
+    """A result with no decided case, one with no undetermined case, one with every population,
+    and a model that a result or a live job keeps from deletion."""
+    folder = FIXTURES / "empty-populations"
+    undecided_log = import_dataset(folder / "events.csv", "undecided", MAPPING)
+    undecided = checked(env, undecided_log, import_model(env, (folder / "model.json").read_bytes()))
+    clean = imported_log(import_dataset, "o2c-small")
+    decided = checked(env, clean, reference(env, "o2c.json"))
+    log = tmp_path / "events.csv"
+    log.write_text(_POPULATIONS_LOG)
+    populated = import_dataset(log, "populations", MAPPING)
+    model = import_model(env, document({"sequence": [
+        {"activity": "Open"}, {"activity": "Work"},
+        {"optional": {"activity": "Escalate"}}, {"activity": "Close"},
+    ]}, "Open, work, close"))  # fmt: skip
+    populations = checked(env, populated, model)
+
+    named = reference(env, "itsm.json")
+    checked(env, tiny, named)
+    waiting = reference(env, "onboarding.json")
+    requested(env, tiny, waiting)  # nothing runs it: the job stays pending
+    path = MODELS + "/{model_id}"
+
+    def shown(model_id: str) -> Any:
+        return env.api.call("GET", path, path.format(model_id=model_id)).json()
+
+    def refused(model_id: str) -> Any:
+        response = env.api.call("DELETE", path, path.format(model_id=model_id))
+        assert response.status_code == 409, response.text
+        return response.json()
+
+    answers = {
+        "result-undecided": undecided,
+        "result-all-decided": decided,
+        "result-populations": populations,
+        "model-with-result": shown(named),
+        "model-with-live-job": shown(waiting),
+        "delete-refused-result": refused(named),
+        "delete-refused-live-job": refused(waiting),
+    }
+
+    # Each answer is what its name says, counted by hand from its log.
+    assert (undecided["conforming"], undecided["deviating"]) == (0, 0)
+    assert (undecided["undetermined"], undecided["cases_with_steps"]) == (1, 1)
+    assert (decided["conforming"], decided["undetermined"]) == (100, 0)
+    counted = ("cases", "cases_without_steps", "events", "steps", "conforming", "deviating")
+    assert [populations[name] for name in counted] == [3, 1, 9, 7, 1, 1]
+    assert populations["activities_not_in_model"] == populations["activities_not_in_log"] == 1
+    others = {item["lifecycle"]: item["events"] for item in populations["other_events"]}
+    assert others == {"schedule": 1, "start": 1}
+    for name, usage in (("result", (1, 0)), ("live-job", (0, 1))):
+        kept = answers[f"model-with-{name}"]
+        assert (kept["results"], kept["live_jobs"], kept["deletable"]) == (*usage, False)
+
+    _compare_recorded(
+        answers,
+        {
+            str(undecided_log): "00000000-0000-4000-8000-000000000011",
+            str(clean): "00000000-0000-4000-8000-000000000012",
+            str(populated): "00000000-0000-4000-8000-000000000013",
+            undecided["id"]: "00000000-0000-4000-8000-000000000014",
+            decided["id"]: "00000000-0000-4000-8000-000000000015",
+            populations["id"]: "00000000-0000-4000-8000-000000000016",
+        },
+    )

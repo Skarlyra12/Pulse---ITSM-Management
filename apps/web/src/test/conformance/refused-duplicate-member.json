@@ -1,0 +1,13 @@
+{
+  "type": "urn:pulse:problem:reference-model-not-valid",
+  "title": "Reference model not valid",
+  "status": 422,
+  "detail": "The document is refused by the rule `duplicate_member`.",
+  "instance": "/api/v1/reference-models",
+  "request_id": "request",
+  "rule": "duplicate_member",
+  "limit": null,
+  "exceeded": null,
+  "count": null,
+  "position": "/model/sequence/1"
+}
