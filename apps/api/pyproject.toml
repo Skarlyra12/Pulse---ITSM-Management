@@ -239,6 +239,20 @@ forbidden_modules = [
 ]
 
 [[tool.importlinter.contracts]]
+name = "The conformance engine is pure computation: no database, HTTP, queue or other module"
+type = "forbidden"
+source_modules = ["pulse.modules.conformance.engine"]
+forbidden_modules = [
+    "sqlalchemy", "fastapi", "starlette", "celery", "psycopg", "redis", "pydantic",
+    "structlog", "httpx", "numpy",
+    "pulse.config", "pulse.database", "pulse.leasing", "pulse.errors", "pulse.pagination",
+    "pulse.observability", "pulse.http_limits", "pulse.write_guard", "pulse.dependencies",
+    "pulse.health", "pulse.main", "pulse.worker", "pulse.synthetic",
+    "pulse.modules.event_logs", "pulse.modules.ingestion", "pulse.modules.discovery",
+    "pulse.modules.analytics", "pulse.modules.variants",
+]
+
+[[tool.importlinter.contracts]]
 name = "No other domain module depends on the variant explorer"
 type = "forbidden"
 source_modules = [
