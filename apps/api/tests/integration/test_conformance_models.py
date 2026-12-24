@@ -71,9 +71,10 @@ def under_limits(settings: Settings, expected: dict[str, Any]) -> Settings:
     )
 
 
-def document(model: object, name: str = "A model", **top: object) -> bytes:
-    body = {"format": "pulse-process-model", "version": 1, "name": name, "model": model, **top}
-    return json.dumps(body).encode()
+def document(model: object, name: str = "A model", extra: dict[str, int] | None = None) -> bytes:
+    """A model document, with any ``extra`` top-level members that the format does not have."""
+    body = {"format": "pulse-process-model", "version": 1, "name": name, "model": model}
+    return json.dumps(body | (extra or {})).encode()
 
 
 def sequence(*names: str) -> dict[str, Any]:
@@ -260,7 +261,7 @@ def test_a_body_over_the_limit_is_refused_and_one_at_the_limit_is_read(
     [
         document({"activity": SECRET * 300}),
         document(sequence("A"), SECRET * 20),
-        document(sequence("A"), **{SECRET: 1}),
+        document(sequence("A"), extra={SECRET: 1}),
         document({SECRET: []}),
         f'{{"{SECRET}":{{"a":1,"a":2}}}}'.encode(),
         document(sequence("A")).replace(b"pulse-process-model", SECRET.encode()),
