@@ -1,0 +1,341 @@
+{
+ "model": "itsm.json",
+ "cases": [
+  {
+   "case_id": "INC-000001",
+   "verdict": "deviating",
+   "reason": null,
+   "may_be_incomplete": false,
+   "why": "One order: Categorise, Assign to group, Resolve, Close. Every run begins with Register incident, so Categorise cannot be read first: the order is neither a run nor the beginning of one."
+  },
+  {
+   "case_id": "INC-000002",
+   "verdict": "deviating",
+   "reason": null,
+   "may_be_incomplete": false,
+   "why": "One order: Register incident, Categorise, Reassign, Resolve, Close. After Categorise the model allows only Assign to group, so Reassign cannot be read and no continuation repairs that."
+  },
+  {
+   "case_id": "INC-000003",
+   "verdict": "deviating",
+   "reason": null,
+   "may_be_incomplete": false,
+   "why": "Instants: {Register incident, Categorise}, Assign to group, Reopen, Resolve, Close. With Categorise first the order fails at once, and with Register incident first it fails at Reopen, which the model allows only after a Resolve. No admissible order is a run or the beginning of one."
+  },
+  {
+   "case_id": "INC-000004",
+   "verdict": "deviating",
+   "reason": null,
+   "may_be_incomplete": true,
+   "why": "Instants: {Register incident, Categorise}, Assign to group, Resolve. No admissible order is a run because none ends with Close, but Register incident, Categorise, Assign to group, Resolve is the beginning of one."
+  },
+  {
+   "case_id": "INC-000005",
+   "verdict": "deviating",
+   "reason": null,
+   "may_be_incomplete": false,
+   "why": "One order: Register incident, Categorise, Categorise, Assign to group, Close. The model holds Categorise once and only Assign to group may follow it, so the second Categorise cannot be read."
+  },
+  {
+   "case_id": "INC-000007",
+   "verdict": "deviating",
+   "reason": null,
+   "may_be_incomplete": false,
+   "why": "One order: Register incident, Categorise, Resolve, Assign to group, Close. After Categorise the model allows only Assign to group, so the Resolve that comes first cannot be read."
+  },
+  {
+   "case_id": "INC-000010",
+   "verdict": "conforming",
+   "reason": null,
+   "may_be_incomplete": null,
+   "why": "One order: Register incident, Categorise, Assign to group, Resolve, Close. Escalate is optional and so are Reassign and the reopening, so this order is a run."
+  },
+  {
+   "case_id": "INC-000012",
+   "verdict": "deviating",
+   "reason": null,
+   "may_be_incomplete": true,
+   "why": "Instants: {Register incident, Categorise}, Assign to group, Reassign, Resolve, Reopen, Resolve. No admissible order is a run because none ends with Close, but the order with Register incident first is the beginning of one."
+  },
+  {
+   "case_id": "INC-000013",
+   "verdict": "undetermined",
+   "reason": "order",
+   "may_be_incomplete": null,
+   "why": "Instants: {Register incident, Categorise}, Assign to group, Escalate, Resolve, Reopen, Resolve, Close. The order with Register incident first is a run and the order with Categorise first is not."
+  },
+  {
+   "case_id": "INC-000014",
+   "verdict": "deviating",
+   "reason": null,
+   "may_be_incomplete": true,
+   "why": "One order: Register incident, Categorise, Assign to group, Resolve. It is not a run because Close is missing, and it is the beginning of a run."
+  },
+  {
+   "case_id": "INC-000015",
+   "verdict": "deviating",
+   "reason": null,
+   "may_be_incomplete": false,
+   "why": "Instants by time: {Register incident, Categorise}, Assign to group (18:01 on 01-05), Close (on 01-06). After Assign to group the model needs Resolve before Close, so no admissible order is a run or the beginning of one."
+  },
+  {
+   "case_id": "INC-000016",
+   "verdict": "undetermined",
+   "reason": "order",
+   "may_be_incomplete": null,
+   "why": "Instants: {Register incident, Categorise}, Assign to group, Escalate, Resolve, Close. The order with Register incident first is a run and the order with Categorise first is not."
+  },
+  {
+   "case_id": "INC-000019",
+   "verdict": "deviating",
+   "reason": null,
+   "may_be_incomplete": false,
+   "why": "One order: Register incident, Categorise, Resolve, Assign to group, Close. After Categorise the model allows only Assign to group, so the Resolve that comes first cannot be read."
+  },
+  {
+   "case_id": "INC-000021",
+   "verdict": "deviating",
+   "reason": null,
+   "may_be_incomplete": false,
+   "why": "One order by time: Register incident, Register incident, Categorise, Assign to group, Resolve, Close. The model holds Register incident once, so the second one cannot be read."
+  },
+  {
+   "case_id": "INC-000025",
+   "verdict": "undetermined",
+   "reason": "order",
+   "may_be_incomplete": null,
+   "why": "Instants: {Register incident, Categorise}, Assign to group, Resolve, Close. The order with Register incident first is a run and the order with Categorise first is not."
+  },
+  {
+   "case_id": "INC-000028",
+   "verdict": "deviating",
+   "reason": null,
+   "may_be_incomplete": false,
+   "why": "One order: Register incident, Categorise, Assign to group, Reassign, Reopen, Escalate, Resolve, Close. The model allows Reopen only after a Resolve, so it cannot be read after Reassign."
+  },
+  {
+   "case_id": "INC-000031",
+   "verdict": "deviating",
+   "reason": null,
+   "may_be_incomplete": true,
+   "why": "Instants: {Register incident, Categorise}, Assign to group, Reassign, Resolve. No admissible order is a run because Close is missing, but the order with Register incident first is the beginning of one."
+  },
+  {
+   "case_id": "INC-000032",
+   "verdict": "undetermined",
+   "reason": "order",
+   "may_be_incomplete": null,
+   "why": "Instants: {Register incident, Categorise}, Assign to group, Resolve, Reopen, Resolve, Close. The order with Register incident first is a run and the order with Categorise first is not."
+  },
+  {
+   "case_id": "INC-000033",
+   "verdict": "undetermined",
+   "reason": "order",
+   "may_be_incomplete": null,
+   "why": "Instants: {Register incident, Categorise}, Assign to group, Resolve, Close. The order with Register incident first is a run and the order with Categorise first is not, however the file writes them."
+  },
+  {
+   "case_id": "INC-000036",
+   "verdict": "deviating",
+   "reason": null,
+   "may_be_incomplete": false,
+   "why": "One order: Register incident, Categorise, Assign to group, Reassign, Close. The model needs Resolve before Close, so Close cannot be read after Reassign."
+  },
+  {
+   "case_id": "INC-000038",
+   "verdict": "deviating",
+   "reason": null,
+   "may_be_incomplete": false,
+   "why": "Instants: {Register incident, Categorise}, Assign to group, Assign to group, Resolve, Reopen, Resolve, Close. One order fails at its first step and the other at the second Assign to group, which the model holds once, so no admissible order is a run or the beginning of one."
+  },
+  {
+   "case_id": "INC-000040",
+   "verdict": "undetermined",
+   "reason": "order",
+   "may_be_incomplete": null,
+   "why": "Instants: {Register incident, Categorise}, Assign to group, Resolve, Reopen, Resolve, Close. The order with Register incident first is a run and the order with Categorise first is not."
+  },
+  {
+   "case_id": "INC-000041",
+   "verdict": "deviating",
+   "reason": null,
+   "may_be_incomplete": false,
+   "why": "Instants: {Register incident, Categorise}, Assign to group, Reassign, Close, Resolve, Close. The model needs Resolve before the first Close can be read, so no admissible order is a run or the beginning of one."
+  },
+  {
+   "case_id": "INC-000044",
+   "verdict": "undetermined",
+   "reason": "order",
+   "may_be_incomplete": null,
+   "why": "Instants: {Register incident, Categorise}, Assign to group, Resolve, Close. The order with Register incident first is a run and the order with Categorise first is not."
+  },
+  {
+   "case_id": "INC-000045",
+   "verdict": "deviating",
+   "reason": null,
+   "may_be_incomplete": false,
+   "why": "One order: Register incident, Categorise, Assign to group, Close. The model needs Resolve before Close, so Close cannot be read after Assign to group."
+  },
+  {
+   "case_id": "INC-000047",
+   "verdict": "undetermined",
+   "reason": "order",
+   "may_be_incomplete": null,
+   "why": "Instants: {Register incident, Categorise}, Assign to group, Resolve, Close. The order with Register incident first is a run and the order with Categorise first is not."
+  },
+  {
+   "case_id": "INC-000048",
+   "verdict": "deviating",
+   "reason": null,
+   "may_be_incomplete": false,
+   "why": "Instants: {Register incident, Assign to group}, Categorise, Resolve, Close. Only Categorise may follow Register incident and nothing may come before it, so both orders of the first instant fail and neither is the beginning of a run."
+  },
+  {
+   "case_id": "INC-000051",
+   "verdict": "undetermined",
+   "reason": "order",
+   "may_be_incomplete": null,
+   "why": "Instants: {Register incident, Categorise}, Assign to group, Resolve, Reopen, Resolve, Close. The order with Register incident first is a run and the order with Categorise first is not."
+  },
+  {
+   "case_id": "INC-000052",
+   "verdict": "deviating",
+   "reason": null,
+   "may_be_incomplete": false,
+   "why": "One order: Register incident, Categorise, Assign to group, Resolve, Close, Close. Every run ends at its one Close, so the second Close cannot be read."
+  },
+  {
+   "case_id": "INC-000055",
+   "verdict": "deviating",
+   "reason": null,
+   "may_be_incomplete": false,
+   "why": "One order: Register incident, Categorise, Assign to group, Register incident, Reassign, Reassign, Resolve, Close. The model holds Register incident only at the start, so the second one cannot be read."
+  },
+  {
+   "case_id": "INC-000058",
+   "verdict": "deviating",
+   "reason": null,
+   "may_be_incomplete": true,
+   "why": "One order: Register incident, Categorise, Assign to group, Resolve. It is not a run because Close is missing, and it is the beginning of a run."
+  },
+  {
+   "case_id": "INC-000059",
+   "verdict": "undetermined",
+   "reason": "order",
+   "may_be_incomplete": null,
+   "why": "Instants by time: {Register incident, Categorise}, Assign to group (16:16), Resolve (18:59), Close. The order with Register incident first is a run and the order with Categorise first is not."
+  },
+  {
+   "case_id": "INC-000063",
+   "verdict": "deviating",
+   "reason": null,
+   "may_be_incomplete": true,
+   "why": "One order: Register incident, Categorise, Assign to group, Resolve. It is not a run because Close is missing, and it is the beginning of a run."
+  },
+  {
+   "case_id": "INC-000068",
+   "verdict": "deviating",
+   "reason": null,
+   "may_be_incomplete": false,
+   "why": "One order: Register incident, Categorise, Assign to group, Close, Resolve. The model needs Resolve before Close, so Close cannot be read after Assign to group."
+  },
+  {
+   "case_id": "INC-000078",
+   "verdict": "undetermined",
+   "reason": "order",
+   "may_be_incomplete": null,
+   "why": "Instants: {Register incident, Categorise}, Assign to group, Resolve, Close. The order with Register incident first is a run and the order with Categorise first is not."
+  },
+  {
+   "case_id": "INC-000079",
+   "verdict": "undetermined",
+   "reason": "order",
+   "may_be_incomplete": null,
+   "why": "Instants: {Register incident, Categorise}, Assign to group, Reassign, Resolve, Close. The order with Register incident first is a run and the order with Categorise first is not."
+  },
+  {
+   "case_id": "INC-000082",
+   "verdict": "deviating",
+   "reason": null,
+   "may_be_incomplete": false,
+   "why": "Instants: {Register incident, Categorise}, Assign to group, Reassign, Resolve, Reassign, Close. After Resolve the model allows only Reopen or Close, so the later Reassign cannot be read in either order and neither is the beginning of a run."
+  },
+  {
+   "case_id": "INC-000084",
+   "verdict": "deviating",
+   "reason": null,
+   "may_be_incomplete": false,
+   "why": "One order: Register incident, Categorise, Assign to group, Resolve, Close, Close. Every run ends at its one Close, so the second Close cannot be read."
+  },
+  {
+   "case_id": "INC-000085",
+   "verdict": "undetermined",
+   "reason": "order",
+   "may_be_incomplete": null,
+   "why": "Instants: {Register incident, Categorise}, Assign to group, Resolve, Close. The order with Register incident first is a run and the order with Categorise first is not."
+  },
+  {
+   "case_id": "INC-000086",
+   "verdict": "undetermined",
+   "reason": "order",
+   "may_be_incomplete": null,
+   "why": "Instants: {Register incident, Categorise}, Assign to group, Reassign, Resolve, Close. The order with Register incident first is a run and the order with Categorise first is not."
+  },
+  {
+   "case_id": "INC-000087",
+   "verdict": "deviating",
+   "reason": null,
+   "may_be_incomplete": false,
+   "why": "One order: Register incident, Reassign, Categorise, Assign to group, Resolve, Close. After Register incident the model allows only Categorise, so Reassign cannot be read."
+  },
+  {
+   "case_id": "INC-000089",
+   "verdict": "deviating",
+   "reason": null,
+   "may_be_incomplete": false,
+   "why": "One order: Register incident, Categorise, Assign to group, Close. The model needs Resolve before Close, so Close cannot be read after Assign to group."
+  },
+  {
+   "case_id": "INC-000090",
+   "verdict": "undetermined",
+   "reason": "order",
+   "may_be_incomplete": null,
+   "why": "Instants: {Register incident, Categorise}, Assign to group, Resolve, Close. The order with Register incident first is a run and the order with Categorise first is not."
+  },
+  {
+   "case_id": "INC-000092",
+   "verdict": "undetermined",
+   "reason": "order",
+   "may_be_incomplete": null,
+   "why": "Instants: {Register incident, Categorise}, Assign to group, Reassign, Resolve, Reopen, Resolve, Close. Reassign may follow Assign to group, so the order with Register incident first is a run, and the order with Categorise first is not."
+  },
+  {
+   "case_id": "INC-000094",
+   "verdict": "undetermined",
+   "reason": "order",
+   "may_be_incomplete": null,
+   "why": "Instants by time: {Register incident, Categorise}, Assign to group (08:52), Resolve (12:31), Close. The order with Register incident first is a run and the order with Categorise first is not."
+  },
+  {
+   "case_id": "INC-000095",
+   "verdict": "undetermined",
+   "reason": "order",
+   "may_be_incomplete": null,
+   "why": "Instants: {Register incident, Categorise}, Assign to group, Resolve, Close. The order with Register incident first is a run and the order with Categorise first is not."
+  },
+  {
+   "case_id": "INC-000097",
+   "verdict": "undetermined",
+   "reason": "order",
+   "may_be_incomplete": null,
+   "why": "Instants: {Register incident, Categorise}, Assign to group, Resolve, Reopen, Resolve, Close. The order with Register incident first is a run and the order with Categorise first is not."
+  },
+  {
+   "case_id": "INC-000100",
+   "verdict": "undetermined",
+   "reason": "order",
+   "may_be_incomplete": null,
+   "why": "Instants: {Register incident, Categorise}, Assign to group, Reassign, Resolve, Close. The order with Register incident first is a run and the order with Categorise first is not."
+  }
+ ]
+}
