@@ -1,0 +1,13 @@
+{
+  "type": "urn:pulse:problem:reference-model-not-valid",
+  "title": "Reference model not valid",
+  "status": 422,
+  "detail": "The document is refused by the rule `too_deep`.",
+  "instance": "/api/v1/reference-models",
+  "request_id": "request",
+  "rule": "too_deep",
+  "limit": 2,
+  "exceeded": null,
+  "count": null,
+  "position": "/model/optional/sequence/0"
+}

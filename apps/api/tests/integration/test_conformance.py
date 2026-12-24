@@ -6,21 +6,26 @@ the hand verdicts of the noisy logs, never from the program's own output.
 """
 
 import asyncio
+import itertools
 import json
 import logging
+import math
 import time
 import uuid
+from collections import Counter
 from collections.abc import Callable, Iterator
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from dataclasses import dataclass, replace
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
+from psycopg.errors import LockNotAvailable
 from sqlalchemy import Connection, Engine, insert, select, text, update
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import IntegrityError, OperationalError
 from test_conformance_models import (
     FIXTURES,
     MODELS,
@@ -41,7 +46,7 @@ from test_ingestion_api import ContractClient
 from pulse.config import Mode, Settings
 from pulse.database import create_engine as create_async_engine
 from pulse.database import create_sessionmaker
-from pulse.leasing import LeaseLostError, Outcome
+from pulse.leasing import LeasedJobs, LeaseLostError, Outcome
 from pulse.main import create_app
 from pulse.modules.conformance import identity, pipeline, service
 from pulse.modules.conformance import jobs as conformance_jobs
@@ -55,9 +60,14 @@ from pulse.modules.conformance.models import (
     ConformanceForm,
     ConformanceJob,
     ConformanceResult,
+    ReferenceModel,
 )
 from pulse.modules.conformance.pipeline import FAILURE_TEXTS, ConformancePipeline
-from pulse.modules.event_logs.service import DatasetIdentity, read_dataset_identity
+from pulse.modules.event_logs.service import (
+    DatasetIdentity,
+    lock_published_dataset,
+    read_dataset_identity,
+)
 from pulse.observability import configure_logging
 from pulse.pagination import cursor_scope, encode_cursor
 
@@ -256,6 +266,16 @@ COUNTS = {
 }
 
 
+def _points_of(steps: list[int], instants: list[int]) -> int:
+    """The points of a stored form (ADR-0045): the first one, and for each instant every
+    multiset of its steps but the empty one."""
+    total, start = 1, 0
+    for size in instants:
+        total += math.prod(n + 1 for n in Counter(steps[start : start + size]).values()) - 1
+        start += size
+    return total
+
+
 def recount(engine: Engine, result_id: str) -> None:
     """Every total of a stored result, counted again from stored rows."""
     result = rows(engine, "SELECT * FROM conformance_result WHERE id = :id", id=result_id)[0]
@@ -271,19 +291,26 @@ def recount(engine: Engine, result_id: str) -> None:
     )
     assert result["other_events"] == {row["lifecycle"]: row["events"] for row in others}
 
-    # A form that reached a budget keeps no pairs, but they were counted; the size of an
-    # alignment search is not stored for a form. Both sums are bounded here, and their values
-    # are compared with the hand values of the fixtures.
-    pairs = scalar(
+    # What the budgets used (ADR-0046). Every completed check stored its pairs; a form that its
+    # own budget stopped took that budget, and one that the result's budget stopped took nothing.
+    spent = scalar(
         engine,
-        "SELECT coalesce(sum(pairs), 0) FROM conformance_form WHERE result_id = :id",
+        "SELECT coalesce(sum(pairs), 0) + CAST(:per_form AS bigint) "
+        "* count(*) FILTER (WHERE limit_scope = 'form') "
+        "FROM conformance_form WHERE result_id = :id",
+        id=result_id,
+        per_form=result["config"]["check"]["per_form"],
+    )
+    assert result["check_pairs_used"] == spent
+    # A search takes its size, known before it starts: the model's states times the form's
+    # points. A form that is not listed takes nothing.
+    aligned = rows(
+        engine,
+        "SELECT steps, instants FROM conformance_form WHERE result_id = :id AND cost IS NOT NULL",
         id=result_id,
     )
-    limited = result["undetermined_limit_form"] + result["undetermined_limit_result"]
-    assert result["check_pairs_used"] >= pairs
-    assert limited or result["check_pairs_used"] == pairs
-    aligned = scalar(engine, f"{_FORMS} AND cost IS NOT NULL", id=result_id)
-    assert (result["alignment_size_used"] > 0) == (aligned > 0)
+    points = sum(_points_of(**form) for form in aligned)
+    assert result["alignment_size_used"] == result["model_states"] * points
 
     # The rows of the four tables agree with each other and with the events.
     wrong_forms = rows(
@@ -604,6 +631,26 @@ def test_a_noisy_log_has_the_counts_of_its_hand_verdicts(
     recount(env.engine, result["id"])
 
 
+def test_what_the_budgets_used_is_what_the_stored_forms_took(
+    env: Env,
+    import_dataset: Import,  # noqa: F811
+) -> None:
+    """With forms that each budget left out, so that both sums have something to leave out."""
+    small = {
+        "check": {"per_form": 6, "per_result": 40},
+        "alignment": {"per_form": 120, "per_result": 600},
+    }
+    with environment(under_budgets(env.settings, small), env.engine) as other:
+        result = checked(
+            other, imported_log(import_dataset, "itsm-noisy"), reference(env, "itsm.json")
+        )
+
+    assert result["verdicts"]["undetermined"]["limit_form"]["forms"] > 0
+    assert result["verdicts"]["undetermined"]["limit_result"]["forms"] > 0
+    assert result["budgets"]["alignment"]["left_out_result"]["forms"] > 0
+    recount(env.engine, result["id"])
+
+
 # --- one computation, one checksum (AC-4) -----------------------------------------------------
 
 
@@ -887,18 +934,27 @@ def _claimed_by_another(env: Env, job_id: str) -> bool:
         return conformance_jobs.claim(connection, uuid.UUID(job_id), "worker-b", 300) is not None
 
 
-def _one_form(env: Env, import_dataset: Import, tmp_path: Path) -> str:  # noqa: F811
+def _one_form(
+    env: Env,
+    import_dataset: Import,  # noqa: F811
+    tmp_path: Path,
+    then: str | None = None,
+) -> str:
     """A pending check of one case: six activities of one instant, in parallel in the model, so
-    that the check of its one form visits many pairs."""
+    that the check of its one form visits many pairs. With ``then``, the model also asks for
+    that activity, which the case lacks: the form deviates, and its search visits many nodes."""
     names = [f"T{number}" for number in range(6)]
     log = tmp_path / "events.csv"
     lines = [f"1,{name},2026-01-01T00:00:00Z,complete" for name in names]
     log.write_text("case_id,activity,timestamp,lifecycle\n" + "\n".join(lines) + "\n")
-    model = import_model(env, document({"parallel": [{"activity": name} for name in names]}))
+    block: dict[str, Any] = {"parallel": [{"activity": name} for name in names]}
+    if then is not None:
+        block = {"sequence": [block, {"activity": then}]}
+    model = import_model(env, document(block))
     return requested(env, import_dataset(log, "one-form", MAPPING), model)
 
 
-@pytest.mark.parametrize("stage", ["check_forms", "align_forms", "one form"])
+@pytest.mark.parametrize("stage", ["check_forms", "align_forms", "one check", "one search"])
 def test_a_computation_longer_than_its_lease_keeps_it(
     env: Env,
     import_dataset: Import,  # noqa: F811
@@ -906,12 +962,16 @@ def test_a_computation_longer_than_its_lease_keeps_it(
     monkeypatch: pytest.MonkeyPatch,
     stage: str,
 ) -> None:
-    """The lease is renewed from inside the engine: between forms, and inside one form."""
-    if stage == "one form":
+    """The lease is renewed from inside the engine: between forms, and inside one check or one
+    search."""
+    if stage == "one check":
         job_id = _one_form(env, import_dataset, tmp_path)
         monkeypatch.setattr(verdicts, "PROGRESS_EVERY", 1)
-        monkeypatch.setattr(alignment_engine, "PROGRESS_EVERY", 1)
         patched, pause = "check_forms", 0.05
+    elif stage == "one search":
+        job_id = _one_form(env, import_dataset, tmp_path, then="End")
+        monkeypatch.setattr(alignment_engine, "PROGRESS_EVERY", 1)
+        patched, pause = "align_forms", 0.02
     else:
         job_id = requested(
             env, imported_log(import_dataset, "itsm-noisy"), reference(env, "itsm.json")
@@ -941,9 +1001,237 @@ def test_a_computation_longer_than_its_lease_keeps_it(
     assert spent[0] > short.conformance_lease_seconds, f"{len(taken)} calls of progress"
     assert taken
     assert not any(taken)
+    if stage == "one search":  # one form, and a search did run for it
+        forms = rows(env.engine, "SELECT verdict, cost FROM conformance_form")
+        assert forms == [{"verdict": "deviating", "cost": 1}]
 
 
-@pytest.mark.parametrize("at", ["inside the check", "before publication"])
+def test_the_lease_is_renewed_between_the_stages(
+    env: Env,
+    import_dataset: Import,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Each stage starts with a lease that another session sees as later than the one of the
+    stage before it."""
+    job_id = requested(env, imported_log(import_dataset, "itsm-noisy"), reference(env, "itsm.json"))
+    seen: list[datetime] = []
+
+    def watch(owner: Any, name: str) -> None:
+        real = getattr(owner, name)
+
+        def stage(*arguments: Any, **named: Any) -> Any:
+            seen.append(scalar(env.engine, "SELECT lease_expires_at FROM conformance_job"))
+            return real(*arguments, **named)
+
+        monkeypatch.setattr(owner, name, stage)
+
+    for name in ("read_canonical", "forms", "check_forms", "align_forms", "assemble", "violations"):
+        watch(pipeline, name)
+    watch(Result, "checksum")
+    watch(pipeline, "_publish")
+
+    assert run(env, job_id) is Outcome.COMPLETED
+
+    assert len(seen) == 8
+    assert all(before < after for before, after in itertools.pairwise(seen)), seen
+
+
+# --- publication (AC-8) -----------------------------------------------------------------------
+
+
+def _can_lock(engine: Engine, table: str, row_id: str | uuid.UUID) -> bool:
+    """Whether another transaction could take the row for a deletion or a claim at once."""
+    statement = text(f"SELECT 1 FROM {table} WHERE id = :id FOR UPDATE NOWAIT")  # noqa: S608
+    try:
+        with engine.begin() as connection:
+            connection.execute(statement, {"id": row_id})
+    except OperationalError as error:
+        if not isinstance(error.orig, LockNotAvailable):
+            raise
+        return False
+    return True
+
+
+def _before_publication(monkeypatch: pytest.MonkeyPatch, change: Callable[[], None]) -> None:
+    """Make ``change`` after the attempt has read its inputs and before it publishes."""
+    real = Result.checksum
+
+    def checksum(self: Result) -> str:
+        found = real(self)
+        change()
+        return found
+
+    monkeypatch.setattr(Result, "checksum", checksum)
+
+
+def test_publication_holds_the_job_the_dataset_and_the_model(
+    env: Env, tiny: uuid.UUID, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Looked at before the first row of the result is written, so that no foreign key has
+    locked anything yet."""
+    model = reference(env, "itsm.json")
+    job_id = requested(env, tiny, model)
+    held: tuple[tuple[str, str | uuid.UUID], ...] = (
+        ("conformance_job", job_id),
+        ("dataset", tiny),
+        ("reference_model", model),
+    )
+    free: list[list[str]] = []
+    real = pipeline._publish
+
+    def looking(*arguments: Any) -> None:
+        free.append([table for table, row_id in held if _can_lock(env.engine, table, row_id)])
+        real(*arguments)
+
+    monkeypatch.setattr(pipeline, "_publish", looking)
+
+    assert run(env, job_id) is Outcome.COMPLETED
+    assert free == [[]]
+
+
+@pytest.mark.parametrize("at", ["the third table", "the completion"])
+def test_a_publication_that_fails_halfway_stores_nothing(
+    env: Env,
+    import_dataset: Import,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+    at: str,
+) -> None:
+    job_id = requested(env, imported_log(import_dataset, "itsm-noisy"), reference(env, "itsm.json"))
+    copied: list[str] = []
+    real = pipeline._copy_frame
+
+    def copy(connection: Connection, table: str, frame: Any) -> None:
+        if at == "the third table" and len(copied) == 2:
+            raise RuntimeError("no third table")
+        real(connection, table, frame)
+        copied.append(table)
+
+    def no_completion(*_: Any, **__: Any) -> None:
+        raise RuntimeError("no completion")
+
+    monkeypatch.setattr(pipeline, "_copy_frame", copy)
+    if at == "the completion":
+        monkeypatch.setattr(LeasedJobs, "complete", no_completion)
+
+    assert run(env, job_id) is Outcome.FAILED
+
+    assert len(copied) == (2 if at == "the third table" else 4)  # it failed where it was meant to
+    assert stored_results(env.engine) == 0
+    job = get_job(env, job_id)
+    assert (job["status"], job["error"]["code"], job["outcome_id"]) == (
+        "failed",
+        "internal_error",
+        None,
+    )
+
+
+@pytest.mark.parametrize("by", ["worker-b", "worker-a"], ids=["another owner", "a later attempt"])
+def test_an_attempt_overtaken_after_its_last_heartbeat_does_not_publish(
+    env: Env,
+    import_dataset: Import,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+    by: str,
+) -> None:
+    """The lease is lost when nothing but the publication's own renewal can notice. A later
+    attempt may have the same owner name: its number tells it apart."""
+    job_id = requested(env, imported_log(import_dataset, "itsm-noisy"), reference(env, "itsm.json"))
+    serialized: list[bool] = []
+    published: list[bool] = []
+    real_heartbeat = ConformancePipeline._heartbeat
+    real_publish = pipeline._publish
+
+    def heartbeat(self: ConformancePipeline, job: Any) -> None:
+        real_heartbeat(self, job)
+        if serialized:  # that was the last one of the attempt
+            with env.engine.begin() as connection:
+                connection.execute(
+                    text("UPDATE conformance_job SET lease_expires_at = now() - interval '1 s'")
+                )
+                claimed = conformance_jobs.claim(connection, uuid.UUID(job_id), by, 300)
+                assert claimed is not None
+
+    def publish(*arguments: Any) -> None:
+        published.append(True)
+        real_publish(*arguments)
+
+    _before_publication(monkeypatch, lambda: serialized.append(True))
+    monkeypatch.setattr(ConformancePipeline, "_heartbeat", heartbeat)
+    monkeypatch.setattr(pipeline, "_publish", publish)
+    worker = ConformancePipeline(env.engine, env.settings, owner="worker-a")
+
+    assert worker.run(uuid.UUID(job_id)) is Outcome.SKIPPED
+
+    assert published == []  # a stale attempt writes nothing, not even to take it back
+    assert stored_results(env.engine) == 0
+    job = get_job(env, job_id)
+    assert (job["status"], job["attempts"], job["error"]) == ("running", 2, None)
+
+
+@pytest.mark.parametrize("change", ["deleted", "replaced"])
+def test_a_model_that_is_gone_at_publication_ends_the_job(
+    env: Env, tiny: uuid.UUID, monkeypatch: pytest.MonkeyPatch, change: str
+) -> None:
+    """A model cannot be updated, and the API does not delete one that a running job names:
+    the rows are changed past both."""
+    job_id = requested(env, tiny, reference(env, "itsm.json"))
+
+    def alter() -> None:
+        row = _row(env.engine, ReferenceModel)
+        with env.engine.begin() as connection:
+            connection.execute(text("DELETE FROM reference_model"))
+            if change == "replaced":  # the same ID, another content
+                connection.execute(insert(ReferenceModel).values(**row | {"checksum": "f" * 64}))
+
+    _before_publication(monkeypatch, alter)
+
+    assert run(env, job_id) is Outcome.FAILED
+
+    assert get_job(env, job_id)["error"] == {
+        "code": "model_not_found",
+        "detail": FAILURE_TEXTS["model_not_found"],
+    }
+    assert stored_results(env.engine) == 0
+
+
+def test_a_dataset_that_the_publication_does_not_find_ends_the_job(
+    env: Env, tiny: uuid.UUID, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The lock's answer is a stand-in: a published dataset cannot be unpublished (a trigger),
+    and a deletion takes the job with it (below)."""
+    job_id = requested(env, tiny, reference(env, "itsm.json"))
+    monkeypatch.setattr(
+        pipeline,
+        "lock_published_dataset",
+        lambda *arguments: lock_published_dataset(*arguments) and False,
+    )
+
+    assert run(env, job_id) is Outcome.FAILED
+
+    assert get_job(env, job_id)["error"]["code"] == "dataset_not_found"
+    assert stored_results(env.engine) == 0
+
+
+def test_a_dataset_deleted_under_an_attempt_takes_the_job_with_it(
+    env: Env, tiny: uuid.UUID, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    job_id = requested(env, tiny, reference(env, "itsm.json"))
+
+    def delete() -> None:
+        with env.engine.begin() as connection:
+            connection.execute(text("DELETE FROM dataset"))
+
+    _before_publication(monkeypatch, delete)
+
+    assert run(env, job_id) is Outcome.SKIPPED
+
+    assert stored_results(env.engine) == 0
+    assert scalar(env.engine, "SELECT count(*) FROM conformance_job") == 0
+
+
+# --- a lost lease, at other points ------------------------------------------------------------
+
+
+@pytest.mark.parametrize("at", ["inside the check", "at a stage boundary"])
 def test_an_attempt_that_loses_its_lease_stores_nothing(
     env: Env,
     import_dataset: Import,  # noqa: F811
@@ -970,15 +1258,8 @@ def test_an_attempt_that_loses_its_lease_stores_nothing(
         monkeypatch.setattr(pipeline, "check_forms", stolen)
         assert run(env, job_id, short) is Outcome.SKIPPED
         assert went_on == []
-    else:
-        real_checksum = Result.checksum
-
-        def stolen_checksum(self: Result) -> str:
-            found = real_checksum(self)
-            steal()
-            return found
-
-        monkeypatch.setattr(Result, "checksum", stolen_checksum)
+    else:  # the heartbeat that follows the serialization notices it
+        _before_publication(monkeypatch, steal)
         assert run(env, job_id) is Outcome.SKIPPED
 
     assert stored_results(env.engine) == 0
@@ -1306,6 +1587,29 @@ def test_a_model_that_only_a_failed_job_names_can_be_deleted(env: Env, tiny: uui
 
 
 @pytest.mark.parametrize(("ending", "status"), [("commit", 404), ("rollback", 202)])
+def test_a_request_whose_dataset_is_deleted_after_it_was_read_is_not_found(
+    env: Env, tiny: uuid.UUID, ending: str, status: int
+) -> None:
+    """The deletion is not committed when the request reads the dataset, and holds its row when
+    the request inserts the job."""
+    model = reference(env, "itsm.json")
+
+    with ThreadPoolExecutor(max_workers=1) as pool, env.engine.connect() as deletion:
+        backend = deletion.execute(text("SELECT pg_backend_pid()")).scalar_one()
+        deletion.execute(text("DELETE FROM dataset"))
+        pending = pool.submit(request, env, tiny, model)
+        _until_a_session_waits_for(env.engine, backend, pending)
+        getattr(deletion, ending)()
+        response = pending.result(timeout=30)
+
+    assert response.status_code == status, response.text
+    if status == 404:
+        assert response.json()["type"] == f"{PROBLEM}dataset-not-found"
+        assert env.queue.sent == []
+    assert scalar(env.engine, "SELECT count(*) FROM conformance_job") == (status == 202)
+
+
+@pytest.mark.parametrize(("ending", "status"), [("commit", 404), ("rollback", 202)])
 def test_a_request_waits_for_a_deletion_that_holds_the_model(
     env: Env, tiny: uuid.UUID, ending: str, status: int
 ) -> None:
@@ -1535,6 +1839,12 @@ def test_the_recorded_answers_of_a_check_are_what_the_api_gives(
     assert limited["verdicts"]["undetermined"]["limit_result"]["cases"] > 0
     assert limited["verdicts"]["deviating"]["cases"] > 0
 
+    _compare_recorded(answers, names)
+
+
+def _compare_recorded(answers: dict[str, Any], names: dict[str, str]) -> None:
+    """Fail with the names of the answers that differ from the recorded ones, after writing the
+    new ones."""
     differing = []
     for name, answer in answers.items():
         found = _fixed(answer, names)
@@ -1546,3 +1856,91 @@ def test_the_recorded_answers_of_a_check_are_what_the_api_gives(
             )
             differing.append(name)
     assert differing == []
+
+
+# A log with each population that a result counts beside its verdicts, under a model of Open,
+# Work, an optional Escalate and Close: case 2 has an activity that the model does not name
+# (Review) and an event that is not a step, case 3 has no step, and no case has Escalate.
+_POPULATIONS_LOG = """case_id,activity,timestamp,lifecycle
+1,Open,2026-01-01T09:00:00Z,complete
+1,Work,2026-01-01T10:00:00Z,complete
+1,Close,2026-01-01T11:00:00Z,complete
+2,Open,2026-01-02T09:00:00Z,complete
+2,Work,2026-01-02T09:30:00Z,start
+2,Work,2026-01-02T10:00:00Z,complete
+2,Review,2026-01-02T10:30:00Z,complete
+2,Close,2026-01-02T11:00:00Z,complete
+3,Open,2026-01-03T09:00:00Z,schedule
+"""
+
+
+def test_the_recorded_answers_of_other_outcomes_are_what_the_api_gives(
+    env: Env,
+    import_dataset: Import,  # noqa: F811
+    tmp_path: Path,
+    tiny: uuid.UUID,
+) -> None:
+    """A result with no decided case, one with no undetermined case, one with every population,
+    and a model that a result or a live job keeps from deletion."""
+    folder = FIXTURES / "empty-populations"
+    undecided_log = import_dataset(folder / "events.csv", "undecided", MAPPING)
+    undecided = checked(env, undecided_log, import_model(env, (folder / "model.json").read_bytes()))
+    clean = imported_log(import_dataset, "o2c-small")
+    decided = checked(env, clean, reference(env, "o2c.json"))
+    log = tmp_path / "events.csv"
+    log.write_text(_POPULATIONS_LOG)
+    populated = import_dataset(log, "populations", MAPPING)
+    model = import_model(env, document({"sequence": [
+        {"activity": "Open"}, {"activity": "Work"},
+        {"optional": {"activity": "Escalate"}}, {"activity": "Close"},
+    ]}, "Open, work, close"))  # fmt: skip
+    populations = checked(env, populated, model)
+
+    named = reference(env, "itsm.json")
+    checked(env, tiny, named)
+    waiting = reference(env, "onboarding.json")
+    requested(env, tiny, waiting)  # nothing runs it: the job stays pending
+    path = MODELS + "/{model_id}"
+
+    def shown(model_id: str) -> Any:
+        return env.api.call("GET", path, path.format(model_id=model_id)).json()
+
+    def refused(model_id: str) -> Any:
+        response = env.api.call("DELETE", path, path.format(model_id=model_id))
+        assert response.status_code == 409, response.text
+        return response.json()
+
+    answers = {
+        "result-undecided": undecided,
+        "result-all-decided": decided,
+        "result-populations": populations,
+        "model-with-result": shown(named),
+        "model-with-live-job": shown(waiting),
+        "delete-refused-result": refused(named),
+        "delete-refused-live-job": refused(waiting),
+    }
+
+    # Each answer is what its name says, counted by hand from its log.
+    assert (undecided["conforming"], undecided["deviating"]) == (0, 0)
+    assert (undecided["undetermined"], undecided["cases_with_steps"]) == (1, 1)
+    assert (decided["conforming"], decided["undetermined"]) == (100, 0)
+    counted = ("cases", "cases_without_steps", "events", "steps", "conforming", "deviating")
+    assert [populations[name] for name in counted] == [3, 1, 9, 7, 1, 1]
+    assert populations["activities_not_in_model"] == populations["activities_not_in_log"] == 1
+    others = {item["lifecycle"]: item["events"] for item in populations["other_events"]}
+    assert others == {"schedule": 1, "start": 1}
+    for name, usage in (("result", (1, 0)), ("live-job", (0, 1))):
+        kept = answers[f"model-with-{name}"]
+        assert (kept["results"], kept["live_jobs"], kept["deletable"]) == (*usage, False)
+
+    _compare_recorded(
+        answers,
+        {
+            str(undecided_log): "00000000-0000-4000-8000-000000000011",
+            str(clean): "00000000-0000-4000-8000-000000000012",
+            str(populated): "00000000-0000-4000-8000-000000000013",
+            undecided["id"]: "00000000-0000-4000-8000-000000000014",
+            decided["id"]: "00000000-0000-4000-8000-000000000015",
+            populations["id"]: "00000000-0000-4000-8000-000000000016",
+        },
+    )

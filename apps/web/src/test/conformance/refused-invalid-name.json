@@ -1,0 +1,13 @@
+{
+  "type": "urn:pulse:problem:reference-model-not-valid",
+  "title": "Reference model not valid",
+  "status": 422,
+  "detail": "The document is refused by the rule `invalid_name`.",
+  "instance": "/api/v1/reference-models",
+  "request_id": "request",
+  "rule": "invalid_name",
+  "limit": 200,
+  "exceeded": null,
+  "count": null,
+  "position": "/name"
+}

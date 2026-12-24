@@ -727,6 +727,19 @@ def test_a_browser_on_another_site_can_neither_import_nor_delete(
 
 # --- the answers that the interface tests read -------------------------------------------------
 
+# A recorded refusal and the hand fixture whose document and limits give it.
+RECORDED_REFUSALS = {
+    "refused-not-json": "refused-not-json-cut-short",
+    "refused-duplicate-member": "refused-duplicate-member",
+    "refused-wrong-shape": "refused-block-two-kinds",
+    "refused-unsupported-format": "refused-format-other",
+    "refused-invalid-name": "refused-name-too-long",
+    "refused-too-many-blocks": "refused-blocks-one-over",
+    "refused-too-deep": "refused-block-too-deep",
+    "refused-empty-repetition": "refused-empty-repetition",
+    "refused-too-many-transitions": "refused-transitions",
+}
+
 
 def fixed(value: Any, key: str | None = None) -> Any:
     """What changes from run to run, replaced by fixed values: request IDs, cursors and times of
@@ -743,7 +756,9 @@ def fixed(value: Any, key: str | None = None) -> Any:
     return value if value is None else replaced.get(str(key), value)
 
 
-def test_the_recorded_answers_are_what_the_api_gives(api: ContractClient) -> None:
+def test_the_recorded_answers_are_what_the_api_gives(
+    api: ContractClient, ingestion_settings: Settings
+) -> None:
     """On a difference the new answers are written to ``dist/conformance-responses/`` for the
     engineer to review and copy."""
     itsm, _ = fixture("itsm-incidents")
@@ -760,6 +775,12 @@ def test_the_recorded_answers_are_what_the_api_gives(api: ContractClient) -> Non
         "refused-too-many-states": post(api, fourteen).json(),
         "refused-too-large": post(api, b" " * 300_000).json(),
     }
+    for recorded, name in RECORDED_REFUSALS.items():
+        body, expected = fixture(name)
+        for limited in client_for(under_limits(ingestion_settings, expected)):
+            answers[recorded] = post(limited, body).json()
+        refused = expected["refused"]
+        assert {member: answers[recorded][member] for member in refused} == refused, name
 
     differing = []
     for name, answer in answers.items():
