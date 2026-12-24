@@ -6,7 +6,7 @@ import { CasesTable } from "@/components/conformance/CasesTable";
 import { ResultHead } from "@/components/conformance/ResultHead";
 import styles from "@/components/conformance/conformance.module.css";
 import { apiGet, type ConformanceResult } from "@/lib/api";
-import { type AddressQuery, casesHref, readNarrow, resultHref } from "@/lib/conformance";
+import { type AddressQuery, casesHref, readNarrow, resultHref, undescribed } from "@/lib/conformance";
 import { count } from "@/lib/format";
 
 import ui from "../../../ui.module.css";
@@ -64,7 +64,9 @@ export default async function ConformanceCasesPage({
   searchParams: Promise<AddressQuery>;
 }) {
   const { id } = await params;
-  const { narrow, unreadable } = readNarrow(await searchParams, NAMES);
+  const { narrow, unreadable: unread } = readNarrow(await searchParams, NAMES);
+  // Values that can each be read may still name a list that no sentence describes.
+  const unreadable = unread.length > 0 ? unread : undescribed(narrow);
   const found = await apiGet<ConformanceResult>(`/api/v1/conformance-results/${encodeURIComponent(id)}`);
   if (found.kind === "not_found") notFound();
   if (found.kind === "unreachable") {
@@ -74,6 +76,8 @@ export default async function ConformanceCasesPage({
   const query = new URLSearchParams(narrow).toString();
   const path = `/api/v1/conformance-results/${result.id}/cases${query ? `?${query}` : ""}`;
   const narrowed = Object.keys(narrow).length > 0;
+  // An activity is named only above a list that has loaded: the table says the sentence then.
+  const named = narrow.activity !== undefined;
   return (
     <div className={ui.stack}>
       <ResultHead result={result} title="Cases" back={resultHref(result.id)} backWords="Back to the result">
@@ -81,7 +85,7 @@ export default async function ConformanceCasesPage({
           <div className={ui.notice} role="alert">
             <p>This address cannot be read. Correct {unreadable.join(" and ")}</p>
           </div>
-        ) : (
+        ) : named ? null : (
           <p className={styles.answer}>{sentence(narrow)}</p>
         )}
         {unreadable.length > 0 || narrowed ? (
@@ -95,7 +99,7 @@ export default async function ConformanceCasesPage({
           <h2 id="case-rows" className={ui.visuallyHidden}>
             Case rows
           </h2>
-          <CasesTable key={path} resultId={result.id} path={path} />
+          <CasesTable key={path} resultId={result.id} path={path} title={named ? sentence(narrow) : undefined} />
         </section>
       ) : null}
     </div>

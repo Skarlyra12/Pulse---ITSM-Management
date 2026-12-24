@@ -67,14 +67,10 @@ export default async function FormPage({ params }: { params: Promise<{ id: strin
           {form.cost !== null ? (
             <>
               <p className={styles.answer}>
-                At least {count(form.cost)} {form.cost === 1 ? "change separates" : "changes separate"} these cases from
-                the model.
+                At least {count(form.cost)} {form.cost === 1 ? "change separates" : "changes separate"}{" "}
+                {form.cases === 1 ? "this case" : "these cases"} from the model.
               </p>
-              <FormAlignment
-                path={`${formPath}/alignment`}
-                number={form.number}
-                shared={form.instants.some((size) => size > 1)}
-              />
+              <FormAlignment path={`${formPath}/alignment`} number={form.number} instants={form.instants} />
             </>
           ) : form.not_listed !== null ? (
             <p className={styles.figures}>{notListedSentence(form.not_listed, budgets.alignment)}</p>

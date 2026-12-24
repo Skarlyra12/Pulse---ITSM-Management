@@ -65,12 +65,12 @@ export function FormsSection({ result, query }: { result: ConformanceResult; que
         ))}
       </ul>
       {narrow.limit_scope ? (
-        <p>Forms left out by the limit for {narrow.limit_scope === "form" ? "one form" : "all checks of this result"}</p>
+        <p>Undetermined forms: not checked, limit for {narrow.limit_scope === "form" ? "one form" : "all checks"}</p>
       ) : null}
       {narrow.not_listed ? (
         <p>
-          Deviating forms left out by the limit for{" "}
-          {narrow.not_listed === "form" ? "one explanation" : "all explanations of this result"}
+          Deviating forms whose deviations are not listed: limit for{" "}
+          {narrow.not_listed === "form" ? "one explanation" : "all explanations"}
         </p>
       ) : null}
       {readable ? (

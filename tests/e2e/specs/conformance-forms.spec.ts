@@ -9,8 +9,10 @@ import { checkConformance, importCsv, importModel, removeDataset, removeModel, s
 // The numbers are those of datasets/synthetic/itsm-noisy/conformance-truth.json and of the
 // API's recorded answers for this log.
 //
-// These pages only read, and the read-only demo serves every read: there is no refusal to
-// show on them, so demo mode is not exercised here.
+// The read-only demo is not reached: it is a setting of the API process (PULSE_MODE=demo),
+// which a suite cannot switch without restarting the shared stack, and it differs only in
+// refusing writes. These pages send none, which the walks assert for the browser's own
+// requests, so there is no refusal that an answer given in the browser could stand for.
 //
 // Answered in the browser, because the server cannot be made to fail: the lists that do not
 // load. Not covered here: a form that a limit left unchecked or unexplained, a case without a
@@ -79,8 +81,26 @@ const narrowing = (page: Page, words: string) =>
   page.getByRole("list", { name: "Narrow the forms" }).getByRole("link", { name: new RegExp(`^${words}: `) });
 const listed = (page: Page, name: string) => page.getByRole("list", { name, exact: true }).getByRole("listitem");
 
-test("from the result to a form, its alignment, its cases, one case and its records", async ({ page, context }) => {
+/** The requests of a page that are not reads; the demo would refuse each of them. */
+function writes(page: Page): string[] {
+  const sent: string[] = [];
+  page.on("request", (request) => {
+    if (request.method() !== "GET") sent.push(`${request.method()} ${request.url()}`);
+  });
+  return sent;
+}
+
+/** A copied link opens the same view. */
+async function copied(page: Page, shows: (copy: Page) => Promise<void>) {
+  const copy = await page.context().newPage();
+  await copy.goto(page.url());
+  await shows(copy);
+  await copy.close();
+}
+
+test("from the result to a form, its alignment, its cases, one case and its records", async ({ page }) => {
   test.setTimeout(240_000);
+  const sent = writes(page);
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(`/conformance/${resultId}`);
   await expect(narrowing(page, "All forms")).toHaveText("All forms: 34");
@@ -93,12 +113,10 @@ test("from the result to a form, its alignment, its cases, one case and its reco
   await expect(page.getByText(INSTANTS)).toBeVisible();
   await audit(page, "conformance-forms-deviating");
 
-  // A copied link opens the same view.
-  const copy = await context.newPage();
-  await copy.goto(page.url());
-  await expect(copy.getByRole("row")).toHaveCount(23);
-  await expect(narrowing(copy, "Deviating")).toHaveAttribute("aria-current", "page");
-  await copy.close();
+  await copied(page, async (copy) => {
+    await expect(copy.getByRole("row")).toHaveCount(23);
+    await expect(narrowing(copy, "Deviating")).toHaveAttribute("aria-current", "page");
+  });
 
   await press(page, page.getByRole("rowheader").getByRole("link", { name: "26", exact: true }));
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Form 26");
@@ -106,17 +124,36 @@ test("from the result to a form, its alignment, its cases, one case and its reco
   await expect(page.getByText("At least 1 change separates these cases from the model.")).toBeVisible();
   await expect(page.getByText(EXPLANATION)).toBeVisible();
   await expect(page.getByText(SHARED)).toHaveCount(0);
+  await expect(listed(page, "Alignment of form 26")).toHaveText([
+    "Register incident",
+    "Categorise",
+    "Assign to group",
+    "Resolve",
+    "missing: Close",
+  ]);
+  await copied(page, async (copy) => {
+    await expect(copy.getByRole("heading", { level: 1 })).toHaveText("Form 26");
+    await expect(listed(copy, "Alignment of form 26")).toHaveCount(5);
+  });
   await audit(page, "conformance-form");
 
   await press(page, page.getByRole("link", { name: "3", exact: true }));
   await expect(page.getByText("Cases of form 26", { exact: true })).toBeVisible();
   await expect(page.getByRole("row")).toHaveCount(4);
+  await copied(page, async (copy) => {
+    await expect(copy.getByText("Cases of form 26", { exact: true })).toBeVisible();
+    await expect(copy.getByRole("row")).toHaveCount(4);
+  });
   await audit(page, "conformance-cases-of-form");
 
   await press(page, page.getByRole("link", { name: "INC-000014", exact: true }));
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Case INC-000014");
   await expect(listed(page, "Deviations of this case")).toHaveText([/^missing: Close, after record \d+$/]);
   await expect(page.getByText("it does not show that the work itself went wrong")).toBeVisible();
+  await copied(page, async (copy) => {
+    await expect(copy.getByRole("heading", { level: 1 })).toHaveText("Case INC-000014");
+    await expect(listed(copy, "Deviations of this case")).toHaveCount(1);
+  });
   await audit(page, "conformance-case");
 
   // A case with two deviations: the records are those of its events.
@@ -137,10 +174,12 @@ test("from the result to a form, its alignment, its cases, one case and its reco
   await expect(page.getByText("This form has several possible orders. The check counted 2 pairs.")).toBeVisible();
   await expect(page.getByText(SHARED)).toBeVisible();
   await audit(page, "conformance-form-several-orders");
+  expect(sent).toEqual([]);
 });
 
 test("from the result to the activities and the cases behind one activity", async ({ page }) => {
   test.setTimeout(180_000);
+  const sent = writes(page);
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(`/conformance/${resultId}`);
   await press(page, page.getByRole("link", { name: "Deviations by activity" }));
@@ -158,6 +197,7 @@ test("from the result to the activities and the cases behind one activity", asyn
   await expect(page.getByText("Activities of the log that the model does not name")).toBeVisible();
   await expect(page.getByText("No activities")).toBeVisible();
   await audit(page, "conformance-activities-none");
+  expect(sent).toEqual([]);
 });
 
 test("unreadable addresses, what does not exist and lists that did not load", async ({ page }) => {

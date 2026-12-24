@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { CaseDeviations } from "@/components/conformance/CaseDeviations";
-import { byInstant, FormLine } from "@/components/conformance/FormLine";
+import { firstInstants, FormLine } from "@/components/conformance/FormLine";
 import { ResultHead } from "@/components/conformance/ResultHead";
 import { WhatAVerdictSays } from "@/components/conformance/VerdictSummary";
 import styles from "@/components/conformance/conformance.module.css";
@@ -66,6 +66,9 @@ export default async function ConformanceCasePage({
   }
   const form = row.form;
   const shared = form?.instants.some((size) => size > 1) ?? false;
+  // This page shows every step that the list of cases carries.
+  const groups = form ? firstInstants(form.first_steps, form.instants, form.first_steps.length) : [];
+  const shown = groups.reduce((sum, group) => sum + group.length, 0);
   return (
     <div className={ui.stack}>
       <ResultHead result={result} title={`Case ${row.case_id}`} {...back}>
@@ -99,8 +102,8 @@ export default async function ConformanceCasePage({
           {shared ? <p className={ui.meta}>{STEPS_AT_ONE_INSTANT}</p> : null}
           <FormLine
             label={`Steps of case ${row.case_id}`}
-            groups={byInstant(form.first_steps, form.instants)}
-            hidden={form.step_count - form.first_steps.length}
+            groups={groups}
+            hidden={form.step_count - shown}
             moreHref={formHref(result.id, form.number)}
           />
         </section>

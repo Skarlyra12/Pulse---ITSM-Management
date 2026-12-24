@@ -2,6 +2,7 @@
 
 import type { ConformanceResultSummary, ReferenceModel, ReferenceModelProblem } from "./api";
 import { count, counted } from "./format";
+import { ordinal } from "./variants";
 
 // --- addresses -------------------------------------------------------------------------------
 
@@ -71,6 +72,33 @@ export function readNarrow(query: AddressQuery, names: readonly string[]) {
     unreadable.push(query.kind === undefined ? "kind" : "activity");
   }
   return { narrow, unreadable };
+}
+
+/**
+ * The controls of a cases address whose combination no sentence describes. A sentence says
+ * one narrowing by verdict, one by form or one by activity, or two of these joined; the two
+ * narrowings by other events stand alone.
+ */
+export function undescribed(narrow: Record<string, string>): string[] {
+  const has = (...names: string[]) => names.filter((name) => narrow[name] !== undefined);
+  const { verdict, reason } = narrow;
+  const byVerdict = has("verdict", "reason", "limit_scope", "may_be_incomplete", "not_listed");
+  // The verdict that each of the other parameters belongs to.
+  const implied = [
+    ...has("reason", "limit_scope").map(() => "undetermined"),
+    ...has("may_be_incomplete", "not_listed").map(() => "deviating"),
+  ];
+  const clash =
+    implied.some((other) => other !== (verdict ?? implied[0])) ||
+    (reason === "order" && narrow.limit_scope !== undefined) ||
+    (narrow.may_be_incomplete !== undefined && narrow.not_listed !== undefined);
+  const byActivity = has("activity", "kind");
+  const groups = [byVerdict, has("form"), byActivity].filter((group) => group.length > 0);
+  let named: string[] = [];
+  if (narrow.with_other_events !== undefined && Object.keys(narrow).length > 1) named = Object.keys(narrow);
+  else if (clash) named = byVerdict;
+  else if (groups.length > 2) named = groups.flat();
+  return named.map((name) => CONTROLS[name] ?? name);
 }
 
 // --- words -----------------------------------------------------------------------------------
@@ -183,7 +211,7 @@ export function deviationSentences(moves: Move[], complete: boolean): { place: n
       if (move.kind === "extra") {
         const repeated = (total.get(move.activity) ?? 0) > 1;
         if (!repeated && !complete) return;
-        const which = ORDINALS[times - 1] ?? `${times}th`;
+        const which = ORDINALS[times - 1] ?? ordinal(times);
         found.push({ place: move.place, words: `extra: ${repeated ? `the ${which} ` : ""}${move.activity}` });
       }
       return;

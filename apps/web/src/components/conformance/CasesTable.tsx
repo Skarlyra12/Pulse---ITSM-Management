@@ -17,13 +17,23 @@ import styles from "./conformance.module.css";
 const PAGE_SIZE = 100;
 const SHOWN_STEPS = 12;
 
-export function CasesTable({ resultId, path }: { resultId: string; path: string }) {
+// The API's title for a name that the result does not have; the hook keeps no problem type.
+const UNKNOWN_ACTIVITY = "Activity not in the result";
+
+/** `title` is a sentence that may be said only once the list has loaded. */
+export function CasesTable({ resultId, path, title }: { resultId: string; path: string; title?: string }) {
   const page = usePaged<ConformanceCase>(path, PAGE_SIZE);
   if (page.error && page.items.length === 0) {
+    if (title !== undefined && page.error.startsWith(UNKNOWN_ACTIVITY)) {
+      return <p className={ui.summary}>This result has no such activity</p>;
+    }
     return <ListFailure what="The cases" error={page.error} loading={page.loading} onRetry={page.loadMore} />;
   }
   return (
     <>
+      {title !== undefined && (!page.loading || page.items.length > 0) ? (
+        <p className={styles.answer}>{title}</p>
+      ) : null}
       {page.items.some((row) => row.form?.instants.some((size) => size > 1)) ? (
         <p className={ui.meta}>{STEPS_AT_ONE_INSTANT}</p>
       ) : null}

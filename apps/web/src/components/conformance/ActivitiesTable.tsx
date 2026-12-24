@@ -35,13 +35,13 @@ export function ActivitiesTable({ resultId, path }: { resultId: string; path: st
                   Extra
                 </th>
                 <th scope="col" className={ui.numeric}>
-                  Cases with an extra
+                  Cases with an extra step
                 </th>
                 <th scope="col" className={ui.numeric}>
                   Missing
                 </th>
                 <th scope="col" className={ui.numeric}>
-                  Cases with a missing
+                  Cases with a missing step
                 </th>
                 <th scope="col">Note</th>
               </tr>

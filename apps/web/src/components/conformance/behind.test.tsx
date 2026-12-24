@@ -11,7 +11,9 @@ import CasePage from "@/app/conformance/[id]/case/page";
 import CasesPage from "@/app/conformance/[id]/cases/page";
 import FormPage from "@/app/conformance/[id]/forms/[number]/page";
 import { CaseDeviations } from "@/components/conformance/CaseDeviations";
-import { AlignmentLine } from "@/components/conformance/FormLine";
+import { FormAlignment } from "@/components/conformance/FormAlignment";
+import { AlignmentLine, firstInstants, FormLine } from "@/components/conformance/FormLine";
+import { FormsTable } from "@/components/conformance/FormsTable";
 import { apiGet } from "@/lib/api";
 import { ApiProblem, callApi } from "@/lib/client";
 import {
@@ -56,6 +58,7 @@ import uncheckedForm from "@/test/conformance/form-unchecked-form.json";
 import uncheckedResult from "@/test/conformance/form-unchecked-result.json";
 import orderSteps from "@/test/conformance/form-undetermined-order-steps.json";
 import orderForm from "@/test/conformance/form-undetermined-order.json";
+import notCurrent from "@/test/conformance/result-not-current.json";
 import populations from "@/test/conformance/result-populations.json";
 import smallBudgets from "@/test/conformance/result-small-budgets.json";
 import caseDeviations from "@/test/conformance/case-deviations.json";
@@ -175,7 +178,7 @@ describe("one form", () => {
     expect(screen.getByText(STEPS_AT_ONE_INSTANT)).toBeTruthy();
     expect(screen.getByText(ONE_EXPLANATION)).toBeTruthy();
     expect(screen.getByText(SHARED_INSTANT)).toBeTruthy();
-    expect(plain(region("Alignment"))).toContain("At least 2 changes separate these cases from the model.");
+    expect(plain(region("Alignment"))).toContain("At least 2 changes separate this case from the model.");
   });
 
   it.each([
@@ -278,6 +281,9 @@ describe("one form", () => {
     await show(form, lists(form.number, formSteps, moves));
     await screen.findByRole("list", { name: `Alignment of form ${form.number}` });
     expect(items(`Deviations of form ${form.number}`)).toEqual([onForm]);
+    expect(plain(region("Alignment"))).toContain(
+      `At least 1 change separates ${form.cases === 1 ? "this case" : "these cases"} from the model.`,
+    );
     expect(screen.getByText(ONE_EXPLANATION)).toBeTruthy();
     expect(screen.queryByText(SHARED_INSTANT) !== null).toBe(shared);
     if (shared) {
@@ -316,6 +322,15 @@ describe("the activities of a result", () => {
     await show();
     const rows = within(await screen.findByRole("table")).getAllByRole("row");
     expect(rows).toHaveLength(9);
+    expect([...rows[0]!.children].map((cell) => cell.textContent)).toEqual([
+      "Activity",
+      "Steps",
+      "Extra",
+      "Cases with an extra step",
+      "Missing",
+      "Cases with a missing step",
+      "Note",
+    ]);
     expect([...rows[1]!.children].map((cell) => cell.textContent)).toEqual([
       "Assign to group",
       "100",
@@ -376,14 +391,17 @@ describe("the cases of a result", () => {
 
   it("lists each case with its verdict, deviations and line", async () => {
     await show();
-    const table = await screen.findByRole("table");
-    const first = firstCases.items[0]!;
-    const row = within(table).getAllByRole("row")[1]!;
-    expect(row.children[0]!.textContent).toBe(first.case_id);
-    expect(row.children[1]!.textContent).toBe(verdictLabel(first as never));
-    expect(within(row).getByRole("link", { name: first.case_id }).getAttribute("href")).toBe(
-      `${at}/case?case=${first.case_id}`,
-    );
+    const row = within(await screen.findByRole("table")).getAllByRole("row")[1]!;
+    expect([...row.children].slice(0, 3).map((cell) => cell.textContent)).toEqual([
+      "INC-000001",
+      "Deviating, cannot be completed",
+      "Deviations1",
+    ]);
+    expect(items("Steps of case INC-000001")).toEqual(["Categorise", "Assign to group", "Resolve", "Close"]);
+    expect(hrefs(row)).toEqual([
+      ["INC-000001", `${at}/case?case=INC-000001`],
+      ["1", `${at}/case?case=INC-000001`],
+    ]);
     expect(screen.getByText("All cases")).toBeTruthy();
   });
 
@@ -445,9 +463,12 @@ describe("the cases of a result", () => {
     [{ activity: "Resolve", kind: "extra" }, "Cases with an extra Resolve"],
     [{ activity: "Close", kind: "missing" }, "Cases with a missing Close"],
     [{ verdict: "deviating", form: "26" }, "Deviating cases of form 26"],
+    [{ verdict: "deviating", activity: "Close", kind: "missing" }, "Deviating cases with a missing Close"],
+    [{ form: "26", activity: "Resolve", kind: "extra" }, "Cases of form 26 with an extra Resolve"],
+    [{ with_other_events: "false" }, "Cases whose events are all completed activities"],
   ] as [Record<string, string>, string][])("says the narrowing %o in one sentence", async (query, said) => {
     await show(query, `${new URLSearchParams(query)}&`);
-    expect(screen.getByText(said)).toBeTruthy();
+    expect(await screen.findByText(said)).toBeTruthy();
     expect(await screen.findByRole("table")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Show all cases" }).getAttribute("href")).toBe(`${at}/cases`);
   });
@@ -457,6 +478,13 @@ describe("the cases of a result", () => {
     [{ kind: "extra" }, "activity"],
     [{ form: "private" }, "form"],
     [{ verdict: ["a", "b"] }, "verdict"],
+    // Each value can be read, and no sentence describes the list they would name.
+    [{ may_be_incomplete: "true", not_listed: "form" }, "mark and not listed"],
+    [{ reason: "order", limit_scope: "form" }, "reason and limit scope"],
+    [{ verdict: "conforming", reason: "order" }, "verdict and reason"],
+    [{ reason: "order", may_be_incomplete: "true" }, "reason and mark"],
+    [{ verdict: "deviating", with_other_events: "true" }, "verdict and other events"],
+    [{ verdict: "deviating", form: "26", activity: "private", kind: "extra" }, "verdict and form and activity and kind"],
   ] as [Record<string, string | string[]>, string][])(
     "loads nothing for %o, and does not repeat it",
     async (query, control) => {
@@ -465,6 +493,46 @@ describe("the cases of a result", () => {
       expect(callApi).not.toHaveBeenCalled();
     },
   );
+
+  const narrowedByActivity = async () => {
+    render(
+      await CasesPage({
+        params: params({ id: result.id }),
+        searchParams: params({ activity: "private", kind: "extra" }),
+      }),
+    );
+  };
+
+  it("says that the result has no such activity, and does not repeat the name", async () => {
+    answer({ [base]: result });
+    // The problem of the API for such a name, constructed here: no recording holds it.
+    vi.mocked(callApi).mockRejectedValue(
+      new ApiProblem(
+        422,
+        "Activity not in the result",
+        "Unknown activity names given: 1. An activity has to be one of this result.",
+        "urn:pulse:problem:unknown-activity",
+        "r",
+      ),
+    );
+    await narrowedByActivity();
+    expect(await screen.findByText("This result has no such activity")).toBeTruthy();
+    expect(document.body.textContent).not.toContain("private");
+    expect(screen.queryByRole("table")).toBeNull();
+  });
+
+  it("names no activity above a list that is loading or did not load", async () => {
+    answer({ [base]: result });
+    vi.mocked(callApi).mockReturnValue(new Promise(() => {}));
+    await narrowedByActivity();
+    expect(screen.getByText("Loading")).toBeTruthy();
+    expect(document.body.textContent).not.toContain("private");
+    cleanup();
+    answer({ [base]: result });
+    await narrowedByActivity();
+    expect(await screen.findByText("The cases could not be loaded: Query timeout")).toBeTruthy();
+    expect(document.body.textContent).not.toContain("private");
+  });
 
   it("says that there are none only when the list loaded empty", async () => {
     await show({ form: "99" }, "form=99&", caseUnknown);
@@ -535,8 +603,154 @@ describe("one case", () => {
   });
 
   it("marks a result of an earlier version", async () => {
-    await show(oneCase, caseDeviations, { ...result, current: false });
+    const path = `/api/v1/conformance-results/${notCurrent.id}`;
+    answer({ [path]: notCurrent, [`${path}/cases?case_id=${id}`]: oneCase });
+    render(await CasePage({ params: params({ id: notCurrent.id }), searchParams: params({ case: id }) }));
     expect(screen.getByText(/from an earlier version of this code/)).toBeTruthy();
+  });
+
+  /** A page of one recorded row, shown as its case. */
+  const showRow = async (row: { case_id: string }) => {
+    await show({ items: [row], next_cursor: null }, caseDeviations, result, row.case_id);
+  };
+
+  it("says under the deviations that steps share an instant, when the form has such steps", async () => {
+    // The recorded row of a form with two steps at one instant, beside the recorded
+    // deviations of another case.
+    const row = firstCases.items[2]!;
+    await showRow(row);
+    expect(await screen.findByRole("list", { name: "Deviations of this case" })).toBeTruthy();
+    expect(screen.getByText(SHARED_INSTANT)).toBeTruthy();
+    expect(screen.getByText(STEPS_AT_ONE_INSTANT)).toBeTruthy();
+  });
+
+  it.each([
+    ["order not recorded", secondCases.items[2]!, "Undetermined, order not recorded"],
+    ["the limit for one form", limitForm.items[0]!, "Undetermined, not checked: limit for one form"],
+    ["the limit for all checks", limitResult.items[0]!, "Undetermined, not checked: limit for all checks"],
+  ])("shows no explanation and no deviations for a case undetermined by %s", async (_, row, label) => {
+    await showRow(row);
+    expect(screen.getByText(label)).toBeTruthy();
+    expect(screen.getByText("The log does not decide.")).toBeTruthy();
+    expect(screen.queryByRole("region", { name: "Deviations" })).toBeNull();
+    expect(screen.queryByText(ONE_EXPLANATION)).toBeNull();
+    expect(callApi).not.toHaveBeenCalled();
+  });
+
+  it("shows loading until the deviations arrive", async () => {
+    answer({ [base]: result, [`${base}/cases?case_id=${id}`]: oneCase });
+    vi.mocked(callApi).mockReturnValue(new Promise(() => {}));
+    render(await CasePage({ params: params({ id: result.id }), searchParams: params({ case: id }) }));
+    expect(within(region("Deviations")).getByText("Loading")).toBeTruthy();
+    expect(screen.queryByText("No deviations")).toBeNull();
+  });
+});
+
+describe("the states of the pages behind a result", () => {
+  const pages = [
+    ["activities", ActivitiesPage, "The activities cannot be shown while the API is unavailable"],
+    ["cases", CasesPage, "The cases cannot be shown while the API is unavailable"],
+    ["one case", CasePage, "The case cannot be shown while the API is unavailable"],
+  ] as const;
+  const open = (page: (typeof pages)[number][1]) =>
+    page({ params: params({ id: result.id }), searchParams: params({ case: "INC-000001" }) });
+
+  it.each(pages)("says that %s cannot be shown while the API is unavailable", async (_, page, said) => {
+    answer({});
+    render(await open(page));
+    expect(screen.getByText(said)).toBeTruthy();
+    expect(callApi).not.toHaveBeenCalled();
+  });
+
+  it.each(pages)("is not found for %s when the result is gone", async (_, page) => {
+    vi.mocked(apiGet).mockResolvedValue({ kind: "not_found" });
+    await expect(open(page)).rejects.toThrow("not found");
+  });
+
+  it("says that a case cannot be shown when only its row does not arrive", async () => {
+    answer({ [base]: result });
+    render(await open(CasePage));
+    expect(screen.getByText("The case cannot be shown while the API is unavailable")).toBeTruthy();
+  });
+
+  it.each(pages.slice(0, 2))("shows loading until %s arrive", async (_, page) => {
+    answer({ [base]: result });
+    vi.mocked(callApi).mockReturnValue(new Promise(() => {}));
+    render(await open(page));
+    expect(screen.getByText("Loading")).toBeTruthy();
+    expect(screen.queryByRole("table")).toBeNull();
+  });
+});
+
+describe("an instant is whole in every line", () => {
+  // Lines written by hand: the rule of the two pure pieces.
+  const names = Array.from({ length: 30 }, (_, index) => `S${index + 1}`);
+  const singles = (size: number) => Array<number>(size).fill(1);
+
+  it("ends a shortened line before an instant that does not fit whole", () => {
+    // Steps 30 to 32 share an instant, and the list carries 30 names.
+    expect(firstInstants(names, [...singles(29), 3], 30)).toHaveLength(29);
+    // Steps 11 to 13 share an instant, and the table shows 12.
+    expect(firstInstants(names, [...singles(10), 3, ...singles(17)], 12)).toHaveLength(10);
+    // Two that fit exactly.
+    expect(firstInstants(names, [...singles(10), 2, ...singles(18)], 12).at(-1)).toEqual(["S11", "S12"]);
+  });
+
+  it("shows a first instant that alone is longer than the cut, whole", () => {
+    expect(firstInstants(names, [14, ...singles(16)], 12)).toEqual([names.slice(0, 14)]);
+    // Longer than the names that the list carries: no part of it is shown.
+    expect(firstInstants(names, [31, 1], 12)).toEqual([]);
+  });
+
+  it("counts the steps that are not shown", () => {
+    const groups = firstInstants(names, [...singles(10), 3, ...singles(17)], 12);
+    render(<FormLine label="Line" groups={groups} hidden={30 - 10} moreHref="/form" />);
+    expect(items("Line")).toEqual([...names.slice(0, 10), "and 20 more"]);
+  });
+
+  it("holds back an instant that the next page of moves completes", async () => {
+    // Two pages written by hand: the boundary falls inside the second instant, which also
+    // holds a missing step.
+    const move = (place: number, kind: "synchronous" | "missing", activity: string, instant: number | null) => ({
+      place,
+      kind,
+      activity,
+      instant,
+    });
+    answer(
+      {},
+      {
+        "/a?limit=500": {
+          items: [
+            move(1, "synchronous", "Open", 1),
+            move(2, "synchronous", "B", 2),
+            move(3, "missing", "Check", null),
+          ],
+          next_cursor: "c",
+        },
+        "/a?limit=500&cursor=c": {
+          items: [move(4, "synchronous", "A", 2), move(5, "synchronous", "Close", 3)],
+          next_cursor: null,
+        },
+      },
+    );
+    render(<FormAlignment path="/a" number={1} instants={[1, 2, 1]} />);
+    const more = await screen.findByRole("button", { name: "Load 500 more" });
+    expect(items("Alignment of form 1")).toEqual(["Open"]);
+    await userEvent.click(more);
+    expect(await screen.findByText("5 shown · end of list")).toBeTruthy();
+    expect(items("Alignment of form 1")).toEqual(["Open", "A + B + missing: Check at the same instant", "Close"]);
+  });
+
+  it("says in the forms table which limit left a form without listed deviations", async () => {
+    // A page composed of two recorded forms.
+    answer({}, { "/f?limit=50": { items: [formOverOne, notListedForm], next_cursor: null } });
+    render(<FormsTable resultId="r" path="/f" />);
+    const rows = within(await screen.findByRole("table")).getAllByRole("row");
+    expect(rows.slice(1).map((line) => line.lastElementChild!.textContent)).toEqual([
+      "Deviationsnot listed: limit for one explanation",
+      "Deviationsnot listed: limit for all explanations",
+    ]);
   });
 });
 
@@ -610,6 +824,14 @@ describe("the words of a verdict", () => {
     expect(
       words([move(1, "synchronous", "B", 1), move(2, "missing", "X", null), move(3, "synchronous", "A", 1)]),
     ).toEqual(["missing: X, among A + B"]);
+  });
+
+  it("gives an ordinal from ten on its English ending", () => {
+    const many = Array.from({ length: 101 }, (_, index) => move(index + 1, "extra", "Work", index + 1));
+    const said = words(many);
+    expect([11, 12, 13, 21, 22, 23, 101].map((times) => said[times - 1])).toEqual(
+      ["11th", "12th", "13th", "21st", "22nd", "23rd", "101st"].map((which) => `extra: the ${which} Work`),
+    );
   });
 
   it("waits for the next page before it places a step", () => {

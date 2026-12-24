@@ -379,10 +379,18 @@ describe("the result page", () => {
 
   it("says the scope of a limit that the forms were narrowed to", async () => {
     await renderPage(ok(limited), undefined, { not_listed: "result" });
-    expect(screen.getByText("Deviating forms left out by the limit for all explanations of this result")).toBeTruthy();
+    expect(
+      screen.getByText("Deviating forms whose deviations are not listed: limit for all explanations"),
+    ).toBeTruthy();
+    cleanup();
+    await renderPage(ok(limited), undefined, { not_listed: "form" });
+    expect(screen.getByText("Deviating forms whose deviations are not listed: limit for one explanation")).toBeTruthy();
     cleanup();
     await renderPage(ok(limited), undefined, { reason: "limit", limit_scope: "form" });
-    expect(screen.getByText("Forms left out by the limit for one form")).toBeTruthy();
+    expect(screen.getByText("Undetermined forms: not checked, limit for one form")).toBeTruthy();
+    cleanup();
+    await renderPage(ok(limited), undefined, { reason: "limit", limit_scope: "result" });
+    expect(screen.getByText("Undetermined forms: not checked, limit for all checks")).toBeTruthy();
   });
 
   it("shows a message while the API is unavailable, and is not found for a deleted dataset", async () => {

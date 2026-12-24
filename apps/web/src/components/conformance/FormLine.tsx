@@ -21,15 +21,19 @@ export function byInstant<T>(steps: T[], instants: number[]): T[][] {
   return groups;
 }
 
-/** The whole instants that reach `limit` steps, from the names of a form that a list carries. */
+/**
+ * A shortened line, from the names that a list carries: it ends before an instant that does
+ * not fit whole in `limit` steps, never inside it. A first instant that alone is longer than
+ * `limit` is shown whole, since a line must show something. An instant that the names do not
+ * carry whole is never shown.
+ */
 export function firstInstants(steps: string[], instants: number[], limit: number): string[][] {
   const shown: string[][] = [];
   let count = 0;
-  for (const [index, group] of byInstant(steps, instants).entries()) {
-    // Never a part of an instant, unless the first one alone is longer than the names carried.
-    if (count >= limit || (index > 0 && group.length < instants[index]!)) break;
-    shown.push(group);
-    count += group.length;
+  for (const size of instants) {
+    if (count + size > steps.length || (count > 0 && count + size > limit)) break;
+    shown.push(steps.slice(count, count + size));
+    count += size;
   }
   return shown;
 }
