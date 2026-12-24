@@ -140,9 +140,7 @@ def test_there_is_a_noisy_log_for_each_scenario() -> None:
 
 
 @pytest.mark.parametrize("directory", NOISY, ids=lambda path: path.name)
-def test_committed_noisy_datasets_regenerate_byte_for_byte(
-    directory: Path, tmp_path: Path
-) -> None:
+def test_committed_noisy_datasets_regenerate_byte_for_byte(directory: Path, tmp_path: Path) -> None:
     manifest = json.loads((directory / "manifest.json").read_text())
     again = tmp_path / directory.name
     arguments = ["--scenario", manifest["scenario"], "--cases", str(manifest["cases"])]
