@@ -1,0 +1,5 @@
+{
+ "description": "The ITSM model has 9 states and 10 built states: a limit of 9 refuses it.",
+ "limits": {"max_bytes": 262144, "max_blocks": 1000, "max_depth": 32, "max_states": 9, "max_field_length": 4096},
+ "refused": {"rule": "too_many_states", "limit": 9, "exceeded": "built_states", "count": null, "position": null}
+}

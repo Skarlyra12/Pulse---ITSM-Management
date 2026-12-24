@@ -1,0 +1,7 @@
+{"format": "pulse-process-model", "version": 1, "name": "Incident management",
+ "model": {"sequence": [
+   {"activity": "Register incident"}, {"activity": "Categorise"}, {"activity": "Assign to group"},
+   {"optional": {"repeat": {"activity": "Reassign"}}}, {"optional": {"activity": "Escalate"}},
+   {"activity": "Resolve"},
+   {"optional": {"sequence": [{"activity": "Reopen"}, {"activity": "Resolve"}]}},
+   {"activity": "Close"}]}}

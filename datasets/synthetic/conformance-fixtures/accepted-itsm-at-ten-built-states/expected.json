@@ -1,0 +1,44 @@
+{
+ "description": "The ITSM model at exactly its number of built states.",
+ "limits": {"max_bytes": 262144, "max_blocks": 1000, "max_depth": 32, "max_states": 10, "max_field_length": 4096},
+ "model": {
+  "name": "Incident management",
+  "format_version": 1,
+  "document": "{\"format\":\"pulse-process-model\",\"model\":{\"sequence\":[{\"activity\":\"Register incident\"},{\"activity\":\"Categorise\"},{\"activity\":\"Assign to group\"},{\"optional\":{\"repeat\":{\"activity\":\"Reassign\"}}},{\"optional\":{\"activity\":\"Escalate\"}},{\"activity\":\"Resolve\"},{\"optional\":{\"sequence\":[{\"activity\":\"Reopen\"},{\"activity\":\"Resolve\"}]}},{\"activity\":\"Close\"}]},\"version\":1}",
+  "blocks": 15,
+  "activities": 8,
+  "states": 9,
+  "shortest_run": 5,
+  "letters": {"G": "Register incident", "C": "Categorise", "A": "Assign to group", "R": "Reassign", "E": "Escalate", "V": "Resolve", "O": "Reopen", "K": "Close"},
+  "built_states": [
+   "G·C·A·{ε | R·R*}·{ε | E}·V·{ε | O·V}·K",
+   "C·A·{ε | R·R*}·{ε | E}·V·{ε | O·V}·K",
+   "A·{ε | R·R*}·{ε | E}·V·{ε | O·V}·K",
+   "{ε | R·R*}·{ε | E}·V·{ε | O·V}·K",
+   "R*·{ε | E}·V·{ε | O·V}·K",
+   "V·{ε | O·V}·K",
+   "{ε | O·V}·K",
+   "V·K",
+   "K",
+   "ε"
+  ],
+  "transitions": [
+   [0, "G", 1], [1, "C", 2], [2, "A", 3],
+   [3, "R", 4], [3, "E", 5], [3, "V", 6],
+   [4, "R", 4], [4, "E", 5], [4, "V", 6],
+   [5, "V", 6], [6, "O", 7], [6, "K", 9], [7, "V", 8], [8, "K", 9]
+  ],
+  "state_list": [
+   {"beginning": [], "built_states": [0], "may_end": false},
+   {"beginning": ["G"], "built_states": [1], "may_end": false},
+   {"beginning": ["G", "C"], "built_states": [2], "may_end": false},
+   {"beginning": ["G", "C", "A"], "built_states": [3, 4], "may_end": false},
+   {"beginning": ["G", "C", "A", "E"], "built_states": [5], "may_end": false},
+   {"beginning": ["G", "C", "A", "V"], "built_states": [6], "may_end": false},
+   {"beginning": ["G", "C", "A", "V", "O"], "built_states": [7], "may_end": false},
+   {"beginning": ["G", "C", "A", "V", "O", "V"], "built_states": [8], "may_end": false},
+   {"beginning": ["G", "C", "A", "V", "K"], "built_states": [9], "may_end": true}
+  ],
+  "a_shortest_run": ["G", "C", "A", "V", "K"]
+ }
+}

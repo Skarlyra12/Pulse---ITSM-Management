@@ -1,0 +1,17 @@
+{
+ "description": "A repeat of a sequence of two activities.",
+ "limits": {"max_bytes": 262144, "max_blocks": 1000, "max_depth": 32, "max_states": 10000, "max_field_length": 4096},
+ "model": {
+  "name": "x", "format_version": 1,
+  "document": "{\"format\":\"pulse-process-model\",\"model\":{\"repeat\":{\"sequence\":[{\"activity\":\"A\"},{\"activity\":\"B\"}]}},\"version\":1}",
+  "blocks": 4, "activities": 2, "states": 3, "shortest_run": 2,
+  "built_states": ["A·B·(A·B)*", "B·(A·B)*", "(A·B)*"],
+  "transitions": [[0, "A", 1], [1, "B", 2], [2, "A", 1]],
+  "state_list": [
+   {"beginning": [], "built_states": [0], "may_end": false},
+   {"beginning": ["A"], "built_states": [1], "may_end": false},
+   {"beginning": ["A", "B"], "built_states": [2], "may_end": true}
+  ],
+  "a_shortest_run": ["A", "B"]
+ }
+}
