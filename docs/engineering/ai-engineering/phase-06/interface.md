@@ -287,6 +287,31 @@ interface task; no number and no meaning changes).
   narrowings are joined in the order verdict, form, activity: "Deviating cases of form 26". On one form: "26 cases
   have this form", the number a link.
 
+**Made exact after the review of the second interface task** (coordinator, 2026-12-24; no number and no meaning
+changes).
+
+- *An instant is whole wherever a line is shortened or paged.* A shortened form line ends before an instant that
+  does not fit whole, never inside it, and "and *n* more" counts the steps that are not shown. A paged list of
+  steps or of moves holds back an instant whose last step or move may be on the next page, with everything after
+  it, until that page is loaded.
+- *Agreement in number:* "At least 1 change separates this case from the model." "At least *k* changes separate
+  these cases from the model." Ordinals from 10 take their English ending ("the 21st", "the 22nd", "the 23rd").
+- *The forms table narrowed by a limit,* one line under the links: "Undetermined forms: not checked, limit for one
+  form" or "…, limit for all checks"; "Deviating forms whose deviations are not listed: limit for one explanation"
+  or "…: limit for all explanations". The words are those of the cases list.
+- *The cases list:* "Cases whose events are all completed activities" for the narrowing that leaves out the cases
+  with other events. A narrowing is described only when it is one of the sentences of this specification or two
+  of them joined as above; any other combination of values is treated as an address that cannot be read, and the
+  message names the controls to correct. An activity is named in the sentence only when the list has loaded; when
+  the result has no such activity the page says "This result has no such activity" and does not repeat the name.
+- *The activities page.* Its title is "Activities"; narrowed: "Activities with a deviation", "Activities without a
+  deviation", "Activities of the log that the model does not name", "Activities that the model names",
+  "Activities of the model that the log never has", "Activities that the log has". Columns: Activity, Steps,
+  Extra, Cases with an extra step, Missing, Cases with a missing step, Note. The link to it from the forms section
+  is "Deviations by activity".
+- *Links back and out of a narrowing:* "Back to the result", "Back to the cases", "Show all cases", "Show all
+  activities".
+
 **Never.** An undetermined case is never counted or coloured as conforming. "Fits", "valid", "correct", "error" and
 "violation" are not used for a case; "deviation" is used only for an extra or missing step of a deviating case. A
 verdict is never shown by colour or an icon alone, and conforming is not green nor deviating red.
