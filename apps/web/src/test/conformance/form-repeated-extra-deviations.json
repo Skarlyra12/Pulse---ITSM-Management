@@ -1,0 +1,13 @@
+{
+  "items": [
+    {
+      "place": 6,
+      "kind": "extra",
+      "activity": "Close",
+      "record": 298,
+      "before_record": null,
+      "after_record": null
+    }
+  ],
+  "next_cursor": null
+}

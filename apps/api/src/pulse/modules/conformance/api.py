@@ -338,6 +338,10 @@ INVALID_PARAMETERS = {
     "description": "Parameters that cannot be combined (`invalid-conformance-request`), or an "
     "`activity` that the result does not have (`unknown-activity`).",
 }
+INVALID_FORM_PARAMETERS = {
+    "model": ProblemDetail,
+    "description": "Parameters that cannot be combined (`invalid-conformance-request`).",
+}
 
 
 def _int_key(cursor: str | None, scope: str) -> int | None:
@@ -432,7 +436,7 @@ class FormParameters:
     ),
     responses={
         status.HTTP_404_NOT_FOUND: NOT_FOUND,
-        status.HTTP_422_UNPROCESSABLE_CONTENT: INVALID_PARAMETERS,
+        status.HTTP_422_UNPROCESSABLE_CONTENT: INVALID_FORM_PARAMETERS,
     },
 )
 async def list_conformance_forms(

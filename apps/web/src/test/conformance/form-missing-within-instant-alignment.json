@@ -1,0 +1,23 @@
+{
+  "items": [
+    {
+      "place": 1,
+      "kind": "synchronous",
+      "activity": "Open",
+      "instant": 1
+    },
+    {
+      "place": 2,
+      "kind": "missing",
+      "activity": "Check",
+      "instant": null
+    },
+    {
+      "place": 3,
+      "kind": "synchronous",
+      "activity": "Close",
+      "instant": 1
+    }
+  ],
+  "next_cursor": null
+}

@@ -1,0 +1,13 @@
+{
+  "items": [
+    {
+      "place": 2,
+      "kind": "missing",
+      "activity": "Check",
+      "record": null,
+      "before_record": 1,
+      "after_record": 2
+    }
+  ],
+  "next_cursor": null
+}
