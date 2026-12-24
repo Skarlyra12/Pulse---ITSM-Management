@@ -1,0 +1,21 @@
+{
+  "items": [
+    {
+      "place": 34,
+      "kind": "extra",
+      "activity": "Escalate",
+      "record": 34,
+      "before_record": null,
+      "after_record": null
+    },
+    {
+      "place": 35,
+      "kind": "missing",
+      "activity": "Review",
+      "record": null,
+      "before_record": 34,
+      "after_record": 35
+    }
+  ],
+  "next_cursor": null
+}

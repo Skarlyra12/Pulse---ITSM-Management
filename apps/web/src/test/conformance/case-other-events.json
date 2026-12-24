@@ -1,0 +1,30 @@
+{
+  "items": [
+    {
+      "case_id": "1",
+      "form": {
+        "number": 1,
+        "step_count": 3,
+        "instants": [
+          1,
+          1,
+          1
+        ],
+        "first_steps": [
+          "Open",
+          "Work",
+          "Close"
+        ],
+        "cases": 1
+      },
+      "verdict": "conforming",
+      "reason": null,
+      "limit_scope": null,
+      "may_be_incomplete": null,
+      "cost": null,
+      "not_listed": null,
+      "other_events": 3
+    }
+  ],
+  "next_cursor": null
+}
