@@ -52,7 +52,7 @@ state. "Built states" and "transitions" are those of ADR-0044's construction:
 
 | Document | Blocks | Built states | Transitions | Time |
 | --- | --- | --- | --- | --- |
-| The three scenario models | 15, 25, 13 | 10, 9, 21 | 14, 12, 42 | under 0.001 s each |
+| The three scenario models | 15, 17, 13 | 10, 9, 21 | 14, 12, 42 | under 0.001 s each |
 | A choice of 999 activities | 1,000 | 2 | 999 | 0.18 s |
 | 13 single activities in parallel | 14 | 8,192 | 53,248 | 0.15 s |
 | 10 parallel branches that begin with the same activity | 31 | 6,144 | 33,280 | 1.15 s |
@@ -60,6 +60,9 @@ state. "Built states" and "transitions" are those of ADR-0044's construction:
 | 10 parallel choices of 98 activities each | 991 | 1,024 | 501,760 | 2.05 s |
 | 12 parallel choices of 80 activities each | 973 | 4,096 | 1,966,080 | 7.35 s |
 | 13 parallel choices of 75 activities each | 989 | 8,192 | 3,993,600 | 15.92 s |
+
+Corrected after G1: the order-to-cash block count read 25 and is 17 in the committed
+`datasets/synthetic/reference-models/o2c.json` (same runs). No limit, budget or target changes.
 
 The last three rows were built to the end, without the limits. **That table does not bound the import**, and the
 last review showed why: an instrument that tries every activity of the model in every built state does work that
