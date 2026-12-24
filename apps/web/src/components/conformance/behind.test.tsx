@@ -328,6 +328,13 @@ describe("one form", () => {
     expect(screen.getByText("The alignment could not be loaded: Query timeout")).toBeTruthy();
   });
 
+  it("says that the form cannot be shown while the API is unavailable", async () => {
+    answer({});
+    render(await FormPage({ params: params({ id: result.id, number: "1" }) }));
+    expect(screen.getByText("The form cannot be shown while the API is unavailable")).toBeTruthy();
+    expect(callApi).not.toHaveBeenCalled();
+  });
+
   it("is not found when the result or the form is gone", async () => {
     vi.mocked(apiGet).mockResolvedValue({ kind: "not_found" });
     await expect(FormPage({ params: params({ id: "r", number: "1" }) })).rejects.toThrow("not found");
@@ -647,10 +654,14 @@ describe("one case", () => {
     await open(result, cutCase, cutDeviations);
     expect(await screen.findByRole("list", { name: "Deviations of this case" })).toBeTruthy();
     const line = items("Steps of case 1");
-    expect(line).toHaveLength(29);
-    expect(line.at(-2)).toContain("Update");
-    expect(line.at(-1)).toBe("and 7 more");
-    expect(line.join(" ")).not.toMatch(/Approve|Assign|Notify/);
+    const ending = (times: number) => ({ 2: "nd", 3: "rd", 21: "st", 22: "nd", 23: "rd" })[times] ?? "th";
+    const updates = Array.from({ length: 26 }, (_, index) => index + 2);
+    expect(line).toEqual([
+      "Open",
+      "Update",
+      ...updates.map((times) => `Update (${times})${times}${ending(times)} time`),
+      "and 7 more",
+    ]);
     expect(items("Deviations of this case")).toEqual([
       "extra: Escalate, record 34",
       "missing: Review, between record 34 and record 35",
@@ -660,13 +671,30 @@ describe("one case", () => {
   });
 
   it.each([
-    [result, undeterminedOrder, "Undetermined, order not recorded"],
-    [smallBudgets, undeterminedForm, "Undetermined, not checked: limit for one form"],
-    [smallBudgets, undeterminedResult, "Undetermined, not checked: limit for all checks"],
-  ])("shows no explanation and no deviations for an undetermined case: %#", async (of, row, label) => {
+    [
+      result,
+      undeterminedOrder,
+      "Undetermined, order not recorded",
+      "Some orders of its same-instant steps are runs of the model and others are not. " +
+        "The log does not record which order it was.",
+    ],
+    [
+      smallBudgets,
+      undeterminedForm,
+      "Undetermined, not checked: limit for one form",
+      "The check of this form's orders needs more than the limit of 6 pairs.",
+    ],
+    [
+      smallBudgets,
+      undeterminedResult,
+      "Undetermined, not checked: limit for all checks",
+      "The limit for all checks of this result (40 pairs) was used up before this form.",
+    ],
+  ])("shows no explanation and no deviations for an undetermined case: %#", async (of, row, label, why) => {
     await open(of, row);
     expect(screen.getByText(label)).toBeTruthy();
     expect(screen.getByText("The log does not decide.")).toBeTruthy();
+    expect(screen.getByText(why)).toBeTruthy();
     expect(screen.queryByRole("region", { name: "Deviations" })).toBeNull();
     expect(screen.queryByText(ONE_EXPLANATION)).toBeNull();
     expect(callApi).not.toHaveBeenCalled();
@@ -869,6 +897,36 @@ describe("an instant is whole in every line", () => {
 });
 
 describe("the words of a verdict", () => {
+  // The other tests find these sentences by their constants: here each is written out, as the
+  // interface specification has it.
+  it("holds the four sentences as the specification writes them", () => {
+    expect(STEPS_AT_ONE_INSTANT).toBe(
+      "Steps joined by + were recorded at the same instant. Their order is not recorded.",
+    );
+    expect(ONE_EXPLANATION).toBe(
+      "This is one explanation with the fewest changes. Another can be equally short. The number of changes is " +
+        "exact; which step is named, and where a missing step is placed, follows a fixed rule.",
+    );
+    expect(SHARED_INSTANT).toBe(
+      "Steps recorded at the same instant are shown together. The explanation does not say in which order they " +
+        "happened: the log does not record it.",
+    );
+    expect(WHAT_A_VERDICT_SAYS).toBe(
+      "A verdict compares the recorded events with the model. A deviating case shows that the record and the " +
+        "model differ; it does not show that the work itself went wrong, because a step can happen without " +
+        "being recorded.",
+    );
+  });
+
+  it("holds the sentence of an extra step back while its instant is not on the line", () => {
+    const moves = [
+      { place: 1, kind: "synchronous" as const, activity: "Open", instant: 1 },
+      { place: 2, kind: "extra" as const, activity: "Work", instant: 2 },
+    ];
+    expect(deviationSentences(moves, false)).toEqual([]);
+    expect(deviationSentences(moves, true)).toEqual([{ place: 2, words: "extra: Work" }]);
+  });
+
   const check = { per_form: 6, per_result: 40 };
   const none = { reason: null, limit_scope: null, may_be_incomplete: null };
 

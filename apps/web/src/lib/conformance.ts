@@ -208,7 +208,8 @@ export function deviationSentences(moves: Move[], complete: boolean): { place: n
       const times = (seen.get(move.activity) ?? 0) + 1;
       seen.set(move.activity, times);
       previous = move.instant;
-      if (move.kind === "extra") {
+      // A step of the open instant is not on the line yet: its sentence waits with it.
+      if (move.kind === "extra" && (complete || move.instant !== open)) {
         const repeated = (total.get(move.activity) ?? 0) > 1;
         if (!repeated && !complete) return;
         const which = ORDINALS[times - 1] ?? ordinal(times);

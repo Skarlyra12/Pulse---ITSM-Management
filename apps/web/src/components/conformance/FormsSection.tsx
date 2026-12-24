@@ -1,7 +1,14 @@
 import Link from "next/link";
 
 import type { ConformanceResult } from "@/lib/api";
-import { activitiesHref, type AddressQuery, formsHref, readNarrow, resultHref } from "@/lib/conformance";
+import {
+  activitiesHref,
+  type AddressQuery,
+  formsHref,
+  readNarrow,
+  resultHref,
+  undescribed,
+} from "@/lib/conformance";
 import { count } from "@/lib/format";
 
 import ui from "../../app/ui.module.css";
@@ -42,8 +49,11 @@ const same = (a: Record<string, string>, b: Record<string, string>) =>
   Object.keys(a).length === Object.keys(b).length && Object.entries(a).every(([name, value]) => b[name] === value);
 
 export function FormsSection({ result, query }: { result: ConformanceResult; query: AddressQuery }) {
-  const { narrow, unreadable } = readNarrow(query, NAMES);
-  const readable = unreadable.length === 0 && narrow.verdict !== "without_steps";
+  const { narrow, unreadable: unread } = readNarrow(query, NAMES);
+  // No form is without a step, and a combination that no words describe names no list.
+  const unreadable =
+    unread.length > 0 ? unread : narrow.verdict === "without_steps" ? ["verdict"] : undescribed(narrow);
+  const readable = unreadable.length === 0;
   const params = new URLSearchParams(narrow).toString();
   const path = `/api/v1/conformance-results/${result.id}/forms${params ? `?${params}` : ""}`;
   return (
@@ -64,10 +74,10 @@ export function FormsSection({ result, query }: { result: ConformanceResult; que
           </li>
         ))}
       </ul>
-      {narrow.limit_scope ? (
+      {readable && narrow.limit_scope ? (
         <p>Undetermined forms: not checked, limit for {narrow.limit_scope === "form" ? "one form" : "all checks"}</p>
       ) : null}
-      {narrow.not_listed ? (
+      {readable && narrow.not_listed ? (
         <p>
           Deviating forms whose deviations are not listed: limit for{" "}
           {narrow.not_listed === "form" ? "one explanation" : "all explanations"}
@@ -77,7 +87,7 @@ export function FormsSection({ result, query }: { result: ConformanceResult; que
         <FormsTable key={path} resultId={result.id} path={path} />
       ) : (
         <div className={ui.notice} role="alert">
-          <p>This address cannot be read. Correct {(unreadable.length ? unreadable : ["verdict"]).join(" and ")}</p>
+          <p>This address cannot be read. Correct {unreadable.join(" and ")}</p>
         </div>
       )}
     </section>

@@ -377,6 +377,20 @@ describe("the result page", () => {
     expect(vi.mocked(callApi).mock.calls.map(([path]) => path)).toEqual([list, `${list}&cursor=cursor`]);
   });
 
+  it.each([
+    [{ verdict: "conforming", limit_scope: "form" }, "verdict and limit scope"],
+    [{ verdict: "deviating", not_listed: "form", may_be_incomplete: "true" }, "verdict and mark and not listed"],
+    [{ verdict: "without_steps" }, "verdict"],
+  ] as [Record<string, string>, string][])(
+    "loads no forms and prints no limit line for %o",
+    async (query, controls) => {
+      await renderPage(ok(limited), undefined, query);
+      expect(screen.getByRole("alert").textContent).toBe(`This address cannot be read. Correct ${controls}`);
+      expect(screen.queryByText(/forms.*limit for/)).toBeNull();
+      expect(callApi).not.toHaveBeenCalled();
+    },
+  );
+
   it("says the scope of a limit that the forms were narrowed to", async () => {
     await renderPage(ok(limited), undefined, { not_listed: "result" });
     expect(
