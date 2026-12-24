@@ -148,6 +148,10 @@ the rules themselves are unchanged):
   given also for an empty name, a NUL or a surrogate; rule 8 found before parsing gives the depth limit as its
   limit, not the nesting threshold; rule 3 compares member names after their escapes are resolved (RFC 8259); an
   unpaired surrogate written as an escape passes rule 2 and is refused by rule 6.
+- *Two readings from the review of the reader* (T6): a body that begins with a byte order mark is refused by rule 2,
+  because the grammar of RFC 8259 has no such mark and a strict reader keeps two readers from understanding one body
+  differently; and in the count of nesting before parsing, a `}` or `]` that closes nothing is not counted below
+  zero, so a body of closing brackets followed by too many opening ones is rule 8.
 
 | # | Rule | Refused when |
 | --- | --- | --- |

@@ -59,6 +59,8 @@ Small local commits on the task branch and a handoff report in the format of `do
 - The interface of the plan does not fit, or model.py has a defect.
 
 ## Route
-Obtained with `scripts/agent_routing.py` when the task starts, and recorded here then.
+Obtained with `scripts/agent_routing.py` on 2026-12-24: tier high (declared); architect (the plan), engineer, the Claude independent-reviewer. The script marks a Codex review as due for this tier; Codex stays deferred by the owner, so the Claude independent-reviewer reviews it. No skill; retrieval off (this spec names its ADRs). The coordinator runs the gates on the delivered commit.
+
+From T6 (coordinator, 2026-12-24): the machine of model.py also has `allowed(state)`, the activities that a state allows, in byte order, with the states they lead to; and a model has `built_states` and `transitions`. They are additions to the plan's interface and may be used.
 
 Placement: this machine (local), set up on this machine.

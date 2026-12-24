@@ -66,6 +66,6 @@ Small local commits on the task branch and a handoff report in the format of `do
 - The regenerated contract changes an existing schema.
 
 ## Route
-Obtained with `scripts/agent_routing.py` when the task starts, and recorded here then.
+Obtained with `scripts/agent_routing.py` on 2026-12-24: tier critical (declared; a migration, the contracts, `compose.yaml`); architect (the plan), engineer, the Claude independent-reviewer, the security-auditor (T15 audits the phase; the reviewer of this task reads the import's surface) and QA (T14). The script marks a Codex review as due for this tier; Codex stays deferred by the owner, so the Claude independent-reviewer reviews it. No skill; retrieval off (this spec names its ADRs). The coordinator runs the gates on the delivered commit. After the merge the map's status is read; the map is updated once, at the end of the phase (T17).
 
 Placement: this machine (local), set up on this machine.
