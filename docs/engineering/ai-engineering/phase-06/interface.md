@@ -76,7 +76,7 @@ over the event limit gets the API's refusal with the limit.
 | `too_many_blocks`, `too_deep` | "The model has *count* blocks; the limit is *n*." "Blocks nest deeper than the limit of *n*." |
 | `empty_block` | "The block at *position* has no part." |
 | `empty_repetition` | "The repetition at *position* repeats something that may be empty. Write it as an optional repetition." |
-| `too_many_states` | "The model has more than *n* states. Parallel blocks multiply them." |
+| `too_many_states` | "The model is too large to build: it has more than *n* states, or more than twenty times as many steps between them. Parallel blocks multiply both." |
 
 ### One model
 

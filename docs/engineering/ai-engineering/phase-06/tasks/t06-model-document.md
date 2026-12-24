@@ -34,20 +34,23 @@ Every other file.
 
 ## Constraints
 - Standard library only in this file. No I/O, no settings: the limits are passed in.
-- **The eleven rules in their order.** The first that fails is the answer: its name, the limit or count where it has one, and a position built from the format's member names and array indexes only. An answer never holds a name or any other submitted value, also not for an unknown or repeated member.
+- **The eleven rules in their order, each over the whole document before the next.** The first rule that fails is the answer, and within it the first failure in document order: the rule's name, the limit, count and position exactly where ADR-0044 gives each. An answer never holds a name or any other submitted value, also not for an unknown or repeated member.
+- **The one check out of its turn:** after the length and the UTF-8 check, count the nesting of `{` and `[` outside strings before parsing; deeper than twice the depth limit plus one is `too_deep`. No parser's own limit may decide an answer, and no exception leaves the function.
 - Rule 1 is checked here too, on the bytes, although the API's body limit meets it first.
-- Duplicate members are found while parsing, not afterwards. A parser that gives up on nesting is rule 2, never an exception that leaves the function.
-- `version` is the whole number 1 and nothing else: not `1.0`, not `true`, not a string.
-- **States are defined on the runs** (ADR-0044): two beginnings are one state when the same sequences complete them. Whatever you build, merge until no two states have the same completions, and count after merging. Build at most four times the states limit before merging; beyond that it is rule 11.
-- The canonical document is the bytes of ADR-0044, the name left out, blocks exactly as written.
+- Duplicate members are found while parsing, not afterwards.
+- Rule 4 is about members and JSON types, rule 5 about values: `"version": "1"` and `true` are rule 4; `1.0`, `1e0` and 2 are rule 5.
+- **The limit of rule 11 counts ADR-0044's construction**: its built states and its transitions, exactly as that record defines expressions, their simplification and reading. Stop as soon as either limit is passed. The record's count is the contract; a faster way to the same counts is yours to choose.
+- **States are defined on the runs:** merge the built states until no two have the same completions, and store that count and the shortest run.
+- The canonical document is the bytes of ADR-0044, the name left out, blocks exactly as written, strings with exactly the escapes that the record lists.
 - The result does not depend on the hash seed.
 - The import contract names only modules that exist today.
 
 ## Acceptance evidence
-- `test_conformance_model.py`: every model fixture (canonical text, states, shortest run); every refusal fixture; each rule at its limit and one above; names in several scripts, with quotes and 4,096 characters long, never in an answer; a document nested 100,000 deep is refused, not an error; the same model with members in another order gives the same checksum; another arrangement of blocks gives another.
-- The ITSM document of ADR-0044 has 9 states and a shortest run of 5 steps, as that record states. T8 checks the three scenario documents of T3.
+- `test_conformance_model.py`: every model fixture (canonical text, built states, transitions, states, shortest run); every refusal fixture; each rule at its limit and one above; a document that breaks two rules answers the earlier one, and one that breaks a rule twice the first place; names in several scripts, with quotes and 4,096 characters long, never in an answer; a document nested 500 deep and one nested 100,000 deep are both `too_deep`; the same model with members in another order gives the same checksum; another arrangement of blocks gives another.
+- The ITSM document of ADR-0044 has 10 built states, 9 states and a shortest run of 5 steps, as that record states. T8 checks the three scenario documents of T3.
+- A name with a quote, a backslash, a tab, a line feed and U+001F is written in the canonical document as ADR-0044 lists, and the checksum of that document is pinned.
 - A pinned checksum for one model, with a note on what a change of it means.
-- A model that reaches the construction limit is refused under rule 11.
+- Rule 11 at each of its two limits: a document with exactly the allowed built states and transitions is accepted, one more of either is refused.
 - `make check` passes.
 
 ## Deliverable

@@ -46,8 +46,40 @@ dead state. It is defined on the runs, not on a construction, so two implementat
 
 The **shortest run** of a model is the least number of steps of any of its runs.
 
-The three scenarios, written as documents, have 9, 8 and 21 states and shortest runs of 5, 3 and 8 steps
-([G1 measurements](../engineering/ai-engineering/phase-06/evidence/g1-measurements.txt), section 1).
+The three scenario models of the evidence script have 9, 8 and 21 states and shortest runs of 5, 3 and 8 steps
+([G1 measurements](../engineering/ai-engineering/phase-06/evidence/g1-measurements.txt), section 1). Only the ITSM
+one is written out in this record. The committed scenario documents are written in the phase (plan, T3) and are
+checked against these numbers.
+
+### The construction that the import's limit counts
+
+The import has to bound the work of finding a model's states before it has found them. So this record fixes one
+construction, and rule 11 below counts what *it* builds. That makes the limit a property of the document.
+
+An **expression** is nothing (∅), the empty run (ε), an activity, a sequence *r*·*s*, a set of alternatives, a
+repetition *r*\*, or a multiset of parallel parts. Whenever an expression is formed:
+
+- in a sequence, ∅ on either side gives ∅, ε on either side is dropped, and (*r*·*s*)·*t* is written *r*·(*s*·*t*);
+- alternatives are a set: nested sets are flattened, ∅ is dropped and equal alternatives count once; none left is ∅,
+  and one left is that expression itself;
+- parallel parts are a multiset, in no order: nested ones are flattened, a part ∅ gives ∅ and parts ε are dropped;
+  none left is ε, and one left is that expression itself;
+- the repetition of ∅ or of ε is ε.
+
+A block becomes an expression: an activity is itself; a sequence, a choice and parallel blocks are the sequence, the
+alternatives and the parallel parts of their blocks; `repeat` of *r* is *r*·*r*\*; `optional` *r* is the alternatives
+ε and *r*. An expression **may be empty** when it is ε or a repetition, when both sides of a sequence may be, when
+some alternative may be, or when every parallel part may be.
+
+**Reading** an activity *a* from an expression gives: from ∅ and ε, ∅; from an activity, ε if it is *a* and ∅
+otherwise; from *r*·*s*, (*r* after *a*)·*s*, and also *s* after *a* as an alternative when *r* may be empty; from
+alternatives, the alternatives of each after *a*; from *r*\*, (*r* after *a*)·*r*\*; from parallel parts, the
+alternatives, over each part, of that part after *a* in parallel with the others.
+
+The **built states** of a model are its expression and every expression reached from it by reading activities, ∅
+left out. A **transition** is a built state and an activity whose reading is not ∅. Two built states can be one
+state: the ITSM document below has 10 built states and 9 states. Merging until no two have the same completions
+gives the states; an engine may build them in any way that gives these counts.
 
 ### The document
 
@@ -68,30 +100,51 @@ The three scenarios, written as documents, have 9, 8 and 21 states and shortest 
 
 ### What the import refuses
 
-The checks run in this order, and the first rule that fails is the answer. The answer names the rule, the limit or a
-count, and a position in the document. It never repeats a name or any other submitted value (ADR-0009).
+The rules are checked in the order of the table. **A rule is checked over the whole document before the next one,
+and the first rule that fails is the answer.** Within a rule the first failure in document order is reported: the
+order in which the values begin in the submitted text. The answer never repeats a name or any other submitted value
+(ADR-0009). It holds:
+
+- the **rule**'s name;
+- the **limit**, for rules 1, 6, 7, 8 and 11, and the **count** of blocks for rule 7;
+- a **position**, for rules 3, 4, 5, 6, 9 and 10 and for rule 8 when a block is too deep: a JSON Pointer (RFC 6901)
+  to the value that breaks the rule. For a repeated, missing or unknown member it points at the object that holds
+  it. So a position is made of the format's own member names and array indexes, and of nothing that was submitted.
 
 | # | Rule | Refused when |
 | --- | --- | --- |
-| 1 | `too_large` | The body is longer than `PULSE_REFERENCE_MODEL_MAX_BYTES` (262,144). Checked before parsing |
-| 2 | `not_json` | The body is not UTF-8, is not one JSON value, or nests so deeply that the parser gives up. That last case is a refusal, never a server error (TB-18) |
+| 1 | `too_large` | The body is longer than `PULSE_REFERENCE_MODEL_MAX_BYTES` (262,144). Checked before anything is read |
+| 2 | `not_json` | The body is not UTF-8, or is not one JSON value (RFC 8259) |
 | 3 | `duplicate_member` | An object has two members of the same name |
-| 4 | `wrong_shape` | The top level or a block does not have exactly the members above, or a value has another type. Numbers occur nowhere but in `version` |
-| 5 | `unsupported_format` | `format` is not `pulse-process-model`, or `version` is not the whole number 1 (`1.0`, `true` and `"1"` are refused) |
+| 4 | `wrong_shape` | A matter of members and JSON types only. The top level is not an object with exactly the four members; `format` or `name` is not a string, `version` is not a number, or `model` is not an object. A block is not an object with exactly one of the six members; `activity` is not a string, a list kind is not an array, `repeat` or `optional` is not an object. So `"version": "1"` and `"version": true` are refused here |
+| 5 | `unsupported_format` | A matter of values. `format` is another string than `pulse-process-model`; `version` is another number than 1, or is 1 written with a fraction or an exponent (`1.0`, `1e0`) |
 | 6 | `invalid_name` | `name` has no character or more than 200; an activity has no character or more than `PULSE_MAX_FIELD_LENGTH` (4,096, the limit of an imported event); either holds a NUL or an unpaired surrogate, which ADR-0014 refuses in events |
 | 7 | `too_many_blocks` | The model has more than `PULSE_REFERENCE_MODEL_MAX_BLOCKS` (1,000) blocks, activities included |
 | 8 | `too_deep` | Blocks nest deeper than `PULSE_REFERENCE_MODEL_MAX_DEPTH` (32). An activity has depth 1 |
 | 9 | `empty_block` | A `sequence`, `choice` or `parallel` has no block |
 | 10 | `empty_repetition` | A `repeat` holds a block that has the empty run. It would repeat nothing without end. `{"optional": {"repeat": b}}` says what was meant |
-| 11 | `too_many_states` | The model has more than `PULSE_REFERENCE_MODEL_MAX_STATES` (10,000) states |
+| 11 | `too_many_states` | The construction above reaches more than `PULSE_REFERENCE_MODEL_MAX_STATES` (10,000) built states, or more than twenty times as many transitions (200,000) |
+
+**One check runs out of its turn, so that no parser's own limit decides an answer.** After rule 1 and the UTF-8
+part of rule 2, and before the document is parsed, the reader counts how deep `{` and `[` nest outside strings; a
+string starts at a `"` and ends at the next `"` that no backslash escapes. Nesting deeper than twice the depth limit
+plus one (65) is rule 8, at once and without a position. No document within the depth limit nests deeper: the top
+level is one object, and each block adds an object and at most one array. A document 500 deep is therefore
+`too_deep` for every implementation, and never a server error (TB-18).
+
+**Rule 1 through the API.** An oversized body never reaches these checks: the platform's body limit refuses it
+first, with its existing answer and no rule member. The reader checks the length as well, for every other caller.
 
 Rules 9 and 10 give every accepted model at least one run and no deadlock. So an alignment (ADR-0045) always
 exists, without a soundness check. A model may have the empty run.
 
-**Rule 11 and the engine's construction.** Counting states means building them. The import builds at most four
-times the limit before merging equal states; a model that needs more is refused under rule 11 as well. That second
-threshold belongs to the engine's construction, not to the definition of a state. It can only refuse a model. It
-never changes a result.
+**Rule 11 bounds the import's work.** Merging never adds a state, so an accepted model has at most 10,000 states.
+Measured with the instrument, which tries every activity in every built state
+([corrections](../engineering/ai-engineering/phase-06/evidence/g1-corrections.txt), section 1): the largest
+accepted documents took 1.15 s (6,144 built states, 33,280 transitions) and 0.62 s (256 built states, 122,880
+transitions); 13 parallel choices of 75 activities each, 989 blocks, would take 15.92 s for 8,192 built states and
+3,993,600 transitions, and are refused for their transitions. **This rule is new against the approved D8, which
+named bytes, blocks and depth: it is put to the owner at G1.**
 
 The import runs in the API, off the event loop, as the difference of two variants does. Every limit above has a
 ceiling in the settings, and the values are initial ([budgets](../engineering/ai-engineering/phase-06/budgets.md)).
@@ -99,8 +152,12 @@ ceiling in the settings, and the values are initial ([budgets](../engineering/ai
 ### Canonical form and identity
 
 - The **canonical document** is the JSON object `{"format": …, "model": …, "version": 1}`, with keys sorted, no
-  whitespace and UTF-8 without escapes, as ADR-0019 writes canonical JSON. The name is left out. Blocks stay as they
-  were written: nothing is reordered, merged or simplified.
+  whitespace, and UTF-8. The name is left out. Blocks stay as they were written: nothing is reordered, merged or
+  simplified.
+- **A string in it** stands between quotes with exactly these escapes: `\"` for the quote, `\\` for the backslash,
+  `\b`, `\f`, `\n`, `\r` and `\t` for those five characters, and `\u00xx` with lowercase digits for every other
+  character below U+0020. Every other character is written as itself. That is the string form of RFC 8785, and what
+  the canonical JSON of ADR-0019 writes in the code today (corrections, section 3). A NUL cannot occur (rule 6).
 - The **model checksum** is the SHA-256 of the canonical document.
 - The **model ID** is the UUIDv5 of the checksum in a fixed namespace of its own.
 - Importing the same model again answers 200 with the stored model, **under the name it was first given**. Another
@@ -122,13 +179,15 @@ its dataset (TB-06), so a model that was ever used stays until those datasets ar
 
 ### Threats and controls
 
-This table is the proposed entry B12 of the threat model. Every control in it is planned and none exists yet, so it
-stands here until the code is built; the entry in the threat model is then written as built, with its tests.
+This table is the import's half of the proposed entry B12 of the threat model; ADR-0046 holds the half for the
+check and its results. Every control is planned and none exists yet, so both stand in the records until the code is
+built; the entry in the threat model is then written as built, with its tests.
 
 | STRIDE | Threat | Control |
 | --- | --- | --- |
-| D | A huge or deeply nested document | Rules 1, 2, 7 and 8, each before any work that grows with the document |
-| D | A model whose states multiply: wide parallel blocks, or an activity that begins several parallel branches | Rule 11. Measured with the instrument of this record: 14 single activities in parallel have 16,384 states and are refused; 10 parallel branches that begin with the same activity have 6,144 and took 1.16 s to build in plain Python |
+| D | A huge or deeply nested document | Rules 1, 7 and 8, and the count of nesting before parsing, each before any work that grows with the document |
+| D | A model whose states multiply: wide parallel blocks, an activity that begins several parallel branches, or parallel choices of many activities | Rule 11, on built states and on transitions. Measured with the instrument: 14 single activities in parallel have 16,384 built states and are refused; 10 parallel branches that begin with the same activity have 6,144 and took 1.15 s to build; 13 parallel choices of 75 activities have 3,993,600 transitions and are refused |
+| D | An import that holds the API | It runs off the event loop and is bounded by rule 11. The benchmark times it at the limits, and times another request meanwhile (budgets) |
 | D | A model that never ends a repetition | Rule 10 |
 | T | A document that two readers understand differently | Rules 3 to 6: one strict shape, no duplicate members, no number but the version, names compared exactly |
 | T | A model changed after a result was computed | Models are immutable, and a result holds the model's checksum (ADR-0046) |
@@ -152,9 +211,13 @@ A model arrives in the request body, not as a staged file, so the path and stagi
 - **A state count read off the document** (2 for an activity, sums for sequence and choice, the product for
   parallel blocks), instead of building the states. It needs no work at import. Rejected: it is not a bound. Of 2,886
   random models, 52 had more states than that count, up to 1.39 times (G1 measurements, section 2).
-- **Counting the states as the engine builds them, without merging.** Simpler. Rejected: the count would depend on the
-  construction. In 291 of the 2,886 random models, and in the ITSM and order-to-cash documents, the construction
-  of the instrument reached more expressions than there are states.
+- **Built states as the model's states, without merging.** Simpler. Rejected for what a result stores and a budget
+  counts: the number would belong to the construction and not to the runs, and a reference that builds in another
+  way could not reproduce a budget. In 291 of the 2,886 random models, and in the ITSM and order-to-cash models,
+  the construction reaches more built states than there are states. Built states are kept for the import's limit
+  only, where a bound is needed before anything is merged.
+- **A limit on the merged states alone.** It is the cleaner definition. Rejected: whether a document is within it
+  cannot be decided with bounded work, so the edge of acceptance would belong to each engine.
 - **Refusing a model in which an activity can be read in two places.** It would give every step one place in the
   model. Not needed: the states already bound the work, and no result names a place.
 - **The name as part of the identity.** The same model under two names would then be two models with two sets of

@@ -197,7 +197,9 @@ Planned for Phase 06. The definitions follow
 [ADR-0046](../adr/0046-conformance-results-per-form-with-budgets.md), which are proposed
 until the owner accepts them. They use *step* and *form* as defined under
 [Variants](#variants); an *instant* is a timestamp at which a case has a step.
-*Undetermined* is here the verdict of a case, not the term of a variant comparison.
+*Undetermined* has three meanings in Pulse, and here it is the third: a status of case
+completeness in Process Analytics (ADR-0028), a class of a variant comparison (above), and
+the verdict of a case.
 
 **Conformance checking** *(planned)*
 : Comparing the cases of a log with a reference model.
@@ -214,7 +216,8 @@ until the owner accepts them. They use *step* and *form* as defined under
 **Admissible order** *(planned)*
 : A sequence of all the steps of a case that keeps the time order of its instants and
   puts the steps inside each instant in any order. The order in which the source wrote the
-  events is one of them and has no other role.
+  events is one of them. It decides no verdict, cost or alignment; only the source
+  positions of the events that a deviation names belong to it.
 
 **Verdict** *(planned)*
 : Of a case with at least one step: *conforming* when every admissible order is a run,
@@ -244,7 +247,7 @@ until the owner accepts them. They use *step* and *form* as defined under
 **Precision** *(not decided)*
 : How little behaviour the model allows beyond what was observed, from 0 to 1. Its
   definition under the verdicts above is open; the G1 package of Phase 06 proposes to
-  defer it.
+  defer it to v1.1, beside models discovered from a log.
 
 ## Performance (Process Analytics)
 

@@ -34,7 +34,7 @@ Every file and every branch.
 - **The exit criterion:** the three tests compare sets with sets, the hand verdicts were written before the engine and never changed to match it, and every class of the plan's section 5 occurs. Read the history of the verdict files.
 - **Independence:** the handoffs of T4, T5, T6 and T7 state what was not opened; the merge order of the plan was kept; the reference shares no code or structure with the engine.
 - **Traceability:** pick five numbers on five pages and follow each to events in the code.
-- **Decisions:** the G0 and G1 decisions are met; accepted ADRs are unchanged; migrations are additive; nothing reads the written order of same-instant events.
+- **Decisions:** the G0 and G1 decisions are met; accepted ADRs are unchanged; migrations are additive; nothing but the event positions of deviation rows follows the written order of same-instant events.
 - **Evidence:** tests would fail if the change were wrong. Benchmarks followed the method.
 - **Scope:** nothing outside the plan. Findings have a severity, evidence and a scenario.
 

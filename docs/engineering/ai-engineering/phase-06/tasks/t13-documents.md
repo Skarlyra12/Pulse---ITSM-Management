@@ -16,7 +16,7 @@ Critical: yes
 ## Context sources
 Governed by: ADR-0044, ADR-0045, ADR-0046, ADR-0013. Read each whole. The owner's G1 decision, recorded in this phase's folder, binds this task.
 
-1. ADR-0044, "Threats and controls": the proposed entry.
+1. "Threats and controls" in ADR-0044 (the import) and in ADR-0046 (the check and its results): the two halves of the proposed entry.
 2. `docs/security/threat-model.md`, B11: the form of an as-built entry, with a test named for every control.
 3. The handoffs of T9, T10 and T11, and `docs/benchmarks/` for the measured values.
 4. `docs/engineering/ai-engineering/phase-06/plan.md`, sections 12 and 14.

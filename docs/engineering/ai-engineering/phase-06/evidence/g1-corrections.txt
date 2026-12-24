@@ -1,0 +1,25 @@
+
+## 1. Building the states of a model
+itsm: 15 blocks, 8 activities, 10 built states, 9 states, 14 transitions, 0.000 s
+o2c: 25 blocks, 9 activities, 9 built states, 8 states, 12 transitions, 0.000 s
+onboarding: 13 blocks, 8 activities, 21 built states, 21 states, 42 transitions, 0.000 s
+a choice of 999 activities: 1000 blocks, 999 activities, 2 built states, 999 transitions, 0.18 s
+13 single activities in parallel: 14 blocks, 13 activities, 8192 built states, 53248 transitions, 0.15 s
+10 parallel branches that begin with the same activity: 31 blocks, 11 activities, 6144 built states, 33280 transitions, 1.15 s
+8 parallel choices of 120 activities each: 969 blocks, 960 activities, 256 built states, 122880 transitions, 0.62 s
+10 parallel choices of 98 activities each: 991 blocks, 980 activities, 1024 built states, 501760 transitions, 2.05 s
+12 parallel choices of 80 activities each: 973 blocks, 960 activities, 4096 built states, 1966080 transitions, 7.35 s
+13 parallel choices of 75 activities each: 989 blocks, 975 activities, 8192 built states, 3993600 transitions, 15.92 s
+
+## 2. Nodes taken by the search for the canonical alignment
+itsm, clock second: 206 deviating forms; most nodes taken, stopping at the first end 48, for the canonical alignment 48; largest size 108; 0.01 s for both
+itsm, clock day: 223 deviating forms; most nodes taken, stopping at the first end 180, for the canonical alignment 294; largest size 1305; 0.04 s for both
+o2c, clock second: 90 deviating forms; most nodes taken, stopping at the first end 39, for the canonical alignment 39; largest size 96; 0.01 s for both
+o2c, clock day: 208 deviating forms; most nodes taken, stopping at the first end 162, for the canonical alignment 196; largest size 776; 0.03 s for both
+onboarding, clock second: 578 deviating forms; most nodes taken, stopping at the first end 79, for the canonical alignment 88; largest size 273; 0.05 s for both
+onboarding, clock day: 1154 deviating forms; most nodes taken, stopping at the first end 305, for the canonical alignment 350; largest size 2058; 0.22 s for both
+14 activities in parallel, 13 at one instant: stopping at the first end 122880 nodes in 0.80 s; canonical 122880 nodes in 1.32 s; cost 1 and 1; size 134217728
+
+## 3. A name in a canonical document
+{"activity":"He said \"no\" \\ then\ttab,\nline, \u001f unit separator, é and 日本"}
+bytes: 87 | read back equal: True

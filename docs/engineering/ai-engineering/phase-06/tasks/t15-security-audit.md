@@ -17,7 +17,7 @@ Critical: yes
 Governed by: ADR-0044, ADR-0046, ADR-0009, ADR-0013, ADR-0021, ADR-0043. Read each whole. The owner's G1 decision, recorded in this phase's folder, binds this task.
 
 1. The diff of the phase, `git diff 43b7359...HEAD` (the phase base).
-2. `docs/security/threat-model.md`, with T13's new section, and the proposed entry in ADR-0044.
+2. `docs/security/threat-model.md`, with T13's new section, and the two halves of the proposed entry in ADR-0044 and ADR-0046.
 3. `docs/engineering/ai-engineering/phase-06/data-and-api.md`, `docs/engineering/ai-engineering/phase-06/budgets.md` and `docs/engineering/ai-engineering/phase-06/plan.md`, section 12.
 4. The gate table that T14 wrote in the evidence folder of this phase, and the benchmark report: you run no suite.
 

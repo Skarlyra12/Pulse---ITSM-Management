@@ -47,7 +47,8 @@ The engine folder of the module, `apps/api/src/pulse/leasing.py`, `apps/api/src/
 
 ## Constraints
 - **A fifth leased job, nothing more.** The pipeline sets `jobs`, `logger`, `events`, `failure` and `subject`, implements `_claim` and `_process`, keeps a one-line `_heartbeat` that calls `_beat`, and its task uses `**LEASED_TASK`. Add it to the parity test in your first commit, with its log events, failure texts and the nine stage names of the data model.
-- **The lease is renewed between forms**, through the engine's `progress`. Test a computation longer than its lease, and a lost lease that stores nothing.
+- **The lease is renewed between forms and inside a form**, through the engine's `progress`. Test a computation longer than its lease, one whose single form is longer than its lease, and a lost lease that stores nothing.
+- **A failed job stores the fixed text of its code.** Test that no activity name, case ID or value of the model is in it or in the job's row.
 - The budgets are those of the request, stored in the job, not the worker's settings of the moment.
 - Publication is one transaction: fenced renewal, the dataset and the model row `FOR KEY SHARE`, the result, the five tables by `COPY`, the job completed. Nothing is stored while `violations` returns a line.
 - A recomputed result must have the stored checksum; otherwise the job fails with `checksum_mismatch` and nothing is overwritten.
@@ -58,7 +59,7 @@ The engine folder of the module, `apps/api/src/pulse/leasing.py`, `apps/api/src/
 
 ## Acceptance evidence
 - **AC-1 through the API:** each noisy log imported, checked against its scenario's model, and compared with the hand verdicts, set against set, with marks and reasons.
-- **AC-2:** the clean logs. **AC-4:** two computations, the three formats, and a log rewritten with another same-instant order give one checksum.
+- **AC-2:** the clean logs. **AC-4:** two computations and the three formats give one checksum. A log rewritten with another same-instant order gives the same totals, the same tables of activities, forms and cases, and deviation rows equal in case, place, kind and activity; the test uses a log in which the event positions of a deviation do differ, and shows that only they and the checksum differ.
 - **AC-6:** a result at a small budget stores the scopes of ADR-0046; another budget is another result with another ID.
 - **AC-8:** the parity test with the fifth subject; lease renewal; a lost lease; a stale attempt; concurrent identical requests share one job; `algorithm_version_mismatch`.
 - **AC-9, AC-12, AC-13:** immutability of the five tables; a result beside a newer version; cascade with the dataset; the model's deletion refused while a result or a live job names it; a job whose model is gone; demo mode; migration tests from the head of T9 with data, and the rehearsal's output.

@@ -35,10 +35,13 @@ and "Categorise" share a second, and the model allows only one of the two orders
   as a multiset: both exactly as ADR-0039 defines them. Events that are not steps are counted and never assessed.
 - An **admissible order** of a case is a sequence of all its steps that keeps the time order of its instants and
   puts the steps inside each instant in any order. A case whose instants each hold one activity has one admissible
-  order. The order in which the source wrote the events is one of the admissible orders and has no other role:
-  **nothing in a result depends on it.**
-- Everything below is a function of the form. Two cases with the same form get the same verdict, mark, cost and
-  alignment.
+  order. The order in which the source wrote the events is one of the admissible orders, and decides nothing below
+  but one thing.
+- **The verdict, its reason, the mark, the cost and the alignment are functions of the form**, and so are the
+  fitness figures and every total. Two cases with the same form get the same of each.
+- **The one thing that belongs to the source** is which event a deviation names: a deviation row holds the positions
+  of events in the source file ("Events", below). The same case written in another order has the same deviations,
+  and they can name other positions.
 - A **case without a step** has no form. It is not assessed: it has no verdict, and it is counted beside the three
   verdicts, as ADR-0039 counts it beside the variants.
 - An activity of the log that the model does not name is a step like any other. No run holds it.
@@ -67,7 +70,9 @@ The log does not say whether a case is finished. So a deviating case carries one
 | `cannot_be_completed` | No admissible order is the beginning of a run | Something that was recorded is not allowed, whatever comes later |
 
 The mark depends on the form only. Both marks are counted wherever deviating cases are counted, and each opens onto
-its cases. Measured over every single skipped step of the three logs, `may_be_incomplete` marks 100 of 530 deviating
+its cases. A case that may be incomplete is a deviating case in every count, and so in case fitness. Whether it is
+deviating with this mark, or undetermined, is **put to the owner at G1**: the approved D7 asks that it is told
+apart and leaves the way open. Measured over every single skipped step of the three logs, `may_be_incomplete` marks 100 of 530 deviating
 skips in ITSM, 100 of 600 in order-to-cash and 100 of 791 in onboarding: as many as there are cases, since skipping
 a case's last step leaves the beginning of a run. No swapped and no repeated step is marked so (G1 measurements,
 section 3).
@@ -118,7 +123,9 @@ An alignment is computed for deviating forms only. Its extra and missing moves a
 with that form. Read in words, the rule keeps a recorded step where it can, calls a recorded step extra before it
 supposes one that was not recorded, and places a missing step as late as the model allows.
 
-Worked examples (G1 measurements, section 4b):
+Worked examples (G1 measurements, section 4b). The ITSM model is the document of ADR-0044. The onboarding model
+is: Sign contract, then Create employee record, then in parallel "Create accounts, then one or more Grant access
+rights", "Prepare workplace" and "Order equipment, then Deliver equipment", then First working day.
 
 | Model and case | Verdict | Canonical alignment |
 | --- | --- | --- |
@@ -136,6 +143,12 @@ on every list of deviations, as it says that an order inside an instant is not r
 the steps of one activity are taken in source order (ADR-0014). That again is a convention, and it only chooses
 which of several equal steps is named. An extra step names its event. A missing step has no event (ADR-0012, rule
 2): it names the case, and the events of the nearest moves before and after it that read a step, where they exist.
+
+An event is named by its position in the source file, so this part of a result belongs to the file and not to the
+form. An ITSM case by the hour, with Register, then Categorise, then Assign and Resolve in one hour and no Close, is
+deviating with Close missing after Resolve, however it was written. Written "Assign, Resolve", the Resolve is the
+fourth record of the case; written "Resolve, Assign", it is the third. The deviation is the same and names another
+position.
 
 ### Fitness
 
@@ -161,20 +174,22 @@ not name, and the activities of the model that no step of the log has.
 
 ### Not decided here
 
-Precision is not defined by this record. Under these verdicts it needs a rule of its own for conforming cases with
-several admissible orders, and its population empties as the clock gets coarser (alternatives, below). Rules on
-data, time and resources are not conformance in this phase.
+Precision is not defined by this record. The G1 package proposes to defer it to v1.1, beside models discovered
+from a log, with a backlog row; the owner decides at G1 (alternatives, below). Rules on data, time and resources are
+not conformance in this phase.
 
 ## Alternatives considered
 
 - **Conforming when the written order fits, with a mark when another order would not** (the brief's
   recommendation, D6). The owner chose the stricter reading: a case that only some orders explain is undetermined.
   In the clean ITSM log that is 30 of 100 cases.
-- **Deviations in the written order** (the brief, D5). The verdict would not depend on the written order, but the
-  number of deviations would. Measured: with the clock rounded to the hour, 28 changed ITSM cases need more
-  deviations as written than in their best admissible order, and 66 with dates only; none to the second, and none in
-  the other two logs. Taking the least over every admissible order makes the whole result a function of the forms,
-  so the same log written in another order gives the same checksum.
+- **Deviations in the written order.** This is what the owner approved as D5 at G0, where the least cost over
+  every order stood under "not in this phase". The verdict would not depend on the written order, but the number of
+  deviations would. Measured: with the clock rounded to the hour, 28 changed ITSM cases need more deviations as
+  written than in their best admissible order, and 66 with dates only; none to the second, and none in the other two
+  logs. Taking the least over every admissible order makes the cost, the alignment and alignment fitness functions
+  of the forms. Only the positions of the events that a deviation names still belong to the source file. **This
+  changes an approved decision and is put to the owner at G1.**
 - **A case that may be incomplete as `undetermined`**, with a third reason, instead of `deviating` with a mark.
   The log cannot tell an unfinished case from one whose last step is missing, so this reading claims less. It also
   never reports a skipped last step. The owner's definition of deviating, "no admissible order fits", covers these
@@ -188,10 +203,22 @@ data, time and resources are not conformance in this phase.
   a replacement is one extra and one missing step.
 - **Token-based replay.** Outside Phase 06 by the owner's decision (D3). It needs a Petri net and, by the
   literature (not measured here), can report missing tokens for a sequence that fits.
-- **Precision in this phase.** For a case with several admissible orders, "what the case did next" is not recorded,
-  so the usual definition has no single reading: on the onboarding log by the hour, three readings give 1,185 of
-  1,322, 1,504 of 1,677 and 1,892 of 2,102. And it is computed from conforming cases only: with dates only, 0, 0 and
-  2 of 100 cases remain (G1 measurements, section 6). The G1 package proposes to defer it.
+- **Precision in this phase.** Proposed for deferral, for four reasons of unequal weight (G1 measurements,
+  section 6, and the G0 brief):
+  1. *Its population empties.* It is computed from conforming cases only: 70, 100 and 100 of 100 to the second;
+     0, 18 and 100 by the hour; 0, 0 and 2 with dates only. This is the strong reason.
+  2. *Its definition is open* for a conforming case with several admissible orders, where "what the case did next"
+     is not recorded. So far that is a gap in the definition more than in the numbers: by the hour on onboarding,
+     three readings give 1,185 of 1,322, 1,504 of 1,677 and 1,892 of 2,102, which is 0.896, 0.897 and 0.900. They
+     part only with dates only, where they rest on 2 cases.
+  3. *It tells little about a declared model.* At G0 the three scenario models scored between 0.897 and 0.986.
+     Only the directly-follows graph stood apart, at 0.526 on onboarding, and graphs as models are outside this
+     phase.
+  4. *Its scope* is a slice of its own: a record, a table and migration, API, a page section, fixtures and a
+     reference function (plan, section 13).
+
+  The proposal: a backlog row, and v1.1 beside models discovered from a log, where the figure has something to
+  tell.
 
 ## Consequences
 
@@ -200,6 +227,8 @@ data, time and resources are not conformance in this phase.
 - The ITSM scenario shows 30 undetermined cases in 100 at full precision. The demo will show them.
 - Conformance does not reproduce the sequence of the variant explorer for a case with same-instant steps. Where the
   page shows such steps, it shows them as one instant.
-- The glossary gets entries for reference model, run, admissible order, verdict and alignment; "token-based replay"
-  and the token-based fitness leave it.
+- The glossary gets entries for reference model, run, admissible order, verdict and alignment. "Token-based replay"
+  stays in it, as not built and not planned; the token-based fitness formula leaves it. "Undetermined" now has three
+  meanings in Pulse: a status of case completeness (ADR-0028), a class of a variant comparison (ADR-0041) and this
+  verdict. The glossary names all three.
 - Changing any rule here is a new algorithm version (ADR-0046).

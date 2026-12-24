@@ -15,7 +15,7 @@
 | Every limit, budget and target, with its origin | [Budgets](budgets.md) |
 | Columns, migrations, API, settings, contract updates | [Data model and API](data-and-api.md) |
 | Pages, states and the exact words | [Interface](interface.md) |
-| Measurements | [G0](evidence/g0-measurements.txt) and [G1](evidence/g1-measurements.txt), with their scripts |
+| Measurements | [G0](evidence/g0-measurements.txt), [G1](evidence/g1-measurements.txt) and the [corrections](evidence/g1-corrections.txt) after its review, with their scripts |
 | Task specifications | [Tasks](tasks/README.md) |
 | Scope, acceptance, tests, execution, gates, risks, decisions | This document |
 
@@ -35,10 +35,10 @@ their cases. **Section 15 lists the thirteen decisions for the owner.**
 | Three ADRs written, all Proposed | Owner, G1 |
 | Conforming needs **every** admissible order to fit. "Order-sensitive" is gone; such a case is undetermined | Owner, D6 |
 | `not_checked` is gone: a limit gives `undetermined` with the reason `limit` and its scope | Owner, D12 |
-| **The written order has no role.** The brief took the deviations and the cost from the written order (D5) | With verdicts over all orders, the written order would only remain as a caveat. Measured: 28 and 66 changed ITSM cases need more deviations as written, by the hour and with dates only. Decision G1-4 |
-| The stored unit is the **form**, not the written sequence | It follows from the row above. Still seven tables |
+| **The written order decides no verdict, cost or alignment.** The brief took the deviations and the cost from the written order (D5). Only the source positions of the events that a deviation names still belong to the file | With verdicts over all orders, the written order would only remain as a caveat. Measured: 28 and 66 changed ITSM cases need more deviations as written, by the hour and with dates only. **Changes the approved D5: decision G1-4** |
+| The stored unit is the **form**, not the written sequence | It follows from the row above. Still seven tables. **Changes the tables approved with D12: decision G1-2** |
 | "Stops early" became the mark `may_be_incomplete`, defined on the form | Owner, D7. Decision G1-3 |
-| A model has **states**, defined on its runs, and a limit on them at import | It bounds every later step, and closes the re-review's point about an activity that begins several parallel branches |
+| A model has **states**, defined on its runs, and the import has a limit on the states and transitions that one fixed construction builds | It bounds every later step and the import itself, and closes the re-review's point about an activity that begins several parallel branches. **New against the approved D8: decision G1-7** |
 | Budgets are properties of the input: reachable pairs for the check, points times states for an alignment | A second implementation reaches the same outcome at a limit. The brief counted search states |
 | The proposed threat-model entry sits in ADR-0044 until the code exists | No control is built yet |
 | Precision has no ADR and no task | It is proposed for deferral. Decision G1-6, and section 13 |
@@ -99,7 +99,8 @@ def forms(events: pl.DataFrame) -> Forms: ...                       # activities
 def check(machine: Machine, form: Form, allowed: int) -> Check: ... # verdict, reason, mark, pairs; at most allowed + 1 pairs
 def align(machine: Machine, form: Form) -> Alignment: ...           # cost, canonical moves
 def conformance(events: pl.DataFrame, model: Model, budgets: Budgets,
-                progress: Callable[[], None]) -> Result: ...        # progress is called between forms, to renew the lease
+                progress: Callable[[], None]) -> Result: ...        # called between forms, and inside one check or
+                                                                    # search at least every 100,000 pairs or nodes
 def violations(result: Result, model: Model) -> list[str]: ...
 ```
 
@@ -142,7 +143,8 @@ Every case without a label and without such an instant is conforming by rule; T8
 | Changed twice | Two changes in one case, one verdict on the result |
 | Deviating with same-instant steps | A skipped step in an incident created by monitoring (ITSM) |
 
-No case of the three noisy logs may be undetermined for the reason `limit`, and no deviating form unlisted.
+A hand verdict never gives `limit` as a reason: a person does not run out of budget. So no case of the three noisy
+logs may be undetermined for that reason, and no deviating form unlisted.
 
 ## 6. Traceability: every number has a way back
 
@@ -165,9 +167,9 @@ The length of each list equals the number it came from. T14 checks this over eve
 | **AC-1** | **The roadmap's exit criterion.** In each of the three noisy logs, through the API: the deviating cases are exactly those the hand verdicts call deviating, with the same mark; the undetermined cases are exactly those called undetermined, all for the reason `order`; every other case with a step is conforming; every case with a label or a shared instant has a verdict; no case is undetermined for `limit`; no deviating form is unlisted | Three literal tests, set against set | T8 (engine), T10 (API) |
 | AC-2 | The clean logs under their scenario's model: ITSM 70 conforming and 30 undetermined for order; order-to-cash and onboarding 100 conforming; no deviating case | Test on the committed datasets | T8, T10 |
 | AC-3 | Every hand-calculated fixture agrees with the engine (verdict, reason, mark, pairs, cost, canonical alignment, fitness numbers, refusals, states) and with the reference | Expected values committed before the engine | T2, T5, T6, T7, T8 |
-| AC-4 | One checksum: for two computations; for one log as CSV, JSON and XES; and for the same log written with another order of its same-instant events | Integration tests | T10 |
+| AC-4 | **One checksum** for two computations, and for one log as CSV, JSON and XES. **For the same log written with another order of its same-instant events:** every total and the tables of activities, forms and cases are equal row for row, and the deviation rows are equal in case, place, kind and activity. Their event positions may differ, and with them the checksum, because a position belongs to the source file (ADR-0046) | Integration tests | T10, T14 |
 | AC-5 | Every displayed number of cases or forms equals the rows of its list, and every deviation names a record of its case with that activity | Reconciliation over the API and the pages | T14 |
-| AC-6 | Each of the four budgets behaves as ADR-0046's tables say, at and above its value, with the scope stored; which cases are deviating does not change when same-instant events are rewritten, also at a limit; another budget is another result | Unit tests with hand-counted pairs and sizes; integration test | T7, T10 |
+| AC-6 | Each of the four budgets behaves as ADR-0046's tables say, at and above its value, with the scope stored; when same-instant events are rewritten, no verdict, reason, scope, mark, cost or alignment changes, also at a limit; another budget is another result | Unit tests with hand-counted pairs and sizes; integration test | T7, T10 |
 | AC-7 | Each refusal rule of a model, at and above its limit, answers with the rule, the limit or count and a position, and never with a submitted value; the same content twice is one model; the canonical form and checksum are pinned | Unit and integration tests | T6, T9 |
 | AC-8 | The check is the fifth leased job: the parity test pins its log events, failure texts and stage names; the lease is renewed during a computation longer than the lease; a lost lease and a stale attempt store nothing; identical requests share one job | Integration tests | T10 |
 | AC-9 | A stored result is immutable, opens unchanged beside a newer version, and leaves with its dataset; a model cannot be deleted while a result or a live job names it; a job whose model is gone fails with `model_not_found` | Integration tests | T9, T10 |
@@ -191,7 +193,8 @@ The length of each list equals the number it came from. T14 checks this over eve
   the canonical alignment by listing every alignment of that cost. It has no budgets.
 - **Checks against the reference** (T8): random models and forms, the fixtures, the clean and the noisy datasets.
 - **Property tests:** as AC-10; cost 0 exactly when a form is not deviating; the cost never exceeds the steps plus
-  the shortest run; results do not depend on the hash seed, the order of the input rows or the written order.
+  the shortest run; results do not depend on the hash seed or the order of the input rows, and but for the event
+  positions of deviation rows not on the written order of same-instant events.
 - **Reconciliation with variants, in tests only:** for a log without same-instant steps the forms are the
   sequences of the stored grouping; for the others the instants agree with what the grouping stores.
 - **Deliberate breaks** (T14): "every order" read as "some order"; the mark; the order of kinds in the canonical
@@ -325,12 +328,13 @@ sandbox or framework change; work outside this plan. Routine operations do not s
   work; one deletion; thirteen reads with typed, bounded parameters. No file, no outgoing request, no new secret.
 - Activity names from a model or a log reach SQL as parameters only and the page as text only. Errors, failure
   texts and logs hold rules, counts and positions, never a name or a case ID.
-- The proposed threat-model entry is the table in ADR-0044. T13 writes it into the threat model as built, with its
-  tests, and T15 audits it. RB-8 gets the new paths added to its scope, and TB-22 the new lists.
+- The proposed threat-model entry is two tables: the import's in ADR-0044 and the check's in ADR-0046. T13 writes
+  both into the threat model as built, with their tests, and T15 audits them. RB-8 gets the new paths added to its scope, and TB-22 the new lists.
 
 ## 13. If the owner keeps precision
 
-Nothing in T2 to T17 depends on it. Keeping it adds, after T11: an ADR-0047 that first settles how a conforming case
+The proposal is to defer it to v1.1, beside models discovered from a log, where the figure separates models (G1-6);
+the coordinator then adds a backlog row. Nothing in T2 to T17 depends on it. Keeping it adds, after T11: an ADR-0047 that first settles how a conforming case
 with several admissible orders counts (three readings give three numbers, ADR-0045), approved by the owner before
 any work; fixtures and a reference function for it; one engine function; a third migration with one table; two API
 operations and a section of the result page; a line in the benchmark. That is one more task of the size of T10,
@@ -359,17 +363,17 @@ Everything decided at G0 is applied and not asked again.
 
 | # | Decision | Recommendation |
 | --- | --- | --- |
-| **G1-1** | The three ADRs as the basis for implementation. They stay *Proposed* until you accept them at the end of the phase. With them: a model's name is not part of its identity; a model may have the empty run; "extra" comes before "missing" in the canonical order | Approve |
-| **G1-2** | Seven tables, two migrations, sixteen API operations, eleven settings with their lines in `compose.yaml`, and a threat-model section written as built: the approval for exactly those | Approve |
-| **G1-3** | A deviating case that may only be incomplete. **Deviating with the mark** `may_be_incomplete`, counted apart everywhere; or **undetermined** with a third reason. Measured: the mark applies to 100 of 530, 600 and 791 single skipped steps, the skip of each case's last step. Under the first reading a skipped last step is flagged and AC-1 expects it among the deviating cases; under the second it is never flagged and AC-1 expects it among the undetermined | Deviating with the mark: it is your definition of deviating, and the mark keeps the two apart |
-| **G1-4** | Deviations and cost over every admissible order, not in the written order. This changes the approved D5 | Approve: the whole result then depends on what the log recorded and on nothing else |
+| **G1-1** | The three ADRs as the basis for implementation. They stay *Proposed* until you accept them at the end of the phase. With them: a model's name is not part of its identity; a model may have the empty run; "extra" comes before "missing" in the canonical order; the checksum keeps the event positions of deviations, so it is equal across the three formats and not across a rewritten order | Approve |
+| **G1-2** | Seven tables, two migrations, sixteen API operations, eleven settings with their lines in `compose.yaml`, and a threat-model section written as built: the approval for exactly those. **The stored unit is the form, not the written sequence, which changes the tables you approved with D12** | Approve |
+| **G1-3** | A deviating case that may only be incomplete (your D7 asks that it is told apart). **Deviating with the mark** `may_be_incomplete`, counted apart everywhere; or **undetermined** with a third reason. Measured: the mark applies to 100 of 530, 600 and 791 single skipped steps, the skip of each case's last step. Under the first reading a skipped last step is flagged, AC-1 expects it among the deviating cases, and **such cases count among the deviating in case fitness**, so a log with many unfinished cases shows a lower figure, with their number beside it. Under the second it is never flagged, AC-1 expects it among the undetermined, and it is in neither fitness figure | Deviating with the mark: it is your definition of deviating, and the mark keeps the two apart |
+| **G1-4** | Deviations and cost as the least over every admissible order, not in the written order. **This changes the approved D5**, which took the written order and listed the least cost over all orders under "not in this phase" | Approve: verdict, cost and alignment then depend on what the log recorded and on nothing else |
 | **G1-5** | A case without a completed activity is not assessed, and is counted beside the three verdicts | Approve: it follows ADR-0039 |
-| **G1-6** | Precision is deferred. Evidence: three readings give 1,185 of 1,322, 1,504 of 1,677 and 1,892 of 2,102 on one log; with dates only it is computed from 0, 0 and 2 of 100 cases; it is a task of the size of T10. It needs a backlog row, and the roadmap's sentence then says "deferred" | Defer. Section 13 says what keeping it adds |
-| **G1-7** | The limits, budgets and targets of the [budgets](budgets.md) as initial values, and "material" as section 9 defines it | Approve |
+| **G1-6** | Precision is deferred **to v1.1, beside models discovered from a log**, with a backlog row that the coordinator adds on approval; the roadmap's sentence then says so. Four reasons, of unequal weight: its population empties with a coarse clock (0, 0 and 2 of 100 cases with dates only), which is the strong one; its definition is open for cases with several admissible orders, though the three readings differ little where measured (0.896, 0.897, 0.900); it tells little about a declared model (0.897 to 0.986 at G0, against 0.526 for a graph, which is out of scope); and it is a task of the size of T10 | Defer. Section 13 says what keeping it adds |
+| **G1-7** | The limits, budgets and targets of the [budgets](budgets.md) as initial values, and "material" as section 9 defines it. **One limit is new against the approved D8**, which named bytes, blocks and depth: a model is refused above 10,000 built states or 200,000 transitions, so that the import stays within 2 s | Approve |
 | **G1-8** | The reworded texts of stage A: the roadmap's section and exit criterion for Phase 06, the dataset strategy, the glossary and the module map | Approve |
 | **G1-9** | The ground truth of section 5: three new noisy datasets of 100 cases, a change rate of 0.2 with planted changes, labels from the generator, and hand verdicts for every labelled case and every case with a shared instant | Approve |
 | **G1-10** | The interface specification: no new direction, and the words of its section 3 | Approve |
-| **G1-11** | Models: Opus with high effort for the engine (T7) and the final review (T16); Sonnet otherwise | Approve: the pattern of Phase 05, on your existing subscription |
+| **G1-11** | Models: Opus with high effort for the engine (T7) and the final review (T16); Sonnet otherwise. This is a choice beyond the routing: the routing table and script give a tier, roles and skills, and no model. By the framework's own rule every role inherits the model of the session that starts it, so without this decision each task runs on whatever model you start its worker with | Approve: the pattern of Phase 05, on your existing subscription |
 | **G1-12** | The four kinds of prompt in section 10: two migration rehearsals, one `make up` that applies both migrations to your local database, the benchmark run by you in your terminal, and the map update at the end | Approve for this phase. No setting changes, no volume is removed |
 | **G1-13** | To note, not to decide: under the decided verdicts the ITSM scenario shows 30 undetermined cases in 100 at full precision, in the clean log and in the demo | Noted |
 

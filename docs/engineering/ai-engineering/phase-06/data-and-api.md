@@ -115,7 +115,7 @@ outcome: the result's ID is the UUIDv5 of the cache key.
 | `reason` | varchar(8), *null*, check | `order` or `limit`. Set exactly when `verdict` is `undetermined` |
 | `limit_scope` | varchar(8), *null*, check | `form` or `result`. Set exactly when `reason` is `limit` |
 | `may_be_incomplete` | boolean, *null* | Set exactly when `verdict` is `deviating` |
-| `pairs` | bigint, *null* | The reachable pairs of its check. Set exactly when `order_dependent` and the check was completed |
+| `pairs` | bigint, *null* | The reachable pairs of its check, the first one included. Set exactly when `order_dependent` and the check was completed; null for a form with one admissible order and for a form that a budget left unchecked (ADR-0046) |
 | `cost` | integer, *null* | Set exactly when the form is deviating and was aligned. At least 1 |
 | `move_kinds` | smallint[], *null* | The canonical alignment: 0 synchronous, 1 extra, 2 missing. Set with `cost` |
 | `move_activities` | integer[], *null* | The activity number of each move. Same length as `move_kinds` |
@@ -150,7 +150,7 @@ its list, and an index is added only if the page target is missed, which is an o
 | Column | Type | Note |
 | --- | --- | --- |
 | `result_id`, `case_id` | foreign key to `conformance_case`, cascade | |
-| `place` | integer | The move's place in the canonical alignment of the case's form, from 1 |
+| `place` | integer | The move's place among all moves of the canonical alignment of the case's form, synchronous ones included, from 1 (ADR-0046). It is the `place` of the same move in the form's alignment |
 | `kind` | varchar(8), check | `extra` or `missing` |
 | `activity_number` | integer | No foreign key, as in ADR-0040: the publishing transaction checks it |
 | `event` | integer, *null* | The source position of the extra step. Set exactly when `kind` is `extra` (check) |
@@ -194,7 +194,7 @@ Triggers `<table>_immutable` refuse every `UPDATE` of the five result tables. Ev
 
 | Thing | Rule |
 | --- | --- |
-| Model checksum | SHA-256 of the canonical document: `{"format":…,"model":…,"version":1}`, keys sorted, no whitespace, UTF-8 without escapes, the name left out |
+| Model checksum | SHA-256 of the canonical document: `{"format":…,"model":…,"version":1}`, keys sorted, no whitespace, UTF-8, the name left out, and strings escaped exactly as ADR-0044 lists |
 | Model ID | UUIDv5 of the checksum, namespace of reference models |
 | Cache key of a result | SHA-256 of the canonical JSON of `dataset` (fingerprint), `model` (checksum), `algorithm`, `algorithm_version`, `schema_version` and `config` |
 | `config` | `{"alignment":{"cost":"unit","order":"synchronous_extra_missing_then_bytes","per_form":1000000,"per_result":20000000},"check":{"per_form":100000,"per_result":10000000},"orders":"all_admissible_orders","steps":"completed_activities"}` with the values in force at the request |
@@ -202,6 +202,14 @@ Triggers `<table>_immutable` refuse every `UPDATE` of the five result tables. Ev
 | Result checksum | SHA-256 of the canonical JSON of: the model's checksum, `config`, algorithm and versions, every count column of `conformance_result`, and a digest of each of the four tables below it by the method of ADR-0040 (column names, then every row in primary-key order). Events appear as source positions. Left out: the three IDs, `cache_key`, `dataset_fingerprint`, `created_at`, `library_versions` |
 
 The budgets in a job's `config` are the requested ones: a worker with other settings computes what was asked.
+
+**What is equal when, and what is not** (ADR-0046):
+
+| Compared | Equal |
+| --- | --- |
+| Two computations of one dataset and model | Everything, and the checksum |
+| One log imported as CSV, JSON and XES | Everything but the IDs and the fingerprint, and the checksum: the three files hold the same records in the same order |
+| The same log written with another order of its same-instant events | Every count of `conformance_result`, and the tables of activities, forms and cases, row for row; of each deviation row its case, `place`, `kind` and activity. **Not** `event`, `before_event` and `after_event`, which are positions in the source file, and so not the checksum |
 
 ## 4. API
 
@@ -272,8 +280,8 @@ value.
 
 | Status, code | When |
 | --- | --- |
-| 413 existing `body-too-large` | Rule 1 of ADR-0044: the route's body limit is `PULSE_REFERENCE_MODEL_MAX_BYTES`, enforced by the platform before the body is read |
-| 422 `reference-model-not-valid` | Rules 2 to 11. Extensions: `rule` (the rule's name), `limit` and `count` where the rule has them, and `position`, a JSON Pointer to the object that broke the rule. The pointer is built from the format's member names and array indexes only; for an unknown or repeated member it points at the object that holds it |
+| 413 existing `body-too-large` | Rule 1 of ADR-0044: the route's body limit is `PULSE_REFERENCE_MODEL_MAX_BYTES`, enforced by the platform before the body is read. This answer is the platform's and has no `rule` member |
+| 422 `reference-model-not-valid` | Rules 2 to 11, in the order and with the one early check that ADR-0044 fixes. Extensions: `rule` (the rule's name); `limit` for rules 6, 7, 8 and 11; `count` for rule 7; and `position` for rules 3, 4, 5, 6, 9 and 10, and for rule 8 when a block is too deep: a JSON Pointer to the value that breaks the rule, the first in document order. It is built from the format's member names and array indexes only; for a repeated, missing or unknown member it points at the object that holds it. An extension that a rule does not have is null |
 | 404 `reference-model-not-found`, `conformance-job-not-found`, `conformance-result-not-found`, `conformance-form-not-found`, `alignment-not-available`; existing `dataset-not-found` | |
 | 409 `reference-model-in-use` | A deletion while a result or a live job names the model, with both counts |
 | 422 existing `dataset-too-large` | Over the event limit, with the limit |
@@ -313,7 +321,8 @@ models and results is Phase 10.
 | `PULSE_CONFORMANCE_ALIGNMENT_SIZE_PER_FORM` | 1,000,000; 100,000,000 | **Yes** | T10 |
 | `PULSE_CONFORMANCE_ALIGNMENT_SIZE_PER_RESULT` | 20,000,000; 1,000,000,000 | **Yes** | T10 |
 
-- The construction limit of ADR-0044, four times the states limit, is derived from `…_MAX_STATES` and is not a
+- `…_MAX_STATES` limits the built states of ADR-0044's construction. The limit on transitions, twenty times that
+  value, is derived from it and is not a
   setting. The length of a model's name (200) is a constant of the format; the length of an activity name is the
   existing `PULSE_MAX_FIELD_LENGTH`.
 - A per-form budget above its per-result budget is refused when the settings are loaded.

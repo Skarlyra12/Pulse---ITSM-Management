@@ -31,7 +31,7 @@ Product code and its settings. Limits, budgets and targets. The Makefile and eve
 - You wrote none of T6, T7 and T10.
 - **You write the script and the owner runs it** in their own terminal (plan, section 9). Hand over the exact commands: first a short trial on one small log, then the full run. No make target, stack script or permission is added.
 - The logs are those of the budgets document, section 5, generated with the noisy generator of T3 at the rate of the committed noisy datasets. Record the seed and SHA-256 of each.
-- Also measure: the import of a model at each limit of section 2, with the adversarial documents named there; the largest ratio of expressions built to states that any model shows; the number of forms, pairs and deviation rows of each log; how often a form's deviations are not listed.
+- Also measure: the import of a model at each limit of section 2, accepted and refused, with the documents of the budgets' section 1 and one that sits at both limits of rule 11, **and the time of another request to the API while each import runs**; the largest ratio of built states to states that any model shows; the number of forms, pairs and deviation rows of each log; the nodes that a canonical alignment takes against its size; how often a form's deviations are not listed; that the lease is renewed inside one long form.
 - Throwaway databases only. Remove only the ones that this script created.
 - Measure with nothing else running on the machine. Report a disturbed run and repeat it, and keep both in the raw report.
 - The script also records `EXPLAIN (ANALYZE, BUFFERS)` of the list of forms, the cases of a verdict and the cases behind an activity's count.

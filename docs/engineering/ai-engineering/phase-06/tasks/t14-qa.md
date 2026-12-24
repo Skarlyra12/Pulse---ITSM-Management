@@ -32,6 +32,7 @@ Product code. Fixtures, labels and verdicts. Existing assertions of other phases
 
 ## Constraints
 - **Reconciliation (AC-5):** for the three clean and the three noisy logs, `itsm-small` also with its times cut to the hour and to the day, and the fixture with lifecycle events: every number of the result, the forms, the activities and the fitness figures equals the length or the sum of the list behind it, and every deviation's record is an event of its case with that activity.
+- **A rewritten order (AC-4):** for `itsm-small` cut to the hour, written once as committed and once with the same-instant events of every case in reverse order: every count and every row of activities, forms and cases is equal, each deviation is equal in case, place, kind and activity, and every record it names is an event of its case with the right activity in both.
 - **Deliberate breaks** (plan, section 8): one edit in the tracked file, `make test` or `make test-web` alone, the name of the failing test, then the file restored and `git status` clean. By hand. Never commit one.
 - Run each suite alone, one gate at a time. Record the commit, command, result line and time of each.
 - Rerun the suites of the earlier phases: nothing may have changed.

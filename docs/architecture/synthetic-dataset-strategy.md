@@ -119,9 +119,10 @@ the generator deterministic.
 - **Rediscovery (with a future miner):** discovering a model from a *noise-free* log must
   yield the generating model (process tree equivalence), with a fitness of exactly 1.
 - **Deviation detection (Phase 06):** on each noisy log, conformance must call deviating
-  exactly the cases that the hand verdicts call deviating, and undetermined exactly those
-  they call undetermined, each with the same reason; every other case with a completed
-  activity must be conforming. Any extra or missing case fails the test. A case is not
+  exactly the cases that the hand verdicts call deviating, mark as "may be incomplete"
+  exactly those they mark so, and call undetermined exactly those they call undetermined,
+  each with the same reason; every other case with a completed activity must be conforming.
+  A hand verdict never gives a computational limit as a reason, so none may occur. Any extra or missing case fails the test. A case is not
   expected to be flagged because the generator changed it: not every change is a violation
   (owner, G0, 2026-12-24).
 - **Metric checks:** throughput and waiting times are recomputed independently, in plain

@@ -33,19 +33,20 @@ Every other file, model.py of T6 included: a defect there goes back to the coord
 
 ## Constraints
 - Polars and the standard library only. Steps and forms by ADR-0039, in Polars, with no row-by-row Python over events. Python per distinct form is expected.
-- **Nothing reads the written order** of same-instant events. A frame with those rows in another order gives the same result and the same checksum.
+- **No verdict, reason, mark, cost or alignment reads the written order** of same-instant events. A frame in which those events have exchanged their source positions gives the same totals and the same tables of activities, forms and cases, and deviation rows with the same case, place, kind and activity. Only the event positions in the deviation rows may differ, and with them the checksum (ADR-0046).
 - **A verdict comes from the check, never from an alignment.** A form with one admissible order is decided by one walk. For the others, count reachable pairs as ADR-0045 defines them and stop at the allowed number plus one.
 - **The budgets are spent exactly as ADR-0046's two tables say**, in budget order, with the scope recorded. The outcome at a limit depends on the form and the model only.
 - **The canonical alignment is ADR-0045's**, among every alignment of least cost over every admissible order: kind first (synchronous, extra, missing), then the activity name in UTF-8 byte order.
-- Events of a case are matched to moves instant by instant, steps of one activity in source order. A deviation names source positions, never event IDs.
+- Events of a case are matched to moves instant by instant, steps of one activity in source order. A deviation names source positions, never event IDs. Its `place` counts every move of the alignment, synchronous ones included, from 1.
+- A form stores its pairs exactly when it has several admissible orders and its check was completed.
 - Both fitness figures as whole numbers, with their populations; none when a population is empty.
-- `progress` is called between forms, during the checks and during the alignments.
+- `progress` is called between forms, and inside one check or one search at least once every 100,000 pairs or nodes: one form can outlast a lease.
 - The result does not depend on the order of the input rows, the hash seed or the number of threads.
 - Memory is a budget: activity numbers instead of names as early as possible; drop frames that are no longer needed.
 - `ALGORITHM = "conformance"`, version `1.0.0`, schema version 1.
 
 ## Acceptance evidence
-- `test_conformance_engine.py`: every log fixture, value by value, the five worked examples of ADR-0045 among them; each budget at its value and one above, with the hand-counted pairs and sizes of the fixtures, and the stop at the result budget; a shuffled input frame and a frame with rewritten same-instant order give the same checksum; an empty log, a log of starts only, one case, names outside ASCII; each invariant is shown to fail on a corrupted result.
+- `test_conformance_engine.py`: every log fixture, value by value, the five worked examples of ADR-0045 among them; each budget at its value and one above, with the hand-counted pairs and sizes of the fixtures, and the stop at the result budget; a shuffled input frame gives the same checksum; a frame with rewritten same-instant order gives the same tables but for the event positions of deviation rows, shown on a fixture where those positions do differ; `progress` is called inside one large form; an empty log, a log of starts only, one case, names outside ASCII; each invariant is shown to fail on a corrupted result.
 - A pinned checksum for one fixture and for `itsm-small` under the ITSM document of ADR-0044, with a note on what a change of it means.
 - `make check` passes.
 

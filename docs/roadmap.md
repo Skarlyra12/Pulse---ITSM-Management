@@ -233,15 +233,18 @@ Scope as decided by the owner at G0 (2026-12-24,
   **deviations per case**, each opening onto its cases and events.
 
 Models discovered from a log and token-based replay are not part of this phase (owner, G0).
-Precision was named in the first scope; the G1 package proposes to defer it, and the owner
-decides at G1.
+Precision was named in the first scope; the G1 package proposes to defer it to v1.1, beside
+discovered models, with a backlog row, and the owner decides at G1.
 
 **Exit criteria:** in each of the three noisy synthetic logs, the cases the check calls
-deviating are exactly those the independent ground truth calls deviating, the undetermined
-cases are exactly those it calls undetermined, each with the same reason, and every other
-case with a completed activity is conforming. The ground truth is a verdict, written by
-hand before the engine, on what each injected change left behind: not every injected change
-is a violation.
+deviating are exactly those the independent ground truth calls deviating, and among them
+the cases marked "may be incomplete" are exactly those it marks so; the undetermined cases
+are exactly those it calls undetermined, each with the same reason; and every other case
+with a completed activity is conforming. The ground truth is a verdict per case, written by
+hand before the engine: for every case the generator changed, and for every unchanged case
+in which two activities share an instant. Not every injected change is a violation, and not
+every unchanged case is conforming. The ground truth never gives a computational limit as a
+reason, so no case of these logs may be undetermined for that reason.
 
 ## Phase 07: Organizational and SLA intelligence
 
