@@ -192,7 +192,7 @@ above.
 
 ## Conformance
 
-Planned for Phase 06. The definitions follow
+Built in Phase 06. The definitions follow
 [ADR-0044](../adr/0044-reference-models-are-declared-block-models.md) to
 [ADR-0046](../adr/0046-conformance-results-per-form-with-budgets.md), which are proposed
 until the owner accepts them. They use *step* and *form* as defined under
@@ -201,39 +201,42 @@ until the owner accepts them. They use *step* and *form* as defined under
 completeness in Process Analytics (ADR-0028), a class of a variant comparison (above), and
 the verdict of a case.
 
-**Conformance checking** *(planned)*
+**Conformance checking**
 : Comparing the cases of a log with a reference model.
 
-**Reference model** *(planned)*
+**Reference model**
 : A model that a person declares and imports as a document: one block, built from
   activities, sequences, choices, parallel blocks, repetitions and optional blocks. It is
-  not discovered from a log.
+  not discovered from a log. Activity names are compared exactly: a name with outer
+  whitespace never matches a step, because the import of a log trims names
+  ([TB-35](../engineering/technical-backlog.md)).
 
-**Run** *(planned)*
+**Run**
 : A sequence of activity names that a reference model allows from its start to its end. A
   *beginning* of a run is a sequence that some continuation completes to a run.
 
-**Admissible order** *(planned)*
+**Admissible order**
 : A sequence of all the steps of a case that keeps the time order of its instants and
   puts the steps inside each instant in any order. The order in which the source wrote the
   events is one of them. It decides no verdict, cost or alignment; only the source
   positions of the events that a deviation names belong to it.
 
-**Verdict** *(planned)*
+**Verdict**
 : Of a case with at least one step: *conforming* when every admissible order is a run,
   *deviating* when none is, *undetermined* otherwise, with its reason: `order` when some
   orders are runs and others are not, `limit` when the check was not completed. A
   deviating case *may be incomplete* when some admissible order is the beginning of a run.
   A case without a step is not assessed.
 
-**Alignment** *(planned)*
+**Alignment**
 : A list of moves that pairs the steps of a case with a run: *synchronous* (both agree),
   *extra* (a recorded step the run has no place for) or *missing* (a step the run requires
   that was not recorded). Its cost is the number of extra and missing moves. For a
   deviating case Pulse keeps the canonical alignment of least cost over every admissible
-  order; its extra and missing moves are the case's *deviations*.
+  order; its extra and missing moves are the case's *deviations*. A form too large for the
+  alignment budget keeps its verdict and has no alignment: its deviations are *not listed*.
 
-**Fitness** *(planned)*
+**Fitness**
 : *Case fitness* is the conforming cases divided by the conforming and deviating cases.
   *Alignment fitness* is one minus the sum of the costs divided by the sum of the worst
   costs, a case's worst cost being its steps plus the shortest run of the model.
@@ -315,9 +318,10 @@ and what it left out, and why.
 
 **Ground truth**
 : For a synthetic log, what is known about it independently of the code under test: the
-  model that generated it, the simulation's own record and, for the noisy logs of Phase 06
-  *(planned)*, the generator's label of every change it injected and a hand-written
-  verdict on each changed case. It lets tests assert exact expected results. See the
+  model that generated it, the simulation's own record and, for the noisy logs of Phase 06,
+  the generator's label of every change it injected and a hand-written verdict on the
+  cases that need one (every other case with a step is conforming). It lets tests assert
+  exact expected results. See the
   [synthetic dataset strategy](synthetic-dataset-strategy.md).
 
 **Noise**

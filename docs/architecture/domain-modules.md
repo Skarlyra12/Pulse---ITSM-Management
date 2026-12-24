@@ -3,8 +3,8 @@
 Nine modules make up the Pulse backend. Each one is created under
 `apps/api/src/pulse/modules/<module>/` in the phase that implements it
 ([roadmap](../roadmap.md)). Built so far: Event Log Management and Data Ingestion
-(Phase 01), Process Discovery (Phase 02), Process Analytics (Phase 04) and Process Variants
-(Phase 05). The others are designed here and built in later phases, following
+(Phase 01), Process Discovery (Phase 02), Process Analytics (Phase 04), Process Variants
+(Phase 05) and Conformance Checking (Phase 06). The others are designed here and built in later phases, following
 [ADR-0002](../adr/0002-modular-monolith.md).
 
 ## Dependency graph
@@ -141,23 +141,38 @@ enforces it.
   and lock), not on Process Discovery or Process Analytics; no module imports it. A pure
   engine (`variants.engine`) uses Polars and the standard library only.
 
-### 7. Conformance Checking
+### 7. Conformance Checking (built in Phase 06)
 
-- **Status: planned for Phase 06.** Scope decided by the owner at G0 (2026-12-24); the
-  design is proposed in
-  [ADR-0044](../adr/0044-reference-models-are-declared-block-models.md) to
-  [ADR-0046](../adr/0046-conformance-results-per-form-with-budgets.md).
 - **Responsibility:** compare the cases of an event log version with a reference model
   that a person declares and imports: a verdict per case over every admissible order of
   its same-instant steps (conforming, deviating or undetermined, with the reason),
-  alignments that explain the deviating cases, fitness, and deviations per case. Models
-  discovered from a log and token-based replay are outside this module's first phase.
-- **Owns:** the reference models (`reference_model`), which belong to no dataset, and the
-  results: `conformance_job`, `conformance_result` and its tables of activities, forms,
-  cases and deviations.
+  alignments that explain the deviating cases, fitness, and deviations per case. Definitions
+  in [ADR-0044](../adr/0044-reference-models-are-declared-block-models.md) to
+  [ADR-0046](../adr/0046-conformance-results-per-form-with-budgets.md), proposed until the
+  owner accepts them. Models discovered from a log, token-based replay and precision are not
+  built.
+- **Owns:** seven tables in two migrations: the reference models (`reference_model`), which
+  belong to no dataset; `conformance_job`; and the immutable results, `conformance_result` with
+  `conformance_activity`, `conformance_form` (the stored unit: one row per distinct form),
+  `conformance_case` and `conformance_deviation`. A result is identified by dataset, model,
+  versions and the four budgets, carries a checksum and leaves only with its dataset. A model
+  is immutable, and is deleted only while no result and no live job names it.
+- **API:** sixteen operations under `/api/v1`: reference models (import, list, one, delete,
+  results of a model); `datasets/{id}/conformance` (request a check, results of a dataset);
+  `conformance-jobs/{id}`; and `conformance-results/{id}` with seven reads behind it
+  (activities, forms, one form, its steps, its alignment, cases, deviations of a case). Demo
+  mode refuses the import, the deletion and the check request and serves the reads.
+- **Runs in:** the API reads a model document off the event loop. A check is the fifth job on
+  the shared lease protocol (`pulse.leasing`) and runs in the worker.
+- **Limits and budgets:** eleven settings, four for an import (bytes, blocks, depth, built
+  states), three for the job (events, lease, attempts) and four budgets (pairs of a check and
+  size of an alignment, each per form and per result). A budget that is reached gives
+  `undetermined` or deviations that are not listed, with its scope.
 - **Depends on:** Event Log Management's public service only (events, dataset identity
   and lock). Not on Process Discovery: a declared model is not a discovered one, and the
-  module never receives Discovery's ORM rows or engine types.
+  module never receives Discovery's ORM rows or engine types. No module imports it. A pure
+  engine (`conformance.engine`) uses Polars and the standard library only; import-linter
+  enforces these boundaries.
 
 ### 8. Organizational Intelligence
 
