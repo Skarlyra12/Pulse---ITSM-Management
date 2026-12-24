@@ -8,15 +8,17 @@ from the program's own output.
 import asyncio
 import hashlib
 import json
+import time
 import traceback
 import uuid
 from collections.abc import Callable, Iterator
+from concurrent.futures import Future, ThreadPoolExecutor, wait
 from pathlib import Path
 from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import Engine, text
+from sqlalchemy import Connection, Engine, text
 from sqlalchemy.exc import IntegrityError, OperationalError
 from sqlalchemy.ext.asyncio import AsyncSession
 from test_ingestion_api import ContractClient
@@ -24,7 +26,7 @@ from test_ingestion_api import ContractClient
 from pulse.config import Mode, Settings
 from pulse.main import create_app
 from pulse.modules.conformance import service
-from pulse.modules.conformance.engine import ModelLimits, read_document
+from pulse.modules.conformance.engine import Model, ModelLimits, read_document
 from pulse.pagination import cursor_scope, encode_cursor
 
 pytestmark = pytest.mark.integration
@@ -173,6 +175,113 @@ def test_the_same_content_is_the_stored_model_under_its_first_name(
     assert other.json()["id"] != first["id"]
 
 
+def _until_a_session_waits_for(engine: Engine, backend: int, pending: Future[Any]) -> None:
+    """Return once a session waits for the transaction of ``backend``. The request must not be
+    answered before that."""
+    blocked = text(
+        "SELECT count(*) FROM pg_stat_activity WHERE :backend = ANY(pg_blocking_pids(pid))"
+    )
+    deadline = time.monotonic() + 30
+    while time.monotonic() < deadline:
+        with engine.connect() as observer:
+            if observer.execute(blocked, {"backend": backend}).scalar_one():
+                return
+        answered, _ = wait([pending], timeout=0.01)
+        assert not answered, pending.result().text
+    pytest.fail("the import never waited for the other transaction")
+
+
+@pytest.mark.parametrize(("ending", "status"), [("commit", 200), ("rollback", 201)])
+def test_an_import_waits_for_the_same_model_that_another_transaction_is_inserting(
+    api: ContractClient, sync_engine: Engine, ending: str, status: int
+) -> None:
+    body, expected = fixture("itsm-incidents")
+    wanted = expected["model"]
+    checksum = hashlib.sha256(wanted["document"].encode()).hexdigest()
+    model_id = service.model_id_for(checksum)
+
+    # The connection closes before the pool is joined: a failure here cannot leave the request
+    # waiting for a lock that nothing releases.
+    with ThreadPoolExecutor(max_workers=1) as pool, sync_engine.connect() as other:
+        backend = other.execute(text("SELECT pg_backend_pid()")).scalar_one()
+        _insert_row(
+            other,
+            model_id,
+            checksum=checksum,
+            name="Stored by another",
+            document=wanted["document"],
+            submitted_sha256="0" * 64,
+            counts=(
+                wanted["blocks"],
+                wanted["activities"],
+                wanted["states"],
+                wanted["shortest_run"],
+            ),
+        )
+        pending = pool.submit(post, api, body)
+        _until_a_session_waits_for(sync_engine, backend, pending)
+        getattr(other, ending)()
+        response = pending.result(timeout=30)
+
+    assert response.status_code == status, response.text
+    assert response.headers["location"] == f"{MODELS}/{model_id}"
+    answer = response.json()
+    stored_by = (
+        ("Stored by another", "0" * 64)
+        if ending == "commit"
+        else (wanted["name"], hashlib.sha256(body).hexdigest())
+    )
+    assert (answer["name"], answer["submitted_sha256"]) == stored_by
+    assert answer["model"] == json.loads(wanted["document"])["model"]
+    assert stored_rows(sync_engine) == 1
+
+
+def test_a_model_deleted_between_the_insert_and_the_read_is_stored_again(
+    api: ContractClient, sync_engine: Engine, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    body = document(sequence("A"))
+    model_id = imported(api, body)["id"]
+    store = service._store
+    created: list[bool] = []
+
+    async def then_deleted(session: AsyncSession, model: Model, submitted_sha256: str) -> bool:
+        created.append(await store(session, model, submitted_sha256))
+        if len(created) == 1:  # another request deletes it before this one reads it
+            with sync_engine.begin() as other:
+                other.execute(text("DELETE FROM reference_model"))
+        return created[-1]
+
+    monkeypatch.setattr(service, "_store", then_deleted)
+
+    response = post(api, body)
+
+    assert response.status_code == 201, response.text
+    assert response.json()["id"] == model_id
+    assert created == [False, True]  # found stored, then stored by the second attempt
+    assert stored_rows(sync_engine) == 1
+
+
+def test_a_model_as_deep_as_the_setting_can_allow_is_imported_and_read(
+    ingestion_settings: Settings,
+) -> None:
+    ceiling = 64  # the highest value of PULSE_REFERENCE_MODEL_MAX_DEPTH
+    model: dict[str, Any] = {"activity": "A"}
+    for level in range(ceiling - 1):
+        model = {("sequence", "choice", "parallel")[level % 3]: [model]}
+    deepest = ingestion_settings.model_copy(update={"reference_model_max_depth": ceiling})
+
+    # The plain client: what is under test is the API's typed union at this depth.
+    for api in client_for(deepest):
+        created = api.client.post(MODELS, content=document(model))
+        assert created.status_code == 201, created.text
+        read = api.client.get(MODEL.format(model_id=created.json()["id"]))
+
+    assert read.status_code == 200, read.text
+    answer = read.json()
+    assert answer["model"] == model
+    assert (answer["blocks"], answer["activities"], answer["shortest_run"]) == (ceiling, 1, 1)
+
+
 @pytest.mark.parametrize("name", fixtures("model"))
 def test_an_accepted_fixture_is_stored_with_its_counts_and_canonical_document(
     ingestion_settings: Settings, sync_engine: Engine, name: str
@@ -308,6 +417,20 @@ def test_an_import_that_cannot_be_stored_does_not_quote_the_document(
         )
 
     with pytest.raises(RuntimeError, match="could not be stored") as raised:
+        post(api, document(sequence(SECRET), SECRET))
+
+    assert SECRET not in "".join(traceback.format_exception(raised.value))
+
+
+def test_a_store_that_fails_without_an_sqlstate_names_the_driver_error_and_nothing_else(
+    api: ContractClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    async def lost(*_args: object, **_kwargs: object) -> None:
+        raise OperationalError(f"INSERT {SECRET}", None, ConnectionResetError(SECRET))
+
+    monkeypatch.setattr(AsyncSession, "scalar", lost)
+
+    with pytest.raises(RuntimeError, match=r"\(no SQLSTATE, ConnectionResetError\)") as raised:
         post(api, document(sequence(SECRET), SECRET))
 
     assert SECRET not in "".join(traceback.format_exception(raised.value))
@@ -494,17 +617,44 @@ def test_a_deletion_that_cannot_lock_the_model_is_stopped_at_the_timeout(
 
 def _insert(engine: Engine, model_id: uuid.UUID, *, checksum: str, version: int = 1) -> None:
     with engine.begin() as connection:
-        connection.execute(
-            text(
-                """
-                INSERT INTO reference_model (id, name, format_version, document, checksum,
-                    submitted_sha256, blocks, activities, states, shortest_run, created_at)
-                VALUES (:id, 'x', :version, '{}', :checksum, :checksum, 1, 1, 2, 1,
-                    '2026-01-01T00:00:00+00:00')
-                """
-            ),
-            {"id": model_id, "version": version, "checksum": checksum},
-        )
+        _insert_row(connection, model_id, checksum=checksum, version=version)
+
+
+def _insert_row(
+    connection: Connection,
+    model_id: uuid.UUID,
+    *,
+    checksum: str,
+    version: int = 1,
+    name: str = "x",
+    document: str = "{}",
+    submitted_sha256: str | None = None,
+    counts: tuple[int, int, int, int] = (1, 1, 2, 1),
+) -> None:
+    """Insert a row in the connection's own transaction, which the caller ends."""
+    blocks, activities, states, shortest_run = counts
+    connection.execute(
+        text(
+            """
+            INSERT INTO reference_model (id, name, format_version, document, checksum,
+                submitted_sha256, blocks, activities, states, shortest_run, created_at)
+            VALUES (:id, :name, :version, :document, :checksum, :submitted_sha256, :blocks,
+                :activities, :states, :shortest_run, '2026-01-01T00:00:00+00:00')
+            """
+        ),
+        {
+            "id": model_id,
+            "name": name,
+            "version": version,
+            "document": document,
+            "checksum": checksum,
+            "submitted_sha256": submitted_sha256 or checksum,
+            "blocks": blocks,
+            "activities": activities,
+            "states": states,
+            "shortest_run": shortest_run,
+        },
+    )
 
 
 def test_a_stored_model_cannot_be_changed(api: ContractClient, sync_engine: Engine) -> None:
