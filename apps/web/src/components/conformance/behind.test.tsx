@@ -3,12 +3,14 @@
  * answers. An answer that one test composes from a recorded one says so where it does.
  */
 import { cleanup, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import ActivitiesPage from "@/app/conformance/[id]/activities/page";
 import CasePage from "@/app/conformance/[id]/case/page";
 import CasesPage from "@/app/conformance/[id]/cases/page";
 import FormPage from "@/app/conformance/[id]/forms/[number]/page";
+import { CaseDeviations } from "@/components/conformance/CaseDeviations";
 import { AlignmentLine } from "@/components/conformance/FormLine";
 import { apiGet } from "@/lib/api";
 import { ApiProblem, callApi } from "@/lib/client";
@@ -22,7 +24,40 @@ import {
   verdictSentences,
   WHAT_A_VERDICT_SAYS,
 } from "@/lib/conformance";
+import populationActivities from "@/test/conformance/activities-populations.json";
 import activities from "@/test/conformance/activities.json";
+import limitForm from "@/test/conformance/cases-limit-form.json";
+import limitResult from "@/test/conformance/cases-limit-result.json";
+import secondCases from "@/test/conformance/cases-second-page.json";
+import conformingSteps from "@/test/conformance/form-conforming-steps.json";
+import conformingForm from "@/test/conformance/form-conforming.json";
+import missingBetweenAlignment from "@/test/conformance/form-missing-between-alignment.json";
+import missingBetweenDeviations from "@/test/conformance/form-missing-between-deviations.json";
+import missingBetweenSteps from "@/test/conformance/form-missing-between-steps.json";
+import missingBetween from "@/test/conformance/form-missing-between.json";
+import missingFirstAlignment from "@/test/conformance/form-missing-first-alignment.json";
+import missingFirstDeviations from "@/test/conformance/form-missing-first-deviations.json";
+import missingFirstSteps from "@/test/conformance/form-missing-first-steps.json";
+import missingFirst from "@/test/conformance/form-missing-first.json";
+import missingLastAlignment from "@/test/conformance/form-missing-last-alignment.json";
+import missingLastDeviations from "@/test/conformance/form-missing-last-deviations.json";
+import missingLastSteps from "@/test/conformance/form-missing-last-steps.json";
+import missingLast from "@/test/conformance/form-missing-last.json";
+import withinAlignment from "@/test/conformance/form-missing-within-instant-alignment.json";
+import withinDeviations from "@/test/conformance/form-missing-within-instant-deviations.json";
+import withinSteps from "@/test/conformance/form-missing-within-instant-steps.json";
+import within1 from "@/test/conformance/form-missing-within-instant.json";
+import formOverOne from "@/test/conformance/form-not-listed-form.json";
+import repeatedAlignment from "@/test/conformance/form-repeated-extra-alignment.json";
+import repeatedDeviations from "@/test/conformance/form-repeated-extra-deviations.json";
+import repeatedSteps from "@/test/conformance/form-repeated-extra-steps.json";
+import repeated from "@/test/conformance/form-repeated-extra.json";
+import uncheckedForm from "@/test/conformance/form-unchecked-form.json";
+import uncheckedResult from "@/test/conformance/form-unchecked-result.json";
+import orderSteps from "@/test/conformance/form-undetermined-order-steps.json";
+import orderForm from "@/test/conformance/form-undetermined-order.json";
+import populations from "@/test/conformance/result-populations.json";
+import smallBudgets from "@/test/conformance/result-small-budgets.json";
 import caseDeviations from "@/test/conformance/case-deviations.json";
 import caseUnknown from "@/test/conformance/case-unknown.json";
 import oneCase from "@/test/conformance/case.json";
@@ -143,13 +178,120 @@ describe("one form", () => {
     expect(plain(region("Alignment"))).toContain("At least 2 changes separate these cases from the model.");
   });
 
-  it("says which limit left a form without an alignment, and asks for none", async () => {
-    // The recorded form beside the recorded result with tight budgets.
-    await show(notListedForm, {}, tight);
-    expect(plain(region("Alignment"))).toBe(
-      "AlignmentDeviating. Its deviations are not listed: the limit for all explanations of this result (150) was used up.",
-    );
-    expect(vi.mocked(callApi).mock.calls.map(([path]) => path)).toEqual([`${base}/forms/23/steps?limit=200`]);
+  it.each([
+    ["all explanations", notListedForm, smallBudgets, "the limit for all explanations of this result (600) was used up."],
+    ["one explanation", formOverOne, tight, "this form is larger than the limit for one explanation (60)."],
+  ])("says that the limit of %s left a form without an alignment, and asks for none", async (_, form, of, why) => {
+    await show(form, {}, of);
+    expect(plain(region("Alignment"))).toBe(`AlignmentDeviating. Its deviations are not listed: ${why}`);
+    expect(vi.mocked(callApi).mock.calls.map(([path]) => path)).toEqual([
+      `${base}/forms/${form.number}/steps?limit=200`,
+    ]);
+  });
+
+  const headParagraphs = (number: number) =>
+    [...region(`Form ${number}`).querySelectorAll(":scope > div > p")].map(plain);
+
+  it("says that a form conforms, and shows no alignment", async () => {
+    await show(conformingForm, { [`${base}/forms/27/steps?limit=200`]: conformingSteps });
+    expect(headParagraphs(27)).toEqual([
+      "Conforming",
+      "Every order that the log allows for this case is a run of the model.",
+      "30 cases have this form.",
+    ]);
+    await screen.findByRole("list", { name: "Steps of form 27" });
+    expect(items("Steps of form 27")).toEqual(["Register incident", "Categorise", "Assign to group", "Resolve", "Close"]);
+    expect(screen.queryByRole("region", { name: "Alignment" })).toBeNull();
+    expect(screen.queryByText(STEPS_AT_ONE_INSTANT)).toBeNull();
+  });
+
+  it("says why the log does not decide a form whose order is not recorded", async () => {
+    await show(orderForm, { [`${base}/forms/15/steps?limit=200`]: orderSteps });
+    expect(headParagraphs(15)).toEqual([
+      "Undetermined, order not recorded",
+      "The log does not decide.",
+      "Some orders of its same-instant steps are runs of the model and others are not. " +
+        "The log does not record which order it was.",
+      "10 cases have this form.",
+      "This form has several possible orders. The check counted 6 pairs.",
+    ]);
+    await screen.findByRole("list", { name: "Steps of form 15" });
+    expect(items("Steps of form 15")[0]).toBe("Categorise + Register incident at the same instant");
+    expect(screen.queryByRole("region", { name: "Alignment" })).toBeNull();
+  });
+
+  it.each([
+    [
+      "one form",
+      uncheckedForm,
+      "Undetermined, not checked: limit for one form",
+      "The check of this form's orders needs more than the limit of 6 pairs.",
+    ],
+    [
+      "all checks",
+      uncheckedResult,
+      "Undetermined, not checked: limit for all checks",
+      "The limit for all checks of this result (40 pairs) was used up before this form.",
+    ],
+  ])("says that the limit of %s left a form unchecked", async (_, form, label, why) => {
+    await show(form, {}, smallBudgets);
+    expect(headParagraphs(form.number).slice(0, 3)).toEqual([label, "The log does not decide.", why]);
+    expect(screen.queryByRole("region", { name: "Alignment" })).toBeNull();
+  });
+
+  // The recorded forms of the last five are shown beside the recorded result of the noisy
+  // log; the last one comes from a log that the API's test builds.
+  it.each([
+    [
+      "before the first step",
+      [missingFirst, missingFirstSteps, missingFirstAlignment, missingFirstDeviations],
+      "missing: Register incident, before Categorise, at the start",
+      "missing: Register incident, before record 1",
+    ],
+    [
+      "between two steps",
+      [missingBetween, missingBetweenSteps, missingBetweenAlignment, missingBetweenDeviations],
+      "missing: Resolve, between Assign to group and Close",
+      "missing: Resolve, between record 257 and record 258",
+    ],
+    [
+      "after the last step",
+      [missingLast, missingLastSteps, missingLastAlignment, missingLastDeviations],
+      "missing: Close, after Resolve, at the end",
+      "missing: Close, after record 75",
+    ],
+    [
+      "as the second of two",
+      [repeated, repeatedSteps, repeatedAlignment, repeatedDeviations],
+      "extra: the second Close",
+      "extra: Close, record 298",
+    ],
+    [
+      "inside one instant",
+      [within1, withinSteps, withinAlignment, withinDeviations],
+      "missing: Check, among Close + Open",
+      "missing: Check, between record 1 and record 2",
+    ],
+  ] as const)("names a deviation %s, on the form and on the case", async (_, recorded, onForm, onCase) => {
+    const [form, formSteps, moves, deviations] = recorded;
+    const shared = form.instants.some((size) => size > 1);
+    await show(form, lists(form.number, formSteps, moves));
+    await screen.findByRole("list", { name: `Alignment of form ${form.number}` });
+    expect(items(`Deviations of form ${form.number}`)).toEqual([onForm]);
+    expect(screen.getByText(ONE_EXPLANATION)).toBeTruthy();
+    expect(screen.queryByText(SHARED_INSTANT) !== null).toBe(shared);
+    if (shared) {
+      expect(items(`Alignment of form ${form.number}`)).toEqual([
+        "Close + Open + missing: Check at the same instant",
+      ]);
+    }
+    cleanup();
+    answer({}, { "/d?limit=100": deviations });
+    render(<CaseDeviations path="/d" shared={shared} />);
+    await screen.findByRole("list", { name: "Deviations of this case" });
+    expect(items("Deviations of this case")).toEqual([onCase]);
+    expect(screen.getByText(ONE_EXPLANATION)).toBeTruthy();
+    expect(screen.queryByText(SHARED_INSTANT) !== null).toBe(shared);
   });
 
   it("says that the steps did not load, and that the alignment did not", async () => {
@@ -192,25 +334,16 @@ describe("the activities of a result", () => {
   });
 
   it("notes what the model does not name and what the log never has", async () => {
-    // Composed from a recorded row: no recorded result has either note.
-    const [row] = activities.items;
-    answer(
-      { [base]: result },
-      {
-        [`${base}/activities?limit=100`]: {
-          items: [
-            { ...row, number: 1, in_model: false },
-            { ...row, number: 2, steps: 0 },
-          ],
-          next_cursor: null,
-        },
-      },
-    );
-    render(await ActivitiesPage({ params: params({ id: result.id }), searchParams: params({}) }));
+    const path = `/api/v1/conformance-results/${populations.id}`;
+    answer({ [path]: populations }, { [`${path}/activities?limit=100`]: populationActivities });
+    render(await ActivitiesPage({ params: params({ id: populations.id }), searchParams: params({}) }));
     const rows = within(await screen.findByRole("table")).getAllByRole("row");
-    expect(rows.slice(1).map((line) => line.lastElementChild!.textContent)).toEqual([
-      "not in the model",
-      "never in the log",
+    expect(rows.slice(1).map((line) => [line.firstElementChild!.textContent, line.lastElementChild!.textContent])).toEqual([
+      ["Close", ""],
+      ["Escalate", "never in the log"],
+      ["Open", ""],
+      ["Review", "not in the model"],
+      ["Work", ""],
     ]);
   });
 
@@ -252,6 +385,40 @@ describe("the cases of a result", () => {
       `${at}/case?case=${first.case_id}`,
     );
     expect(screen.getByText("All cases")).toBeTruthy();
+  });
+
+  it("asks for the next page with the cursor of the one before, and keeps the order", async () => {
+    answer(
+      { [base]: result },
+      { [`${base}/cases?limit=100`]: firstCases, [`${base}/cases?limit=100&cursor=cursor`]: secondCases },
+    );
+    render(await CasesPage({ params: params({ id: result.id }), searchParams: params({}) }));
+    await userEvent.click(await screen.findByRole("button", { name: "Load 100 more" }));
+    expect(await screen.findByText("20 shown")).toBeTruthy();
+    const rows = within(screen.getByRole("table")).getAllByRole("row");
+    expect(rows.slice(1).map((line) => line.firstElementChild!.textContent)).toEqual(
+      [...firstCases.items, ...secondCases.items].map((item) => item.case_id),
+    );
+    expect(vi.mocked(callApi).mock.calls.map(([path]) => path)).toEqual([
+      `${base}/cases?limit=100`,
+      `${base}/cases?limit=100&cursor=cursor`,
+    ]);
+  });
+
+  it.each([
+    ["form", limitForm, 9, "Undetermined, not checked: limit for one form"],
+    ["result", limitResult, 7, "Undetermined, not checked: limit for all checks"],
+  ] as const)("lists the cases that the limit of the %s left unchecked", async (scope, page, cases, label) => {
+    const path = `/api/v1/conformance-results/${smallBudgets.id}`;
+    answer({ [path]: smallBudgets }, { [`${path}/cases?reason=limit&limit_scope=${scope}&limit=100`]: page });
+    render(
+      await CasesPage({
+        params: params({ id: smallBudgets.id }),
+        searchParams: params({ reason: "limit", limit_scope: scope }),
+      }),
+    );
+    const rows = within(await screen.findByRole("table")).getAllByRole("row");
+    expect(rows.slice(1).map((line) => line.children[1]!.textContent)).toEqual(Array(cases).fill(label));
   });
 
   it("shows a case without a step as not assessed", async () => {
@@ -401,7 +568,9 @@ describe("the words of a verdict", () => {
     );
   });
 
-  // Moves written by hand for the rules that no recorded alignment shows yet.
+  // Moves written by hand for the rules of the two functions that no recorded alignment
+  // reaches: the ordinals to the tenth, a neighbour of two steps beside the ends, a second
+  // page, and an instant that moves cross.
   const move = (place: number, kind: "synchronous" | "extra" | "missing", activity: string, instant: number | null) => ({
     place,
     kind,

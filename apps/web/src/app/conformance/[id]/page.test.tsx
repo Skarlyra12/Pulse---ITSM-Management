@@ -1,10 +1,14 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { apiGet } from "@/lib/api";
 import { callApi } from "@/lib/client";
 import { STEPS_AT_ONE_INSTANT, WHAT_A_VERDICT_SAYS } from "@/lib/conformance";
 import forms from "@/test/conformance/forms-first-page.json";
+import reasonLimit from "@/test/conformance/forms-reason-limit.json";
+import secondForms from "@/test/conformance/forms-second-page.json";
+import smallBudgets from "@/test/conformance/result-small-budgets.json";
 import decided from "@/test/conformance/result-all-decided.json";
 import limited from "@/test/conformance/result-limited.json";
 import nobodyAligned from "@/test/conformance/result-nobody-aligned.json";
@@ -345,6 +349,32 @@ describe("the result page", () => {
     await renderPage(ok(result), undefined, { verdict: "secret", reason: "order" });
     expect(screen.getByRole("alert").textContent).toBe("This address cannot be read. Correct verdict");
     expect(callApi).not.toHaveBeenCalled();
+  });
+
+  it("lists the forms that both limits left unchecked, each with its scope", async () => {
+    vi.mocked(callApi).mockResolvedValue(reasonLimit);
+    await renderPage(ok(smallBudgets), undefined, { verdict: "undetermined", reason: "limit" });
+    const rows = within(await screen.findByRole("table")).getAllByRole("row");
+    expect(rows.slice(1).map((row) => row.children[2]!.textContent)).toEqual([
+      ...Array(4).fill("Undetermined, not checked: limit for one form"),
+      ...Array(7).fill("Undetermined, not checked: limit for all checks"),
+    ]);
+    const current = screen.getByRole("list", { name: "Narrow the forms" }).querySelector("[aria-current]")!;
+    expect(current.textContent).toBe("Undetermined, not checked: 11");
+  });
+
+  it("asks for the next forms with the cursor of the page before, and keeps the order", async () => {
+    vi.mocked(callApi).mockImplementation((async (path: string) =>
+      path.includes("cursor=cursor") ? secondForms : forms) as typeof callApi);
+    await renderPage(ok(result));
+    await userEvent.click(await screen.findByRole("button", { name: "Load 50 more" }));
+    expect(await screen.findByText("20 shown")).toBeTruthy();
+    const rows = within(screen.getByRole("table")).getAllByRole("row");
+    expect(rows.slice(1).map((row) => row.querySelector("th a")!.textContent)).toEqual(
+      [...forms.items, ...secondForms.items].map((form) => String(form.number)),
+    );
+    const list = `/api/v1/conformance-results/${result.id}/forms?limit=50`;
+    expect(vi.mocked(callApi).mock.calls.map(([path]) => path)).toEqual([list, `${list}&cursor=cursor`]);
   });
 
   it("says the scope of a limit that the forms were narrowed to", async () => {
