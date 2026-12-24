@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import liveJob from "@/test/conformance/model-with-live-job.json";
 import withResult from "@/test/conformance/model-with-result.json";
 import model from "@/test/conformance/model.json";
+import demoImport from "@/test/conformance/refused-demo-import.json";
 import duplicateMember from "@/test/conformance/refused-duplicate-member.json";
 import emptyBlock from "@/test/conformance/refused-empty-block.json";
 import emptyRepetition from "@/test/conformance/refused-empty-repetition.json";
@@ -111,7 +112,7 @@ describe("importing a model", () => {
   });
 
   it("says that the demo refuses it", async () => {
-    answer({ type: "urn:pulse:problem:demo-read-only", title: "Read-only demo" }, 403);
+    answer(demoImport, demoImport.status);
     expect(await importModel("{}")).toEqual({ kind: "refused", sentence: "This demo shows prepared results only" });
   });
 

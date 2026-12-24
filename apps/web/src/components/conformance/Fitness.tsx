@@ -26,7 +26,7 @@ export function Fitness({ result }: { result: ConformanceResult }) {
           Case fitness:{" "}
           <CasesLink href={casesHref(id, { verdict: "conforming" })} value={cases.conforming} /> of{" "}
           {count(cases.decided)} decided {cases.decided === 1 ? "case" : "cases"}{" "}
-          {cases.conforming === 1 ? "conforms" : "conform"}.
+          {cases.conforming === 1 || cases.decided === 1 ? "conforms" : "conform"}.
         </p>
       )}
       {cases.with_steps === 0 ? null : unknown === 0 ? (

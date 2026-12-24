@@ -5,6 +5,10 @@ import { apiGet } from "@/lib/api";
 import { WHAT_A_VERDICT_SAYS } from "@/lib/conformance";
 import decided from "@/test/conformance/result-all-decided.json";
 import limited from "@/test/conformance/result-limited.json";
+import nobodyAligned from "@/test/conformance/result-nobody-aligned.json";
+import notCurrent from "@/test/conformance/result-not-current.json";
+import bothScopes from "@/test/conformance/result-not-listed-both.json";
+import formOnly from "@/test/conformance/result-not-listed-form.json";
 import populations from "@/test/conformance/result-populations.json";
 import undecided from "@/test/conformance/result-undecided.json";
 import result from "@/test/conformance/result.json";
@@ -187,8 +191,63 @@ describe("the result page", () => {
     expect(within(region("Verdicts")).queryByRole("link", { name: "2" })).toBeNull();
   });
 
+  it.each([
+    [
+      "the limit of one explanation alone",
+      formOnly,
+      [
+        "Alignment fitness: 18 changes of at most 701 over 67 cases.",
+        "13 deviating cases are not counted: their deviations are not listed.",
+      ],
+      [["13", "not_listed=form"]],
+    ],
+    [
+      "both limits at once",
+      bothScopes,
+      [
+        "Alignment fitness: 9 changes of at most 634 over 60 cases.",
+        "20 deviating cases are not counted: their deviations are not listed " +
+          "(13 for the limit of one explanation, 7 for the limit of all explanations).",
+      ],
+      [
+        ["13", "not_listed=form"],
+        ["7", "not_listed=result"],
+      ],
+    ],
+  ])("says what alignment fitness leaves out for %s", async (_, recorded, alignment, links) => {
+    await renderPage(ok(recorded));
+    const fitness = region("Fitness");
+    expect([...fitness.querySelectorAll("p")].map((line) => line.textContent)).toEqual([
+      "Case fitness: 53 of 80 decided cases conform.",
+      "Counting the 20 undetermined cases either way, between 53 and 73 of the 100 cases with a completed activity conform.",
+      ...alignment,
+    ]);
+    const cases = `/conformance/${recorded.id}/cases`;
+    expect(hrefs(fitness)).toEqual([
+      ["53", `${cases}?verdict=conforming`],
+      ["20", `${cases}?verdict=undetermined`],
+      ...links.map(([value, query]) => [value, `${cases}?${query}`]),
+    ]);
+  });
+
+  it("has no alignment figure where a case is decided and none is counted", async () => {
+    await renderPage(ok(nobodyAligned));
+    const fitness = region("Fitness");
+    expect([...fitness.querySelectorAll("p")].map((line) => line.textContent)).toEqual([
+      "Case fitness: 0 of 1 decided case conforms.",
+      "No case is undetermined, so this is also the share of all cases with a completed activity.",
+      "Alignment fitness has no figure: no case conforms, and the deviations of no deviating case are listed.",
+      "1 deviating case is not counted: its deviations are not listed.",
+    ]);
+    const cases = `/conformance/${nobodyAligned.id}/cases`;
+    expect(hrefs(fitness)).toEqual([
+      ["0", `${cases}?verdict=conforming`],
+      ["1", `${cases}?not_listed=form`],
+    ]);
+  });
+
   it("marks a result of an earlier version", async () => {
-    await renderPage(ok({ ...result, current: false }));
+    await renderPage(ok(notCurrent));
     expect(screen.getByText(/from an earlier version of this code/)).toBeTruthy();
   });
 

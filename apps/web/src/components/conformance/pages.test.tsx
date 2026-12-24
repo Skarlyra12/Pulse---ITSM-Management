@@ -16,6 +16,11 @@ import completed from "@/test/conformance/job-completed.json";
 import liveJob from "@/test/conformance/model-with-live-job.json";
 import withResult from "@/test/conformance/model-with-result.json";
 import failed from "@/test/conformance/job-failed.json";
+import modelNotFound from "@/test/conformance/job-failed-model-not-found.json";
+import running from "@/test/conformance/job-running.json";
+import demoCheck from "@/test/conformance/refused-demo-check.json";
+import overLimit from "@/test/conformance/refused-dataset-too-large.json";
+import olderResults from "@/test/conformance/results-of-dataset-not-current.json";
 import pending from "@/test/conformance/job-pending.json";
 import allModels from "@/test/conformance/model-list-all.json";
 import models from "@/test/conformance/model-list.json";
@@ -49,12 +54,16 @@ afterEach(() => {
 
 const ok = (data: unknown) => ({ kind: "ok" as const, data });
 const job = (value: unknown) => value as ConformanceJob;
-const demo = new ApiProblem(403, "Read-only demo", "This is a read-only demo", "urn:pulse:problem:demo-read-only", "r");
+/** A recorded problem, as the client throws it. */
+const problem = (body: typeof demoCheck) =>
+  new ApiProblem(body.status, body.title, body.detail, body.type, body.request_id);
+const demo = problem(demoCheck);
+// The platform's own 503 and 404 shapes are constructed here, as in the variant pages' tests.
 const DEMO = "This demo shows prepared results only";
 const down = new ApiProblem(503, "Query timeout", undefined, "about:blank", "r");
 
 describe("the section Conformance of a dataset", () => {
-  const show = (list: typeof results | null) =>
+  const show = (list: { items: unknown[]; next_cursor: string | null } | null) =>
     render(
       <ConformanceSection results={list as never}>
         <p>control</p>
@@ -70,6 +79,12 @@ describe("the section Conformance of a dataset", () => {
       screen.getByText("53 conforming, 21 deviating, 26 undetermined of 100 cases with a completed activity"),
     ).toBeTruthy();
     expect(screen.getByText("The newest 100 are listed")).toBeTruthy();
+  });
+
+  it("marks the result of an older version beside a current one", () => {
+    show(olderResults);
+    const rows = screen.getAllByRole("row").slice(1);
+    expect(rows.map((row) => row.textContent!.includes("(older version)"))).toEqual([false, true]);
   });
 
   it("says that none is stored only when the list loaded empty", () => {
@@ -138,16 +153,7 @@ describe("requesting a check", () => {
 
   it.each([
     [demo, DEMO],
-    [
-      new ApiProblem(
-        422,
-        "Dataset exceeds the conformance limit",
-        "The limit is 5.",
-        "urn:pulse:problem:dataset-too-large",
-        "r",
-      ),
-      "Dataset exceeds the conformance limit: The limit is 5.",
-    ],
+    [problem(overLimit), "Dataset exceeds the conformance limit: The dataset has 24 events; the limit is 1."],
   ])("says next to the button why the request was refused %#", async (refusal, message) => {
     vi.mocked(callApi).mockRejectedValue(refusal);
     render(page());
@@ -288,10 +294,14 @@ describe("one model", () => {
     expect(screen.getByText("Loading")).toBeTruthy();
     expect(screen.queryByText("No results")).toBeNull();
     cleanup();
-    vi.mocked(callApi).mockResolvedValue({ items: [{ ...ofModel.items[0], current: false }], next_cursor: null });
+    // Recorded for a dataset's list; the items of a model's list have the same members.
+    vi.mocked(callApi).mockResolvedValue(olderResults);
     render(await ReferenceModelPage({ params: Promise.resolve({ id: model.id }) }));
     const list = await screen.findByRole("list", { name: "Results that use this model" });
-    expect(list.textContent).toContain("(older version): 53 conforming");
+    expect(within(list).getAllByRole("listitem").map((item) => item.textContent!.includes("(older version)"))).toEqual([
+      false,
+      true,
+    ]);
   });
 
   it("shows a message while the API is unavailable, and is not found when gone", async () => {
@@ -399,8 +409,9 @@ describe("the job page", () => {
   });
 
   it("says what is running", () => {
-    render(<ConformanceProgress initial={job({ ...pending, status: "running" })} />);
+    render(<ConformanceProgress initial={job(running)} />);
     expect(screen.getByText("Checking")).toBeTruthy();
+    expect(screen.queryByText(/ ms/)).toBeNull();
   });
 
   it("shows why a job failed", () => {
@@ -410,8 +421,9 @@ describe("the job page", () => {
   });
 
   it("says that the model no longer exists, and that the dataset was deleted", async () => {
-    render(<ConformanceProgress initial={job({ ...failed, error: { ...failed.error, code: "model_not_found" } })} />);
+    render(<ConformanceProgress initial={job(modelNotFound)} />);
     expect(screen.getByRole("alert").textContent).toContain("The model of this check no longer exists");
+    expect(screen.queryByRole("link", { name: "The model of this check" })).toBeNull();
     cleanup();
     vi.useFakeTimers();
     vi.mocked(callApi).mockRejectedValue(
