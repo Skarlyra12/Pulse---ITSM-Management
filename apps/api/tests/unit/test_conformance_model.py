@@ -194,8 +194,8 @@ def test_the_itsm_document_of_the_record() -> None:
 
 
 def test_the_machine_refuses_what_the_model_does_not_allow() -> None:
-    machine = read_document(_body({"sequence": [_activity("A"), _activity("B")]}), DEFAULTS)
-    walk = machine.machine()
+    model = read_document(_body({"sequence": [_activity("A"), _activity("B")]}), DEFAULTS)
+    walk = model.machine()
 
     assert walk.start == 0
     assert walk.activities == ("A", "B")
