@@ -11,6 +11,7 @@ from collections import Counter
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -1258,5 +1259,177 @@ def test_the_recorded_answers_of_the_states_of_the_pages_are_what_the_api_gives(
             small["id"]: _SHOWN_RESULT,
             populated["id"]: "00000000-0000-4000-8000-000000000016",
             populated["dataset_id"]: "00000000-0000-4000-8000-000000000013",
+        },
+    )
+
+
+# --- instants at the edge of a line and of a page ---------------------------------------------
+
+
+def log_of_one_case(path: Path, instants: list[list[str]]) -> Path:
+    """A log of one case: the activities of each instant, a minute after the one before."""
+    start = datetime(2026, 1, 1, 9, tzinfo=UTC)
+    rows = ["case_id,activity,timestamp,lifecycle"]
+    for minute, names in enumerate(instants):
+        at = (start + timedelta(minutes=minute)).strftime("%Y-%m-%dT%H:%M:%SZ")
+        rows += [f"1,{name},{at},complete" for name in names]
+    path.write_text("\n".join(rows) + "\n")
+    return path
+
+
+def updated_then(*after: object) -> bytes:
+    """A model of Open, Update one or more times, then ``after``."""
+    blocks = [{"activity": "Open"}, {"repeat": {"activity": "Update"}}, *after]
+    return document({"sequence": blocks}, "Open, updates, close")
+
+
+# A case with three events that are not steps.
+_OTHER_EVENTS_LOG = """case_id,activity,timestamp,lifecycle
+1,Open,2026-01-01T09:00:00Z,complete
+1,Work,2026-01-01T09:10:00Z,start
+1,Work,2026-01-01T09:20:00Z,suspend
+1,Work,2026-01-01T09:30:00Z,resume
+1,Work,2026-01-01T10:00:00Z,complete
+1,Close,2026-01-01T11:00:00Z,complete
+"""
+
+
+def test_the_recorded_answers_at_the_edges_and_of_single_cases_are_what_the_api_gives(
+    env: Env,
+    import_dataset: Import,  # noqa: F811
+    tmp_path: Path,
+) -> None:
+    """A form whose first steps end inside an instant, forms whose steps and whose alignment go
+    on to a second page inside an instant, and one case of each kind as the list of cases
+    narrowed to its ID answers it."""
+
+    def built(log: Path, model: bytes) -> tuple[Lists, dict[str, Any]]:
+        dataset = import_dataset(log, log.stem, MAPPING)
+        result = checked(env, dataset, import_model(env, model))
+        return Lists(env, result["id"]), result
+
+    comments = {"repeat": {"activity": "Comment"}}
+    review, close = {"activity": "Review"}, {"activity": "Close"}
+    together = [{"activity": name} for name in ("Approve", "Assign", "Notify", "Record")]
+    cut, _ = built(
+        log_of_one_case(
+            tmp_path / "cut-line.csv",
+            [
+                ["Open"],
+                *[["Update"]] * 27,
+                ["Approve", "Assign", "Notify"],
+                ["Comment"],
+                ["Comment"],
+                ["Escalate"],
+                ["Close"],
+            ],
+        ),
+        updated_then({"parallel": together[:3]}, comments, review, close),
+    )
+    stepped, _ = built(
+        log_of_one_case(
+            tmp_path / "long-steps.csv",
+            [
+                ["Open"],
+                *[["Update"]] * 197,
+                ["Approve", "Assign", "Notify", "Record"],
+                ["Comment"],
+                ["Comment"],
+                ["Close"],
+            ],
+        ),
+        updated_then({"parallel": together}, comments, review, close),
+    )
+    moved, _ = built(
+        log_of_one_case(
+            tmp_path / "long-alignment.csv",
+            [["Open"], *[["Update"]] * 497, ["Approve", "Close"], ["Comment"], ["Comment"]],
+        ),
+        updated_then(together[0], review, close, comments),
+    )
+    log = tmp_path / "other-events.csv"
+    log.write_text(_OTHER_EVENTS_LOG)
+    other, other_result = built(
+        log,
+        document(
+            {"sequence": [{"activity": "Open"}, {"activity": "Work"}, close]}, "Open, work, close"
+        ),
+    )
+
+    first_steps = stepped.one(STEPS, 1, limit=200)
+    first_moves = moved.one(ALIGNMENT, 1, limit=500)
+    answers: dict[str, Any] = {
+        "forms-cut-line": cut.one(FORMS),
+        "form-cut-line": cut.one(FORM, 1),
+        "form-cut-line-steps": cut.one(STEPS, 1),
+        "form-cut-line-alignment": cut.one(ALIGNMENT, 1),
+        "cases-cut-line": cut.one(CASES),
+        "case-cut-line": cut.one(CASES, case_id="1"),
+        "case-cut-line-deviations": cut.one(DEVIATIONS, case_id="1"),
+        "form-long-steps": stepped.one(FORM, 1),
+        "form-long-steps-first-page": first_steps,
+        "form-long-steps-second-page": stepped.one(
+            STEPS, 1, limit=200, cursor=first_steps["next_cursor"]
+        ),
+        "form-long-alignment": moved.one(FORM, 1),
+        "form-long-alignment-first-page": first_moves,
+        "form-long-alignment-second-page": moved.one(
+            ALIGNMENT, 1, limit=500, cursor=first_moves["next_cursor"]
+        ),
+        "case-other-events": other.one(CASES, case_id="1"),
+        "result-other-events": other_result,
+    }
+
+    # Each answer shows what its name says.
+    form = answers["form-cut-line"]
+    assert form["verdict"] == "deviating"
+    assert form["instants"] == [1] * 28 + [3] + [1] * 4
+    assert len(form["first_steps"]) == 30
+    assert form["first_steps"][28:] == ["Approve", "Assign"]  # Notify is of the same instant
+    assert sorted(
+        (deviation["kind"], deviation["activity"])
+        for deviation in answers["case-cut-line-deviations"]["items"]
+    ) == [("extra", "Escalate"), ("missing", "Review")]
+    # Both pages of steps hold steps of the instant of four.
+    page, rest = first_steps["items"], answers["form-long-steps-second-page"]["items"]
+    assert (len(page), len(rest)) == (200, 5)
+    assert [step["instant"] for step in page[-3:] + rest[:3]] == [198, 199, 199, 199, 199, 200]
+    # The first page of the alignment ends with a missing step inside an instant.
+    page, rest = first_moves["items"], answers["form-long-alignment-second-page"]["items"]
+    assert (len(page), len(rest)) == (500, 3)
+    assert [(move["kind"], move["activity"], move["instant"]) for move in page[-2:] + rest[:1]] == [
+        ("synchronous", "Approve", 499),
+        ("missing", "Review", None),
+        ("synchronous", "Close", 499),
+    ]
+    [case] = answers["case-other-events"]["items"]
+    assert case["other_events"] == 3
+
+    # One case of each kind, from the noisy ITSM log.
+    dataset = imported_log(import_dataset, "itsm-noisy")
+    model = reference(env, "itsm.json")
+    lists = Lists(env, checked(env, dataset, model)["id"])
+    small = Lists(env, checked_under(env, dataset, model, SMALL)["id"])
+    scoped = Lists(env, checked_under(env, dataset, model, BOTH_SCOPES)["id"])
+    kinds: list[tuple[str, Lists, dict[str, str]]] = [
+        ("case-undetermined-order", lists, {"reason": "order"}),
+        ("case-undetermined-limit-form", small, {"reason": "limit", "limit_scope": "form"}),
+        ("case-undetermined-limit-result", small, {"reason": "limit", "limit_scope": "result"}),
+        ("case-not-listed-form", scoped, {"not_listed": "form"}),
+        ("case-not-listed-result", small, {"not_listed": "result"}),
+    ]
+    for name, found, narrowed in kinds:
+        case_id = found.all(CASES, **narrowed)[0]["case_id"]
+        answers[name] = found.one(CASES, case_id=case_id)
+        answers[f"{name}-deviations"] = found.one(DEVIATIONS, case_id=case_id)
+        [case] = answers[name]["items"]
+        assert {member: case[member] for member in narrowed} == narrowed, name
+        assert answers[f"{name}-deviations"]["items"] == [], name
+
+    _compare_recorded(
+        answers,
+        {
+            other_result["id"]: "00000000-0000-4000-8000-000000000031",
+            other_result["dataset_id"]: "00000000-0000-4000-8000-000000000032",
         },
     )
