@@ -143,6 +143,11 @@ the rules themselves are unchanged):
   UTF-8 byte order of their names. After each reading the built states reached so far are compared with their
   limit first, then the transitions read so far with theirs. The import refuses at the first count that passes its
   limit, and `exceeded` names that one. When only one of the two totals passes its limit, every order names it.
+- *Four readings that the hand fixtures pin,* and that the architect's comparison read the same way: the limit of
+  rule 6 is that of the kind of name at the position (200 for `name`, the field length for an activity), and is
+  given also for an empty name, a NUL or a surrogate; rule 8 found before parsing gives the depth limit as its
+  limit, not the nesting threshold; rule 3 compares member names after their escapes are resolved (RFC 8259); an
+  unpaired surrogate written as an escape passes rule 2 and is refused by rule 6.
 
 | # | Rule | Refused when |
 | --- | --- | --- |

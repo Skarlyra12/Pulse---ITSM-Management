@@ -66,6 +66,6 @@ Small local commits on the task branch and a handoff report in the format of `do
 - The interface of the plan does not fit.
 
 ## Route
-Obtained with `scripts/agent_routing.py` when the task starts, and recorded here then.
+Obtained with `scripts/agent_routing.py` on 2026-12-24: tier critical (declared high; it edits `apps/api/pyproject.toml`, for the import contract only); architect (the plan), engineer, the Claude independent-reviewer, and QA, which is T8 here. The script marks a Codex review as due for this tier; Codex stays deferred by the owner, so the Claude independent-reviewer reviews it. No skill; retrieval off (this spec names its ADRs). The coordinator runs the gates on the delivered commit.
 
 Placement: this machine (local), set up on this machine.
