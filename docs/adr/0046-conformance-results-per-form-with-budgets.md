@@ -131,7 +131,7 @@ Seven, in two additive migrations: the model (ADR-0044), then the results.
 | --- | --- | --- | --- |
 | `reference_model` | Imported model | `id` | ADR-0044 |
 | `conformance_job` | Request | `id`; unique live `cache_key` | Leases, progress and errors, which change; results never do |
-| `conformance_result` | Result | `id`; unique `cache_key` | Identity, configuration, the model's ID and checksum, totals per verdict, reason and mark **for cases and for forms**, the cases with events that are not steps, the activities that only the log or only the model has, the whole numbers of both fitness figures, what each budget left out, checksum, library versions. Every number that a page shows is stored here or is the length of a list; nothing is counted per request |
+| `conformance_result` | Result | `id`; unique `cache_key` | Identity, configuration, the model's ID and checksum, totals per verdict, reason and mark **for cases and for forms**, the cases with events that are not steps, the activities that only the log or only the model has, the whole numbers of both fitness figures, what each budget left out, checksum, library versions. Every number of a result that a page shows is stored here or is the length of a list; nothing of a result is counted per request |
 | `conformance_activity` | Activity | `(result_id, number)` | The names behind the numbers; whether the model names it and the log has it; its extra and missing deviations and their cases |
 | `conformance_form` | Distinct form | `(result_id, number)` | The instants and their steps as whole numbers, cases, verdict, reason and scope, mark, the pairs of its check, and for a deviating form its cost and canonical alignment move by move, or the scope that left it unlisted |
 | `conformance_case` | Case | `(result_id, case_id)` | The case's form, a copy of the form's verdict, reason and mark, so that the lists by verdict are index scans, and how many of its events are not steps. A case without a step has a row with no form |
@@ -180,6 +180,7 @@ Every value is initial and stands only once the benchmark has confirmed it.
   that case with that activity, and no step twice.
 - Every number and place is complete, unique and in its defined order; the budget totals add up; the numbers behind
   both fitness figures follow from the rows.
+- Every stored count of cases, forms and activities equals the rows that it counts.
 
 A violation fails the job (`invariant_violation`) and stores nothing. The checks confirm that an alignment is valid,
 not that it is the shortest or the canonical one: that is what the fixtures and the independent reference are for.

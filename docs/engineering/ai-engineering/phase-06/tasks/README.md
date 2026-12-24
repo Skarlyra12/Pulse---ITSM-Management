@@ -17,7 +17,7 @@ approves G1. The rules below hold for every task; a spec only adds to them.
    This holds for the hand verdicts, the reference and the **four** evidence scripts of this phase:
    `docs/engineering/ai-engineering/phase-06/evidence/g0_measurements.py`, and beside it `g1_measurements.py`,
    `g1_corrections.py` and `g1_import_bound.py`. Their saved outputs, the text files of the same folder, hold
-   numbers only and may be read. A failing check is described to you in terms of the ADR, never with the other
+   results that the records already quote, and may be read. A failing check is described to you in terms of the ADR, never with the other
    side's code or reasoning.
 5. **Correct in two ways.** Test expected values that were worked out by hand, not values copied from the program's
    own output.
@@ -35,7 +35,10 @@ approves G1. The rules below hold for every task; a spec only adds to them.
 10. **Worktrees.** The disk is short. Start in a finished worktree that the coordinator names, on a new branch from
     the head of `phase-06/conformance-checking`; do not create a worktree of your own.
 11. **Commits.** `git add` and `git commit` alone, message in quoted `-m` arguments. No push, no merge, no rebase
-    and no other rewriting. When your branch needs a later head of the phase branch, the coordinator merges it in.
+    and no other rewriting. When your branch needs a later head of the phase branch, the coordinator merges it in
+    (this phase's choice; the workflow would also let a later task rebase).
+14. **Protected files.** An edit of `compose.yaml`, the `Makefile`, `infrastructure/docker/` or `scripts/stack/` asks
+    the owner. Only T9 and T10a have `compose.yaml` in their lists. If an edit is refused, stop and report.
 12. **Secret scan.** The coordinator scans every task branch before its merge, new datasets and fixtures included.
     A finding is reported to the owner, never allow-listed by an agent.
 13. **Route.** The coordinator runs `scripts/agent_routing.py` on your spec when the task starts and records the

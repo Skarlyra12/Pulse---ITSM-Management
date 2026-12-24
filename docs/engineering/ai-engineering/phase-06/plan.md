@@ -115,7 +115,7 @@ ADR-0046 lists. The pipeline stores nothing while `violations` returns a line.
   [data model and API](data-and-api.md). Migration 1 is the model table (T9); migration 2 the job and the five
   result tables (T10a). Four operations come with T9, five with T10a and seven with T10b.
 - **Every number that a page shows is stored or is the length of a list**, and the data model names the member and
-  the list for each one, page by page. Nothing is counted per request.
+  the list for each one, page by page. Nothing of a result is counted per request.
 - Pages, states and words: [interface](interface.md). It keeps the direction approved in Phase 05.
 - **Going back** to code from before this phase needs the downgrade of that document first (ADR-0011).
 - **Demo:** visitors read prepared models and results. The three writes are refused by the existing write guard.
@@ -334,6 +334,7 @@ flowchart LR
 
 | When | Command | What it does |
 | --- | --- | --- |
+| T9 and T10a | The edit of `compose.yaml`, once each | Adds the lines of the new settings (four, then seven) to the shared API environment. The file is protected since FM-01, so the edit asks; a worker that is refused stops and reports, and writes the file in no other way |
 | T9 and T10a, before their handoff | `make migration-rehearsal`, once each | Tries the pending migration up, back and up on a database of its own |
 | After T10a is merged | `make up`, once | Rebuilds the stack and applies both migrations to the local `pulse` database. Data stays; an older build then needs the downgrade first |
 | T11 | The benchmark commands, in the owner's terminal | A short trial, then the full run on generated logs |
@@ -417,7 +418,7 @@ Everything decided at G0 is applied and not asked again.
 | **G1-9** | The ground truth of section 5: three new noisy datasets of 100 cases, a change rate of 0.2 with planted changes, labels from the generator, and hand verdicts for every labelled case and every case with a shared instant | Approve |
 | **G1-10** | The interface specification: no new direction, and the words of its section 3 | Approve |
 | **G1-11** | Models: Opus with high effort for the engine (T7) and the final review (T16); Sonnet otherwise. This is a choice beyond the routing: the routing table and script give a tier, roles and skills, and no model. By the framework's own rule every role inherits the model of the session that starts it, so without this decision each task runs on whatever model you start its worker with | Approve: the pattern of Phase 05, on your existing subscription |
-| **G1-12** | The four kinds of prompt in section 10: two migration rehearsals, one `make up` that applies both migrations to your local database, the benchmark run by you in your terminal, and the map update at the end | Approve for this phase. No setting changes, no volume is removed |
+| **G1-12** | The five kinds of prompt in section 10: two edits of the protected `compose.yaml` for the settings' lines, two migration rehearsals, one `make up` that applies both migrations to your local database, the benchmark run by you in your terminal, and the map update at the end | Approve for this phase. No permission or sandbox setting changes, and no volume is removed |
 | **G1-13** | To note, not to decide: under the decided verdicts the ITSM scenario shows 30 undetermined cases in 100 at full precision, in the clean log and in the demo | Noted |
 
 **After approval,** T2 and T3 start. The next owner gate is G2, unless something material happens before.

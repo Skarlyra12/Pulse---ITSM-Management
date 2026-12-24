@@ -28,7 +28,7 @@ Governed by: ADR-0044, ADR-0009, ADR-0013, ADR-0019. Read each whole. The owner'
 - `apps/api/src/pulse/main.py`: the router, and the body limit of the import
 - `apps/api/src/pulse/config.py`: the four settings of a model
 - `.env.example`: the same
-- `compose.yaml`: the same, under the shared API environment
+- `compose.yaml`: the same, under the shared API environment. The file is protected: the edit asks the owner. If it is refused, stop and report; do not write the file in any other way
 - `apps/api/pyproject.toml`: the import contracts of the conformance module
 - `apps/api/tests/integration/`: only the new file test_conformance_models.py
 - `apps/api/tests/integration/test_migrations.py`

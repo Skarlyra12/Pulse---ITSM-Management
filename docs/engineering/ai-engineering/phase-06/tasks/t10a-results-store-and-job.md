@@ -28,7 +28,7 @@ Governed by: ADR-0046, ADR-0045, ADR-0044, ADR-0043, ADR-0009, ADR-0012, ADR-001
 - `apps/api/src/pulse/worker.py`: the task module and its reconciler
 - `apps/api/src/pulse/config.py`: the seven settings of a check
 - `.env.example`: the same
-- `compose.yaml`: the same, under the shared API environment
+- `compose.yaml`: the same, under the shared API environment. The file is protected: the edit asks the owner. If it is refused, stop and report; do not write the file in any other way
 - `apps/api/pyproject.toml`: the module's new files in its import contracts
 - `apps/api/tests/integration/`: only the new file test_conformance.py
 - `apps/api/tests/integration/test_job_runner_parity.py`: the new subject, its stage names and its task

@@ -79,7 +79,8 @@ alternatives, over each part, of that part after *a* in parallel with the others
 The **built states** of a model are its expression and every expression reached from it by reading activities, ∅
 left out. A **transition** is a built state and an activity whose reading is not ∅. Two built states can be one
 state: the ITSM document below has 10 built states and 9 states. Merging until no two have the same completions
-gives the states; an engine may build them in any way that gives these counts.
+gives the states; an engine may build them in any way that gives these counts, within the requirement below on how
+a built state is read.
 
 An expression **can begin with** an activity when reading that activity from it is not ∅. Those activities follow
 from the expression without reading: an activity begins with itself; a sequence with what its first part can begin
