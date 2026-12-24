@@ -199,9 +199,7 @@ def _parallel_of(width: int) -> dict[str, Any]:
 def _same_first(width: int) -> dict[str, Any]:
     """``width`` parallel branches that each begin with the same activity."""
     return {
-        "parallel": [
-            {"sequence": [_activity("A"), _activity(f"B{n:02d}")]} for n in range(width)
-        ]
+        "parallel": [{"sequence": [_activity("A"), _activity(f"B{n:02d}")]} for n in range(width)]
     }
 
 
@@ -247,9 +245,7 @@ def _padded(length: int) -> bytes:
     """A choice of 999 activities (1,000 blocks) with long names, of exactly ``length`` bytes."""
     empty = _document({"choice": [_activity(f"{n:04d}") for n in range(999)]})
     longer = (MAX_MODEL_BYTES - len(empty)) // 999
-    body = _document(
-        {"choice": [_activity(f"{n:04d}" + "n" * longer) for n in range(999)]}
-    )
+    body = _document({"choice": [_activity(f"{n:04d}" + "n" * longer) for n in range(999)]})
     return body + b" " * (length - len(body))
 
 
@@ -1171,9 +1167,7 @@ def _one_run(
     run["load_average_before_after"] = [load_before, variants._load()]
     run["result"] = _result_row(url)
     _sql(url, f"ANALYZE {', '.join(TABLES)}", autocommit=True)
-    run["storage"] = variants._sizes(
-        url, tables=TABLES, counted=TABLES[2:], stored=TABLES[1:]
-    )
+    run["storage"] = variants._sizes(url, tables=TABLES, counted=TABLES[2:], stored=TABLES[1:])
     if pages:
         requests = _page_requests(url, uuid.UUID(run["result"]["result_id"]))
         run["pages_ms"] = _time_pages(url, requests)
@@ -1555,9 +1549,7 @@ def _log_targets(name: str, found: dict[str, Any]) -> list[Target]:
     ]
     if stored is not None:
         size = round(found["stored_bytes_highest"] / MB, 1)
-        targets.append(
-            _judge("Stored result", name, size, stored, "MB", stored_origin, "storage")
-        )
+        targets.append(_judge("Stored result", name, size, stored, "MB", stored_origin, "storage"))
     result = found["result"]
     undetermined = result["undetermined_limit_form"] + result["undetermined_limit_result"]
     if name == "parallel-instant":
@@ -1603,9 +1595,7 @@ def _import_targets(found: dict[str, Any]) -> list[Target]:
         value = round(statistics.median(r["ms"] for r in slowest["api"]) / 1000, 3)
         label = "accepted" if accepted else "refused"
         targets.append(
-            _judge(
-                f"Import, slowest {label}", slowest["name"], value, 2, "s", "derived", "time"
-            )
+            _judge(f"Import, slowest {label}", slowest["name"], value, 2, "s", "derived", "time")
         )
     probed = [
         (run["other_max_ms"], d["name"])
@@ -1862,21 +1852,15 @@ def _long_report(found: dict[str, Any]) -> list[str]:
 
 def _statements(sections: dict[str, Any]) -> list[list[str]]:
     """Each limit and budget of the budgets document, with what was measured about it."""
-    logs = {
-        k[4:]: v for k, v in sections.items() if k.startswith("log:") and not _failed(v)
-    }
+    logs = {k[4:]: v for k, v in sections.items() if k.startswith("log:") and not _failed(v)}
     scenario = {k: v for k, v in logs.items() if k != "parallel-instant"}
     imports = sections.get("import")
     rows: list[list[str]] = []
     if imports and not _failed(imports):
-        slowest = max(
-            statistics.median(r["ms"] for r in d["api"]) for d in imports["documents"]
-        )
+        slowest = max(statistics.median(r["ms"] for r in d["api"]) for d in imports["documents"])
         verdict = "confirmed" if slowest <= 2000 else "not confirmed: the owner reads the table"
         for name in ("MAX_BYTES", "MAX_BLOCKS", "MAX_DEPTH", "MAX_STATES", "transitions (20 x)"):
-            rows.append(
-                [name, f"slowest import of all documents {slowest:g} ms of 2,000", verdict]
-            )
+            rows.append([name, f"slowest import of all documents {slowest:g} ms of 2,000", verdict])
         rows.append(["Name lengths 4,096 and 200", "accepted at, refused over", verdict])
     if scenario:
         worst = max(v["peak_rss_mib_highest"] for v in scenario.values())
