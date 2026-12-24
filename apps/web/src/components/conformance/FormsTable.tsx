@@ -82,7 +82,10 @@ export function FormsTable({ resultId, path }: { resultId: string; path: string 
                       {form.cost !== null ? (
                         <Link href={`${formHref(resultId, form.number)}#alignment`}>{count(form.cost)}</Link>
                       ) : form.not_listed !== null ? (
-                        `not listed: limit for ${form.not_listed === "form" ? "one explanation" : "all explanations"}`
+                        // The column does not wrap figures; these words may.
+                        <span className={ui.cellNote}>
+                          not listed: limit for {form.not_listed === "form" ? "one explanation" : "all explanations"}
+                        </span>
                       ) : null}
                     </td>
                   </tr>

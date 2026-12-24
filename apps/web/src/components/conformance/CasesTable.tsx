@@ -60,7 +60,10 @@ export function CasesTable({ resultId, path }: { resultId: string; path: string 
                       {row.cost !== null ? (
                         <Link href={caseHref(resultId, row.case_id)}>{count(row.cost)}</Link>
                       ) : row.not_listed !== null ? (
-                        `not listed: limit for ${row.not_listed === "form" ? "one explanation" : "all explanations"}`
+                        // The column does not wrap figures; these words may.
+                        <span className={ui.cellNote}>
+                          not listed: limit for {row.not_listed === "form" ? "one explanation" : "all explanations"}
+                        </span>
                       ) : null}
                     </td>
                     <td className={styles.formColumn}>

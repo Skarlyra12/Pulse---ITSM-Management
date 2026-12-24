@@ -21,7 +21,8 @@
 
 .answer,
 .lines,
-.figures {
+.figures,
+.trace {
   font-variant-numeric: tabular-nums;
 }
 

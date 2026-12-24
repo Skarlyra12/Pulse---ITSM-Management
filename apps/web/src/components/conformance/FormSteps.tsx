@@ -16,12 +16,10 @@ export function FormSteps({
   path,
   number,
   instants,
-  steps,
 }: {
   path: string;
   number: number;
   instants: number[];
-  steps: number;
 }) {
   const page = usePaged<FormStep>(path, PAGE_SIZE);
   if (page.error && page.items.length === 0) {
@@ -39,17 +37,16 @@ export function FormSteps({
     <>
       {instants.some((size) => size > 1) ? <p className={ui.meta}>{STEPS_AT_ONE_INSTANT}</p> : null}
       <FormLine label={`Steps of form ${number}`} groups={groups} />
-      {steps > PAGE_SIZE || page.loading || page.error ? (
-        <PagedFooter
-          shown={page.items.length}
-          next={page.next}
-          loading={page.loading}
-          error={page.error}
-          pageSize={PAGE_SIZE}
-          onMore={page.loadMore}
-          noun="steps"
-        />
-      ) : null}
+      {/* Always there: its live region announces the loaded page. */}
+      <PagedFooter
+        shown={page.items.length}
+        next={page.next}
+        loading={page.loading}
+        error={page.error}
+        pageSize={PAGE_SIZE}
+        onMore={page.loadMore}
+        noun="steps"
+      />
     </>
   );
 }

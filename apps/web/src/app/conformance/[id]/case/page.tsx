@@ -77,7 +77,7 @@ export default async function ConformanceCasePage({
         </div>
         {row.verdict === null ? null : <WhatAVerdictSays />}
         {row.other_events > 0 ? (
-          <p className={ui.body}>
+          <p className={`${ui.body} ${styles.figures}`}>
             {count(row.other_events)} of its events{" "}
             {row.other_events === 1
               ? "is not a completed activity and is not part of the check."
@@ -112,7 +112,7 @@ export default async function ConformanceCasePage({
             <h2 id="deviations-title">Deviations</h2>
           </div>
           {row.not_listed !== null ? (
-            <p>{notListedSentence(row.not_listed, result.budgets.alignment)}</p>
+            <p className={styles.figures}>{notListedSentence(row.not_listed, result.budgets.alignment)}</p>
           ) : (
             <CaseDeviations path={`${base}/deviations?${narrow}`} shared={shared} />
           )}

@@ -56,7 +56,7 @@ export default async function FormPage({ params }: { params: Promise<{ id: strin
         <div className={ui.sectionHead}>
           <h2 id="steps-title">Steps</h2>
         </div>
-        <FormSteps path={`${formPath}/steps`} number={form.number} instants={form.instants} steps={form.step_count} />
+        <FormSteps path={`${formPath}/steps`} number={form.number} instants={form.instants} />
       </section>
 
       {form.verdict === "deviating" ? (
@@ -77,7 +77,7 @@ export default async function FormPage({ params }: { params: Promise<{ id: strin
               />
             </>
           ) : form.not_listed !== null ? (
-            <p>{notListedSentence(form.not_listed, budgets.alignment)}</p>
+            <p className={styles.figures}>{notListedSentence(form.not_listed, budgets.alignment)}</p>
           ) : null}
         </section>
       ) : null}

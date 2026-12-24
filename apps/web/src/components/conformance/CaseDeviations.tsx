@@ -30,17 +30,16 @@ export function CaseDeviations({ path, shared }: { path: string; shared: boolean
           {shared ? <p className={ui.body}>{SHARED_INSTANT}</p> : null}
         </>
       ) : null}
-      {page.items.length === 0 || page.next || page.loading || page.error ? (
-        <PagedFooter
-          shown={page.items.length}
-          next={page.next}
-          loading={page.loading}
-          error={page.error}
-          pageSize={PAGE_SIZE}
-          onMore={page.loadMore}
-          noun="deviations"
-        />
-      ) : null}
+      {/* Always there: its live region announces the loaded page. */}
+      <PagedFooter
+        shown={page.items.length}
+        next={page.next}
+        loading={page.loading}
+        error={page.error}
+        pageSize={PAGE_SIZE}
+        onMore={page.loadMore}
+        noun="deviations"
+      />
     </>
   );
 }
