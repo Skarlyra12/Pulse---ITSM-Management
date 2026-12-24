@@ -1,0 +1,67 @@
+{
+  "items": [
+    {
+      "case_id": "INC-000038",
+      "form": {
+        "number": 3,
+        "step_count": 8,
+        "instants": [
+          2,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "first_steps": [
+          "Categorise",
+          "Register incident",
+          "Assign to group",
+          "Assign to group",
+          "Resolve",
+          "Reopen",
+          "Resolve",
+          "Close"
+        ],
+        "cases": 1
+      },
+      "verdict": "deviating",
+      "reason": null,
+      "limit_scope": null,
+      "may_be_incomplete": false,
+      "cost": 1,
+      "not_listed": null,
+      "other_events": 0
+    },
+    {
+      "case_id": "INC-000048",
+      "form": {
+        "number": 1,
+        "step_count": 5,
+        "instants": [
+          2,
+          1,
+          1,
+          1
+        ],
+        "first_steps": [
+          "Assign to group",
+          "Register incident",
+          "Categorise",
+          "Resolve",
+          "Close"
+        ],
+        "cases": 1
+      },
+      "verdict": "deviating",
+      "reason": null,
+      "limit_scope": null,
+      "may_be_incomplete": false,
+      "cost": 2,
+      "not_listed": null,
+      "other_events": 0
+    }
+  ],
+  "next_cursor": null
+}

@@ -1,0 +1,34 @@
+{
+  "items": [
+    {
+      "case_id": "INC-000005",
+      "form": {
+        "number": 30,
+        "step_count": 5,
+        "instants": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "first_steps": [
+          "Register incident",
+          "Categorise",
+          "Categorise",
+          "Assign to group",
+          "Close"
+        ],
+        "cases": 1
+      },
+      "verdict": "deviating",
+      "reason": null,
+      "limit_scope": null,
+      "may_be_incomplete": false,
+      "cost": 2,
+      "not_listed": null,
+      "other_events": 0
+    }
+  ],
+  "next_cursor": null
+}

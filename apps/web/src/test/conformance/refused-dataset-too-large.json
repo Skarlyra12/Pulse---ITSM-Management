@@ -1,0 +1,8 @@
+{
+  "type": "urn:pulse:problem:dataset-too-large",
+  "title": "Dataset exceeds the conformance limit",
+  "status": 422,
+  "detail": "The dataset has 24 events; the limit is 1.",
+  "instance": "/api/v1/datasets/00000000-0000-4000-8000-000000000023/conformance",
+  "request_id": "request"
+}

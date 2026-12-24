@@ -1,0 +1,85 @@
+{
+  "items": [
+    {
+      "number": 1,
+      "activity": "Assign to group",
+      "in_model": true,
+      "steps": 100,
+      "extra": 2,
+      "extra_cases": 2,
+      "missing": 2,
+      "missing_cases": 2
+    },
+    {
+      "number": 2,
+      "activity": "Categorise",
+      "in_model": true,
+      "steps": 101,
+      "extra": 1,
+      "extra_cases": 1,
+      "missing": 0,
+      "missing_cases": 0
+    },
+    {
+      "number": 3,
+      "activity": "Close",
+      "in_model": true,
+      "steps": 97,
+      "extra": 4,
+      "extra_cases": 4,
+      "missing": 7,
+      "missing_cases": 7
+    },
+    {
+      "number": 4,
+      "activity": "Escalate",
+      "in_model": true,
+      "steps": 5,
+      "extra": 0,
+      "extra_cases": 0,
+      "missing": 0,
+      "missing_cases": 0
+    },
+    {
+      "number": 5,
+      "activity": "Reassign",
+      "in_model": true,
+      "steps": 38,
+      "extra": 2,
+      "extra_cases": 2,
+      "missing": 0,
+      "missing_cases": 0
+    },
+    {
+      "number": 6,
+      "activity": "Register incident",
+      "in_model": true,
+      "steps": 101,
+      "extra": 2,
+      "extra_cases": 2,
+      "missing": 1,
+      "missing_cases": 1
+    },
+    {
+      "number": 7,
+      "activity": "Reopen",
+      "in_model": true,
+      "steps": 17,
+      "extra": 2,
+      "extra_cases": 2,
+      "missing": 0,
+      "missing_cases": 0
+    },
+    {
+      "number": 8,
+      "activity": "Resolve",
+      "in_model": true,
+      "steps": 110,
+      "extra": 2,
+      "extra_cases": 2,
+      "missing": 7,
+      "missing_cases": 7
+    }
+  ],
+  "next_cursor": null
+}

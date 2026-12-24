@@ -1944,3 +1944,131 @@ def test_the_recorded_answers_of_other_outcomes_are_what_the_api_gives(
             populations["id"]: "00000000-0000-4000-8000-000000000016",
         },
     )
+
+
+def test_the_recorded_answers_of_results_with_cases_left_unlisted_are_what_the_api_gives(
+    env: Env,
+    import_dataset: Import,  # noqa: F811
+) -> None:
+    """The limit of one alignment alone, both limits, and nobody aligned. A size is the model's
+    states times the form's points: under 60 a form of the ITSM model has at most five steps."""
+    check = {"per_form": 100_000, "per_result": 10_000_000}
+    noisy = imported_log(import_dataset, "itsm-noisy")
+    itsm = (REFERENCE_MODELS / "itsm.json").read_bytes()
+    unlisted = FIXTURES / "deviating-unlisted"
+    alone = import_dataset(unlisted / "events.csv", "unlisted", MAPPING)
+    runs = {
+        "result-not-listed-form": (noisy, itsm, {"per_form": 60, "per_result": 20_000_000}),
+        "result-not-listed-both": (noisy, itsm, {"per_form": 60, "per_result": 150}),
+        "result-nobody-aligned": (
+            alone,
+            (unlisted / "model.json").read_bytes(),
+            {"per_form": 5, "per_result": 5},
+        ),
+    }
+    answers: dict[str, Any] = {}
+    for name, (dataset, body, alignment) in runs.items():
+        budgets = {"check": check, "alignment": alignment}
+        with environment(under_budgets(env.settings, budgets), env.engine) as other:
+            answers[name] = checked(other, dataset, import_model(other, body))
+
+    one, both, nobody = (answers[name] for name in runs)
+    assert one["budgets"]["alignment"]["left_out_form"]["cases"] > 0
+    assert one["budgets"]["alignment"]["left_out_result"]["cases"] == 0
+    assert one["alignment_fitness"]["cases"] > 0
+    assert both["budgets"]["alignment"]["left_out_form"]["cases"] > 0
+    assert both["budgets"]["alignment"]["left_out_result"]["cases"] > 0
+    assert (nobody["conforming"], nobody["case_fitness"]["decided"]) == (0, 1)
+    assert nobody["alignment_fitness"]["cases"] == 0
+
+    _compare_recorded(
+        answers,
+        {
+            str(noisy): "00000000-0000-4000-8000-000000000017",
+            str(alone): "00000000-0000-4000-8000-000000000018",
+            one["id"]: "00000000-0000-4000-8000-000000000019",
+            both["id"]: "00000000-0000-4000-8000-000000000020",
+            nobody["id"]: "00000000-0000-4000-8000-000000000022",
+        },
+    )
+
+
+def test_the_recorded_answers_of_refusals_jobs_and_versions_are_what_the_api_gives(
+    env: Env,
+    import_dataset: Import,  # noqa: F811
+    tiny: uuid.UUID,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A check refused for its size, the two writes refused in demo mode, a running job, a job
+    whose model is gone, and a result of an earlier version beside the current one."""
+    named = reference(env, "itsm.json")
+    over_limit = env.settings.model_copy(update={"conformance_max_events": 1})
+    with environment(over_limit, env.engine) as other:
+        over = request(other, tiny, named)
+    demo_settings = env.settings.model_copy(update={"mode": Mode.DEMO, "docs_enabled": False})
+    with environment(demo_settings, env.engine) as demo:
+        demo_check = request(demo, tiny, named)
+        itsm = (REFERENCE_MODELS / "itsm.json").read_bytes()
+        demo_import = demo.api.call("POST", MODELS, content=itsm)
+    assert (over.status_code, demo_check.status_code, demo_import.status_code) == (422, 403, 403)
+
+    # A job that a worker has claimed, and one whose model is gone when the worker reads it.
+    clean = imported_log(import_dataset, "o2c-small")
+    running = requested(env, clean, named)
+    with env.engine.begin() as connection:
+        assert conformance_jobs.claim(connection, uuid.UUID(running), "worker", 300) is not None
+    gone = import_model(env, document({"activity": "A"}, "Gone"))
+    orphaned = requested(env, clean, gone)
+    with env.engine.begin() as connection:
+        connection.execute(text("DELETE FROM reference_model WHERE id = :id"), {"id": gone})
+    assert run(env, orphaned) is Outcome.FAILED
+
+    # The earlier result is computed under another version; both are answered by this code.
+    rewritten = FIXTURES / "same-instant-rewritten"
+    versioned = import_dataset(rewritten / "events.csv", "versions", MAPPING)
+    ruled = import_model(env, (rewritten / "model.json").read_bytes())
+    with monkeypatch.context() as earlier:
+        for module in (identity, pipeline, service):
+            earlier.setattr(module, "ALGORITHM_VERSION", "0.9.0")
+        old = checked(env, versioned, ruled)
+    new = checked(env, versioned, ruled)
+
+    answers: dict[str, Any] = {
+        "refused-dataset-too-large": over.json(),
+        "refused-demo-check": demo_check.json(),
+        "refused-demo-import": demo_import.json(),
+        "job-running": get_job(env, running),
+        "job-failed-model-not-found": get_job(env, orphaned),
+        "result-not-current": get_result(env, old["id"]),
+        "results-of-dataset-not-current": env.api.call(
+            "GET", CHECKS, CHECKS.format(dataset_id=versioned)
+        ).json(),
+    }
+    # The path of a refused check holds the dataset's ID.
+    for name in ("refused-dataset-too-large", "refused-demo-check"):
+        path = answers[name]["instance"]
+        answers[name]["instance"] = path.replace(str(tiny), "00000000-0000-4000-8000-000000000023")
+    assert answers["refused-dataset-too-large"]["type"] == f"{PROBLEM}dataset-too-large"
+    for name in ("refused-demo-check", "refused-demo-import"):
+        assert answers[name]["type"] == f"{PROBLEM}demo-read-only"
+    assert answers["job-running"]["status"] == "running"
+    assert answers["job-failed-model-not-found"]["error"]["code"] == "model_not_found"
+    assert answers["result-not-current"]["current"] is False
+    listed = answers["results-of-dataset-not-current"]["items"]
+    assert [(item["id"], item["current"]) for item in listed] == [
+        (new["id"], True),
+        (old["id"], False),
+    ]
+
+    _compare_recorded(
+        answers,
+        {
+            str(tiny): "00000000-0000-4000-8000-000000000023",
+            str(versioned): "00000000-0000-4000-8000-000000000024",
+            running: "00000000-0000-4000-8000-000000000025",
+            orphaned: "00000000-0000-4000-8000-000000000026",
+            old["id"]: "00000000-0000-4000-8000-000000000027",
+            new["id"]: "00000000-0000-4000-8000-000000000028",
+            str(clean): "00000000-0000-4000-8000-000000000029",
+        },
+    )
