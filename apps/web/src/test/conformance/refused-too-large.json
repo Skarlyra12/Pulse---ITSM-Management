@@ -1,0 +1,8 @@
+{
+  "type": "urn:pulse:problem:body-too-large",
+  "title": "Request body too large",
+  "status": 413,
+  "detail": "This endpoint accepts at most 262144 bytes.",
+  "instance": "/api/v1/reference-models",
+  "request_id": "request"
+}

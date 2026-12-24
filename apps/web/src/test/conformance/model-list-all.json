@@ -1,0 +1,38 @@
+{
+  "items": [
+    {
+      "id": "ae3122b3-1006-5ee5-9fd2-8cd79eca1c4b",
+      "name": "A, B and C in parallel",
+      "format_version": 1,
+      "blocks": 4,
+      "activities": 3,
+      "states": 8,
+      "shortest_run": 3,
+      "checksum": "386a70db90b1d80f56bab4df872dd42394c2ce67fed7ebb93e0b9770f5234f77",
+      "created_at": "2026-01-01T00:00:00Z"
+    },
+    {
+      "id": "e576d307-2faf-50da-9f08-c1a3fe4aad14",
+      "name": "Employee onboarding",
+      "format_version": 1,
+      "blocks": 13,
+      "activities": 8,
+      "states": 21,
+      "shortest_run": 8,
+      "checksum": "8ea7827ffa0eb0d4ebabd2c15b2c46b4e68d9235aca584acec9a6bebd67d4f9d",
+      "created_at": "2026-01-01T00:00:00Z"
+    },
+    {
+      "id": "00e8bce9-7dde-5286-8453-53b211da7721",
+      "name": "Incident management",
+      "format_version": 1,
+      "blocks": 15,
+      "activities": 8,
+      "states": 9,
+      "shortest_run": 5,
+      "checksum": "186ca2aa3c43e0a11677fdd7850b31e398cdb02d343e53fbea52ea2df6bc27e1",
+      "created_at": "2026-01-01T00:00:00Z"
+    }
+  ],
+  "next_cursor": null
+}
