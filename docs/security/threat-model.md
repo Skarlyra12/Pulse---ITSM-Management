@@ -1,6 +1,6 @@
 # Threat model
 
-Scope: Pulse as built through Phase 05, plus the threats that later phases (such as the
+Scope: Pulse as built through Phase 06, plus the threats that later phases (such as the
 public demo) introduce, so their controls are designed in rather than added later. The
 method is STRIDE per trust boundary. The model is reviewed at every phase boundary.
 
@@ -41,6 +41,7 @@ flowchart LR
     worker -- "B4" --> db
     upload["Uploaded file<br/>(untrusted)"] -- "B5" --> worker
     ci["CI / dependencies / images"] -- "B6" --> repo["Code and artefacts"]
+    model["Reference model document<br/>(untrusted)"] -- "B12" --> api
 ```
 
 ## Threats and controls
@@ -198,6 +199,57 @@ and the names that came from an imported log.
 | T | Another site makes a browser start computations | The write guard refuses a state-changing request with a foreign `Origin` (`test_browsers_cannot_write_cross_site`, on an ingestion path; the guard is in front of every route) | Implemented |
 
 Case IDs are shown in case lists, as the event pages already show them.
+
+### B12: reference models and conformance checking (Phase 06)
+
+The boundary runs from the browser and API clients to the reference-model and conformance paths
+under `/api/v1`, and from there to the worker, which checks a dataset against a model
+([module](../architecture/domain-modules.md#7-conformance-checking-built-in-phase-06),
+[ADR-0044](../adr/0044-reference-models-are-declared-block-models.md) to
+[ADR-0046](../adr/0046-conformance-results-per-form-with-budgets.md), proposed until the phase is
+accepted). A reference model is a new kind of input. It arrives in the request body, not as a
+staged file, so the path and staging threats of B5 do not apply. What it adds to protect:
+
+- **Stored models and results** (seven tables). They hold activity names, which can say what a
+  business does, and case IDs, which can name people. A model belongs to no dataset.
+- **What a result claims.** "Conforming" and "deviating" are read as facts, and a deviation as
+  what happened.
+- **Availability.** The API reads a model document itself, and a check starts work in the worker.
+
+Untrusted inputs: the model document, the body of a check request, query parameters, cursors, and
+the names that came from an imported log.
+
+Not measured yet: the benchmark of this phase has not run. That covers the time of an import at
+its limits, the time, memory and storage of a check, and the query plans. The figures below come
+from the tests, from the settings, or from the measurements named beside them.
+
+| STRIDE | Threat | Control | Status |
+| --- | --- | --- | --- |
+| D | A huge or deeply nested model document | A body over `PULSE_REFERENCE_MODEL_MAX_BYTES` (262,144) is refused unread with `413 body-too-large` (`test_a_body_over_the_limit_is_refused_and_one_at_the_limit_is_read`, `test_bytes_at_the_limit_and_one_above`). Limits of 1,000 blocks and depth 32, and a count of nesting before parsing (`test_blocks_at_the_limit_and_one_above`, `test_depth_at_the_limit_and_one_above`, `test_lists_that_are_one_too_deep_are_refused_before_parsing`, `test_a_document_nested_very_deep_is_too_deep`) | Implemented |
+| D | A model whose states multiply | Rule 11 of ADR-0044: at most 10,000 built states and 200,000 transitions, with one reading for each transition (`test_fourteen_activities_in_parallel_have_too_many_built_states`, `test_thirteen_choices_in_parallel_have_too_many_transitions`, `test_one_reading_per_transition`, `test_the_limit_that_the_walk_passes_first_is_named`) | Implemented for the number of built states and transitions; their size is the next row |
+| D | A model of little text whose built states are each very large | **None.** Rule 11 bounds how many states and transitions are built, not the size of one. A parallel block of *n* branches that each begin with the same activity builds states whose size grows like the binomial coefficients. Measured by the architect (not in a committed evidence file): *n* = 12 is refused after 5 to 11 s with 0.8 to 1.2 GiB; *n* = 16 gave no answer at 2 GiB. The import runs in the API. Proposed, not decided: a third count in rule 11 | Open: owner decision pending |
+| D | An import holds the API | The document is read off the event loop (`test_a_document_is_read_off_the_event_loop`). **Not covered:** nothing caps imports that run at the same time. How long an import at the limits takes, and what it does to another request meanwhile: not measured yet, the benchmark of this phase has not run | Partly implemented |
+| D | A model never ends a repetition | A repetition of a block that has the empty run is refused (`test_a_repeat_of_what_has_the_empty_run_is_refused`) | Implemented |
+| T | A model document that two readers understand differently | Rules 2 to 6: one JSON value in UTF-8, no duplicate member, one strict shape, no number but the version, names compared exactly (`test_a_refused_fixture_is_refused_with_its_answer`, `test_a_repeated_member_is_reported_through_the_formats_members_only`, `test_any_number_but_1_as_written_is_another_version`, `test_names_at_their_limits_and_one_above`) | Implemented |
+| D | A large dataset, a wide model or many steps at one instant exhaust a worker | Event limit at the request and in the worker (`PULSE_CONFORMANCE_MAX_EVENTS`, 1,000,000: `test_a_dataset_over_the_event_limit_is_refused_with_the_limit`, `test_a_failed_job_stores_the_fixed_text_of_its_code_and_nothing_else`); four budgets with ceilings, where a limit gives `undetermined` or deviations "not listed", never a made-up verdict (`test_a_limit_gives_neither_a_verdict_nor_an_explanation`, `test_a_check_is_completed_at_its_pairs_and_not_one_below`, `test_a_form_far_beyond_the_size_budget_is_left_out_at_once`, `test_conformance_settings_are_bounded`); the lease is renewed inside one form, and a lost lease stores nothing (`test_a_computation_longer_than_its_lease_keeps_it`, `test_an_attempt_that_loses_its_lease_stores_nothing`); bounded attempts (`test_an_exhausted_job_ends_as_failed_with_this_text`). Peak memory and time at size: not measured yet, the benchmark of this phase has not run | Implemented; values initial |
+| D | The deviation rows of a result fill the worker's memory and the disk | **No budget of their own.** Their number is the sum of the costs of the listed deviating cases; only the event limit and the alignment budgets hold it. Measured by the architect (not in a committed evidence file): 10^6 rows, 255 MiB peak; 10^7 rows, 1.2 GiB. Proposed, not decided: a fifth budget | Open: owner decision pending |
+| D | Many distinct requests fill the queue and the disk | Identical requests share one job and one result (`test_a_request_is_a_job_that_identical_requests_share`, `test_concurrent_identical_requests_share_one_job`, `test_two_workers_given_one_job_publish_one_result`). **Not covered:** nothing caps live jobs, models or stored results, and nothing removes a result before its dataset is deleted ([TB-06](../engineering/technical-backlog.md)). No rate limit (RB-8). Demo mode refuses all three writes | Accepted for local use; rate limits planned, phase 10 |
+| D | A list scans too much or answers too much | Keyset pages of bounded size; every read runs under `PULSE_PROVENANCE_TIMEOUT_MS` and answers `503 provenance-timeout` (`test_a_list_that_takes_too_long_is_stopped`, `test_a_read_that_takes_too_long_is_stopped`). **Not covered:** an answer is bounded in rows, not in bytes ([TB-22](../engineering/technical-backlog.md)). Several narrowings have no index of their own ([TB-31](../engineering/technical-backlog.md)); query plans and cost at size: not measured yet, the benchmark of this phase has not run | Partly implemented (statement timeout; TB-22 open); rate limits planned, phase 10 |
+| T | A wrong result is stored because of an engine defect | Invariants checked before publication (`test_each_invariant_fails_on_a_corrupted_result`, `test_an_invariant_that_does_not_hold_stores_nothing`); hand fixtures, hand verdicts written before the engine and an independent reference (`test_every_log_fixture_against_its_values_and_the_reference`, `test_the_noisy_logs_get_the_hand_verdicts`, `test_random_logs_get_the_answers_of_the_reference`: 250 random models of at most 6 activity blocks, 3,500 cases, under the default budgets; small budgets in `test_a_limit_gives_neither_a_verdict_nor_an_explanation`). The invariants check that an alignment is valid, not that it is the shortest or the canonical one | Implemented |
+| T | A stored result or model is altered, or an old result changes its meaning after new code | Triggers refuse updates (`test_a_result_and_its_tables_cannot_be_changed`, `test_a_stored_model_cannot_be_changed`); a recomputation with another checksum overwrites nothing (`test_a_recomputed_result_is_the_stored_one_and_a_different_one_fails_the_job`); a result of an earlier version stays readable beside the new one (`test_a_result_of_an_older_version_stays_beside_the_new_one`) | Implemented |
+| T | A stale or duplicated worker publishes a result, or half a result is stored | Fenced writes on the shared lease protocol; one publishing transaction that holds the job, the dataset and the model (`test_an_attempt_overtaken_after_its_last_heartbeat_does_not_publish`, `test_an_attempt_that_another_has_overtaken_writes_nothing`, `test_publication_holds_the_job_the_dataset_and_the_model`, `test_a_publication_that_fails_halfway_stores_nothing`) | Implemented |
+| T | A model is deleted while a result or a live job names it | The deletion locks the model row before it counts what names it, and a request locks it `FOR KEY SHARE` when it adds the job (`test_a_model_that_a_result_or_a_live_job_names_is_not_deleted`, `test_a_model_is_locked_while_what_names_it_is_counted`, `test_a_request_waits_for_a_deletion_that_holds_the_model`, `test_a_deletion_waits_for_a_request_that_holds_the_model_and_is_then_refused`) | Implemented |
+| T | A deviation, or a verdict, is read as more than the log supports | A case that only some orders explain, or that a limit left unchecked, is `undetermined` with its reason, and a deviating case that may be incomplete is marked (`test_every_log_fixture_against_its_values_and_the_reference`, `test_every_list_of_a_fixture_is_what_was_computed_by_hand`). The sentence on each list of deviations, that another explanation can be equally short, belongs to the pages of forms and cases, which were not merged into the phase branch when this entry was written | Implemented for the stored and served result; page sentence planned, Phase 06 |
+| T | A forged cursor, or parameters that cannot be combined, reach SQL | A cursor is accepted only for its own list and parameters, integers are range-checked and a lone surrogate or a NUL is refused; impossible combinations are refused with the rule (`test_a_cursor_that_a_list_did_not_issue_is_refused`, `test_a_cursor_holds_only_for_the_value_of_every_parameter_it_was_issued_with`, `test_parameters_that_cannot_be_combined_are_refused_with_the_rule`) | Implemented |
+| I | An error, a failure text or a log line of Pulse's own repeats an activity name, a case ID or a submitted value | A refusal of the import holds the rule, limit, count and a position cut to the format's own members; a failed job stores a fixed text for its code (`test_no_answer_holds_a_submitted_value`, `test_no_refusal_and_no_log_line_holds_a_submitted_value`, `test_an_import_that_cannot_be_stored_does_not_quote_the_document`, `test_a_failed_job_stores_the_fixed_text_of_its_code_and_nothing_else`, `test_an_activity_that_the_result_does_not_have_is_refused_by_number`, `test_a_value_that_a_parameter_does_not_take_is_refused_without_quoting_it`, `test_a_body_that_is_not_the_request_is_refused_without_quoting_it`) | Implemented for answers, job texts and the lines these tests read; tracebacks are the next row |
+| I | A traceback in the JSON log holds a submitted document, an activity name or a case ID | **None.** `pulse/observability.py` configures structlog's `dict_tracebacks`, which records the local variables of each frame. An unhandled exception, a transient database error that is retried (`pulse/leasing.py`) or a data error during `COPY` can therefore write such a value. Read from the sources, not reproduced. The behaviour is older than this phase and reaches B5 and B11 too. Proposed, not decided: record no locals, with a test that reads the log | Open: owner decision pending |
+| I | A model says what a business does | It stays on the local deployment, like the logs. The demo is to hold the three synthetic scenarios only | Accepted (local mode); demo seeding planned, phase 10 |
+| I | Results outlive a deleted dataset, or a read sees half of a deleted result | Jobs and results cascade with the dataset, and publication holds the dataset (`test_results_and_jobs_leave_with_their_dataset_and_then_the_model_can`, `test_a_dataset_deleted_under_an_attempt_takes_the_job_with_it`); a result deleted during a read answers its 404 (`test_a_result_deleted_between_the_statements_of_a_read_is_not_found`). Models are not removed with a dataset | Implemented |
+| E | Demo visitors import or delete models, or start checks | The three writes are refused by the single write guard; the reads are served (`test_every_state_changing_route_is_refused_in_demo_mode`, `test_demo_mode_refuses_both_writes_and_serves_the_reads`, `test_demo_mode_refuses_the_request_and_serves_what_is_stored`, `test_demo_mode_serves_the_seven_reads`) | Implemented |
+| T | Another site makes a browser import, delete or check | The write guard refuses a state-changing request with a foreign `Origin` (`test_a_browser_on_another_site_can_neither_import_nor_delete`; `test_browsers_cannot_write_cross_site`, on an ingestion path, for the guard in front of every route) | Implemented |
+
+The end-to-end specification `conformance.spec.ts` is written and has not been run: the shared
+database is not migrated to this phase yet. No row above relies on it.
 
 ### B6: supply chain and CI
 

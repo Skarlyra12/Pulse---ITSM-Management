@@ -11,8 +11,8 @@ committed `*-small` datasets; see [`datasets/synthetic/`](../../datasets/synthet
 Phase 02 added the first ground truth for discovery: hand-calculated directly-follows
 graphs (`datasets/synthetic/dfg-fixtures`), each scenario's generating model declared
 as the transitions its code permits (`pulse.synthetic.generating_models`), and a
-high-cardinality stress scenario. Per-case deviation labels come with conformance
-checking (phase 06).
+high-cardinality stress scenario. Phase 06 added change labels, hand verdicts and reference
+models for conformance checking.
 
 ## Goals
 
@@ -60,11 +60,13 @@ a skipped, swapped, repeated or inserted step.
 
 1. **Control flow:** play out the process with a seeded PRNG (Python's `random.Random`;
    the seed is stored in the manifest) to produce clean traces.
-2. **Changes** *(Phase 06, planned)*: apply operators (skip, swap, repeat, insert) at a
-   configured per-case rate, from a random stream of their own, so that the clean datasets
-   stay byte-identical. Record each one as a **label**: case, operator, position and
-   activities. A label says what the generator did. It is not a verdict: a change can
-   leave a case that the model allows, or one that an unrecorded order could explain.
+2. **Changes** (the noisy datasets, `--noisy`): apply operators (skip, swap, repeat, insert)
+   to a case with probability 0.2, from a random stream of their own, so that the clean
+   datasets stay byte-identical, and add a few planted changes so that every kind of case
+   occurs. Each one is recorded in `change-labels.json`: case, operator, position,
+   activities and whether it was planted. A label says what the generator did. It is not a
+   verdict: a change can leave a case that the model allows, or one that an unrecorded order
+   could explain.
 3. **Time:** arrivals follow a non-homogeneous Poisson process shaped by a weekly
    calendar. Activity durations are drawn from log-normal distributions per activity.
    Waiting times arise from resource capacity, not from a random gap.
@@ -89,15 +91,30 @@ Every dataset ships with `manifest.json`:
 }
 ```
 
-The committed manifests have no `ground_truth` member yet; the example shows the Phase 00
-plan. Phase 06 adds it for three new noisy datasets, beside the clean ones, with three
-parts: the scenario's reference model as a document
-([ADR-0044](../adr/0044-reference-models-are-declared-block-models.md), proposed), the
-generator's labels, and a **verdict per case, written by hand** from the model's text
-before the engine exists: conforming, deviating (and whether the case may be incomplete),
-or undetermined with its reason. The verdicts, not the labels, are what a conformance
-result is checked against. The file names and what each file holds are fixed in the
-phase's [plan](../engineering/ai-engineering/phase-06/plan.md), section 5.
+No committed manifest has a `ground_truth` member; the example shows the Phase 00 plan. The
+manifests of the three noisy datasets of Phase 06 name their ground truth in three members
+of their own: `model`, the scenario's reference model as a document
+([ADR-0044](../adr/0044-reference-models-are-declared-block-models.md), proposed);
+`change_labels`, the generator's labels with their checksum; and `verdicts`,
+`conformance-truth.json`, **written by hand** from the model's text before the engine
+existed: conforming, deviating (and whether the case may be incomplete), or undetermined with
+its reason. The verdicts, not the labels, are what a conformance result is checked against.
+A case that the file does not list is conforming.
+
+The noisy datasets have 100 cases each and no `temporal-truth.json`. Under their scenario's
+model, by the hand verdicts:
+
+| Dataset | Changes labelled (of them planted) | Verdicts written | Conforming | Deviating | Undetermined |
+| --- | --- | --- | --- | --- | --- |
+| `itsm-noisy` | 32 (7) | 48 | 53 | 27 | 20 |
+| `o2c-noisy` | 32 (6) | 31 | 72 | 28 | 0 |
+| `onboarding-noisy` | 28 (6) | 27 | 75 | 25 | 0 |
+
+Only the ITSM log has steps of different activities that share an instant, so the class
+"undetermined because of the order" is shown on ITSM only. The reference models are in
+`datasets/synthetic/reference-models/`. Beside the noisy logs, 83 hand fixtures
+(`conformance-fixtures/`: 15 logs and 68 model documents) hold expected values worked out by
+hand.
 
 ## Size tiers and what is committed
 
