@@ -4,14 +4,23 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 
 import { projectionLabel } from "@/components/ActivityName";
+import { ConformanceSection } from "@/components/conformance/ConformanceSection";
 import { ScrollTable } from "@/components/ScrollTable";
-import { apiGet, type DatasetDetail, type ProcessModelSummary, type VariantGroupingPage } from "@/lib/api";
+import {
+  apiGet,
+  type ConformanceResultPage,
+  type DatasetDetail,
+  type ProcessModelSummary,
+  type ReferenceModelPage,
+  type VariantGroupingPage,
+} from "@/lib/api";
 import { bytes, count, counted, instant, shortHash } from "@/lib/format";
 import type { Query } from "@/lib/variants";
 
 import ui from "../../ui.module.css";
 import { DeleteDataset } from "./DeleteDataset";
 import { EventsTable } from "./EventsTable";
+import { RequestConformance } from "./RequestConformance";
 import { RequestDiscovery } from "./RequestDiscovery";
 import { RequestVariants } from "./RequestVariants";
 
@@ -42,6 +51,14 @@ export default async function DatasetPage({
     `/api/v1/datasets/${encodeURIComponent(id)}/variants?limit=100`,
   );
   if (groupings.kind === "not_found") notFound();
+  const checks = await apiGet<ConformanceResultPage>(
+    `/api/v1/datasets/${encodeURIComponent(id)}/conformance?limit=100`,
+  );
+  if (checks.kind === "not_found") notFound();
+  const references = await apiGet<ReferenceModelPage>("/api/v1/reference-models?limit=100");
+  // Anything but a list counts as not loaded, never as "none yet".
+  const listed = <T extends { items: unknown[] }>(answer: { kind: string; data?: T }) =>
+    answer.kind === "ok" && Array.isArray(answer.data?.items) ? answer.data : null;
   return (
     <div className={ui.stack}>
       <section className={ui.section} aria-labelledby="dataset-title">
@@ -163,6 +180,10 @@ export default async function DatasetPage({
         )}
         <RequestVariants datasetId={dataset.id} />
       </section>
+
+      <ConformanceSection results={listed<ConformanceResultPage>(checks)}>
+        <RequestConformance datasetId={dataset.id} models={listed<ReferenceModelPage>(references)} />
+      </ConformanceSection>
 
       {typeof caseId === "string" ? (
         <EventsTable key={caseId} datasetId={dataset.id} initialCase={caseId} />
