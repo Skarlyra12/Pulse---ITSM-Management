@@ -1920,6 +1920,36 @@ def test_the_recorded_answers_of_other_outcomes_are_what_the_api_gives(
         "delete-refused-live-job": refused(waiting),
     }
 
+    # The limit of one alignment alone, both limits, and nobody aligned. A size is the model's
+    # states times the form's points: under 60 a form of the ITSM model has at most five steps.
+    check = {"per_form": 100_000, "per_result": 10_000_000}
+    noisy = imported_log(import_dataset, "itsm-noisy")
+    itsm = (REFERENCE_MODELS / "itsm.json").read_bytes()
+    unlisted = FIXTURES / "deviating-unlisted"
+    alone = import_dataset(unlisted / "events.csv", "unlisted", MAPPING)
+    limited_runs = {
+        "result-not-listed-form": (noisy, itsm, {"per_form": 60, "per_result": 20_000_000}),
+        "result-not-listed-both": (noisy, itsm, {"per_form": 60, "per_result": 150}),
+        "result-nobody-aligned": (
+            alone,
+            (unlisted / "model.json").read_bytes(),
+            {"per_form": 5, "per_result": 5},
+        ),
+    }
+    for name, (dataset, body, alignment) in limited_runs.items():
+        budgets = {"check": check, "alignment": alignment}
+        with environment(under_budgets(env.settings, budgets), env.engine) as other:
+            answers[name] = checked(other, dataset, import_model(other, body))
+
+    one, both, nobody = (answers[name] for name in limited_runs)
+    assert one["budgets"]["alignment"]["left_out_form"]["cases"] > 0
+    assert one["budgets"]["alignment"]["left_out_result"]["cases"] == 0
+    assert one["alignment_fitness"]["cases"] > 0
+    assert both["budgets"]["alignment"]["left_out_form"]["cases"] > 0
+    assert both["budgets"]["alignment"]["left_out_result"]["cases"] > 0
+    assert (nobody["conforming"], nobody["case_fitness"]["decided"]) == (0, 1)
+    assert nobody["alignment_fitness"]["cases"] == 0
+
     # Each answer is what its name says, counted by hand from its log.
     assert (undecided["conforming"], undecided["deviating"]) == (0, 0)
     assert (undecided["undetermined"], undecided["cases_with_steps"]) == (1, 1)
@@ -1942,5 +1972,10 @@ def test_the_recorded_answers_of_other_outcomes_are_what_the_api_gives(
             undecided["id"]: "00000000-0000-4000-8000-000000000014",
             decided["id"]: "00000000-0000-4000-8000-000000000015",
             populations["id"]: "00000000-0000-4000-8000-000000000016",
+            str(noisy): "00000000-0000-4000-8000-000000000017",
+            str(alone): "00000000-0000-4000-8000-000000000018",
+            one["id"]: "00000000-0000-4000-8000-000000000019",
+            both["id"]: "00000000-0000-4000-8000-000000000020",
+            nobody["id"]: "00000000-0000-4000-8000-000000000022",
         },
     )
