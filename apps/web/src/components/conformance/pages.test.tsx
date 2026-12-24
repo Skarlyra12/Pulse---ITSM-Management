@@ -1,0 +1,295 @@
+/** The dataset section, the model pages and the job page, with the recorded answers. */
+import { act, cleanup, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import ReferenceModelPage from "@/app/reference-models/[id]/page";
+import ReferenceModelsPage from "@/app/reference-models/page";
+import { RequestConformance } from "@/app/datasets/[id]/RequestConformance";
+import ConformanceJobPage from "@/app/conformance-jobs/[id]/page";
+import { apiGet, type ConformanceJob, type ReferenceModel } from "@/lib/api";
+import { ApiProblem, callApi } from "@/lib/client";
+import completed from "@/test/conformance/job-completed.json";
+import failed from "@/test/conformance/job-failed.json";
+import pending from "@/test/conformance/job-pending.json";
+import allModels from "@/test/conformance/model-list-all.json";
+import models from "@/test/conformance/model-list.json";
+import model from "@/test/conformance/model.json";
+import results from "@/test/conformance/results-of-dataset.json";
+import ofModel from "@/test/conformance/results-of-model.json";
+import emptyBlock from "@/test/conformance/refused-empty-block.json";
+
+import { ConformanceProgress } from "./ConformanceProgress";
+import { ConformanceSection } from "./ConformanceSection";
+import { DeleteModel } from "./DeleteModel";
+import { ImportModel } from "./ImportModel";
+
+const push = vi.fn();
+const refresh = vi.fn();
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push, refresh }),
+  notFound: () => {
+    throw new Error("not found");
+  },
+}));
+vi.mock("@/lib/api", () => ({ apiGet: vi.fn() }));
+vi.mock("@/lib/client", async (original) => ({ ...(await original<object>()), callApi: vi.fn() }));
+
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+  vi.resetAllMocks();
+});
+
+const ok = (data: unknown) => ({ kind: "ok" as const, data });
+const job = (value: unknown) => value as ConformanceJob;
+const demo = new ApiProblem(403, "Read-only demo", "This is a read-only demo", "urn:pulse:problem:demo-read-only", "r");
+const DEMO = "This demo shows prepared results only";
+const down = new ApiProblem(503, "Query timeout", undefined, "about:blank", "r");
+
+describe("the section Conformance of a dataset", () => {
+  const show = (list: typeof results | null) =>
+    render(
+      <ConformanceSection results={list as never}>
+        <p>control</p>
+      </ConformanceSection>,
+    );
+
+  it("lists each stored result with its model and verdicts", () => {
+    show(results);
+    const first = results.items[0]!;
+    const link = screen.getByRole("link", { name: "Incident management" });
+    expect(link.getAttribute("href")).toBe(`/conformance/${first.id}`);
+    expect(
+      screen.getByText("53 conforming, 21 deviating, 26 undetermined of 100 cases with a completed activity"),
+    ).toBeTruthy();
+    expect(screen.getByText("The newest 100 are listed")).toBeTruthy();
+  });
+
+  it("says that none is stored only when the list loaded empty", () => {
+    show({ items: [], next_cursor: null } as never);
+    expect(screen.getByText("No check yet")).toBeTruthy();
+    cleanup();
+    show(null);
+    expect(screen.getByText("Checks cannot be listed while the API is unavailable")).toBeTruthy();
+    expect(screen.queryByText("No check yet")).toBeNull();
+  });
+});
+
+describe("requesting a check", () => {
+  const press = () => userEvent.click(screen.getByRole("button", { name: "Check against this model" }));
+  const page = () => <RequestConformance datasetId="d" models={allModels} />;
+
+  it("sends the chosen model, and opens the job or the stored result", async () => {
+    vi.mocked(callApi).mockResolvedValueOnce(pending).mockResolvedValueOnce(completed);
+    render(page());
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Reference model" }), "Incident management");
+    await press();
+    expect(vi.mocked(callApi).mock.calls[0]).toEqual([
+      "/api/v1/datasets/d/conformance",
+      expect.objectContaining({ body: JSON.stringify({ model_id: model.id }) }),
+    ]);
+    expect(push).toHaveBeenLastCalledWith(`/conformance-jobs/${pending.id}`);
+    cleanup();
+    render(page());
+    await press();
+    expect(push).toHaveBeenLastCalledWith(`/conformance/${completed.outcome_id}`);
+  });
+
+  it.each([
+    [demo, DEMO],
+    [
+      new ApiProblem(
+        422,
+        "Dataset exceeds the conformance limit",
+        "The limit is 5.",
+        "urn:pulse:problem:dataset-too-large",
+        "r",
+      ),
+      "Dataset exceeds the conformance limit: The limit is 5.",
+    ],
+  ])("says next to the button why the request was refused %#", async (refusal, message) => {
+    vi.mocked(callApi).mockRejectedValue(refusal);
+    render(page());
+    await press();
+    expect(screen.getByRole("alert").textContent).toBe(message);
+  });
+
+  it("asks for more models only when told to", async () => {
+    vi.mocked(callApi).mockResolvedValue({ items: [allModels.items[2]], next_cursor: null });
+    render(<RequestConformance datasetId="d" models={models} />);
+    expect(callApi).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole("button", { name: "Load more models" }));
+    expect(screen.getByRole("option", { name: "Incident management" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Load more models" })).toBeNull();
+  });
+
+  it("asks for a model first, and never when the list did not load", () => {
+    render(<RequestConformance datasetId="d" models={{ items: [], next_cursor: null }} />);
+    expect(screen.getByRole("link", { name: "Import a reference model first" }).getAttribute("href")).toBe(
+      "/reference-models",
+    );
+    cleanup();
+    render(<RequestConformance datasetId="d" models={null} />);
+    expect(screen.getByText("Reference models cannot be listed while the API is unavailable")).toBeTruthy();
+    expect(screen.queryByText("Import a reference model first")).toBeNull();
+  });
+});
+
+describe("the list of reference models", () => {
+  it("shows each model with its counts, linked", async () => {
+    vi.mocked(callApi).mockResolvedValue(allModels);
+    render(<ReferenceModelsPage />);
+    const row = await screen.findByRole("row", { name: /Incident management/ });
+    expect(within(row).getByRole("link").getAttribute("href")).toBe(`/reference-models/${model.id}`);
+    expect(within(row).getAllByRole("cell").slice(0, 3).map((cell) => cell.textContent)).toEqual(["8", "15", "9"]);
+    expect(screen.getByRole("button", { name: "Import model" })).toBeTruthy();
+  });
+
+  it("says when there is none, and when the list did not load", async () => {
+    vi.mocked(callApi).mockResolvedValue({ items: [], next_cursor: null });
+    render(<ReferenceModelsPage />);
+    expect(await screen.findByText("No reference models")).toBeTruthy();
+    cleanup();
+    vi.mocked(callApi).mockRejectedValue(down);
+    render(<ReferenceModelsPage />);
+    expect(await screen.findByText("The reference models could not be loaded: Query timeout")).toBeTruthy();
+    expect(screen.queryByText("No reference models")).toBeNull();
+  });
+});
+
+describe("importing a model", () => {
+  const submit = () => userEvent.click(screen.getByRole("button", { name: "Import model" }));
+  const answer = (body: unknown, status: number) =>
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify(body), { status })));
+
+  it("fills the text area from a file and opens the stored model", async () => {
+    answer(model, 200);
+    render(<ImportModel />);
+    await userEvent.upload(screen.getByLabelText("Fill from a file"), new File(['{"a":1}'], "m.json"));
+    expect((screen.getByLabelText("Model document") as HTMLTextAreaElement).value).toBe('{"a":1}');
+    await submit();
+    expect(push).toHaveBeenCalledWith(`/reference-models/${model.id}`);
+  });
+
+  it("says a refusal at the form and keeps the document", async () => {
+    answer(emptyBlock, 422);
+    render(<ImportModel />);
+    const area = screen.getByLabelText("Model document");
+    await userEvent.type(area, "text");
+    await submit();
+    expect(screen.getByRole("alert").textContent).toBe("The block at /model/sequence/1 has no part.");
+    expect(area.getAttribute("aria-invalid")).toBe("true");
+    expect((area as HTMLTextAreaElement).value).toBe("text");
+    expect(push).not.toHaveBeenCalled();
+  });
+});
+
+describe("one model", () => {
+  const renderModel = async (found: unknown) => {
+    vi.mocked(apiGet).mockResolvedValue(found as never);
+    vi.mocked(callApi).mockResolvedValue(ofModel);
+    render(await ReferenceModelPage({ params: Promise.resolve({ id: model.id }) }));
+  };
+
+  it("states its counts and checksum and outlines it in words", async () => {
+    await renderModel(ok(model));
+    expect(screen.getByText("8 activities, 15 blocks, 9 states; the shortest run has 5 steps")).toBeTruthy();
+    expect(screen.getByText(`checksum ${model.checksum}`)).toBeTruthy();
+    const outline = screen.getByRole("list", { name: "Outline of the model" });
+    expect(within(outline).getAllByText("in sequence")).toHaveLength(2);
+    expect(within(outline).getAllByText("optional")).toHaveLength(3);
+    expect(within(outline).getByText("one or more times")).toBeTruthy();
+    expect(within(outline).getAllByText("Resolve")).toHaveLength(2);
+    expect(outline.querySelector("svg, canvas")).toBeNull();
+  });
+
+  it("lists the results that use it", async () => {
+    await renderModel(ok(model));
+    const list = await screen.findByRole("list", { name: "Results that use this model" });
+    expect(within(list).getAllByRole("listitem")).toHaveLength(2);
+    expect(list.textContent).toContain("53 conforming, 27 deviating, 20 undetermined of 100 cases");
+  });
+
+  it("shows a message while the API is unavailable, and is not found when gone", async () => {
+    await renderModel({ kind: "unreachable" });
+    expect(screen.getByText("The model cannot be shown while the API is unavailable")).toBeTruthy();
+    cleanup();
+    await expect(renderModel({ kind: "not_found" })).rejects.toThrow("not found");
+  });
+});
+
+describe("deleting a model", () => {
+  const show = () => render(<DeleteModel model={model as ReferenceModel} />);
+  const confirm = async () => {
+    await userEvent.click(screen.getByRole("button", { name: "Delete model" }));
+    await userEvent.click(screen.getByRole("button", { name: "Delete permanently" }));
+  };
+
+  it("asks first, then returns to the list", async () => {
+    show();
+    await confirm();
+    expect(callApi).toHaveBeenCalledWith(`/api/v1/reference-models/${model.id}`, { method: "DELETE" });
+    expect(push).toHaveBeenCalledWith("/reference-models");
+  });
+
+  it("says why the demo keeps it", async () => {
+    vi.mocked(callApi).mockRejectedValue(demo);
+    show();
+    await confirm();
+    expect(screen.getByRole("alert").textContent).toBe(DEMO);
+  });
+
+  it("reads the page again when something has named the model since", async () => {
+    vi.mocked(callApi).mockRejectedValue(
+      new ApiProblem(409, "Reference model in use", undefined, "urn:pulse:problem:reference-model-in-use", "r"),
+    );
+    show();
+    await confirm();
+    expect(refresh).toHaveBeenCalled();
+  });
+});
+
+describe("the job page", () => {
+  it("waits, then links to the result", async () => {
+    vi.useFakeTimers();
+    vi.mocked(callApi).mockResolvedValue(completed);
+    render(<ConformanceProgress initial={job(pending)} />);
+    expect(screen.getByText("Waiting for a worker")).toBeTruthy();
+    await act(() => vi.advanceTimersByTimeAsync(1000));
+    expect(screen.getByRole("link", { name: "Open the result" }).getAttribute("href")).toBe(
+      `/conformance/${completed.outcome_id}`,
+    );
+  });
+
+  it("says what is running", () => {
+    render(<ConformanceProgress initial={job({ ...pending, status: "running" })} />);
+    expect(screen.getByText("Checking")).toBeTruthy();
+  });
+
+  it("shows why a job failed", () => {
+    render(<ConformanceProgress initial={job(failed)} />);
+    expect(screen.getByRole("alert").textContent).toContain(failed.error.detail);
+    expect(screen.queryByRole("link", { name: "Open the result" })).toBeNull();
+  });
+
+  it("says that the model no longer exists, and that the dataset was deleted", async () => {
+    render(<ConformanceProgress initial={job({ ...failed, error: { ...failed.error, code: "model_not_found" } })} />);
+    expect(screen.getByRole("alert").textContent).toContain("The model of this check no longer exists");
+    cleanup();
+    vi.useFakeTimers();
+    vi.mocked(callApi).mockRejectedValue(
+      new ApiProblem(404, "Conformance job not found", undefined, "urn:pulse:problem:conformance-job-not-found", "r"),
+    );
+    render(<ConformanceProgress initial={job(pending)} />);
+    await act(() => vi.advanceTimersByTimeAsync(1000));
+    expect(screen.getByRole("alert").textContent).toContain("its dataset was deleted");
+  });
+
+  it("says so while the API is unavailable", async () => {
+    vi.mocked(apiGet).mockResolvedValue({ kind: "unreachable" });
+    render(await ConformanceJobPage({ params: Promise.resolve({ id: "j" }) }));
+    expect(screen.getByText("The job cannot be shown while the API is unavailable")).toBeTruthy();
+  });
+});
