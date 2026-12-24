@@ -19,7 +19,8 @@ A folder is one of two kinds.
 | A log | `model.json` (a model document), `events.csv` (and in two folders a second log), `expected.json` with `model` and `runs`, `README.md` |
 | A document only | `model.json` (the submitted body, which is not always a JSON value), `expected.json` with `limits` and either `refused` or `model`, `README.md` |
 
-`model.json` is the body as it is submitted: its bytes count, its final line feed included.
+`model.json` is the body as it is submitted: its bytes count, its final line feed included. In
+`refused-not-utf8` it holds the byte FF and is not a text file.
 `events.csv` has the columns `case_id,activity,timestamp,lifecycle`. A **record number** is the
 source position of an event: its place among the data rows of its file, from 1 (ADR-0014).
 
@@ -107,16 +108,19 @@ The first column is the list of the plan, section 8, then what the task specific
 | Normalisation, the empty run | `empty-run`, `names-and-canonical` |
 | An activity in several blocks | `activity-in-two-branches`, `itsm-incidents` (Resolve) |
 | Rule 1, `too_large` | `refused-too-large`, `accepted-bytes-at-limit` |
-| Rule 2, `not_json` | `refused-not-json-cut-short`, `refused-not-json-two-values`, `refused-not-json-nan` |
+| Rule 2, `not_json` | `refused-not-json-cut-short`, `refused-not-json-two-values`, `refused-not-json-nan`, `refused-not-utf8` |
 | Rule 3, `duplicate_member` | `refused-duplicate-member`, `refused-duplicate-escaped-name`, `refused-duplicate-inside-unknown-member`, `refused-duplicate-inside-unknown-block-member` |
 | Rule 4, `wrong_shape` | `refused-top-not-object`, `refused-member-missing`, `refused-member-unknown`, `refused-version-text`, `refused-version-boolean`, `refused-block-two-kinds`, `refused-block-unknown-kind`, `refused-activity-not-string`, `refused-list-not-array`, `refused-block-not-object` |
 | Rule 5, `unsupported_format` | `refused-format-other`, `refused-version-two`, `refused-version-fraction`, `refused-version-exponent` |
 | Rule 6, `invalid_name` | `refused-name-empty`, `refused-name-too-long`, `refused-name-nul`, `refused-activity-too-long`, `refused-activity-nul`, `refused-activity-surrogate`, `accepted-name-at-limit`, `accepted-activity-at-limit` |
 | Rule 7, `too_many_blocks` | `refused-blocks-one-over`, `accepted-blocks-at-limit` |
+| Rule 8, `too_deep`, a block past the limit | `refused-block-too-deep`, `refused-too-deep-in-two-places` |
+| Rule 9, `empty_block` | `refused-empty-block`, `refused-empty-block-in-two-places` |
+| Rule 10, `empty_repetition` | `refused-empty-repetition`, `refused-empty-repetition-in-two-places` |
 | Rule 8, `too_deep`, found before parsing | `refused-nesting-before-parsing`, `refused-nesting-under-the-default-limit`, `refused-nesting-at-the-count-limit`, `accepted-brackets-in-a-name`, `accepted-blocks-at-limit` (a depth at the limit) |
 | Rule 11, `too_many_states` | `refused-built-states`, `accepted-states-at-limit`, `refused-transitions`, `accepted-transitions-at-limit` |
-| A document that breaks two rules | `refused-too-large-and-not-json`, `refused-shape-before-format`, `refused-format-and-version`, `refused-blocks-before-empty` |
-| A rule broken in two places | `refused-duplicate-in-two-places`, `refused-shape-in-two-places`, `refused-names-in-two-places` |
+| A document that breaks two rules | `refused-too-large-and-not-json`, `refused-shape-before-format`, `refused-format-and-version`, `refused-blocks-before-empty`, `refused-empty-block-before-repetition` |
+| A rule broken in two places | `refused-duplicate-in-two-places`, `refused-duplicate-outer-first`, `refused-shape-in-two-places`, `refused-shape-outer-first`, `refused-names-in-two-places`, `refused-too-deep-in-two-places`, `refused-empty-block-in-two-places`, `refused-empty-repetition-in-two-places` |
 | The version written as text, as `1.0` | `refused-version-text`, `refused-version-fraction` |
 | Nesting deeper than twice the depth limit plus one | `refused-nesting-under-the-default-limit` |
 | The canonical document, with a quote, a backslash and control characters in names | `names-and-canonical` |
