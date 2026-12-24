@@ -72,6 +72,19 @@ and `per_result`), and the result.
 | `cases` | The columns of `conformance_case` |
 | `deviations` | The rows of `conformance_deviation`: `case_id`, `place`, `kind`, `activity_number`, `event`, `before_event`, `after_event` |
 
+**How the counts follow.** The folders derive forms, verdicts, alignments and budgets. The other
+rows follow from those by the definitions of the data model, and are counted from the log and the
+rows above them:
+
+- a case takes `verdict`, `reason`, `limit_scope` and `may_be_incomplete` of its form, and
+  `other_events` is the number of its events that are not steps;
+- a deviating case has one deviation for each move of its form's alignment that is not
+  synchronous, at that move's `place`;
+- an activity's `steps` are its steps in the log, `extra` and `missing` the deviation rows that
+  name it, `extra_cases` and `missing_cases` the cases with at least one such row;
+- in `result`, each count of cases or forms counts those rows with that verdict, reason, scope or
+  mark.
+
 `points` and `size` on a form are **not stored columns**. They show the size of ADR-0045, "its points
 times the states of the model", which the alignment budget takes.
 
