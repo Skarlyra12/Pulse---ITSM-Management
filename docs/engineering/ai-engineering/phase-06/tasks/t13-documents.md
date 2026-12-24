@@ -18,7 +18,7 @@ Governed by: ADR-0044, ADR-0045, ADR-0046, ADR-0013. Read each whole. The owner'
 
 1. "Threats and controls" in ADR-0044 (the import) and in ADR-0046 (the check and its results): the two halves of the proposed entry.
 2. `docs/security/threat-model.md`, B11: the form of an as-built entry, with a test named for every control.
-3. The handoffs of T9, T10 and T11, and `docs/benchmarks/` for the measured values.
+3. The handoffs of T9, T10a, T10b and T11, and `docs/benchmarks/` for the measured values.
 4. `docs/engineering/ai-engineering/phase-06/plan.md`, sections 12 and 14.
 
 ## May edit
@@ -28,8 +28,8 @@ Governed by: ADR-0044, ADR-0045, ADR-0046, ADR-0013. Read each whole. The owner'
 - `docs/architecture/synthetic-dataset-strategy.md`: the noisy datasets as they are
 - `docs/operations/resource-budget.md`: after T11's lines, what a conformance job adds to the worker's sizing
 - `docs/engineering/exceptions-and-release-blockers.md`: the new paths in the scope of RB-8
-- `docs/engineering/technical-backlog.md`: the new lists in TB-22, the new results in TB-06, and a row for whatever G1 deferred
-- `docs/roadmap.md`: the Phase 06 section only, and only the sentence on what was deferred
+- `docs/engineering/technical-backlog.md`: the new lists in TB-22 and the new results in TB-06. **Not the row for what G1 deferred:** the coordinator adds that row when the owner decides G1, and this task leaves it as it is
+- `docs/roadmap.md`: the Phase 06 section only, and only the sentence on what was deferred, if the coordinator's record of G1 has not already made it final
 
 ## Must not edit
 Accepted and proposed ADRs. Product code. The roadmap's status table and every other phase.

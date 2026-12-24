@@ -9,7 +9,7 @@ Every target of the budgets document is measured with the approved method, and t
 
 ## Base
 - Branch: phase-06/conformance-checking
-- Commit: the head your worktree starts from, after T10 is merged. Record it with `git rev-parse HEAD`.
+- Commit: the head your worktree starts from, after T10b is merged. Record it with `git rev-parse HEAD`.
 
 ## Context sources
 Governed by: ADR-0046, ADR-0044, ADR-0022. Read each whole. The owner's G1 decision, recorded in this phase's folder, binds this task.
@@ -28,13 +28,13 @@ Governed by: ADR-0046, ADR-0044, ADR-0022. Read each whole. The owner's G1 decis
 Product code and its settings. Limits, budgets and targets. The Makefile and everything under `scripts/stack/`.
 
 ## Constraints
-- You wrote none of T6, T7 and T10.
+- You wrote none of T6, T7, T10a and T10b.
 - **You write the script and the owner runs it** in their own terminal (plan, section 9). Hand over the exact commands: first a short trial on one small log, then the full run. No make target, stack script or permission is added.
-- The logs are those of the budgets document, section 5, generated with the noisy generator of T3 at the rate of the committed noisy datasets. Record the seed and SHA-256 of each.
-- Also measure: the import of a model at each limit of section 2, accepted and refused, with the documents of the budgets' section 1 and one that sits at both limits of rule 11, **and the time of another request to the API while each import runs**; the largest ratio of built states to states that any model shows; the number of forms, pairs and deviation rows of each log; the nodes that a canonical alignment takes against its size; how often a form's deviations are not listed; that the lease is renewed inside one long form.
+- The logs are those of the budgets document, section 5, generated with the noisy generator of T3, **at the rate that each row of that section names**: 0.2 a case, the rate of the committed noisy datasets, for the two logs "with changes"; every case changed for the onboarding log; no change for the ITSM log with dates only. No planted change. Record the seed, the rate and SHA-256 of each.
+- Also measure: the import of a model at each limit of section 2, accepted and refused, with the documents of both tables of the budgets' section 1 and one that sits at both limits of rule 11, **and the time of another request to the API while each import runs**. **Among them, by name: 13 single activities in parallel followed by a sequence of 980 others**, which is accepted with 9,172 built states and 54,228 transitions and is the document that an engine trying every activity builds in seconds; report its time and say whether it is within the 2 s. Also: the largest ratio of built states to states that any model shows; the number of forms, pairs and deviation rows of each log; the nodes that a canonical alignment takes against its size; how often a form's deviations are not listed; that the lease is renewed inside one long form.
 - Throwaway databases only. Remove only the ones that this script created.
 - Measure with nothing else running on the machine. Report a disturbed run and repeat it, and keep both in the raw report.
-- The script also records `EXPLAIN (ANALYZE, BUFFERS)` of the list of forms, the cases of a verdict and the cases behind an activity's count.
+- The script also records `EXPLAIN (ANALYZE, BUFFERS)` of the list of forms, the cases of a verdict, the cases behind an activity's count, the one case read by its ID and the cases with events that are not steps.
 - **Do not optimise anything.** Slow stages go into the report with their share of the time.
 
 ## Acceptance evidence

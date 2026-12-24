@@ -29,7 +29,7 @@ Governed by: ADR-0045, ADR-0046, ADR-0044, ADR-0039, ADR-0012, ADR-0014, ADR-004
 ## Must not edit
 Every other file, model.py of T6 included: a defect there goes back to the coordinator.
 
-**Do not open** the verdict files of the noisy datasets, any file of `apps/api/tests/unit/` whose name begins with conformance_reference or test_conformance_reference, `docs/engineering/ai-engineering/phase-06/evidence/g0_measurements.py` or `docs/engineering/ai-engineering/phase-06/evidence/g1_measurements.py`.
+**Do not open** the verdict files of the noisy datasets, any file of `apps/api/tests/unit/` whose name begins with conformance_reference or test_conformance_reference, or any of the four evidence scripts of this phase: `docs/engineering/ai-engineering/phase-06/evidence/g0_measurements.py`, `docs/engineering/ai-engineering/phase-06/evidence/g1_measurements.py`, `docs/engineering/ai-engineering/phase-06/evidence/g1_corrections.py` and `docs/engineering/ai-engineering/phase-06/evidence/g1_import_bound.py`. From T8 on your worktree holds the verdict files and the reference: in a fix round you still do not open them, and the failing case is described to you in terms of the ADR.
 
 ## Constraints
 - Polars and the standard library only. Steps and forms by ADR-0039, in Polars, with no row-by-row Python over events. Python per distinct form is expected.

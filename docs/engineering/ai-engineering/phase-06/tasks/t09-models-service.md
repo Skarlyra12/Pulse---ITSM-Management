@@ -43,16 +43,16 @@ The engine folder of the module, `apps/api/src/pulse/leasing.py`, `apps/api/src/
 
 ## Constraints
 - The import calls `read_document` of T6 and adds no rule of its own. It runs off the event loop.
-- Rule 1 is the path's body limit, answered by the existing `body-too-large`. Rules 2 to 11 are one new problem with the rule's name, limit, count and position. No answer and no log line holds a submitted value.
+- Rule 1 is the path's body limit, answered by the existing `body-too-large`. Rules 2 to 11 are one new problem with the rule's name, limit, count and position, and for rule 11 `exceeded`, which says whose limit `limit` is. The position is passed on as T6 gives it, cut back to the format's own members. No answer and no log line holds a submitted value, also not a member name that the document made up.
 - The same content twice answers 200 with the stored model under its first name.
-- A deletion is refused with 409 while a result or a live job names the model. There is no result table yet: write the check so that T10 only adds the two queries.
+- A deletion is refused with 409 while a result or a live job names the model. There is no result table yet: write the check so that T10a only adds the two queries.
 - Additive migration, as specified, reversible. **Write it by hand**; `make migration` cannot run in your sandbox. Test what the drift check misses: every check constraint and the trigger.
 - **Rehearse it** with `make migration-rehearsal` before the handoff. It asks the owner once; report its output.
 - The service is the only public interface of the module. Every read runs under `PULSE_PROVENANCE_TIMEOUT_MS` with scoped cursors.
 - The four settings have the defaults and ceilings of the budgets document.
 
 ## Acceptance evidence
-- Integration tests: import, 201 and `Location`; the same document again, 200 and the same ID; each refusal rule through the API with its extensions; a body over the limit; the list and its cursors; deletion, and the two refusals of T10 prepared; the trigger; demo mode refuses both writes; a foreign `Origin` is refused.
+- Integration tests: import, 201 and `Location`; the same document again, 200 and the same ID; each refusal rule through the API with its extensions; a body over the limit; the list and its cursors; deletion, and the two refusals of T10a prepared; the trigger; demo mode refuses both writes; a foreign `Origin` is refused.
 - Migration tests: from `b7d3f9a2c6e1` with an existing dataset, model, analytics result and grouping, unchanged afterwards; downgrade and upgrade again. The rehearsal's output.
 - `openapi.json` has additions only, and the second `make check` finds nothing to regenerate.
 - `make check` passes.

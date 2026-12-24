@@ -66,8 +66,11 @@ The log does not say whether a case is finished. So a deviating case carries one
 
 | Mark | When | What it says |
 | --- | --- | --- |
-| `may_be_incomplete` | Some admissible order is the beginning of a run | Every step so far can be explained, and the case does not reach an end of the model. It may be unfinished, or its last steps may be missing |
-| `cannot_be_completed` | No admissible order is the beginning of a run | Something that was recorded is not allowed, whatever comes later |
+| `may_be_incomplete` | Some admissible order is the beginning of a run | In at least one admissible order every step so far can be explained, and in no order does the case reach an end of the model. It may be unfinished, or its last steps may be missing |
+| `cannot_be_completed` | No admissible order is the beginning of a run | In no admissible order can the recorded steps be explained as the beginning of a run, whatever comes later |
+
+Neither mark says that the steps of the case fit the model: for a form with several admissible orders that would
+state as fact what one order supports. The pages use these words.
 
 The mark depends on the form only. Both marks are counted wherever deviating cases are counted, and each opens onto
 its cases. A case that may be incomplete is a deviating case in every count, and so in case fitness. Whether it is
@@ -174,8 +177,8 @@ not name, and the activities of the model that no step of the log has.
 
 ### Not decided here
 
-Precision is not defined by this record. The G1 package proposes to defer it to v1.1, beside models discovered
-from a log, with a backlog row; the owner decides at G1 (alternatives, below). Rules on data, time and resources are
+Precision is not defined by this record. The G1 package proposes to defer it beyond v1.0, with a backlog row; the
+owner decides at G1 (alternatives, below). Rules on data, time and resources are
 not conformance in this phase.
 
 ## Alternatives considered
@@ -193,7 +196,10 @@ not conformance in this phase.
 - **A case that may be incomplete as `undetermined`**, with a third reason, instead of `deviating` with a mark.
   The log cannot tell an unfinished case from one whose last step is missing, so this reading claims less. It also
   never reports a skipped last step. The owner's definition of deviating, "no admissible order fits", covers these
-  cases, so they stay deviating and are told apart by the mark. This is put to the owner at G1.
+  cases, so they stay deviating and are told apart by the mark. This is put to the owner at G1. **Choosing this
+  alternative is not a switch:** it needs a correction round before the first task starts, in this record (the
+  verdict table, the marks, both fitness populations), the roadmap's exit sentence, the words of the interface, the
+  `reason` column with its check constraint, the format of the hand verdicts and the first acceptance criterion.
 - **A case without a step as deviating or undetermined.** Its only order is the empty one, which is the beginning
   of every run. Rejected: ADR-0039 keeps such cases out of every denominator, and a case of which nothing was
   completed has shown nothing to assess.
@@ -217,8 +223,9 @@ not conformance in this phase.
   4. *Its scope* is a slice of its own: a record, a table and migration, API, a page section, fixtures and a
      reference function (plan, section 13).
 
-  The proposal: a backlog row, and v1.1 beside models discovered from a log, where the figure has something to
-  tell.
+  The proposal: precision is deferred beyond v1.0, with a backlog row. It is worth taking up if models discovered
+  from a log are ever added, because that is where the figure has something to tell. Such models stay in no
+  roadmap phase; this proposal does not place them in one.
 
 ## Consequences
 

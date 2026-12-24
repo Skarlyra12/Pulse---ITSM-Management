@@ -81,6 +81,12 @@ left out. A **transition** is a built state and an activity whose reading is not
 state: the ITSM document below has 10 built states and 9 states. Merging until no two have the same completions
 gives the states; an engine may build them in any way that gives these counts.
 
+An expression **can begin with** an activity when reading that activity from it is not ∅. Those activities follow
+from the expression without reading: an activity begins with itself; a sequence with what its first part can begin
+with, and also with what the rest can begin with when the first part may be empty; alternatives, a repetition and
+parallel parts with what any of their parts can begin with. An engine that reads from a built state only the
+activities it can begin with makes one reading for each transition and no other.
+
 ### The document
 
 ```json
@@ -106,10 +112,15 @@ order in which the values begin in the submitted text. The answer never repeats 
 (ADR-0009). It holds:
 
 - the **rule**'s name;
-- the **limit**, for rules 1, 6, 7, 8 and 11, and the **count** of blocks for rule 7;
+- the **limit**, for rules 1, 6, 7, 8 and 11, and the **count** of blocks for rule 7. Rule 11 has two limits: the
+  answer says which was passed, in a member `exceeded` with the value `built_states` or `transitions`, and its
+  limit is that one's;
 - a **position**, for rules 3, 4, 5, 6, 9 and 10 and for rule 8 when a block is too deep: a JSON Pointer (RFC 6901)
-  to the value that breaks the rule. For a repeated, missing or unknown member it points at the object that holds
-  it. So a position is made of the format's own member names and array indexes, and of nothing that was submitted.
+  to the value that breaks the rule, **cut back to the last value that is reached through the format's own members
+  only**. The format's own members are the four of the top level and, in a block, the six kinds; array indexes
+  count as the format's. So for a repeated, missing or unknown member the position is the object that holds it, and
+  for anything inside the value of an unknown member, a duplicate found by rule 3 included, it is the object that
+  holds that unknown member. A position therefore never holds a name that was submitted.
 
 | # | Rule | Refused when |
 | --- | --- | --- |
@@ -138,13 +149,19 @@ first, with its existing answer and no rule member. The reader checks the length
 Rules 9 and 10 give every accepted model at least one run and no deadlock. So an alignment (ADR-0045) always
 exists, without a soundness check. A model may have the empty run.
 
-**Rule 11 bounds the import's work.** Merging never adds a state, so an accepted model has at most 10,000 states.
-Measured with the instrument, which tries every activity in every built state
-([corrections](../engineering/ai-engineering/phase-06/evidence/g1-corrections.txt), section 1): the largest
-accepted documents took 1.15 s (6,144 built states, 33,280 transitions) and 0.62 s (256 built states, 122,880
-transitions); 13 parallel choices of 75 activities each, 989 blocks, would take 15.92 s for 8,192 built states and
-3,993,600 transitions, and are refused for their transitions. **This rule is new against the approved D8, which
-named bytes, blocks and depth: it is put to the owner at G1.**
+**Rule 11 bounds the import's work, for an engine that reads only what a built state can begin with.** Merging
+never adds a state, so an accepted model has at most 10,000 states. Such an engine makes at most 200,001 readings
+before it accepts or refuses. An engine that tries every activity in every built state is **not** bounded by this
+rule: 13 activities in parallel followed by a sequence of 980 others is accepted, with 9,172 built states and
+54,228 transitions, and needs 9,107,796 readings that way, 12.34 s in the instrument, against 54,228 readings and
+0.13 s when only the activities a state can begin with are read
+([import bound](../engineering/ai-engineering/phase-06/evidence/g1-import-bound.txt)). So reading only those
+activities is required of the engine, not left to it. Built that way, the slowest accepted document measured took
+0.85 s (6,144 built states, 33,280 transitions), and 13 parallel choices of 75 activities each, which have 8,192
+built states and 3,993,600 transitions in all
+([corrections](../engineering/ai-engineering/phase-06/evidence/g1-corrections.txt), section 1), are refused after
+200,001 readings and 0.56 s. **This rule is new against the approved D8, which named bytes, blocks and depth: it is
+put to the owner at G1.**
 
 The import runs in the API, off the event loop, as the difference of two variants does. Every limit above has a
 ceiling in the settings, and the values are initial ([budgets](../engineering/ai-engineering/phase-06/budgets.md)).
@@ -186,13 +203,13 @@ built; the entry in the threat model is then written as built, with its tests.
 | STRIDE | Threat | Control |
 | --- | --- | --- |
 | D | A huge or deeply nested document | Rules 1, 7 and 8, and the count of nesting before parsing, each before any work that grows with the document |
-| D | A model whose states multiply: wide parallel blocks, an activity that begins several parallel branches, or parallel choices of many activities | Rule 11, on built states and on transitions. Measured with the instrument: 14 single activities in parallel have 16,384 built states and are refused; 10 parallel branches that begin with the same activity have 6,144 and took 1.15 s to build; 13 parallel choices of 75 activities have 3,993,600 transitions and are refused |
+| D | A model whose states multiply: wide parallel blocks, an activity that begins several parallel branches, or parallel choices of many activities | Rule 11, on built states and on transitions, with an engine that reads only what a state can begin with. Measured with the instrument, built that way: 14 single activities in parallel are refused for their built states after 0.13 s; 10 parallel branches that begin with the same activity have 6,144 built states and took 0.85 s; 13 parallel choices of 75 activities are refused for their transitions after 0.56 s |
 | D | An import that holds the API | It runs off the event loop and is bounded by rule 11. The benchmark times it at the limits, and times another request meanwhile (budgets) |
 | D | A model that never ends a repetition | Rule 10 |
 | T | A document that two readers understand differently | Rules 3 to 6: one strict shape, no duplicate members, no number but the version, names compared exactly |
 | T | A model changed after a result was computed | Models are immutable, and a result holds the model's checksum (ADR-0046) |
 | T | A model deleted while a check runs | Deletion is refused while a live job names the model; publication locks the model row (ADR-0046) |
-| I | An error repeats an activity name | Rule, limit, count and position only. The check of unknown members does not repeat the member's name either (TB-19) |
+| I | An error repeats an activity name, or the name of a member that the format does not have | Rule, limit, count and position only. A position is cut back to the format's own members, so it holds no submitted name, also for a duplicate inside an unknown member (TB-19) |
 | I | A model says what a business does | It stays on the local deployment, like the logs. The demo holds the three synthetic scenarios only |
 | E | Demo visitors import or delete models | Both are writes, refused by the single write guard (ADR-0013) |
 | T | Another site makes a browser import a model | The write guard refuses a state-changing request with a foreign `Origin` |

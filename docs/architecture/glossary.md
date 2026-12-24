@@ -247,7 +247,7 @@ the verdict of a case.
 **Precision** *(not decided)*
 : How little behaviour the model allows beyond what was observed, from 0 to 1. Its
   definition under the verdicts above is open; the G1 package of Phase 06 proposes to
-  defer it to v1.1, beside models discovered from a log.
+  defer it beyond v1.0, with a backlog row.
 
 ## Performance (Process Analytics)
 

@@ -24,7 +24,7 @@ Governed by: ADR-0044, ADR-0045, ADR-0039. Read each whole. The owner's G1 decis
 ## Must not edit
 Every expected value of a fixture. Product code. Every other test.
 
-**Do not open** the new module's engine folder under `apps/api/src/pulse/modules/`, the verdict files of the noisy datasets, `docs/engineering/ai-engineering/phase-06/evidence/g0_measurements.py` or `docs/engineering/ai-engineering/phase-06/evidence/g1_measurements.py`.
+**Do not open** the new module's engine folder under `apps/api/src/pulse/modules/`, the verdict files of the noisy datasets, or any of the four evidence scripts of this phase: `docs/engineering/ai-engineering/phase-06/evidence/g0_measurements.py`, `docs/engineering/ai-engineering/phase-06/evidence/g1_measurements.py`, `docs/engineering/ai-engineering/phase-06/evidence/g1_corrections.py` and `docs/engineering/ai-engineering/phase-06/evidence/g1_import_bound.py`.
 
 ## Constraints
 - You wrote neither T2 nor T4, and you take neither T6 nor T7. You take T8 after this task is handed over.

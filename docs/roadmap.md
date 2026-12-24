@@ -232,9 +232,9 @@ Scope as decided by the owner at G0 (2026-12-24,
 - **Alignments** that explain each deviating case step by step, **fitness**, and
   **deviations per case**, each opening onto its cases and events.
 
-Models discovered from a log and token-based replay are not part of this phase (owner, G0).
-Precision was named in the first scope; the G1 package proposes to defer it to v1.1, beside
-discovered models, with a backlog row, and the owner decides at G1.
+Models discovered from a log and token-based replay are not part of this phase (owner, G0),
+and are in no later phase of this roadmap. Precision was named in the first scope; the G1
+package proposes to defer it beyond v1.0, with a backlog row, and the owner decides at G1.
 
 **Exit criteria:** in each of the three noisy synthetic logs, the cases the check calls
 deviating are exactly those the independent ground truth calls deviating, and among them

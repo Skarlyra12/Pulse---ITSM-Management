@@ -27,7 +27,7 @@ Governed by: ADR-0044, ADR-0045, ADR-0046, ADR-0039, ADR-0014. Read each whole. 
 ## Must not edit
 Every other dataset. Product code. Every other test.
 
-**Do not open** `docs/engineering/ai-engineering/phase-06/evidence/g0_measurements.py` or `docs/engineering/ai-engineering/phase-06/evidence/g1_measurements.py`.
+**Do not open** any of the four evidence scripts of this phase: `docs/engineering/ai-engineering/phase-06/evidence/g0_measurements.py`, `docs/engineering/ai-engineering/phase-06/evidence/g1_measurements.py`, `docs/engineering/ai-engineering/phase-06/evidence/g1_corrections.py` and `docs/engineering/ai-engineering/phase-06/evidence/g1_import_bound.py`.
 
 ## Constraints
 - You do not take T4, T5, T6 or T7 afterwards.

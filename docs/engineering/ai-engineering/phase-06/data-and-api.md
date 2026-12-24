@@ -69,13 +69,16 @@ outcome: the result's ID is the UUIDv5 of the cache key.
 | `config` | jsonb | Step rule, order rule, cost rule, rule among equal alignments, the four budgets |
 | `events`, `steps` | bigint | |
 | `other_events` | jsonb | Count by lifecycle value, as in a variant grouping |
-| `cases`, `cases_without_steps` | integer | |
-| `activities`, `forms` | integer | |
+| `cases`, `cases_without_steps`, `cases_with_other_events` | integer | The third: cases with at least one event that is not a step |
+| `activities`, `activities_not_in_model`, `activities_not_in_log` | integer | All activities of the result; those of the log that the model does not name; those of the model without a step in the log |
+| `forms` | integer | |
 | `model_states`, `shortest_run` | integer | Copied from the model, so that a figure can be read without it |
 | `conforming`, `deviating`, `deviating_may_be_incomplete` | integer | Cases. The third is part of the second |
 | `undetermined_order`, `undetermined_limit_form`, `undetermined_limit_result` | integer | Cases, by reason and scope |
+| `forms_conforming`, `forms_deviating`, `forms_deviating_may_be_incomplete`, `forms_undetermined_order`, `forms_undetermined_limit_form`, `forms_undetermined_limit_result` | integer | The same six counts for forms: what the links above the forms table show, and what a check budget left out |
 | `check_pairs_used` | bigint | What the checks took from the result's budget |
 | `not_listed_form`, `not_listed_result` | integer | Deviating cases whose deviations a budget left unlisted, by scope |
+| `forms_not_listed_form`, `forms_not_listed_result` | integer | The same two counts for forms |
 | `alignment_size_used` | bigint | What the alignments took from the result's budget |
 | `aligned_cases` | integer | The population of alignment fitness: conforming cases plus deviating cases whose form was aligned |
 | `alignment_cost`, `alignment_worst` | bigint | The two sums of alignment fitness over that population |
@@ -84,7 +87,10 @@ outcome: the result's ID is the UUIDv5 of the cache key.
 
 - Check: `conforming + deviating + undetermined_order + undetermined_limit_form + undetermined_limit_result +
   cases_without_steps = cases`; `deviating_may_be_incomplete <= deviating`; `not_listed_form + not_listed_result <=
-  deviating`; `alignment_cost <= alignment_worst`.
+  deviating`; the five form counts of the verdicts add up to `forms`, and the two other form counts stay within
+  `forms_deviating` in the same way; `alignment_cost <= alignment_worst`.
+- **Every number that a page shows is a column here, a sum or difference of two or three of these columns, or the
+  length of a list.** The API counts no rows per request. Each count is checked against its rows before publication (ADR-0046) and by the reconciliation of AC-5.
 - Indexes `(dataset_id, created_at, id)`, the dataset's list, and `(model_id)`, the foreign key and the model's count
   of results.
 - Case fitness needs no column of its own: it is `conforming` over `conforming + deviating`.
@@ -136,6 +142,7 @@ its list, and an index is added only if the page target is missed, which is an o
 | `verdict` | varchar(16), *null* | A copy of the form's. Null exactly when `form_number` is null (check) |
 | `reason`, `limit_scope` | varchar(8), *null* | Copies |
 | `may_be_incomplete` | boolean, *null* | A copy |
+| `other_events` | integer | The case's events that are not steps. The list behind "events that are not steps" is the cases with more than 0, as in a variant grouping |
 
 - Index `(result_id, form_number, case_id)`: the cases of a form, and the foreign key.
 - Index `(result_id, verdict, case_id)`: the lists by verdict. A list by reason or mark reads the rows of its
@@ -166,7 +173,7 @@ Triggers `<table>_immutable` refuse every `UPDATE` of the five result tables. Ev
 - **Additive only.** The two migrations create tables, indexes, one function and triggers. They alter and drop
   nothing that exists and need no backfill. A foreign key to `dataset` takes a short lock on that table while it is
   created. Each `downgrade` drops exactly what it created.
-- One head at all times: 2 revises 1. They are written by T9 and T10, which never run at the same time.
+- One head at all times: 2 revises 1. They are written by T9 and T10a, which never run at the same time.
 - Each is rehearsed with `make migration-rehearsal` before its task is handed over: one approval, on a database of
   its own, up, back and up, with the earlier tables compared after each step.
 - `test_migrations.py` checks the head, drift and a full downgrade and upgrade. As Phase 05 found, the drift check
@@ -174,7 +181,7 @@ Triggers `<table>_immutable` refuse every `UPDATE` of the five result tables. Ev
   directly, and adds an upgrade from the previous head **with data in it**.
 - **Going back to older code needs a downgrade first** (ADR-0011): with the newer build in place, a downgrade to
   `b7d3f9a2c6e1` removes the conformance tables, the models and their results, and nothing else.
-- The development database gets both migrations at once, when the owner runs `make up` after T10 is merged
+- The development database gets both migrations at once, when the owner runs `make up` after T10a is merged
   (plan, section 10).
 
 ## 2. How the pieces read the data
@@ -222,18 +229,19 @@ Paths are under `/api/v1`. All are new, and no existing path, schema or field ch
 | `ReferenceModelSummary` | `id`, `name`, `format_version`, `blocks`, `activities`, `states`, `shortest_run`, `checksum`, `created_at` |
 | `ReferenceModel` | the summary, and `model` (the block of the canonical document, as JSON), `submitted_sha256`, `results` (how many stored results name it), `live_jobs`, `deletable` |
 | `ConformanceJob` | `id`, `status`, `dataset_id`, `model_id`, `outcome_id`, `config`, `algorithm`, `algorithm_version`, `attempts`, `error` (`code`, `detail`), `timings`, `created_at`, `started_at`, `finished_at` |
-| `ConformanceResultSummary` | `id`, `dataset_id`, `model` (`id`, `name`), `algorithm`, `algorithm_version`, `current`, `cases`, `conforming`, `deviating`, `undetermined`, `created_at` |
-| `ConformanceResult` | the summary, and `schema_version`, `config` (typed), `model_checksum`, `events`, `steps`, `other_events` (`lifecycle`, `events`), `cases_with_steps`, `cases_without_steps`, `activities`, `forms`, `model_states`, `shortest_run`, `verdicts`, `case_fitness`, `alignment_fitness`, `budgets`, `activities_unknown_to_model`, `activities_never_seen`, `dataset_fingerprint`, `checksum`, `library_versions` |
-| `verdicts` | `conforming`; `deviating` (`cases`, `may_be_incomplete`, `cannot_be_completed`); `undetermined` (`cases`, `order`, `limit_form`, `limit_result`) |
-| `case_fitness` | `conforming`, `decided` (conforming plus deviating), `with_steps`, `at_least`, `at_most` (the range: conforming, and conforming plus undetermined). No ratio is sent. `decided` 0 means that there is no figure |
-| `alignment_fitness` | `cost`, `worst`, `cases` (its population), `left_out` (`undetermined`, `not_listed`). No ratio is sent. `cases` 0 means that there is no figure |
-| `budgets` | for `check` and for `alignment`: `per_form`, `per_result`, `used`, and what each scope left out as `forms` and `cases` |
+| `ConformanceResultSummary` | `id`, `dataset_id`, `model` (`id`, `name`), `algorithm`, `algorithm_version`, `current`, `cases`, `cases_with_steps`, `conforming`, `deviating`, `undetermined`, `created_at` |
+| `ConformanceResult` | the summary, and `schema_version`, `config` (typed), `model_checksum`, `events`, `steps`, `other_events` (`lifecycle`, `events`), `cases_without_steps`, `cases_with_other_events`, `activities`, `activities_not_in_model`, `activities_not_in_log`, `forms`, `model_states`, `shortest_run`, `verdicts`, `case_fitness`, `alignment_fitness`, `budgets`, `dataset_fingerprint`, `checksum`, `library_versions` |
+| `Count` | `cases`, `forms`: one stored number of each. Every count below has this shape |
+| `verdicts` | `conforming`; `deviating`, with `may_be_incomplete` and `cannot_be_completed`; `undetermined`, with `order`, `limit_form` and `limit_result`. Each of the eight is a `Count`. Six are columns; `undetermined` is the sum of its three, and `cannot_be_completed` the difference of `deviating` and `may_be_incomplete` |
+| `case_fitness` | `conforming`, `decided` (conforming plus deviating), `with_steps`, `at_least`, `at_most` (the range: conforming, and conforming plus undetermined), all cases. No ratio is sent. `decided` 0 means that there is no figure |
+| `alignment_fitness` | `cost`, `worst`, `cases` (its population), `left_out` (`undetermined`, `not_listed`, both cases). No ratio is sent. `cases` 0 means that there is no figure |
+| `budgets` | for `check`: `per_form`, `per_result`, `used`, and `left_out_form` and `left_out_result`, each a `Count`: the two `limit` counts of `verdicts`. For `alignment`: the same members, with the counts of deviating forms and cases that were not listed, by scope |
 | `FormRef` | `number`, `step_count`, `instants`, `first_steps` (up to 30 activity names, in the order of `steps`), `cases` |
 | `ConformanceForm` | `FormRef`, and `order_dependent`, `verdict`, `reason`, `limit_scope`, `may_be_incomplete`, `pairs`, `cost`, `not_listed` |
 | `FormStep` | `place`, `instant` (its number in the form, from 1), `activity` |
 | `AlignmentMove` | `place`, `kind` (`synchronous`, `extra`, `missing`), `activity`, `instant` (of the step it reads; null for a missing move) |
 | `ConformanceActivity` | `number`, `activity`, `in_model`, `steps`, `extra`, `extra_cases`, `missing`, `missing_cases` |
-| `ConformanceCase` | `case_id`, `form` (`FormRef` or null), `verdict`, `reason`, `limit_scope`, `may_be_incomplete`, `cost`, `not_listed` |
+| `ConformanceCase` | `case_id`, `form` (`FormRef` or null), `verdict`, `reason`, `limit_scope`, `may_be_incomplete`, `cost`, `not_listed`, `other_events` |
 | `Deviation` | `place`, `kind`, `activity`, `record` (the source position of an extra step, else null), `before_record`, `after_record` |
 
 Every list is `items` and `next_cursor`. `current` says whether the result comes from the version that this code
@@ -248,7 +256,7 @@ computes. A figure is always two whole numbers; the API sends no share, ratio or
 | `GET /reference-models/{id}` | `ReferenceModel` |
 | `DELETE /reference-models/{id}` | 204. 409 while a result or a live job names the model |
 
-### Checks and results (T10)
+### Checks and results (T10a)
 
 | Method and path | Answer |
 | --- | --- |
@@ -257,15 +265,47 @@ computes. A figure is always two whole numbers; the API sends no share, ratio or
 | `GET /reference-models/{id}/conformance` | The same list, for a model |
 | `GET /conformance-jobs/{id}` | `ConformanceJob`, with `outcome_id` once completed |
 | `GET /conformance-results/{id}` | `ConformanceResult` |
-| `GET /conformance-results/{id}/activities` | `ConformanceActivity`, by number, paged. `deviating=true` keeps those with a deviation; `unknown=true` those the model does not name; `unseen=true` those without a step |
+
+### Lists and drill-downs (T10b)
+
+| Method and path | Answer |
+| --- | --- |
+| `GET /conformance-results/{id}/activities` | `ConformanceActivity`, by number, paged. `deviating=true` keeps those with a deviation; `in_model=false` those of the log that the model does not name; `in_log=false` those of the model without a step |
 | `GET /conformance-results/{id}/forms` | `ConformanceForm` in budget order, paged. Parameters, combined with *and*: `verdict`, `reason`, `limit_scope`, `may_be_incomplete`, `not_listed`, `order_dependent` |
 | `GET /conformance-results/{id}/forms/{number}` | One `ConformanceForm` |
 | `GET /conformance-results/{id}/forms/{number}/steps` | `FormStep`, paged |
 | `GET /conformance-results/{id}/forms/{number}/alignment` | `AlignmentMove`, paged. 404 `alignment-not-available` when the form has none; the form says why |
-| `GET /conformance-results/{id}/cases` | `ConformanceCase`, by case ID, paged. Parameters, combined with *and*: `verdict` (also `without_steps`), `reason`, `limit_scope`, `may_be_incomplete`, `not_listed`, `form`, and `activity` with `kind` (`extra` or `missing`), which reads the deviation rows |
+| `GET /conformance-results/{id}/cases` | `ConformanceCase`, by case ID, paged. Parameters, combined with *and*: `case_id` (exactly that case: one row, or none), `verdict` (also `without_steps`), `reason`, `limit_scope`, `may_be_incomplete`, `not_listed`, `with_other_events`, `form`, and `activity` with `kind` (`extra` or `missing`), which reads the deviation rows |
 | `GET /conformance-results/{id}/deviations?case_id=` | The `Deviation` rows of one case, by place, paged. Empty for a case that is not deviating or whose form was not aligned |
 
 The events of a case come from the existing `GET /datasets/{id}/events?case_id=`.
+
+### Every number of the interface, and where it comes from
+
+Checked against the [interface](interface.md), page by page. "List" is what the number opens; its length is the
+number.
+
+| Page | Shown | Member | List |
+| --- | --- | --- | --- |
+| Dataset | Per stored result: conforming, deviating, undetermined, of the cases with a completed activity | `ConformanceResultSummary` | The result |
+| Models | Activities, blocks, states per model | `ReferenceModelSummary` | The model |
+| One model | Activities, blocks, states, shortest run; results that use it | `ReferenceModel`: the four counts, `results` | The outline (`model`); `reference-models/{id}/conformance` |
+| Result | Cases; with and without a completed activity | `cases`, `cases_with_steps`, `cases_without_steps` | `cases`; `cases?verdict=without_steps` |
+| Result | Conforming; deviating and its two marks; undetermined and its reasons | `verdicts.*.cases` | `cases` with `verdict`, `may_be_incomplete`, `reason`, `limit_scope` |
+| Result | Case fitness and its range; alignment fitness; what each leaves out | `case_fitness`, `alignment_fitness` | The lists of the row above; `cases?not_listed=` |
+| Result | Events that are not steps, by lifecycle value, and the cases that have them | `other_events`, `cases_with_other_events` | `cases?with_other_events=true`, then the case's events |
+| Result | Activities the model does not name; activities the log never has | `activities_not_in_model`, `activities_not_in_log` | `activities?in_model=false`; `activities?in_log=false` |
+| Result | A budget that was reached: its value, forms and cases left out, by scope | `budgets` | `forms` and `cases` with `reason=limit` and `limit_scope`, or with `not_listed` |
+| Result | The number of forms on each link above the forms table | `verdicts.*.forms`, `forms` | `forms` with the same parameters |
+| Result, forms table | Per form: cases, deviations | `ConformanceForm.cases`, `cost` | `cases?form=`; the form's alignment |
+| One form | Cases; pairs of its check; changes; the budget in a sentence | `cases`, `pairs`, `cost`; `budgets` of the result | `cases?form=`; `forms/{number}/alignment` |
+| Activities | Steps; extra and missing deviations and their cases | `ConformanceActivity` | `cases?activity=&kind=`, then each case's deviations |
+| Cases | Per case: deviations | `ConformanceCase.cost` | `deviations?case_id=` |
+| One case | Verdict, form, events that are not steps; each deviation with its records | `cases?case_id=`; `Deviation` | The form; the case's events |
+| Job | Attempts, timings | `ConformanceJob` | |
+
+Two numbers are shown without a list of their own and are not counts of cases or forms: the steps of an activity
+(its events are reached through the cases) and the sums behind alignment fitness (each case's cost is on its row).
 
 - **Paging** is by cursor, scoped to the list and all of its parameters (`pulse.pagination`), with the range and
   surrogate checks of the variant lists. Lists of forms return 50 by default and at most 100, because a row can carry
@@ -281,7 +321,7 @@ value.
 | Status, code | When |
 | --- | --- |
 | 413 existing `body-too-large` | Rule 1 of ADR-0044: the route's body limit is `PULSE_REFERENCE_MODEL_MAX_BYTES`, enforced by the platform before the body is read. This answer is the platform's and has no `rule` member |
-| 422 `reference-model-not-valid` | Rules 2 to 11, in the order and with the one early check that ADR-0044 fixes. Extensions: `rule` (the rule's name); `limit` for rules 6, 7, 8 and 11; `count` for rule 7; and `position` for rules 3, 4, 5, 6, 9 and 10, and for rule 8 when a block is too deep: a JSON Pointer to the value that breaks the rule, the first in document order. It is built from the format's member names and array indexes only; for a repeated, missing or unknown member it points at the object that holds it. An extension that a rule does not have is null |
+| 422 `reference-model-not-valid` | Rules 2 to 11, in the order and with the one early check that ADR-0044 fixes. Extensions: `rule` (the rule's name); `limit` for rules 6, 7, 8 and 11; `exceeded` for rule 11, `built_states` or `transitions`, which says whose limit `limit` is; `count` for rule 7; and `position` for rules 3, 4, 5, 6, 9 and 10, and for rule 8 when a block is too deep: a JSON Pointer to the value that breaks the rule, the first in document order, **cut back to the last value reached through the format's own members**. So for a repeated, missing or unknown member it is the object that holds it, and for anything inside an unknown member it is the object that holds that member: no submitted member name is ever in it. An extension that a rule does not have is null |
 | 404 `reference-model-not-found`, `conformance-job-not-found`, `conformance-result-not-found`, `conformance-form-not-found`, `alignment-not-available`; existing `dataset-not-found` | |
 | 409 `reference-model-in-use` | A deletion while a result or a live job names the model, with both counts |
 | 422 existing `dataset-too-large` | Over the event limit, with the limit |
@@ -314,12 +354,12 @@ models and results is Phase 10.
 | `PULSE_REFERENCE_MODEL_MAX_BLOCKS` | 1,000; 10,000 | No | T9 |
 | `PULSE_REFERENCE_MODEL_MAX_DEPTH` | 32; 64 | No | T9 |
 | `PULSE_REFERENCE_MODEL_MAX_STATES` | 10,000; 100,000 | No | T9 |
-| `PULSE_CONFORMANCE_MAX_EVENTS` | 1,000,000 | No | T10 |
-| `PULSE_CONFORMANCE_LEASE_SECONDS`, `PULSE_CONFORMANCE_MAX_ATTEMPTS` | 600, 3; attempts at most 10 | No | T10 |
-| `PULSE_CONFORMANCE_CHECK_PAIRS_PER_FORM` | 100,000; 10,000,000 | **Yes** | T10 |
-| `PULSE_CONFORMANCE_CHECK_PAIRS_PER_RESULT` | 10,000,000; 100,000,000 | **Yes** | T10 |
-| `PULSE_CONFORMANCE_ALIGNMENT_SIZE_PER_FORM` | 1,000,000; 100,000,000 | **Yes** | T10 |
-| `PULSE_CONFORMANCE_ALIGNMENT_SIZE_PER_RESULT` | 20,000,000; 1,000,000,000 | **Yes** | T10 |
+| `PULSE_CONFORMANCE_MAX_EVENTS` | 1,000,000 | No | T10a |
+| `PULSE_CONFORMANCE_LEASE_SECONDS`, `PULSE_CONFORMANCE_MAX_ATTEMPTS` | 600, 3; attempts at most 10 | No | T10a |
+| `PULSE_CONFORMANCE_CHECK_PAIRS_PER_FORM` | 100,000; 10,000,000 | **Yes** | T10a |
+| `PULSE_CONFORMANCE_CHECK_PAIRS_PER_RESULT` | 10,000,000; 100,000,000 | **Yes** | T10a |
+| `PULSE_CONFORMANCE_ALIGNMENT_SIZE_PER_FORM` | 1,000,000; 100,000,000 | **Yes** | T10a |
+| `PULSE_CONFORMANCE_ALIGNMENT_SIZE_PER_RESULT` | 20,000,000; 1,000,000,000 | **Yes** | T10a |
 
 - `…_MAX_STATES` limits the built states of ADR-0044's construction. The limit on transitions, twenty times that
   value, is derived from it and is not a
@@ -332,15 +372,15 @@ models and results is Phase 10.
 
 `packages/contracts/openapi.json` and `packages/contracts/src/schema.d.ts` are generated, never edited.
 
-1. **One owner at a time.** Only T9 and T10 change them, one after the other.
+1. **One owner at a time.** Only T9, T10a and T10b change them, one after the other.
 2. `make check` regenerates both and stops if they differ from the commit. A task runs it after its last API
    change, commits the regenerated files in a commit of their own, and runs it again; the second run must pass.
 3. **Additions only.** The handoff shows `git diff --numstat` of `openapi.json` against the base and explains every
    removed line. A removed or changed existing member stops the task.
-4. The interface uses the generated types only. T12 changes no contract; a missing field goes back to the
+4. The interface uses the generated types only. T12a and T12b change no contract; a missing field goes back to the
    coordinator.
-5. **Tests of displayed fields read real API responses**, as in Phase 05: the integration tests of T9 and T10
+5. **Tests of displayed fields read real API responses**, as in Phase 05: the integration tests of T9, T10a and T10b
    request the fixtures and compare each named answer with a committed file in a new folder for conformance beside
    `apps/web/src/test/variants/`, with everything that changes from run to run replaced by fixed values. On a
    difference the test fails and writes the new answer to a folder under `dist/`, for the engineer to review and
-   copy. The component tests of T12 read these files and nothing made up.
+   copy. The component tests of T12a and T12b read these files and nothing made up.

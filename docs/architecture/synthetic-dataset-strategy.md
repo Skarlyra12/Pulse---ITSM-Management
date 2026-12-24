@@ -96,7 +96,8 @@ parts: the scenario's reference model as a document
 generator's labels, and a **verdict per case, written by hand** from the model's text
 before the engine exists: conforming, deviating (and whether the case may be incomplete),
 or undetermined with its reason. The verdicts, not the labels, are what a conformance
-result is checked against. The file names are fixed in the phase's plan.
+result is checked against. The file names and what each file holds are fixed in the
+phase's [plan](../engineering/ai-engineering/phase-06/plan.md), section 5.
 
 ## Size tiers and what is committed
 

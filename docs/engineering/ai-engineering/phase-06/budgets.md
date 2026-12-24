@@ -6,8 +6,9 @@
   [ADR-0046](../../../adr/0046-conformance-results-per-form-with-budgets.md), all proposed.
 - Evidence: the [G1 measurements](evidence/g1-measurements.txt) of the [script](evidence/g1_measurements.py), the
   [corrections](evidence/g1-corrections.txt) measured after the review with their [script](evidence/g1_corrections.py),
-  and the [Phase 05 benchmark](../../../benchmarks/phase-05-variants.md), which measured the same read of the same
-  logs.
+  the [import's bound](evidence/g1-import-bound.txt) measured after the last review with its
+  [script](evidence/g1_import_bound.py), and the [Phase 05 benchmark](../../../benchmarks/phase-05-variants.md),
+  which measured the same read of the same logs.
 
 **How to read the "origin" column.**
 
@@ -60,6 +61,28 @@ state. "Built states" and "transitions" are those of ADR-0044's construction:
 | 12 parallel choices of 80 activities each | 973 | 4,096 | 1,966,080 | 7.35 s |
 | 13 parallel choices of 75 activities each | 989 | 8,192 | 3,993,600 | 15.92 s |
 
+The last three rows were built to the end, without the limits. **That table does not bound the import**, and the
+last review showed why: an instrument that tries every activity of the model in every built state does work that
+grows with states times activities, which rule 11 does not limit. So the import was measured again, with the two
+limits applied and in both ways of reading. A "reading" is one derivative taken:
+
+| Document | Outcome at 10,000 built states and 200,000 transitions | Built states; transitions | Every activity tried: readings, time | Only what a state can begin with: readings, time |
+| --- | --- | --- | --- | --- |
+| 13 single activities in parallel, then a sequence of 980 others (995 blocks) | Accepted | 9,172; 54,228 | 9,107,796; 12.34 s | 54,228; 0.13 s |
+| 13 single activities in parallel | Accepted | 8,192; 53,248 | 106,496; 0.13 s | 53,248; 0.10 s |
+| 10 parallel branches that begin with the same activity | Accepted | 6,144; 33,280 | 67,584; 0.96 s | 33,280; 0.85 s |
+| A choice of 999 activities | Accepted | 2; 999 | 1,998; 0.17 s | 999; 0.17 s |
+| 8 parallel choices of 120 activities each | Accepted | 256; 122,880 | 245,760; 0.44 s | 122,880; 0.38 s |
+| 10 parallel choices of 98 activities each | Refused for its transitions | 491; 200,001 when stopped | 459,701; 0.76 s | 200,001; 0.53 s |
+| 13 parallel choices of 75 activities each | Refused for its transitions | 654; 200,001 when stopped | 577,476; 0.85 s | 200,001; 0.56 s |
+| 14 single activities in parallel | Refused for its built states | 10,001; 64,311 when stopped | 139,414; 0.17 s | 64,311; 0.13 s |
+
+Read only what a state can begin with, and the readings equal the transitions, which rule 11 limits to 200,001
+before it refuses. Try every activity, and the first document, which is accepted, takes 12.34 s. **ADR-0044
+therefore requires the first way of the engine**, and the times of the right-hand column are the ones that section 2
+uses. Single runs of the instrument vary: for the 10 parallel branches, with every activity tried, the earlier
+table has 1.15 s and this one 0.96 s.
+
 **The node counts above are those of a search that stops at the first end.** The search for the canonical alignment
 has to visit every node up to the least cost and takes more: at most 350 nodes on the logs where the other took
 305, and 294 where it took 180. For 13 of 14 parallel activities at one instant both took 122,880 nodes, the
@@ -76,19 +99,21 @@ Rates of the instrument: 23,848 pairs in 0.025 s on the logs and 21,760 pairs in
 | `PULSE_REFERENCE_MODEL_MAX_BYTES` | 262,144 | 1,048,576 | Chosen. The ceiling is the API's limit for a request body (threat model, B11) | Refused, `too_large`, before parsing |
 | `PULSE_REFERENCE_MODEL_MAX_BLOCKS` | 1,000 | 10,000 | Chosen. Measured at the value: a choice of 999 activities, which has 1,000 blocks, is built in 0.18 s | Refused, `too_many_blocks` |
 | `PULSE_REFERENCE_MODEL_MAX_DEPTH` | 32 | 64 | Chosen. 64 is the ceiling of the import's nesting limit for events. Nesting is refused above twice the limit plus one, before parsing | Refused, `too_deep` |
-| `PULSE_REFERENCE_MODEL_MAX_STATES` | 10,000 built states | 100,000 | Derived: the scenarios have 10, 9 and 21 built states; 13 single activities in parallel have 8,192 and are accepted, 14 have 16,384 and are refused; 6,144 took 1.15 s to build | Refused, `too_many_states` |
-| Transitions between built states | 20 times the states limit: 200,000 | The same factor | Derived: it accepts the 122,880 transitions that took 0.62 s and refuses the 501,760 that took 2.05 s. The factor itself is chosen | Refused, `too_many_states` |
+| `PULSE_REFERENCE_MODEL_MAX_STATES` | 10,000 built states | 100,000 | Derived: the scenarios have 10, 9 and 21 built states; 13 single activities in parallel have 8,192 and are accepted, 14 have 16,384 and are refused at the 10,001st; 6,144 took 0.85 s to build, the slowest accepted document measured | Refused, `too_many_states`, with `exceeded` = `built_states` |
+| Transitions between built states | 20 times the states limit: 200,000 | The same factor | Derived: it accepts the 122,880 transitions that took 0.38 s and refuses, after 200,001 readings and 0.53 s, the document that has 501,760. The factor itself is chosen | Refused, `too_many_states`, with `exceeded` = `transitions` |
 | Length of an activity name | 4,096 characters | | Existing: `PULSE_MAX_FIELD_LENGTH`, the limit of an imported event | Refused, `invalid_name` |
 | Length of the model's name | 200 characters | | Chosen | Refused, `invalid_name` |
 
 **Target for the import: 2 s**, for a document that is accepted and for one that is refused, at each limit, off the
 event loop. The module map sends work "over a few seconds" to the worker, and an import stays in the API, so the
-limits have to keep it under that. Origin: derived from the table of section 1, where every accepted document was
-built within 1.15 s and the refused ones would be stopped at the limit, not built to the end. Two things are not
-shown by that: the instrument's times are not the engine's, and no document was built that sits exactly at both
-limits. So the benchmark measures the import at each limit **and times another request to the API while it runs**.
-If the 2 s are missed, the states limit is lowered before release; the import does not move into the worker in this
-phase.
+limits have to keep it under that. Origin: derived from the second table of section 1, read in its right-hand
+column: every accepted document was built within 0.85 s, and the refused ones were stopped at the limit after 0.13
+to 0.56 s. **The target holds only for an engine that reads, at each built state, the activities that the state can
+begin with** (ADR-0044); with every activity tried, one accepted document took 12.34 s. Three things are not shown
+by the table: the instrument's times are not the engine's; no document was built that sits exactly at both limits;
+and the eight documents are chosen, not a search for the slowest one. So the benchmark measures the import at each
+limit, the first document of that table among them, **and times another request to the API while it runs**. If the
+2 s are missed, the states limit is lowered before release; the import does not move into the worker in this phase.
 
 ## 3. Limits of a check (ADR-0046)
 
@@ -124,8 +149,10 @@ All four are part of a result's identity, because they can change an outcome.
 ## 5. Targets for the benchmark
 
 The benchmark task confirms each target on the machine of the earlier reports, three runs each, as the Phase 05
-benchmark did. Peak memory is read the way that benchmark read it (TB-24). The logs with deviations use the change
-rate of the committed noisy datasets, which the plan fixes.
+benchmark did. Peak memory is read the way that benchmark read it (TB-24). The two logs "with changes" use the
+change rate of the committed noisy datasets, 0.2 a case (plan, section 5), without the planted changes. **The
+onboarding log is the one exception, on purpose:** every case is changed, so that it is the log with most deviation
+rows. The log with dates only has no changes.
 
 | Log | Check, end to end | Peak memory of an attempt | Stored result | First page of each list | Origin |
 | --- | --- | --- | --- | --- | --- |
@@ -134,7 +161,7 @@ rate of the committed noisy datasets, which the plan fixes.
 | ITSM with dates only, 1,000,000 events | ≤ 20 s | ≤ 1.0 GiB | ≤ 60 MB | ≤ 100 ms | Time: chosen. The grouping took 2.03 s and found 14,942 distinct sequences in 107,836 cases; how many forms they make, and what their checks cost, is not measured. Memory and storage: derived, 628.2 MiB and 31.3 MB |
 | Onboarding, 1,000,000 events, every case changed | ≤ 20 s | ≤ 1.0 GiB | ≤ 100 MB | ≤ 100 ms | Chosen. No onboarding log of this size has been measured. It is the log in which most forms differ and most cases have deviation rows |
 | A model of 13 single activities in parallel, with a log of 100,000 events whose cases put every step at one instant | ≤ 60 s, and every budget that is reached is stated | ≤ 1.0 GiB | reported | ≤ 100 ms | Chosen. The single case measured: 16,384 pairs in 0.03 s for the check, 122,880 nodes in 0.85 s for an alignment that the size budget would not list |
-| Import of a model at each limit of section 2, accepted and refused, with another request timed meanwhile | ≤ 2 s; the other request within its own page target | reported | | | Derived, see section 2 |
+| Import of a model at each limit of section 2, accepted and refused, with another request timed meanwhile. Among the documents: 13 single activities in parallel followed by a sequence of 980 others, which is accepted and is the one that an engine trying every activity builds slowly | ≤ 2 s; the other request within its own page target | reported | | | Derived, see section 2 |
 
 A stored result has one row per case, as a grouping has, plus one row per extra or missing step of a deviating
 case. How many deviation rows a noisy log makes is not measured; the benchmark reports the table's size apart.
@@ -152,9 +179,13 @@ case. How many deviation rows a noisy log makes is not measured; the benchmark r
 - Any time, memory or storage of a conformance check: there is no engine.
 - A log larger than the committed 100 cases per scenario. The figures for a million events are read from the
   Phase 05 benchmark and describe the variant grouping, not a check.
-- The number of forms, pairs and deviation rows of a log with injected changes at the rate the plan will fix.
+- The number of forms, pairs and deviation rows of a log with injected changes at the plan's rate of 0.2 a case, or
+  with every case changed.
 - A document that sits at the limit of built states and of transitions at once, and the largest ratio of built
   states to states.
+- The slowest document that rule 11 accepts. Eight chosen documents were timed; nothing searched for a worse one.
+  What is bounded is the number of readings, 200,000 for an accepted document; the cost of one reading grows with
+  the size of the expression read and is not bounded apart from the limits on blocks and depth.
 - **Any ceiling.** Every ceiling in sections 2 to 4 bounds a setting and is chosen; none was run.
 - A canonical alignment near its size: the largest one measured took 122,880 nodes.
 - Two attempts at once in one worker, concurrent reads, and a request during an import.

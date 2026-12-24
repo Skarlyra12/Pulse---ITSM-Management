@@ -19,18 +19,18 @@ Governed by: ADR-0045, ADR-0044, ADR-0039. Read each whole. The owner's G1 decis
 3. `datasets/synthetic/README.md`.
 
 ## May edit
-- `datasets/synthetic/`: in each of the three noisy dataset folders, only the new verdict file
+- `datasets/synthetic/`: in each of the three noisy dataset folders, only the new verdict file conformance-truth.json, in the format that the plan's section 5 fixes under "The files, fixed here"
 
 ## Must not edit
 Every generated file, every label, every model. Product code and tests.
 
-**Do not open** the new module's engine folder under `apps/api/src/pulse/modules/`, any file of `apps/api/tests/unit/` whose name begins with conformance or test_conformance, `docs/engineering/ai-engineering/phase-06/evidence/g0_measurements.py` or `docs/engineering/ai-engineering/phase-06/evidence/g1_measurements.py`.
+**Do not open** the new module's engine folder under `apps/api/src/pulse/modules/`, any file of `apps/api/tests/unit/` whose name begins with conformance or test_conformance, or any of the four evidence scripts of this phase: `docs/engineering/ai-engineering/phase-06/evidence/g0_measurements.py`, `docs/engineering/ai-engineering/phase-06/evidence/g1_measurements.py`, `docs/engineering/ai-engineering/phase-06/evidence/g1_corrections.py` and `docs/engineering/ai-engineering/phase-06/evidence/g1_import_bound.py`.
 
 ## Constraints
 - You wrote neither T2 nor T5, and you take neither T6 nor T7.
 - **By hand, from the events.** For each case: write its instants from the log, not from the label; decide from the model's text whether every, some or no admissible order is a run; for a deviating case, whether some order is the beginning of a run. A label tells you where to look and nothing else.
 - **A verdict for:** every case with a label, and every case in which two different activities share an instant. No other case gets one.
-- **Per case:** the verdict; for undetermined the reason, which here can only be `order`; for deviating the mark; and the reasoning in two or three sentences that name the steps and the rule.
+- **Per case:** the verdict; for undetermined the reason, which here can only be `order`; for deviating the mark; and the reasoning in two or three sentences that name the steps and the rule. These are the members `verdict`, `reason`, `may_be_incomplete` and `why` of the plan's format; a member that does not apply is null.
 - Not every change is a violation. A changed case can be conforming, and an unchanged one undetermined.
 - Do not give deviations or costs. The fixtures of T2 pin those.
 - If a case would need the reason `limit`, or you cannot decide a case from the model's text, stop and report it.

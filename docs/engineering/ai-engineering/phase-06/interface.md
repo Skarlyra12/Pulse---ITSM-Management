@@ -1,12 +1,17 @@
 # Phase 06: interface specification
 
-- Status: **Proposed**, part of the G1 package and of the [plan](plan.md). Approving G1 approves it, so the interface
-  task (T12) does not stop for it again.
+- Status: **Proposed**, part of the G1 package and of the [plan](plan.md). Approving G1 approves it, so the two
+  interface tasks (T12a and T12b) do not stop for it again.
 - **No new direction.** The direction of the variant pages stands as approved in Phase 05
   ([interface](../phase-05/interface.md), section 1): a ledger, ruled rows, figures that line up, words and never
   colour alone. Palette, type, spacing scale and components stay. No design tool was run for this document.
 - What the words mean: [ADR-0045](../../../adr/0045-conformance-verdicts-over-admissible-orders.md). What an answer
-  holds: [data model and API](data-and-api.md), section 4.
+  holds: [data model and API](data-and-api.md), section 4, whose table "Every number of the interface, and where it
+  comes from" names the member and the list behind every number on these pages. A number without a row there is
+  not shown.
+- **Which task builds which page:** T12a the dataset section, the two model pages, the job page and the result page
+  down to "Limits that were reached"; T12b the forms table of the result page, one form, activities, cases and one
+  case.
 
 ## 1. What is reused, and the one addition
 
@@ -61,13 +66,16 @@ over the event limit gets the API's refusal with the limit.
 1. The list: name, activities, blocks, states, date.
 2. **Import:** a text area for the document and a file chooser that fills it, with the button "Import model". Under
    it, one sentence: "A model is a JSON document in Pulse's format. It says which completed activities may follow
-   which." and a link to the three scenario models as examples.
+   which." The page links to no example: the three scenario models are files of the repository, which the
+   application does not serve. They are listed in `datasets/synthetic/README.md` once T3 has added them, and a
+   reader chooses one with the file chooser.
 3. **A refusal** is shown at the form, as a sentence per rule, with the limit or count and the position, never with
-   a name from the document:
+   a name from the document. The position is the one the API sends: it names an object of the format and never a
+   member that the document made up.
 
 | Rule | Sentence |
 | --- | --- |
-| `too_large` (the body limit) | "The document is larger than the limit of 262,144 bytes." |
+| `too_large` (the platform's `body-too-large`, which has no `rule` and no `limit` member) | "The document is too large to import." followed by the API's own sentence, which holds the limit in bytes |
 | `not_json` | "This is not a JSON document." |
 | `duplicate_member` | "An object at *position* has the same member twice." |
 | `wrong_shape` | "The object at *position* is not a block of the format." |
@@ -76,7 +84,11 @@ over the event limit gets the API's refusal with the limit.
 | `too_many_blocks`, `too_deep` | "The model has *count* blocks; the limit is *n*." "Blocks nest deeper than the limit of *n*." |
 | `empty_block` | "The block at *position* has no part." |
 | `empty_repetition` | "The repetition at *position* repeats something that may be empty. Write it as an optional repetition." |
-| `too_many_states` | "The model is too large to build: it has more than *n* states, or more than twenty times as many steps between them. Parallel blocks multiply both." |
+| `too_many_states`, `exceeded` = `built_states` | "The model is too large to build: it needs more than *n* states. Parallel blocks multiply them." |
+| `too_many_states`, `exceeded` = `transitions` | "The model is too large to build: it needs more than *n* links between its states. Parallel blocks and long choices multiply them." |
+
+In both sentences *n* is the `limit` member, which is the limit that `exceeded` names. "Links between its states" is
+the page's word for transitions: "step" means a completed activity of a case here and is not used for anything else.
 
 ### One model
 
@@ -91,13 +103,17 @@ model cannot be deleted before them."
 1. **The question as a sentence:** "*Dataset* checked against *model*", both linked, with the date.
 2. **The verdicts, as sentences with every denominator** (section 3 gives the exact words).
 3. **Fitness:** the two figures as whole numbers and the range, or the sentence that there is none.
-4. **What is not assessed**, only the lines that apply: cases without a completed activity; events that are not
-   steps, by lifecycle value; activities of the log that the model does not name; activities of the model that the
-   log never has. Each count of cases is a link.
-5. **Limits that were reached**, only when one was: one sentence per budget and scope (section 3).
+4. **What is not assessed**, only the lines that apply: cases without a completed activity (`cases_without_steps`);
+   events that are not steps, by lifecycle value (`other_events`), and "in *n* cases" (`cases_with_other_events`);
+   the number of activities of the log that the model does not name (`activities_not_in_model`); the number of
+   activities of the model that the log never has (`activities_not_in_log`). Each count of cases is a link to those
+   cases, and each count of activities a link to the activities page narrowed to them.
+5. **Limits that were reached**, only when one was: one sentence per budget and scope (section 3), with the forms
+   and the cases it left out (`budgets`), each a link.
 6. **The forms table**, in the order of the API (cases, most first): the form line (first 12 steps, then "and 9
    more", which opens the form), verdict in words with its reason or mark, cases, and for a deviating form its
-   number of deviations. Links above it narrow the list by verdict, reason and mark, each with its number of forms.
+   number of deviations. Links above it narrow the list by verdict, reason and mark, each with its number of forms,
+   which the result stores (`verdicts`, the member `forms` of each count) and no request counts.
 
 ### One form
 
@@ -127,8 +143,11 @@ The list: case, verdict with reason or mark, deviations, form line. Its filters 
 as a sentence: "Deviating cases that may be incomplete", "Cases with an extra Resolve".
 
 One case: its verdict sentence, its form, and its deviations, each with the record it names: "extra: Resolve,
-record 1,204" and "missing: Close, after record 1,207". A link "Events of this case" opens the events table for the
-case, whose "Record" column shows the same numbers.
+record 1,204" and "missing: Close, after record 1,207". When the case has events that are not steps: "*n* of its
+events are not completed activities and are not part of the check." A link "Events of this case" opens the events
+table for the case, whose "Record" column shows the same numbers. The page reads the case from the list of cases
+narrowed to its ID (`case_id`), and its deviations from the list of deviations narrowed the same way; a case ID
+that the result does not have gives the empty state "This result has no such case", without repeating the ID.
 
 ## 3. The words
 
@@ -155,8 +174,11 @@ These sentences are the contract of the pages. Tests assert them.
 
 | API value | Label | Sentence |
 | --- | --- | --- |
-| `may_be_incomplete` true | may be incomplete | "Every step so far fits the model, but the case does not reach an end of it. It may be unfinished, or its last steps may be missing." |
-| `may_be_incomplete` false | cannot be completed | "A recorded step is not allowed by the model, whatever comes later." |
+| `may_be_incomplete` true | may be incomplete | "In at least one order that the log allows, the steps so far are the beginning of a run of the model, but no order reaches an end of it. The case may be unfinished, or its last steps may be missing." |
+| `may_be_incomplete` false | cannot be completed | "In no order that the log allows are the recorded steps the beginning of a run of the model, whatever comes later." |
+
+Both sentences speak of orders, as ADR-0045 does. Neither says that the steps of the case "fit" the model: for a
+form with several admissible orders that would state as fact what one order supports.
 
 **Counts and denominators.** One paragraph on the result page, every number a link, zero counts kept. The numbers
 in the two examples below are invented to show the form:
@@ -205,7 +227,7 @@ that break and are never cut. In addition:
 | Numbers | A figure is its two whole numbers. Zero counts are shown in the verdict paragraph, so that the three verdicts are always seen together |
 | Links | Every number of cases opens its list, and the list's length is that number |
 
-**Checked in the interface task:** WCAG 2.2 A and AA rules with axe on every page and state, at 1440, 390 and 320
+**Checked in each of the two interface tasks, for its pages:** WCAG 2.2 A and AA rules with axe on every page and state, at 1440, 390 and 320
 CSS pixels; the whole path by keyboard alone; no sideways scroll at 320; component tests with real API responses.
 This is automated evidence, not a claim of conformance (RB-9). The engineer confirms in the handoff the checklist
 that closes the Phase 05 specification.
