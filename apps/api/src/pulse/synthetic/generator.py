@@ -13,6 +13,8 @@
   as it ran: when each case began and ended, whether it finished, each execution it ran
   with a start and a complete, and how often it ran each activity. It is never derived
   from the written events, and never by the analytics engine it is checked against.
+* **Noisy logs** carry labelled changes of order (:mod:`pulse.synthetic.noise`), written to
+  ``change-labels.json``. A noisy log has no temporal ground truth.
 """
 
 import csv
@@ -28,12 +30,15 @@ from pathlib import Path
 from typing import Any
 from xml.sax.saxutils import quoteattr
 
+from pulse.synthetic.noise import NOISY_GENERATOR_VERSION, Changer, Label
 from pulse.synthetic.scenarios import SCENARIOS, CaseBuilder, ExecutionTruth, GeneratedEvent
 
 GENERATOR_VERSION = "pulse-synth/1"
 DEFAULT_START = datetime(2026, 1, 5, 8, 0, tzinfo=UTC)
 SWAP_PROBABILITY = 0.05
 CORE_COLUMNS = ("case_id", "activity", "timestamp", "resource", "lifecycle")
+LABELS_FILE = "change-labels.json"
+VERDICTS_FILE = "conformance-truth.json"  # written by hand, never by the generator
 
 
 @dataclass(frozen=True)
@@ -53,7 +58,9 @@ class GeneratedLog:
     scenario: str
     seed: int
     cases: list[list[GeneratedEvent]]  # in source order
-    truths: list[CaseTruth]
+    truths: list[CaseTruth]  # what the simulation did, before any change
+    change_rate: float | None = None  # None for a log without changes
+    labels: tuple[Label, ...] = ()
 
     @property
     def events(self) -> list[GeneratedEvent]:
@@ -64,7 +71,14 @@ class GeneratedLog:
         return SCENARIOS[self.scenario].attribute_names
 
 
-def generate(scenario: str, cases: int, seed: int, start: datetime = DEFAULT_START) -> GeneratedLog:
+def generate(
+    scenario: str,
+    cases: int,
+    seed: int,
+    start: datetime = DEFAULT_START,
+    changer: Changer | None = None,
+) -> GeneratedLog:
+    """The log of one scenario; with a ``changer``, the same log with labelled changes."""
     definition = SCENARIOS[scenario]
     rng = random.Random(seed)  # noqa: S311  # simulation, not cryptography
     clock = start
@@ -86,11 +100,20 @@ def generate(scenario: str, cases: int, seed: int, start: datetime = DEFAULT_STA
                 executed=dict(Counter(e.activity for e in events if e.lifecycle == "complete")),
             )
         )
+        # Drawn from the unchanged case, so that changes leave this random stream as it is.
+        position = None
         if len(events) > 2 and rng.random() < SWAP_PROBABILITY:
             position = rng.randrange(1, len(events) - 1)
+        if changer is not None:
+            events = changer.apply(events)
+        if position is not None and position + 1 < len(events):
             events[position], events[position + 1] = events[position + 1], events[position]
         generated.append(events)
-    return GeneratedLog(scenario, seed, generated, truths)
+    if changer is None:
+        return GeneratedLog(scenario, seed, generated, truths)
+    if changer.unplaced:
+        raise ValueError(f"{len(changer.unplaced)} planted change(s) fit no case of this log")
+    return GeneratedLog(scenario, seed, generated, truths, changer.rate, tuple(changer.labels))
 
 
 def observe_until(log: GeneratedLog, horizon: datetime) -> GeneratedLog:
@@ -264,9 +287,27 @@ def expected_properties(log: GeneratedLog) -> dict[str, Any]:
     }
 
 
+def _write_record(path: Path, record: dict[str, Any]) -> dict[str, str]:
+    payload = (json.dumps(record, indent=1, ensure_ascii=False) + "\n").encode()
+    path.write_bytes(payload)
+    return {"file": path.name, "sha256": hashlib.sha256(payload).hexdigest()}
+
+
+def change_labels(log: GeneratedLog) -> dict[str, Any]:
+    """What was done to a noisy log, in JSON form (``change-labels.json``)."""
+    return {
+        "generator": NOISY_GENERATOR_VERSION,
+        "seed": log.seed,
+        "rate": log.change_rate,
+        "changes": [label.as_json() for label in log.labels],
+    }
+
+
 def write_dataset(
     log: GeneratedLog, directory: Path, formats: tuple[str, ...] = ("csv", "json", "xes")
 ) -> dict[str, Any]:
+    """Write a dataset. A noisy log gets its labels in place of the temporal ground truth."""
+    noisy = log.change_rate is not None
     directory.mkdir(parents=True, exist_ok=True)
     files: dict[str, dict[str, str]] = {}
     for name in formats:
@@ -278,7 +319,7 @@ def write_dataset(
         "dataset": directory.name,
         "scenario": log.scenario,
         "description": SCENARIOS[log.scenario].description,
-        "generator": GENERATOR_VERSION,
+        "generator": NOISY_GENERATOR_VERSION if noisy else GENERATOR_VERSION,
         "seed": log.seed,
         "cases": len(log.cases),
         "files": files,
@@ -303,12 +344,14 @@ def write_dataset(
         "expected": expected_properties(log),
         "license": "CC0-1.0",
     }
-    truth = (json.dumps(temporal_truth(log), indent=1, ensure_ascii=False) + "\n").encode()
-    (directory / "temporal-truth.json").write_bytes(truth)
-    manifest["temporal_truth"] = {
-        "file": "temporal-truth.json",
-        "sha256": hashlib.sha256(truth).hexdigest(),
-    }
+    if noisy:
+        manifest["model"] = f"../reference-models/{log.scenario}.json"
+        manifest["change_labels"] = _write_record(directory / LABELS_FILE, change_labels(log))
+        manifest["verdicts"] = {"file": VERDICTS_FILE}
+    else:
+        manifest["temporal_truth"] = _write_record(
+            directory / "temporal-truth.json", temporal_truth(log)
+        )
     (directory / "manifest.json").write_text(
         json.dumps(manifest, indent=2, ensure_ascii=False) + "\n"
     )
