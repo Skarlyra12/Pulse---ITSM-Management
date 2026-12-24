@@ -250,7 +250,21 @@ forbidden_modules = [
     "pulse.health", "pulse.main", "pulse.worker", "pulse.synthetic",
     "pulse.modules.event_logs", "pulse.modules.ingestion", "pulse.modules.discovery",
     "pulse.modules.analytics", "pulse.modules.variants",
+    "pulse.modules.conformance.models", "pulse.modules.conformance.service",
+    "pulse.modules.conformance.schemas", "pulse.modules.conformance.api",
 ]
+
+[[tool.importlinter.contracts]]
+name = "Conformance Checking reaches Event Log Management only through its public interface, and no other module"
+type = "forbidden"
+source_modules = ["pulse.modules.conformance"]
+forbidden_modules = [
+    "pulse.modules.ingestion", "pulse.modules.discovery", "pulse.modules.analytics",
+    "pulse.modules.variants",
+    "pulse.modules.event_logs.models", "pulse.modules.event_logs.api",
+    "pulse.modules.event_logs.schemas",
+]
+allow_indirect_imports = true
 
 [[tool.importlinter.contracts]]
 name = "No other domain module depends on the variant explorer"
