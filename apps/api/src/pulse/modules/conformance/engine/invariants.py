@@ -4,10 +4,13 @@ Each check recomputes something that the definitions guarantee, where possible i
 than the engine did. A line in the answer means a bug, or events that are not the dataset's: the
 job fails and stores nothing. The lines hold counts only, never a name or a case ID.
 
-The checks confirm that an alignment is valid and has its cost, not that it is the shortest or
-the canonical one. They do not repeat the walk behind a verdict either, and they cannot tell a
-case that was given another case's form when every count still agrees. The hand-calculated
-fixtures and the independent reference are for that.
+Each case's steps are held against the form that its row names, so a case with another case's
+form is found also when every count agrees. What stays unseen about a form is a wrong boundary
+between its instants, and a wrong verdict or alignment for the right form: an alignment is
+confirmed to be valid and to have its cost, not to be the shortest or the canonical one, and the
+walk behind a verdict is not repeated. Nor is the log read again: its steps, and how many other
+events each case has, are taken as the engine read them, and only their totals are held against
+the dataset. The hand-calculated fixtures and the independent reference are for all of that.
 """
 
 from collections import Counter
@@ -438,9 +441,24 @@ def _case_checks(result: Result) -> list[Check]:
     same = (pl.col(name).eq_missing(pl.col(f"form_{name}")) for name in copied)
     copies = _failing(beside, pl.all_horizontal(same))
     negative = _failing(rows, pl.col("other_events") >= 0)
+    # The steps of each case, which are kept in the order of its form's steps. Without a step
+    # both sides are null, and then the case has no form.
+    taken = result.step_events.group_by("case").agg(pl.col("activity").alias("taken"))
+    own = (
+        rows.with_row_index("case")
+        .select("case", "form_number")
+        .join(taken, on="case", how="full", coalesce=True)
+        .join(
+            result.forms.select(pl.col("number").alias("form_number"), "steps"),
+            on="form_number",
+            how="left",
+        )
+    )
+    others = _failing(own, pl.col("taken").eq_missing(pl.col("steps")))
     return [
         (unordered == 0, f"{unordered} cases repeated or out of byte order"),
         (sizes == 0, f"{sizes} forms whose cases differ from the case rows"),
+        (others == 0, f"{others} cases whose steps are not those of their form"),
         (copies == 0, f"{copies} cases whose verdict, reason or mark is not their form's"),
         (negative == 0, f"{negative} cases with a negative count of other events"),
     ]

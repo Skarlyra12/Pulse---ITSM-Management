@@ -1,9 +1,10 @@
 """A conformance result: every form checked and aligned within the budgets, and its tables.
 
 ``conformance`` runs four stages, which a caller that times them can also run one by one:
-``forms`` (in its own file), ``check_forms``, ``align_forms`` and ``assemble``. The budgets are
-spent in budget order, exactly as the two tables of ADR-0046 say, so an outcome at a limit
-depends on the forms and the model only.
+``forms`` (in its own file), ``check_forms``, ``align_forms`` and ``assemble``. The first one
+needs the names of the model, ``forms(events, model.machine().activities)``; the others refuse
+forms that were made without them. The budgets are spent in budget order, exactly as the two
+tables of ADR-0046 say, so an outcome at a limit depends on the forms and the model only.
 """
 
 import hashlib
@@ -246,6 +247,13 @@ def conformance(
     return assemble(found, checks, alignments, model, budgets)
 
 
+def _refuse_unnumbered(found: Forms, model: Model) -> None:
+    """Every activity of the model needs a number: a missing move may name any of them, and each
+    has its row in the result. The message holds no name."""
+    if not set(model.machine().activities).issubset(found.activities.get_column("activity")):
+        raise ValueError("the forms were made without the activities of the model")
+
+
 # --- the checks of the orders ----------------------------------------------------------------
 
 
@@ -253,6 +261,7 @@ def check_forms(
     found: Forms, model: Model, budgets: Budgets, progress: Callable[[], None]
 ) -> Checks:
     """The verdict of every form: at once with one admissible order, else within the budget."""
+    _refuse_unnumbered(found, model)
     machine = model.machine()
     left = budgets.check_per_result
     stopped = False
@@ -316,6 +325,7 @@ def align_forms(
     found: Forms, checks: Checks, model: Model, budgets: Budgets, progress: Callable[[], None]
 ) -> Alignments:
     """The canonical alignment of every deviating form that the budget lists."""
+    _refuse_unnumbered(found, model)
     deviating = found.forms.join(
         checks.outcomes.filter(pl.col("verdict") == DEVIATING).select("number"),
         on="number",
@@ -383,6 +393,7 @@ def assemble(
     found: Forms, checks: Checks, alignments: Alignments, model: Model, budgets: Budgets
 ) -> Result:
     """The rows of every table, and the totals counted from them."""
+    _refuse_unnumbered(found, model)
     form_rows = _in_schema(
         found.forms.join(checks.outcomes, on="number", how="left")
         .join(alignments.outcomes, on="number", how="left")
