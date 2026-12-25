@@ -328,4 +328,5 @@ makes up no verdict and is not tried again.
 **Alternative, not taken now: a fifth budget.** It would leave the deviations of further forms "not listed", as the
 alignment budgets do, and keep every verdict. A budget that can change an outcome is part of the identity, so it
 would change the configuration, the cache key and the checksum of every result. It is TB-44 of the
-[technical backlog](../engineering/technical-backlog.md), a possible refinement.
+[technical backlog](../engineering/technical-backlog.md), a possible refinement. On 2026-12-25, with the fix
+before them, the owner accepted the refusal of the whole check and deferred TB-44 beyond v1.0.
