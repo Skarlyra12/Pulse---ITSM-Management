@@ -294,7 +294,7 @@ const DEMO = "urn:pulse:problem:demo-read-only";
 
 type RefusalBody = Partial<Omit<ReferenceModelProblem, "rule" | "exceeded">> & {
   rule?: string;
-  /** A later version may name a third limit: it gets the neutral sentence. */
+  /** A later version may name another limit: it gets the neutral sentence. */
   exceeded?: string | null;
 };
 
@@ -342,6 +342,12 @@ export function refusalSentence(body: RefusalBody): string {
         return (
           `The model is too large to build: it needs more than ${limit} links between its states. ` +
           "Parallel blocks and long choices multiply them."
+        );
+      }
+      if (body.exceeded === "state_size") {
+        return (
+          `The model is too large to build: one of its states would hold more than ${limit} activities. ` +
+          "Parallel branches that begin with the same activity multiply them, and so does a repetition inside a repetition."
         );
       }
       return limit === null

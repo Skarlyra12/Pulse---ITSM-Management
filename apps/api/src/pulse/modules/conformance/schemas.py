@@ -31,7 +31,7 @@ RefusalRule = Literal[
     "too_many_states",
 ]
 # Whose limit ``limit`` is, for ``too_many_states``. A further limit of that rule is one more value.
-ExceededLimit = Literal["built_states", "transitions"]
+ExceededLimit = Literal["built_states", "transitions", "state_size"]
 
 
 class ReferenceModelProblem(ProblemDetail):
