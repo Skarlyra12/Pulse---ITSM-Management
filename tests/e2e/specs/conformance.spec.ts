@@ -243,9 +243,12 @@ test("the read-only demo and a list that did not load are said, not shown as emp
 
 test("the confirmation of a deletion, by keyboard", async ({ page, request }) => {
   test.setTimeout(120_000);
-  // A model of this run alone, so that nothing names it and it may be deleted.
+  // A model of this run alone, so that nothing names it and it may be deleted. The name is not
+  // part of a model's identity (ADR-0044), so it gets one activity of its own as well.
   const name = `e2e deletion ${Date.now()}`;
-  const id = await useModel(request, JSON.stringify({ ...JSON.parse(MODEL), name }));
+  const document = JSON.parse(MODEL) as { model: unknown };
+  const own = { ...document, name, model: { sequence: [document.model, { activity: name }] } };
+  const id = await useModel(request, JSON.stringify(own));
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(`/reference-models/${id}`);
 
