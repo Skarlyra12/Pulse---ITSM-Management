@@ -56,11 +56,12 @@ export function ConformanceProgress({ initial }: { initial: ConformanceJob }) {
     if (!failed || saidGone) return;
     let cancelled = false;
     void (async () => {
-      let exists = true;
+      // Any failure but 404 says nothing about the model: no link and no sentence.
+      let exists: boolean | null = true;
       try {
         await callApi<unknown>(`/api/v1/reference-models/${job.model_id}`);
       } catch (problem) {
-        exists = !(problem instanceof ApiProblem && problem.status === 404);
+        exists = problem instanceof ApiProblem && problem.status === 404 ? false : null;
       }
       if (!cancelled) setFound(exists);
     })();

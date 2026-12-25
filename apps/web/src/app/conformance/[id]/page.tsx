@@ -3,12 +3,13 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { Fitness } from "@/components/conformance/Fitness";
+import { FormsSection } from "@/components/conformance/FormsSection";
 import { LimitsReached } from "@/components/conformance/LimitsReached";
 import { NotAssessed } from "@/components/conformance/NotAssessed";
 import { VerdictSummary } from "@/components/conformance/VerdictSummary";
 import styles from "@/components/conformance/conformance.module.css";
 import { apiGet, type ConformanceResult, type DatasetDetail } from "@/lib/api";
-import { modelHref } from "@/lib/conformance";
+import { type AddressQuery, modelHref } from "@/lib/conformance";
 import { instant, shortHash } from "@/lib/format";
 
 import ui from "../../ui.module.css";
@@ -16,8 +17,15 @@ import ui from "../../ui.module.css";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Conformance" };
 
-export default async function ConformanceResultPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function ConformanceResultPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<AddressQuery>;
+}) {
   const { id } = await params;
+  const query = await searchParams;
   const found = await apiGet<ConformanceResult>(`/api/v1/conformance-results/${encodeURIComponent(id)}`);
   if (found.kind === "not_found") notFound();
   if (found.kind === "unreachable") {
@@ -60,6 +68,7 @@ export default async function ConformanceResultPage({ params }: { params: Promis
 
       <NotAssessed result={result} />
       <LimitsReached result={result} />
+      <FormsSection result={result} query={query} />
     </div>
   );
 }

@@ -67,6 +67,12 @@ export type ConformanceResult = Schemas["ConformanceResult"];
 export type ConformanceResultSummary = Schemas["ConformanceResultSummary"];
 export type ConformanceResultPage = Schemas["ConformanceResultPage"];
 export type ConformanceBudgetUse = Schemas["ConformanceBudgetUse"];
+export type ConformanceForm = Schemas["ConformanceForm"];
+export type FormStep = Schemas["FormStep"];
+export type AlignmentMove = Schemas["AlignmentMove"];
+export type ConformanceActivity = Schemas["ConformanceActivity"];
+export type ConformanceCase = Schemas["ConformanceCase"];
+export type Deviation = Schemas["Deviation"];
 
 export type ApiResult<T> =
   | { kind: "ok"; data: T }

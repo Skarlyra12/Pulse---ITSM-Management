@@ -2,6 +2,7 @@
 
 import type { ConformanceResultSummary, ReferenceModel, ReferenceModelProblem } from "./api";
 import { count, counted } from "./format";
+import { ordinal } from "./variants";
 
 // --- addresses -------------------------------------------------------------------------------
 
@@ -24,7 +25,230 @@ export const activitiesHref = (resultId: string, narrow: Narrow = {}) =>
 export const formsHref = (resultId: string, narrow: Narrow = {}) =>
   `${withNarrow(`/conformance/${resultId}`, narrow)}#forms`;
 
+export const formHref = (resultId: string, number: number) => `/conformance/${resultId}/forms/${number}`;
+export const caseHref = (resultId: string, caseId: string) =>
+  `/conformance/${resultId}/case?${new URLSearchParams({ case: caseId })}`;
+
+// --- the narrowing in an address -------------------------------------------------------------
+
+export type AddressQuery = Record<string, string | string[] | undefined>;
+
+const VALUES: Record<string, (value: string) => boolean> = {
+  verdict: (value) => ["conforming", "deviating", "undetermined", "without_steps"].includes(value),
+  reason: (value) => value === "order" || value === "limit",
+  limit_scope: (value) => value === "form" || value === "result",
+  may_be_incomplete: (value) => value === "true" || value === "false",
+  not_listed: (value) => value === "form" || value === "result",
+  with_other_events: (value) => value === "true" || value === "false",
+  form: (value) => /^[1-9]\d{0,8}$/.test(value),
+  activity: (value) => value !== "",
+  kind: (value) => value === "extra" || value === "missing",
+  deviating: (value) => value === "true" || value === "false",
+  in_model: (value) => value === "true" || value === "false",
+  in_log: (value) => value === "true" || value === "false",
+};
+
+const CONTROLS: Record<string, string> = {
+  limit_scope: "limit scope",
+  may_be_incomplete: "mark",
+  not_listed: "not listed",
+  with_other_events: "other events",
+  in_model: "in model",
+  in_log: "in log",
+};
+
+/** The parameters of a list that the address names, and the controls whose value cannot be read. */
+export function readNarrow(query: AddressQuery, names: readonly string[]) {
+  const narrow: Record<string, string> = {};
+  const unreadable: string[] = [];
+  for (const name of names) {
+    const value = query[name];
+    if (value === undefined) continue;
+    if (typeof value === "string" && VALUES[name]?.(value)) narrow[name] = value;
+    else unreadable.push(CONTROLS[name] ?? name);
+  }
+  // One of the two without the other names no list.
+  if (names.includes("activity") && (query.activity === undefined) !== (query.kind === undefined)) {
+    unreadable.push(query.kind === undefined ? "kind" : "activity");
+  }
+  return { narrow, unreadable };
+}
+
+/**
+ * The controls of a cases address whose combination no sentence describes. A sentence says
+ * one narrowing by verdict, one by form or one by activity, or two of these joined; the two
+ * narrowings by other events stand alone.
+ */
+export function undescribed(narrow: Record<string, string>): string[] {
+  const has = (...names: string[]) => names.filter((name) => narrow[name] !== undefined);
+  const { verdict, reason } = narrow;
+  const byVerdict = has("verdict", "reason", "limit_scope", "may_be_incomplete", "not_listed");
+  // The verdict that each of the other parameters belongs to.
+  const implied = [
+    ...has("reason", "limit_scope").map(() => "undetermined"),
+    ...has("may_be_incomplete", "not_listed").map(() => "deviating"),
+  ];
+  const clash =
+    implied.some((other) => other !== (verdict ?? implied[0])) ||
+    (reason === "order" && narrow.limit_scope !== undefined) ||
+    (narrow.may_be_incomplete !== undefined && narrow.not_listed !== undefined);
+  const byActivity = has("activity", "kind");
+  const groups = [byVerdict, has("form"), byActivity].filter((group) => group.length > 0);
+  let named: string[] = [];
+  if (narrow.with_other_events !== undefined && Object.keys(narrow).length > 1) named = Object.keys(narrow);
+  else if (clash) named = byVerdict;
+  else if (groups.length > 2) named = groups.flat();
+  return named.map((name) => CONTROLS[name] ?? name);
+}
+
 // --- words -----------------------------------------------------------------------------------
+
+/** What a reader of one form or case sees of its verdict. */
+export type Judged = {
+  verdict: "conforming" | "deviating" | "undetermined" | null;
+  reason: "order" | "limit" | null;
+  limit_scope: "form" | "result" | null;
+  may_be_incomplete: boolean | null;
+};
+
+export const STEPS_AT_ONE_INSTANT = "Steps joined by + were recorded at the same instant. Their order is not recorded.";
+export const ONE_EXPLANATION =
+  "This is one explanation with the fewest changes. Another can be equally short. The number of changes is exact; " +
+  "which step is named, and where a missing step is placed, follows a fixed rule.";
+export const SHARED_INSTANT =
+  "Steps recorded at the same instant are shown together. The explanation does not say in which order they happened: " +
+  "the log does not record it.";
+
+/** The verdict in words, with its reason or mark, and the scope of a limit. */
+export function verdictLabel(judged: Judged): string {
+  if (judged.verdict === null) return "Not assessed";
+  if (judged.verdict === "conforming") return "Conforming";
+  if (judged.verdict === "deviating") {
+    return `Deviating, ${judged.may_be_incomplete ? "may be incomplete" : "cannot be completed"}`;
+  }
+  if (judged.reason === "order") return "Undetermined, order not recorded";
+  return `Undetermined, not checked: limit for ${judged.limit_scope === "form" ? "one form" : "all checks"}`;
+}
+
+/** The sentences where a verdict is explained. `check` holds the two limits of the result. */
+export function verdictSentences(judged: Judged, check: { per_form: number; per_result: number }): string[] {
+  switch (judged.verdict) {
+    case null:
+      return ["This case has no completed activity."];
+    case "conforming":
+      return ["Every order that the log allows for this case is a run of the model."];
+    case "deviating":
+      return [
+        "No order that the log allows for this case is a run of the model.",
+        judged.may_be_incomplete
+          ? "In at least one order that the log allows, the steps so far are the beginning of a run of the model, " +
+            "but no order reaches an end of it. The case may be unfinished, or its last steps may be missing."
+          : "In no order that the log allows are the recorded steps the beginning of a run of the model, " +
+            "whatever comes later.",
+      ];
+    case "undetermined": {
+      const why =
+        judged.reason === "order"
+          ? "Some orders of its same-instant steps are runs of the model and others are not. " +
+            "The log does not record which order it was."
+          : judged.limit_scope === "form"
+            ? `The check of this form's orders needs more than the limit of ${count(check.per_form)} pairs.`
+            : `The limit for all checks of this result (${count(check.per_result)} pairs) was used up before this form.`;
+      return ["The log does not decide.", why];
+    }
+  }
+}
+
+/** Why a deviating form has no deviations listed: the limit, with its scope. */
+export function notListedSentence(scope: "form" | "result", alignment: { per_form: number; per_result: number }): string {
+  return (
+    "Deviating. Its deviations are not listed: " +
+    (scope === "form"
+      ? `this form is larger than the limit for one explanation (${count(alignment.per_form)}).`
+      : `the limit for all explanations of this result (${count(alignment.per_result)}) was used up.`)
+  );
+}
+
+const ORDINALS = ["first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth"];
+
+type Move = {
+  place: number;
+  kind: "synchronous" | "extra" | "missing";
+  activity: string;
+  /** Null for a missing move, which reads no step. */
+  instant: number | null;
+};
+
+/** The order inside an instant, as on the form line: by name, because the log records none. */
+export const byName = (a: { activity: string }, b: { activity: string }) =>
+  a.activity < b.activity ? -1 : a.activity > b.activity ? 1 : 0;
+
+/**
+ * The deviations of an alignment in words. A neighbour of a missing step is named as its
+ * instant, never as one step of it. `complete` is false while more moves are to be loaded:
+ * a sentence that a later move could change is then left out.
+ */
+export function deviationSentences(moves: Move[], complete: boolean): { place: number; words: string }[] {
+  const read = moves.filter((move) => move.kind !== "missing");
+  const total = new Map<string, number>();
+  for (const move of read) total.set(move.activity, (total.get(move.activity) ?? 0) + 1);
+  // The last instant that is loaded may continue on the next page.
+  const open = complete ? null : (read.at(-1)?.instant ?? null);
+  const named = (instant: number) =>
+    read
+      .filter((move) => move.instant === instant)
+      .sort(byName)
+      .map((move) => move.activity)
+      .join(" + ");
+  const seen = new Map<string, number>();
+  const found: { place: number; words: string }[] = [];
+  let previous: number | null = null;
+  moves.forEach((move, index) => {
+    if (move.kind !== "missing") {
+      const times = (seen.get(move.activity) ?? 0) + 1;
+      seen.set(move.activity, times);
+      previous = move.instant;
+      // A step of the open instant is not on the line yet: its sentence waits with it.
+      if (move.kind === "extra" && (complete || move.instant !== open)) {
+        const repeated = (total.get(move.activity) ?? 0) > 1;
+        if (!repeated && !complete) return;
+        const which = ORDINALS[times - 1] ?? ordinal(times);
+        found.push({ place: move.place, words: `extra: ${repeated ? `the ${which} ` : ""}${move.activity}` });
+      }
+      return;
+    }
+    const next = moves.slice(index + 1).find((other) => other.kind !== "missing")?.instant ?? null;
+    if (!complete && (next === null || next === open || previous === open)) return;
+    const where =
+      previous !== null && next !== null
+        ? previous === next
+          ? `, among ${named(next)}`
+          : `, between ${named(previous)} and ${named(next)}`
+        : previous !== null
+          ? `, after ${named(previous)}, at the end`
+          : next !== null
+            ? `, before ${named(next)}, at the start`
+            : "";
+    found.push({ place: move.place, words: `missing: ${move.activity}${where}` });
+  });
+  return found;
+}
+
+/** A deviation of one case, with the record it names, as the events table writes it. */
+export function caseDeviationSentence(deviation: {
+  kind: "extra" | "missing";
+  activity: string;
+  record: number | null;
+  before_record: number | null;
+  after_record: number | null;
+}): string {
+  const { kind, activity, record, before_record: before, after_record: after } = deviation;
+  if (kind === "extra") return `extra: ${activity}, record ${record}`;
+  if (before !== null && after !== null) return `missing: ${activity}, between record ${before} and record ${after}`;
+  if (before !== null) return `missing: ${activity}, after record ${before}`;
+  if (after !== null) return `missing: ${activity}, before record ${after}`;
+  return `missing: ${activity}`;
+}
 
 /** What a verdict is about (owner, G1): under every verdict paragraph. */
 export const WHAT_A_VERDICT_SAYS =
