@@ -363,7 +363,8 @@ models and results is Phase 10.
 
 - `…_MAX_STATES` limits the built states of ADR-0044's construction. The limit on transitions, twenty times that
   value, is derived from it and is not a
-  setting. The length of a model's name (200) is a constant of the format; the length of an activity name is the
+  setting; nor is the limit on the size of one expression, twice `…_MAX_BLOCKS` (ADR-0044, amendment of
+  2026-12-25). The length of a model's name (200) is a constant of the format; the length of an activity name is the
   existing `PULSE_MAX_FIELD_LENGTH`.
 - A per-form budget above its per-result budget is refused when the settings are loaded.
 - Each setting is added in the same commit to `config.py`, `.env.example` and `compose.yaml`.
