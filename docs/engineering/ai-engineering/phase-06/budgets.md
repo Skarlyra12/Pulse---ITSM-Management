@@ -74,7 +74,7 @@ limits applied and in both ways of reading. A "reading" is one derivative taken:
 | --- | --- | --- | --- | --- |
 | 13 single activities in parallel, then a sequence of 980 others (995 blocks) | Accepted | 9,172; 54,228 | 9,107,796; 12.34 s | 54,228; 0.13 s |
 | 13 single activities in parallel | Accepted | 8,192; 53,248 | 106,496; 0.13 s | 53,248; 0.10 s |
-| 10 parallel branches that begin with the same activity | Accepted | 6,144; 33,280 | 67,584; 0.96 s | 33,280; 0.85 s |
+| 10 parallel branches that begin with the same activity | Accepted when measured; refused since ADR-0044's amendment of 2026-12-25 | 6,144; 33,280 | 67,584; 0.96 s | 33,280; 0.85 s |
 | A choice of 999 activities | Accepted | 2; 999 | 1,998; 0.17 s | 999; 0.17 s |
 | 8 parallel choices of 120 activities each | Accepted | 256; 122,880 | 245,760; 0.44 s | 122,880; 0.38 s |
 | 10 parallel choices of 98 activities each | Refused for its transitions | 491; 200,001 when stopped | 459,701; 0.76 s | 200,001; 0.53 s |
@@ -103,21 +103,21 @@ Rates of the instrument: 23,848 pairs in 0.025 s on the logs and 21,760 pairs in
 | `PULSE_REFERENCE_MODEL_MAX_BYTES` | 262,144 | 1,048,576 | Chosen. The ceiling is the API's limit for a request body (threat model, B11) | Refused, `too_large`, before parsing |
 | `PULSE_REFERENCE_MODEL_MAX_BLOCKS` | 1,000 | 10,000 | Chosen. Measured at the value: a choice of 999 activities, which has 1,000 blocks, is built in 0.18 s | Refused, `too_many_blocks` |
 | `PULSE_REFERENCE_MODEL_MAX_DEPTH` | 32 | 64 | Chosen. 64 is the ceiling of the import's nesting limit for events. Nesting is refused above twice the limit plus one, before parsing | Refused, `too_deep` |
-| `PULSE_REFERENCE_MODEL_MAX_STATES` | 10,000 built states | 100,000 | Derived: the scenarios have 10, 9 and 21 built states; 13 single activities in parallel have 8,192 and are accepted, 14 have 16,384 and are refused at the 10,001st; 6,144 took 0.85 s to build, the slowest accepted document measured | Refused, `too_many_states`, with `exceeded` = `built_states` |
+| `PULSE_REFERENCE_MODEL_MAX_STATES` | 10,000 built states | 100,000 | Derived: the scenarios have 10, 9 and 21 built states; 13 single activities in parallel have 8,192 and are accepted, 14 have 16,384 and are refused at the 10,001st; 6,144 took 0.85 s to build, the slowest accepted document measured then (10 parallel branches with one first activity, refused since the amendment of 2026-12-25 for the size of one expression) | Refused, `too_many_states`, with `exceeded` = `built_states` |
 | Transitions between built states | 20 times the states limit: 200,000 | The same factor | Derived: it accepts the 122,880 transitions that took 0.38 s and refuses, after 200,001 readings and 0.53 s, the document that has 501,760. The factor itself is chosen | Refused, `too_many_states`, with `exceeded` = `transitions` |
 | Length of an activity name | 4,096 characters | | Existing: `PULSE_MAX_FIELD_LENGTH`, the limit of an imported event | Refused, `invalid_name` |
 | Length of the model's name | 200 characters | | Chosen | Refused, `invalid_name` |
+| Size of one expression (activity occurrences written out) | Twice the block limit: 2,000 | Follows the block limit: 20,000 | Derived, with no setting of its own (ADR-0044, amendment of 2026-12-25): twice, so that one repetition around any document within the block limit is accepted | Refused, `too_many_states`, with `exceeded` = `state_size` |
 
-**Target for the import: 2 s**, for a document that is accepted and for one that is refused, at each limit, off the
-event loop. The module map sends work "over a few seconds" to the worker, and an import stays in the API, so the
-limits have to keep it under that. Origin: derived from the second table of section 1, read in its right-hand
-column: every accepted document was built within 0.85 s, and the refused ones were stopped at the limit after 0.13
-to 0.56 s. **The target holds only for an engine that reads, at each built state, the activities that the state can
-begin with** (ADR-0044); with every activity tried, one accepted document took 12.34 s. Three things are not shown
-by the table: the instrument's times are not the engine's; no document was built that sits exactly at both limits;
-and the eight documents are chosen, not a search for the slowest one. So the benchmark measures the import at each
-limit, the first document of that table among them, **and times another request to the API while it runs**. If the
-2 s are missed, the states limit is lowered before release; the import does not move into the worker in this phase.
+**Target for the import: 2 s**, for a document that is accepted and for one that is refused, at each limit, off the event
+loop. The module map sends work "over a few seconds" to the worker, and an import stays in the API, so the limits have to
+keep it under that. Origin: derived from the second table of section 1, read in its right-hand column: every accepted
+document was built within 0.85 s, and the refused ones were stopped at the limit after 0.13 to 0.56 s. **The target holds
+only for an engine that reads, at each built state, the activities that the state can begin with** (ADR-0044); with every
+activity tried, one accepted document took 12.34 s. Three things are not shown by the table: the instrument's times are not
+the engine's; no document was built that sits exactly at both limits; and the eight documents are chosen, not a search for
+the slowest one. So the benchmark measures the import at each limit, the first document of that table among them, **and
+times another request to the API while it runs**. If the 2 s are missed, the states limit is lowered before release; the import does not move into the worker in this phase.
 
 ## 3. Limits of a check (ADR-0046)
 
@@ -189,7 +189,7 @@ case. How many deviation rows a noisy log makes is not measured; the benchmark r
   states to states.
 - The slowest document that rule 11 accepts. Eight chosen documents were timed; nothing searched for a worse one.
   What is bounded is the number of readings, 200,000 for an accepted document; the cost of one reading grows with
-  the size of the expression read and is not bounded apart from the limits on blocks and depth.
+  the size of the expression read, which ADR-0044's amendment of 2026-12-25 bounds at twice the block limit.
 - **Any ceiling.** Every ceiling in sections 2 to 4 bounds a setting and is chosen; none was run.
 - A canonical alignment near its size: the largest one measured took 122,880 nodes.
 - Two attempts at once in one worker, concurrent reads, and a request during an import.
