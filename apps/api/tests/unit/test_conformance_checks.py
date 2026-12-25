@@ -834,7 +834,7 @@ LIMIT_EFFECTS = (
 
 
 def test_all_fixtures_are_compared() -> None:
-    assert (len(DOCUMENTS), len(LOGS)) == (68, 15)
+    assert (len(DOCUMENTS), len(LOGS)) == (77, 15)
     assert any(any(EXPECTED[n]["runs"][at]["result"][m] for m in LIMIT_EFFECTS) for n, at in RUNS)
 
 
