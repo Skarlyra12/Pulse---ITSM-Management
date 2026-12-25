@@ -52,6 +52,13 @@ Small local commits on the task branch and a handoff report in the format of `do
 - A criterion has no way to be proved.
 
 ## Route
-Obtained with `scripts/agent_routing.py` when the task starts, and recorded here then.
+Obtained with `scripts/agent_routing.py` on 2026-12-24: tier critical (declared; two product areas); the qa-engineer, the Claude independent-reviewer for the tests it adds, the security-auditor (T15) and the whole-branch review (T16) after it. The script marks a Codex review as due for this tier; Codex stays deferred by the owner. No skill; retrieval off (this spec names its ADRs). The qa-engineer runs the gates on the commit under test and records them.
+
+Two parts (coordinator, 2026-12-24), because the shared database is not migrated yet and the benchmark has not run:
+
+- **Part A, now:** the reconciliation tests, the rewritten order (AC-4), the deliberate breaks, the suites of the earlier phases, and the gate table as far as it can be filled. A break in the engine whose catching test is a unit test may be shown with `make test-unit` alone, which is a part of `make test`; every other break with `make test` or `make test-web`.
+- **Part B, after the owner has migrated the stack:** `make e2e` on the final commit, accessibility at three widths, the reconciliation on the pages, the benchmark's row (AC-16) and the final gate table.
+
+From the tasks before this one: the answers that the web tests of T12a and T12b still construct by hand are listed in their handoffs (the problem for an unknown activity, the 503 of a list, pages for an instant longer than a page, a composed page for the not-listed cells, the dataset answer); both end-to-end specs have never run; a first instant longer than the 30 names an answer carries shows only "and n more".
 
 Placement: this machine (local), set up on this machine.
