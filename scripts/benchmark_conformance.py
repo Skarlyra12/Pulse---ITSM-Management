@@ -349,6 +349,24 @@ def _both_limits(last_choice: int, tail: int = 0) -> dict[str, Any]:
     return {"sequence": parts}
 
 
+def _optionals_and_repeat() -> dict[str, Any]:
+    """In parallel: 480 times optional A, 9 times optional B and one repeat of a choice of 18
+    activities. Blocks: 1 + 480 x 2 + 9 x 2 + 20 = 999. Built states: 481 x 10 x 2 = 9,620.
+    Transitions: 480 x 10 x 2 for A + 481 x 9 x 2 for B + 9,620 x 18 for the choice = 191,418."""
+    parts: list[dict[str, Any]] = [{"optional": _activity("A")} for _ in range(480)]
+    parts.extend({"optional": _activity("B")} for _ in range(9))
+    parts.append({"repeat": {"choice": [_activity(f"c{n:02d}") for n in range(18)]}})
+    return {"parallel": parts}
+
+
+def _twelfth_from_last() -> dict[str, Any]:
+    """An optional repeat of a choice of 20 activities (x01 to x20), then x01, then twelve times
+    a choice of the same 20. Blocks: 1 + 23 + 1 + 12 x 21 = 277. Built states: 2^13 + 1 = 8,193
+    (which of the last thirteen were x01, and the start). Transitions: 8,193 x 20 = 163,860."""
+    choice = {"choice": [_activity(f"x{n:02d}") for n in range(1, 21)]}
+    return {"sequence": [{"optional": {"repeat": choice}}, _activity("x01"), *[choice] * 12]}
+
+
 def _nested(kind: str, depth: int) -> dict[str, Any]:
     """``depth`` blocks inside one another, the innermost an activity."""
     block = _activity("a")
@@ -375,6 +393,9 @@ class Case:
 
 # The slowest accepted document of the budgets document's measurements, until the amendment.
 TEN_SAME_FIRST = "10 parallel, same first activity"
+# The slowest accepted documents that the audit and the review of the branch knew of.
+OPTIONALS_AND_REPEAT = "480 optional A, 9 optional B and a repeated choice of 18, in parallel"
+TWELFTH_FROM_LAST = "optional repeated choice of 20, one of them, then twelve such choices"
 
 
 def _import_cases(models: Path) -> list[Case]:
@@ -436,6 +457,8 @@ def _import_cases(models: Path) -> list[Case]:
     ]
     cases.append(Case(TEN_SAME_FIRST, _document(_same_first(10)), "too_many_states", "state_size"))
     cases.append(Case("8 parallel choices of 120", _document(_choices(8, 120)), "accepted"))
+    cases.append(Case(OPTIONALS_AND_REPEAT, _document(_optionals_and_repeat()), "accepted"))
+    cases.append(Case(TWELFTH_FROM_LAST, _document(_twelfth_from_last()), "accepted"))
     cases += [
         Case(
             f"{groups} parallel choices of {size}",
@@ -2380,7 +2403,8 @@ IMPORT_LIMITS: tuple[tuple[str, str, tuple[str, ...]], ...] = (
     (
         "REFERENCE_MODEL_MAX_BLOCKS 1,000",
         "reference_model_max_blocks",
-        ("choice of 999 activities", "choice of 1000 activities (1001 blocks)"),
+        ("choice of 999 activities", "choice of 1000 activities (1001 blocks)",
+         OPTIONALS_AND_REPEAT),
     ),
     (
         "REFERENCE_MODEL_MAX_DEPTH 32",
@@ -2392,13 +2416,15 @@ IMPORT_LIMITS: tuple[tuple[str, str, tuple[str, ...]], ...] = (
         "REFERENCE_MODEL_MAX_STATES 10,000 built states",
         "reference_model_max_states",
         ("13 parallel then a sequence of 980", "13 parallel activities",
-         "both limits of rule 11, exactly", "one built state over", "14 parallel activities"),
+         "both limits of rule 11, exactly", "one built state over", "14 parallel activities",
+         OPTIONALS_AND_REPEAT, TWELFTH_FROM_LAST),
     ),
     (
         "Transitions, 20 x the states limit: 200,000",
         "reference_model_max_states",
         ("both limits of rule 11, exactly", "one transition over", "8 parallel choices of 120",
-         "10 parallel choices of 98", "12 parallel choices of 80", "13 parallel choices of 75"),
+         "10 parallel choices of 98", "12 parallel choices of 80", "13 parallel choices of 75",
+         OPTIONALS_AND_REPEAT, TWELFTH_FROM_LAST),
     ),
     (
         "Length of an activity name 4,096",
