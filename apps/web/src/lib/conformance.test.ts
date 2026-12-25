@@ -9,6 +9,7 @@ import emptyBlock from "@/test/conformance/refused-empty-block.json";
 import emptyRepetition from "@/test/conformance/refused-empty-repetition.json";
 import invalidName from "@/test/conformance/refused-invalid-name.json";
 import notJson from "@/test/conformance/refused-not-json.json";
+import stateSize from "@/test/conformance/refused-state-size.json";
 import tooDeep from "@/test/conformance/refused-too-deep.json";
 import tooLarge from "@/test/conformance/refused-too-large.json";
 import tooManyBlocks from "@/test/conformance/refused-too-many-blocks.json";
@@ -80,6 +81,11 @@ describe("a refused document", () => {
       tooManyTransitions,
       "The model is too large to build: it needs more than 40 links between its states. " +
         "Parallel blocks and long choices multiply them.",
+    ],
+    [
+      stateSize,
+      "The model is too large to build: one of its states would hold more than 2,000 activities. " +
+        "Parallel branches that begin with the same activity multiply them, and so does a repetition inside a repetition.",
     ],
   ])("reads the recorded refusal %#", (body, sentence) => {
     expect(refusalSentence(body)).toBe(sentence);

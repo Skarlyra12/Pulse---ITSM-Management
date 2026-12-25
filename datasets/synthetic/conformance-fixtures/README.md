@@ -6,13 +6,18 @@ committed before any engine existed. They are the ground truth for the conforman
 06). No program computed an expected value. Each folder's `README.md` gives the derivation in words
 and quotes the rule that it applies.
 
+The fixtures of the size of one expression (the folders with `size` in their names; ADR-0044,
+amendment of 2026-12-25) came later: they were worked out by hand in the same way and committed
+before the import had that limit. The size limit has no setting of its own: it is twice
+`max_blocks`.
+
 `expected.json` changes only with a reviewed change of the records. A disagreement is settled as
 the [plan](../../../docs/engineering/ai-engineering/phase-06/plan.md), section 8, says: nobody
 changes their own side to agree.
 
 ## The folders
 
-There are 83 folders: 15 logs and 68 documents only. A folder is one of two kinds.
+There are 92 folders: 15 logs and 77 documents only. A folder is one of two kinds.
 
 | Kind | Files |
 | --- | --- |
@@ -134,6 +139,11 @@ The first column is the list of the plan, section 8, then what the task specific
 | Rule 8, `too_deep`, found before parsing | `refused-nesting-before-parsing`, `refused-nesting-under-the-default-limit`, `refused-nesting-at-the-count-limit`, `accepted-brackets-in-a-name`, `accepted-blocks-at-limit` (a depth at the limit) |
 | Rule 11, `too_many_states` | `refused-built-states`, `accepted-states-at-limit`, `refused-transitions`, `accepted-transitions-at-limit` |
 | Rule 11 counts built states, not states | `refused-itsm-at-nine-built-states`, `accepted-itsm-at-ten-built-states` |
+| Rule 11, the size of the model's own expression, before anything is read | `refused-size-of-own-expression`, `accepted-size-of-own-expression-at-limit` |
+| Rule 11, the size of an expression that a reading gives | `refused-size-at-a-later-reading`, `refused-size-after-a-reading-one-over`, `accepted-size-after-a-reading-at-limit` |
+| Rule 11, the size under the default limits (the document that the amendment names) | `refused-size-of-ten-branches` |
+| An expression of exactly the size limit, and one of one more | the model's own: `accepted-size-of-own-expression-at-limit`, `refused-size-of-own-expression`; after a reading: `accepted-size-after-a-reading-at-limit`, `refused-size-after-a-reading-one-over` |
+| Rule 11, which count is named when the size is one of them | the size first: `refused-size-before-built-states`, `refused-size-before-transitions`; an earlier reading passes another count: `refused-built-states-before-size` |
 | A document that breaks two rules | `refused-too-large-and-not-json`, `refused-shape-before-format`, `refused-format-and-version`, `refused-blocks-before-empty`, `refused-empty-block-before-repetition` |
 | A rule broken in two places | `refused-duplicate-in-two-places`, `refused-duplicate-outer-first`, `refused-shape-in-two-places`, `refused-shape-outer-first`, `refused-names-in-two-places`, `refused-too-deep-in-two-places`, `refused-empty-block-in-two-places`, `refused-empty-repetition-in-two-places` |
 | The version written as text, as `1.0` | `refused-version-text`, `refused-version-fraction` |

@@ -1,0 +1,1 @@
+{"format":"pulse-process-model","version":1,"name":"x","model":{"parallel":[{"sequence":[{"activity":"Enter"},{"activity":"Audit"}]},{"sequence":[{"activity":"Enter"},{"activity":"Bill"}]},{"sequence":[{"activity":"Enter"},{"activity":"Check"}]},{"sequence":[{"activity":"Enter"},{"activity":"Deliver"}]}]}}

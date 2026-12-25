@@ -1,0 +1,13 @@
+{
+  "type": "urn:pulse:problem:reference-model-not-valid",
+  "title": "Reference model not valid",
+  "status": 422,
+  "detail": "The document is refused by the rule `too_many_states`.",
+  "instance": "/api/v1/reference-models",
+  "request_id": "request",
+  "rule": "too_many_states",
+  "limit": 2000,
+  "exceeded": "state_size",
+  "count": null,
+  "position": null
+}

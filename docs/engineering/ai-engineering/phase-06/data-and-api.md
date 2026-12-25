@@ -321,7 +321,7 @@ value.
 | Status, code | When |
 | --- | --- |
 | 413 existing `body-too-large` | Rule 1 of ADR-0044: the route's body limit is `PULSE_REFERENCE_MODEL_MAX_BYTES`, enforced by the platform before the body is read. This answer is the platform's and has no `rule` member |
-| 422 `reference-model-not-valid` | Rules 2 to 11, in the order and with the one early check that ADR-0044 fixes. Extensions: `rule` (the rule's name); `limit` for rules 6, 7, 8 and 11; `exceeded` for rule 11, `built_states` or `transitions`, which says whose limit `limit` is; `count` for rule 7; and `position` for rules 3, 4, 5, 6, 9 and 10, and for rule 8 when a block is too deep: a JSON Pointer to the value that breaks the rule, the first in document order, **cut back to the last value reached through the format's own members**. So for a repeated, missing or unknown member it is the object that holds it, and for anything inside an unknown member it is the object that holds that member: no submitted member name is ever in it. An extension that a rule does not have is null |
+| 422 `reference-model-not-valid` | Rules 2 to 11, in the order and with the one early check that ADR-0044 fixes. Extensions: `rule` (the rule's name); `limit` for rules 6, 7, 8 and 11; `exceeded` for rule 11, `state_size`, `built_states` or `transitions`, which says whose limit `limit` is (`state_size` since ADR-0044's amendment of 2026-12-25; its limit is twice the block limit and has no setting); `count` for rule 7; and `position` for rules 3, 4, 5, 6, 9 and 10, and for rule 8 when a block is too deep: a JSON Pointer to the value that breaks the rule, the first in document order, **cut back to the last value reached through the format's own members**. So for a repeated, missing or unknown member it is the object that holds it, and for anything inside an unknown member it is the object that holds that member: no submitted member name is ever in it. An extension that a rule does not have is null |
 | 404 `reference-model-not-found`, `conformance-job-not-found`, `conformance-result-not-found`, `conformance-form-not-found`, `alignment-not-available`; existing `dataset-not-found` | |
 | 409 `reference-model-in-use` | A deletion while a result or a live job names the model, with both counts |
 | 422 existing `dataset-too-large` | Over the event limit, with the limit |
@@ -363,7 +363,8 @@ models and results is Phase 10.
 
 - `…_MAX_STATES` limits the built states of ADR-0044's construction. The limit on transitions, twenty times that
   value, is derived from it and is not a
-  setting. The length of a model's name (200) is a constant of the format; the length of an activity name is the
+  setting; nor is the limit on the size of one expression, twice `…_MAX_BLOCKS` (ADR-0044, amendment of
+  2026-12-25). The length of a model's name (200) is a constant of the format; the length of an activity name is the
   existing `PULSE_MAX_FIELD_LENGTH`.
 - A per-form budget above its per-result budget is refused when the settings are loaded.
 - Each setting is added in the same commit to `config.py`, `.env.example` and `compose.yaml`.

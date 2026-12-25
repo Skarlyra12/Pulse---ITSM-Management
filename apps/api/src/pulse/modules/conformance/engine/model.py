@@ -8,7 +8,9 @@ rule the first failure in document order answers. No answer holds a submitted va
 
 The model's states are found in two steps. The record's construction (expressions, simplified as
 they are formed, and read one activity at a time) gives the built states that rule 11 counts.
-Merging the built states that have the same completions gives the states.
+Merging the built states that have the same completions gives the states. Rule 11 bounds the
+built states, the transitions and the size of one expression (the activity occurrences when it
+is written out): an expression above that size is refused when it is formed, and never kept.
 """
 
 import contextlib
@@ -28,13 +30,15 @@ FORMAT = "pulse-process-model"
 FORMAT_VERSION = 1
 MAX_NAME_LENGTH = 200
 TRANSITIONS_PER_STATE = 20
+SIZE_PER_BLOCK = 2  # one repetition around any document within the block limit is accepted
 
 _LIST_KINDS = frozenset({"sequence", "choice", "parallel"})
 
 
 @dataclass(frozen=True)
 class ModelLimits:
-    """The limits of one import. ``max_states`` limits built states; transitions get 20 times."""
+    """The limits of one import. ``max_states`` limits built states; transitions get 20 times.
+    One expression may be of at most twice ``max_blocks`` in size."""
 
     max_bytes: int
     max_blocks: int
@@ -369,27 +373,41 @@ class _Expressions:
     activities it can begin with, as bits: bit ``i`` is the activity at place ``i`` in byte
     order. A sequence is nested to the right and can be as long as the model has blocks, so
     nothing here recurses along one.
+
+    ``size`` is the number of activity occurrences of an expression written out, known from the
+    sizes of its parts. One above ``max_size`` is refused (rule 11) before it is kept, so every
+    expression here is within it. What a reading forms on the way is part of what it gives, so
+    the first formation above the limit shows that the result is above it too.
     """
 
-    def __init__(self) -> None:
+    def __init__(self, max_size: int) -> None:
+        self.max_size = max_size
         self.kind = ["0", "e"]
         self.content: list[Any] = [None, None]
         self.nullable = [False, True]
         self.first = [0, 0]
+        self.size = [0, 0]
         self._numbers: dict[tuple[str, Any], int] = {}
         self._readings: dict[tuple[int, int], int] = {}
 
-    def _number(self, kind: str, content: Any, nullable: bool, first: int) -> int:
+    def _within(self, size: int) -> int:
+        if size > self.max_size:
+            raise ModelRefused("too_many_states", self.max_size, "state_size")
+        return size
+
+    def _number(self, kind: str, content: Any, nullable: bool, first: int, size: int) -> int:
+        self._within(size)
         number = self._numbers[kind, content] = len(self.kind)
         self.kind.append(kind)
         self.content.append(content)
         self.nullable.append(nullable)
         self.first.append(first)
+        self.size.append(size)
         return number
 
     def activity(self, place: int) -> int:
         known = self._numbers.get(("a", place))
-        return known if known is not None else self._number("a", place, False, 1 << place)
+        return known if known is not None else self._number("a", place, False, 1 << place, 1)
 
     def _pair(self, head: int, rest: int) -> int:
         known = self._numbers.get(("s", (head, rest)))
@@ -397,7 +415,7 @@ class _Expressions:
             return known
         nullable = self.nullable[head] and self.nullable[rest]
         first = self.first[head] | (self.first[rest] if self.nullable[head] else 0)
-        return self._number("s", (head, rest), nullable, first)
+        return self._number("s", (head, rest), nullable, first, self.size[head] + self.size[rest])
 
     def sequence(self, before: int, after: int) -> int:
         if _NOTHING in (before, after):
@@ -417,11 +435,17 @@ class _Expressions:
 
     def alternatives(self, items: Iterable[int]) -> int:
         members: set[int] = set()
+        size = 0
+        # Counted while uniting: ``items`` is read no further once the size is passed.
         for item in items:
             if self.kind[item] == "|":
-                members.update(self.content[item])
-            elif item != _NOTHING:
-                members.add(item)
+                new = self.content[item] - members
+            elif item != _NOTHING and item not in members:
+                new = (item,)
+            else:
+                continue
+            members.update(new)
+            size = self._within(size + sum(map(self.size.__getitem__, new)))
         if not members:
             return _NOTHING
         if len(members) == 1:
@@ -435,6 +459,7 @@ class _Expressions:
             content,
             any(map(self.nullable.__getitem__, content)),
             reduce(or_, map(self.first.__getitem__, content), 0),
+            size,
         )
 
     def parallel(self, items: Iterable[int]) -> int:
@@ -462,6 +487,7 @@ class _Expressions:
             parts,
             all(map(self.nullable.__getitem__, parts)),
             reduce(or_, map(self.first.__getitem__, parts), 0),
+            sum(map(self.size.__getitem__, parts)),
         )
 
     def _exchange(self, parts: tuple[int, ...], place: int, read: int) -> int:
@@ -478,7 +504,9 @@ class _Expressions:
         if inner in (_NOTHING, _EMPTY_RUN):
             return _EMPTY_RUN
         known = self._numbers.get(("*", inner))
-        return known if known is not None else self._number("*", inner, True, self.first[inner])
+        if known is not None:
+            return known
+        return self._number("*", inner, True, self.first[inner], self.size[inner])
 
     def read(self, expression: int, activity: int) -> int:
         """One reading: ``expression`` after ``activity``.
@@ -590,7 +618,8 @@ def _construct(
 
     The walk is the record's: built states in the order first reached, at each the activities it
     can begin with in byte order; after each reading the states are compared with their limit,
-    then the transitions with theirs.
+    then the transitions with theirs. The size of what the reading gives comes before both: it is
+    compared while ``read`` forms it.
     """
     max_transitions = TRANSITIONS_PER_STATE * max_states
     reached = [start]
@@ -711,7 +740,7 @@ def read_document(body: bytes, limits: ModelLimits) -> Model:
     _check_format(members)
     _check_names(members, blocks, limits)
     _check_blocks(blocks, limits)
-    return _model(dict(members)["name"], blocks, limits.max_states)
+    return _model(dict(members)["name"], blocks, limits)
 
 
 _NO_LIMIT = sys.maxsize
@@ -750,18 +779,20 @@ def read_canonical(document: bytes, name: str) -> Model:
     if blocks is None:
         # Raised outside the ``except`` above, so that no parser error travels with it.
         raise ValueError("not a canonical model document")
-    return _model(name, blocks, _NO_LIMIT)
+    return _model(name, blocks, _UNLIMITED)
 
 
-def _model(name: str, blocks: list[_Block], max_states: int) -> Model:
+def _model(name: str, blocks: list[_Block], limits: ModelLimits) -> Model:
     """The model of blocks that have passed the rules before rule 11, which is applied here."""
     names = {block.activity for block in blocks if block.kind == "activity"}
     activities = tuple(sorted(names, key=str.encode))  # UTF-8 byte order
-    expressions = _Expressions()
+    expressions = _Expressions(SIZE_PER_BLOCK * limits.max_blocks)
+    # The size of the model's own expression is compared here, before anything is read: no
+    # expression of a block is larger than the model's.
     start = _model_expression(
         expressions, blocks, {name: place for place, name in enumerate(activities)}
     )
-    edges, may_end, transitions = _construct(expressions, start, max_states)
+    edges, may_end, transitions = _construct(expressions, start, limits.max_states)
     machine, shortest_run = _machine(activities, edges, may_end, _merge(edges, may_end))
     canonical = _canonical(blocks)
     return Model(

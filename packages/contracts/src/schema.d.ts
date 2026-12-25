@@ -3692,7 +3692,7 @@ export interface components {
              * Exceeded
              * @description For `too_many_states`: which limit `limit` is. Null for every other rule.
              */
-            exceeded: ("built_states" | "transitions") | null;
+            exceeded: ("built_states" | "transitions" | "state_size") | null;
             /**
              * Count
              * @description For `too_many_blocks`: the number of blocks.

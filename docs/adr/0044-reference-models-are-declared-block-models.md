@@ -116,9 +116,9 @@ order in which the values begin in the submitted text. The answer never repeats 
 (ADR-0009). It holds:
 
 - the **rule**'s name;
-- the **limit**, for rules 1, 6, 7, 8 and 11, and the **count** of blocks for rule 7. Rule 11 has two limits: the
-  answer says which was passed, in a member `exceeded` with the value `built_states` or `transitions`, and its
-  limit is that one's;
+- the **limit**, for rules 1, 6, 7, 8 and 11, and the **count** of blocks for rule 7. Rule 11 has three limits
+  (two at G1; the third is the amendment below): the answer says which was passed, in a member `exceeded` with
+  the value `state_size`, `built_states` or `transitions`, and its limit is that one's;
 - a **position**, for rules 3, 4, 5, 6, 9 and 10 and for rule 8 when a block is too deep: a JSON Pointer (RFC 6901)
   to the value that breaks the rule, **cut back to the last value that is reached through the format's own members
   only**. The format's own members are the four of the top level and, in a block, the six kinds; array indexes
@@ -165,7 +165,7 @@ the rules themselves are unchanged):
 | 8 | `too_deep` | Blocks nest deeper than `PULSE_REFERENCE_MODEL_MAX_DEPTH` (32). An activity has depth 1 |
 | 9 | `empty_block` | A `sequence`, `choice` or `parallel` has no block |
 | 10 | `empty_repetition` | A `repeat` holds a block that has the empty run. It would repeat nothing without end. `{"optional": {"repeat": b}}` says what was meant |
-| 11 | `too_many_states` | The construction above reaches more than `PULSE_REFERENCE_MODEL_MAX_STATES` (10,000) built states, or more than twenty times as many transitions (200,000) |
+| 11 | `too_many_states` | The construction above reaches more than `PULSE_REFERENCE_MODEL_MAX_STATES` (10,000) built states, or more than twenty times as many transitions (200,000), or an expression larger than twice the block limit (2,000; amendment below) |
 
 **One check runs out of its turn, so that no parser's own limit decides an answer.** After rule 1 and the UTF-8
 part of rule 2, and before the document is parsed, the reader counts how deep `{` and `[` nest outside strings; a
@@ -193,6 +193,50 @@ built states and 3,993,600 transitions in all
 ([corrections](../engineering/ai-engineering/phase-06/evidence/g1-corrections.txt), section 1), are refused after
 200,001 readings and 0.56 s. **This rule is new against the approved D8, which named bytes, blocks and depth: it is
 put to the owner at G1.**
+
+**Amendment of 2026-12-25: rule 11 also bounds the size of one expression.** Found during implementation: the two
+counts above bound how many built states and transitions there are, not how large one of them is. A parallel block
+of *n* branches that each begin with the same activity builds, after *k* readings of that activity, one expression
+of C(*n*, *k*) alternatives. Measured, on the reader as built and with the architect's instrument: 12 such
+branches, a document under 1 kB, were refused for their built states only after 4 to 11 s and 0.6 to 1.2 GiB, and
+16 gave no answer at 1.5 to 2 GiB, where the runs were stopped. The paragraph above
+says that rule 11 bounds the import's work; for this family it did not. The owner's instruction of 2026-12-25 keeps
+an open proposal out of the backlog only when it is a material correctness, security or resource-exhaustion
+blocker. This one is, so it is corrected here, as it was proposed to the owner on 2026-12-24, and is put to the
+owner for confirmation at G2.
+
+- The **size** of an expression is the number of activity occurrences when it is written out in full: an activity
+  has size 1; ∅ and ε have size 0; a sequence, a set of alternatives and a multiset of parallel parts have the sum
+  of the sizes of their parts; a repetition *r*\* has the size of *r*. It is a property of the expression, whatever
+  an engine stores, and an engine has to know it without writing the expression out.
+- The **limit** is twice the block limit: 2,000 with `PULSE_REFERENCE_MODEL_MAX_BLOCKS` at 1,000. There is no
+  setting of its own. Twice, because `repeat` of *r* is *r*·*r*\*: one repetition around any document within the
+  block limit is still accepted.
+- **Where it is checked.** The size of the model's own expression is compared with the limit before anything is
+  read. Then, in the walk fixed above, after each reading the size of the expression that the reading gave is
+  compared first, then the built states reached so far, then the transitions read so far. The import refuses at
+  the first count that passes its limit, with rule `too_many_states`; `exceeded` names that count and `limit` is
+  its limit, so `state_size` is named only when the size is the count that passed. "Passes" means larger than: an
+  expression of exactly the limit is accepted. The size compared is that of the expression as it is formed, equal
+  alternatives counted once; and the built states reached so far include the one that the reading just gave
+  (the three readings of the fixtures' author, confirmed by the coordinator on 2026-12-25).
+- **Only the import.** A stored model is built again from its canonical document under no limit, as before: a
+  limit never makes a stored model unreadable.
+- **What it refuses that was accepted.** 10 parallel branches that begin with the same activity (6,144 built
+  states, the slowest accepted document of the measurements above) are now refused at the third reading of that
+  activity, where the expression has 120 alternatives of size 17, which is 2,040. Nine such branches are accepted
+  (largest expression 1,764). Also refused: 11 or more repetitions directly inside one another around one activity
+  (2,048), and a sequence of 64 or more optional blocks of the same activity (2,016). Repetitions inside
+  repetitions double the size each time, so a large sequence under two nested repetitions can pass the limit too.
+  None of the fixtures that the architect's comparison covers changes its answer (27 reach rule 11, and their
+  largest expression has size 41), and none of the three committed scenario models does (sizes 10, 11 and 9); the
+  comparison was run again on 2026-12-25. Measured with the architect's instrument, with the limit, over 41
+  documents of nine families: every document refused for its size is refused in under 0.01 s, and the slowest
+  that pass the size limit, accepted or refused for their built states, took 0.4 to 0.7 s with 90 to 165 MiB.
+  The instrument and its tables are working files of the coordinator, not committed evidence; the committed proof
+  is the fixtures and tests of the correction and the benchmark's section on the size of one built state.
+- **Still open.** Nothing caps imports that run at the same time (RB-8), and the limit follows the block limit: at
+  the ceiling of that setting it is 20,000.
 
 The import runs in the API, off the event loop, as the difference of two variants does. Every limit above has a
 ceiling in the settings, and the values are initial ([budgets](../engineering/ai-engineering/phase-06/budgets.md)).

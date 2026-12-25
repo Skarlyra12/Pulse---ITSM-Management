@@ -87,8 +87,9 @@ over the event limit gets the API's refusal with the limit.
 | `empty_repetition` | "The repetition at *position* repeats something that may be empty. Write it as an optional repetition." |
 | `too_many_states`, `exceeded` = `built_states` | "The model is too large to build: it needs more than *n* states. Parallel blocks multiply them." |
 | `too_many_states`, `exceeded` = `transitions` | "The model is too large to build: it needs more than *n* links between its states. Parallel blocks and long choices multiply them." |
+| `too_many_states`, `exceeded` = `state_size` (ADR-0044, amendment of 2026-12-25) | "The model is too large to build: one of its states would hold more than *n* activities. Parallel branches that begin with the same activity multiply them, and so does a repetition inside a repetition." |
 
-In both sentences *n* is the `limit` member, which is the limit that `exceeded` names. "Links between its states" is
+In these sentences *n* is the `limit` member, which is the limit that `exceeded` names. "Links between its states" is
 the page's word for transitions: "step" means a completed activity of a case here and is not used for anything else.
 
 ### One model

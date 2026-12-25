@@ -61,4 +61,6 @@ Small local commits on the task branch and a handoff report in the format of `do
 ## Route
 Obtained with `scripts/agent_routing.py` on 2026-12-24: tier medium; the role of this spec, then the Claude independent-reviewer; Codex not needed; no skill; retrieval off (this spec names its ADRs). The coordinator runs the gates on the delivered commit.
 
+**Third round (coordinator, 2026-12-25): fixtures for the size of one expression.** ADR-0044's amendment of 2026-12-25 gives rule 11 a third count. Its fixtures are written by hand, by a worker that has not seen the reader, and committed before the reader is changed (T6, part B). The round adds fixtures of documents only, under this spec's constraints, and may edit nothing but new fixture folders, the fixtures' README and its coverage table. It also must not open `apps/api/src/pulse/modules/conformance/`, the tests of that module, `scripts/benchmark_conformance.py` or the coordinator's working files. Its fixtures cannot pass before the reader is changed, so this round runs no gate: the gate runs in T6's part B on both together, and the whole-branch review (T16) reads both.
+
 Placement: this machine (local), set up on this machine.

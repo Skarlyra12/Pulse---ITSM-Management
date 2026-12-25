@@ -162,6 +162,9 @@ enforces it.
   `conformance-jobs/{id}`; and `conformance-results/{id}` with seven reads behind it
   (activities, forms, one form, its steps, its alignment, cases, deviations of a case). Demo
   mode refuses the import, the deletion and the check request and serves the reads.
+- **Pages:** eight, and a section "Conformance" on the dataset page: the list of reference
+  models and one model; the job of a check; a result, with its forms; and behind a result
+  one form, the activities, the cases and one case.
 - **Runs in:** the API reads a model document off the event loop. A check is the fifth job on
   the shared lease protocol (`pulse.leasing`) and runs in the worker.
 - **Limits and budgets:** eleven settings, four for an import (bytes, blocks, depth, built
