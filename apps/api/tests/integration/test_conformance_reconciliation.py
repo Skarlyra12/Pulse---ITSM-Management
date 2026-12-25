@@ -409,13 +409,13 @@ def forms_activities_and_cases(read: Sources, named: set[str]) -> dict[str, list
         case_id = case["case_id"]
         assert lists.one(CASES, case_id=case_id)["items"] == [case]
         assert len(deviations[case_id]) == (case["cost"] or 0)
-        of_case = [event for event in events if event["case_id"] == case_id]
-        assert case["other_events"] == sum(not is_step(event) for event in of_case)
+        own = [event for event in events if event["case_id"] == case_id]
+        assert case["other_events"] == sum(not is_step(event) for event in own)
         if case["cost"]:
             neighbours_are_those_of_the_alignment(
                 moves[case["form"]["number"]],
                 deviations[case_id],
-                {event["source_sequence"]: event for event in of_case},
+                {event["source_sequence"]: event for event in own},
             )
     return deviations
 
