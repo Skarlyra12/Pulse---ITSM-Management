@@ -62,10 +62,10 @@ def _model(name: str) -> Model:
 
 
 def test_the_fixtures_are_all_here() -> None:
-    """83 folders: 15 logs and 68 documents only, 9 of which are accepted."""
+    """92 folders: 15 logs and 77 documents only, 11 of which are accepted."""
     assert len(EXPECTED) == 92
     assert len(LOGS) == 15
-    assert len(ACCEPTED) == 15 + 9
+    assert len(ACCEPTED) == 15 + 11
     assert all(_complete_runs(name) for name in LOGS)
 
 
