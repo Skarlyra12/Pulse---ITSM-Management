@@ -1,0 +1,5 @@
+{
+ "description": "Ten parallel branches with one first activity, under the default limits.",
+ "limits": {"max_bytes": 262144, "max_blocks": 1000, "max_depth": 32, "max_states": 10000, "max_field_length": 4096},
+ "refused": {"rule": "too_many_states", "limit": 2000, "exceeded": "state_size", "count": null, "position": null}
+}
