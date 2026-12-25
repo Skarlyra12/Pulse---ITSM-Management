@@ -240,8 +240,10 @@ holds the half for the import. Every control is planned and none exists yet.
 
 ## Made exact during implementation
 
-Recorded by the coordinator on 2026-12-24, from the documents task's reading of the code. No rule of this record
-changes.
+Recorded by the coordinator on 2026-12-24, from the documents task's reading of the code, and corrected on
+2026-12-25 after the review of the whole branch. **The first two entries depart from the letter of the decision and
+keep its purpose; they are put to the owner at G2.** The third settles a reading. The fourth corrects a statement
+of this record about a bound; the engine is as decided.
 
 - **Renewing the lease.** The engine reports progress between forms and, inside one check or one search, at least
   once every 100,000 pairs or nodes, as the decision says. The pipeline renews the lease on such a report only when
@@ -257,3 +259,14 @@ changes.
   a form or case answer carries are cut at 30 names without regard to instants. A missing move carries no instant.
   The interface holds back an instant that is not whole and never shows part of one
   ([interface](../engineering/ai-engineering/phase-06/interface.md)).
+- **How many deviation rows there can be.** "Storage" above says that nothing bounds the deviation table but the
+  event limit and the alignment budget. The alignment budgets are spent once per form, on the size of its search,
+  and a form's rows are its cost times its cases. So the budgets do not bound the rows: their number is the sum,
+  over the listed deviating forms, of cost times cases, and a case can cost as much as its steps plus the model's
+  shortest run. By arithmetic on the code, found independently by the security audit and by the review of the
+  whole branch: a model that is a sequence of 999 activities is accepted, a log of 1,000,000 cases of one step
+  each is within the event limit, its one form has a search of 2,000 against a budget of 1,000,000, and the result
+  would have about 10^9 deviation rows. The worker assembles all rows in memory before the one publishing
+  transaction, so a result of that shape ends the worker's attempts and stores nothing; no verdict is wrong.
+  Nothing in this phase bounds it (TB-38). Whether that is accepted for local use or given a budget of its own,
+  which would change this record, is the owner's decision at G2.

@@ -57,8 +57,13 @@ flowchart LR
 
 ### Dataset page: a section "Conformance"
 
-After "Variants": the stored results (model name, date, and "70 conforming, 0 deviating, 30 undetermined of 100
-cases with a completed activity"), or "No check yet". Then a choice of the imported models, the button "Check against
+After "Variants": the stored results (model name, date, and "70 conforming, 5 deviating (2 may be incomplete, 3
+cannot be completed), 25 undetermined (24 order not recorded, 1 not checked) of 100 cases with a completed
+activity"), or "No check yet". A count of 0 deviating or 0 undetermined cases has no parenthesis; otherwise both
+numbers of the parenthesis are written, a 0 too. The same line stands for each result on the page of a model.
+(Corrected on 2026-12-25 after the review of the whole branch: the line first read "70 conforming, 0 deviating, 30
+undetermined of …", which counted deviating cases without their mark and undetermined cases without their reason,
+against ADR-0045, which wins.) Then a choice of the imported models, the button "Check against
 this model", and a link "Reference models". Without a model: "Import a reference model first", linked. A dataset
 over the event limit gets the API's refusal with the limit.
 

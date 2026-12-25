@@ -229,7 +229,7 @@ Paths are under `/api/v1`. All are new, and no existing path, schema or field ch
 | `ReferenceModelSummary` | `id`, `name`, `format_version`, `blocks`, `activities`, `states`, `shortest_run`, `checksum`, `created_at` |
 | `ReferenceModel` | the summary, and `model` (the block of the canonical document, as JSON), `submitted_sha256`, `results` (how many stored results name it), `live_jobs`, `deletable` |
 | `ConformanceJob` | `id`, `status`, `dataset_id`, `model_id`, `outcome_id`, `config`, `algorithm`, `algorithm_version`, `attempts`, `error` (`code`, `detail`), `timings`, `created_at`, `started_at`, `finished_at` |
-| `ConformanceResultSummary` | `id`, `dataset_id`, `model` (`id`, `name`), `algorithm`, `algorithm_version`, `current`, `cases`, `cases_with_steps`, `conforming`, `deviating`, `undetermined`, `created_at` |
+| `ConformanceResultSummary` | `id`, `dataset_id`, `model` (`id`, `name`), `algorithm`, `algorithm_version`, `current`, `cases`, `cases_with_steps`, `conforming`, `deviating`, `deviating_may_be_incomplete`, `undetermined`, `undetermined_order`, `undetermined_limit`, `created_at`. The three numbers after `deviating` and `undetermined` were added on 2026-12-25 (review of the whole branch, R-1): the mark and the two reasons are counted wherever the cases are (ADR-0045). `deviating_may_be_incomplete` and `undetermined_order` are stored columns; `undetermined_limit` is the sum of the two limit columns; the cases that cannot be completed are `deviating` less `deviating_may_be_incomplete` |
 | `ConformanceResult` | the summary, and `schema_version`, `config` (typed), `model_checksum`, `events`, `steps`, `other_events` (`lifecycle`, `events`), `cases_without_steps`, `cases_with_other_events`, `activities`, `activities_not_in_model`, `activities_not_in_log`, `forms`, `model_states`, `shortest_run`, `verdicts`, `case_fitness`, `alignment_fitness`, `budgets`, `dataset_fingerprint`, `checksum`, `library_versions` |
 | `Count` | `cases`, `forms`: one stored number of each. Every count below has this shape |
 | `verdicts` | `conforming`; `deviating`, with `may_be_incomplete` and `cannot_be_completed`; `undetermined`, with `order`, `limit_form` and `limit_result`. Each of the eight is a `Count`. Six are columns; `undetermined` is the sum of its three, and `cannot_be_completed` the difference of `deviating` and `may_be_incomplete` |
@@ -287,7 +287,7 @@ number.
 
 | Page | Shown | Member | List |
 | --- | --- | --- | --- |
-| Dataset | Per stored result: conforming, deviating, undetermined, of the cases with a completed activity | `ConformanceResultSummary` | The result |
+| Dataset, and one model | Per stored result: conforming; deviating, with those that may be incomplete and those that cannot be completed; undetermined, with those whose order is not recorded and those not checked; of the cases with a completed activity | `ConformanceResultSummary` | The result |
 | Models | Activities, blocks, states per model | `ReferenceModelSummary` | The model |
 | One model | Activities, blocks, states, shortest run; results that use it | `ReferenceModel`: the four counts, `results` | The outline (`model`); `reference-models/{id}/conformance` |
 | Result | Cases; with and without a completed activity | `cases`, `cases_with_steps`, `cases_without_steps` | `cases`; `cases?verdict=without_steps` |

@@ -188,7 +188,7 @@ rule: 13 activities in parallel followed by a sequence of 980 others is accepted
 0.13 s when only the activities a state can begin with are read
 ([import bound](../engineering/ai-engineering/phase-06/evidence/g1-import-bound.txt)). So reading only those
 activities is required of the engine, not left to it. Built that way, the slowest accepted document measured took
-0.85 s (6,144 built states, 33,280 transitions), and 13 parallel choices of 75 activities each, which have 8,192
+0.85 s (6,144 built states, 33,280 transitions; refused since the amendment below), and 13 parallel choices of 75 activities each, which have 8,192
 built states and 3,993,600 transitions in all
 ([corrections](../engineering/ai-engineering/phase-06/evidence/g1-corrections.txt), section 1), are refused after
 200,001 readings and 0.56 s. **This rule is new against the approved D8, which named bytes, blocks and depth: it is
@@ -210,8 +210,12 @@ owner for confirmation at G2.
   of the sizes of their parts; a repetition *r*\* has the size of *r*. It is a property of the expression, whatever
   an engine stores, and an engine has to know it without writing the expression out.
 - The **limit** is twice the block limit: 2,000 with `PULSE_REFERENCE_MODEL_MAX_BLOCKS` at 1,000. There is no
-  setting of its own. Twice, because `repeat` of *r* is *r*·*r*\*: one repetition around any document within the
-  block limit is still accepted.
+  setting of its own. Twice, because `repeat` of *r* is *r*·*r*\*: with one repetition around a document of the
+  block limit that has no repetition of its own, the model's own expression is still within the limit. That says
+  nothing about the expressions that later readings give (corrected on 2026-12-25 after the review of the whole
+  branch; the sentence first said that such a document is still accepted). A sequence of 62 optional blocks of one
+  activity and then another activity, 126 blocks, is accepted; one repetition around it is refused for the size of
+  the expression that the first reading gives (5,859 by the reviewer's count; the refusal was run on the reader).
 - **Where it is checked.** The size of the model's own expression is compared with the limit before anything is
   read. Then, in the walk fixed above, after each reading the size of the expression that the reading gave is
   compared first, then the built states reached so far, then the transitions read so far. The import refuses at
@@ -235,6 +239,14 @@ owner for confirmation at G2.
   that pass the size limit, accepted or refused for their built states, took 0.4 to 0.7 s with 90 to 165 MiB.
   The instrument and its tables are working files of the coordinator, not committed evidence; the committed proof
   is the fixtures and tests of the correction and the benchmark's section on the size of one built state.
+  **Those nine families do not hold the slowest accepted document.** The security audit and the review of the
+  whole branch (2026-12-25) each named an accepted document outside them, and the coordinator ran both on the
+  reader as built, on the development machine, once or twice each, again as working measurements: 480 optional
+  blocks of one activity, 9 of another and a repetition of a choice of 18, all in parallel (999 blocks, 9,620
+  built states, 191,418 transitions), took 1.7 to 1.9 s with 113 MiB; an optional repetition of a choice of 20
+  activities, then one of them, then twelve such choices (277 blocks, 8,193 built states, 163,860 transitions),
+  took 0.6 s. Both are within the 2 s target there, the first narrowly. Both are added to the benchmark's import
+  section, which judges the slowest accepted document in the container.
 - **Still open.** Nothing caps imports that run at the same time (RB-8), and the limit follows the block limit: at
   the ceiling of that setting it is 20,000.
 
@@ -278,7 +290,7 @@ built; the entry in the threat model is then written as built, with its tests.
 | STRIDE | Threat | Control |
 | --- | --- | --- |
 | D | A huge or deeply nested document | Rules 1, 7 and 8, and the count of nesting before parsing, each before any work that grows with the document |
-| D | A model whose states multiply: wide parallel blocks, an activity that begins several parallel branches, or parallel choices of many activities | Rule 11, on built states and on transitions, with an engine that reads only what a state can begin with. Measured with the instrument, built that way: 14 single activities in parallel are refused for their built states after 0.13 s; 10 parallel branches that begin with the same activity have 6,144 built states and took 0.85 s; 13 parallel choices of 75 activities are refused for their transitions after 0.56 s |
+| D | A model whose states multiply: wide parallel blocks, an activity that begins several parallel branches, or parallel choices of many activities | Rule 11, on built states, on transitions and, since the amendment of 2026-12-25, on the size of one expression, with an engine that reads only what a state can begin with. Measured with the instrument, built that way: 14 single activities in parallel are refused for their built states after 0.13 s; 10 parallel branches that begin with the same activity had 6,144 built states and took 0.85 s, and are refused for the size of one expression since the amendment; 13 parallel choices of 75 activities are refused for their transitions after 0.56 s |
 | D | An import that holds the API | It runs off the event loop and is bounded by rule 11. The benchmark times it at the limits, and times another request meanwhile (budgets) |
 | D | A model that never ends a repetition | Rule 10 |
 | T | A document that two readers understand differently | Rules 3 to 6: one strict shape, no duplicate members, no number but the version, names compared exactly |

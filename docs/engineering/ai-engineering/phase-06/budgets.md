@@ -107,7 +107,7 @@ Rates of the instrument: 23,848 pairs in 0.025 s on the logs and 21,760 pairs in
 | Transitions between built states | 20 times the states limit: 200,000 | The same factor | Derived: it accepts the 122,880 transitions that took 0.38 s and refuses, after 200,001 readings and 0.53 s, the document that has 501,760. The factor itself is chosen | Refused, `too_many_states`, with `exceeded` = `transitions` |
 | Length of an activity name | 4,096 characters | | Existing: `PULSE_MAX_FIELD_LENGTH`, the limit of an imported event | Refused, `invalid_name` |
 | Length of the model's name | 200 characters | | Chosen | Refused, `invalid_name` |
-| Size of one expression (activity occurrences written out) | Twice the block limit: 2,000 | Follows the block limit: 20,000 | Derived, with no setting of its own (ADR-0044, amendment of 2026-12-25): twice, so that one repetition around any document within the block limit is accepted | Refused, `too_many_states`, with `exceeded` = `state_size` |
+| Size of one expression (activity occurrences written out) | Twice the block limit: 2,000 | Follows the block limit: 20,000 | Derived, with no setting of its own (ADR-0044, amendment of 2026-12-25): twice, so that with one repetition around a document of the block limit that has no repetition of its own the model's own expression stays within the limit; later readings can still pass it | Refused, `too_many_states`, with `exceeded` = `state_size` |
 
 **Target for the import: 2 s**, for a document that is accepted and for one that is refused, at each limit, off the event
 loop. The module map sends work "over a few seconds" to the worker, and an import stays in the API, so the limits have to
