@@ -112,8 +112,8 @@ model, by the hand verdicts:
 
 Only the ITSM log has steps of different activities that share an instant, so the class
 "undetermined because of the order" is shown on ITSM only. The reference models are in
-`datasets/synthetic/reference-models/`. Beside the noisy logs, 83 hand fixtures
-(`conformance-fixtures/`: 15 logs and 68 model documents) hold expected values worked out by
+`datasets/synthetic/reference-models/`. Beside the noisy logs, 92 hand fixtures
+(`conformance-fixtures/`: 15 logs and 77 model documents) hold expected values worked out by
 hand.
 
 ## Size tiers and what is committed
