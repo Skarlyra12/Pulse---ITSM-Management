@@ -1,27 +1,31 @@
 # Phase 06: gate table
 
-Written by T14, part A, on 2026-12-24 and 25. Part B completes it after the owner has migrated the shared stack and the benchmark
-has run. Base of T14: `2044ee7` (branch `phase-06/conformance-checking`). T14 adds tests and this file only; it changes no
-product code.
+Written by T14: part A on 2026-12-24 and 25, part B on 2026-12-25, after the owner migrated the shared stack (schema
+`a3d8f1c6b2e9`). Base of T14: `2044ee7` (branch `phase-06/conformance-checking`). T14 adds tests and this file only; it
+changes no product code. The integrated head of part B is `040ba5b`; the end-to-end runs are on T14's `57ca4c0`, which
+adds only the two e2e specs and this file to it. Rows say who ran them where it was not T14.
 
 ## Gates
 
 | Gate | Command | Commit | Result | Evidence line, time |
 | --- | --- | --- | --- | --- |
-| make check | `make check`, alone | `2840663` | passed (exit 0) | `Contracts: 17 kept, 0 broken`; mypy clean; web `551 passed (551)`; API `2315 passed in 1198.99s`; contracts without difference; notices passed; started 22:08:47. Two earlier runs failed on T14's own new test file (`a02380b`: lint; `e546689`: mypy), both fixed |
+| Complete gate on the integrated head (run by the coordinator, 12-25) | `make check` | `33490dc`; `040ba5b` adds one line of `compose.yaml` and documents | passed (exit 0) | `2415` API tests passed in `1229.23 s`; web `556` in 35 files; 17 import contracts kept; mypy clean on 169 and 14 files; contracts and notices without a difference |
+| make check of part A, before the breaks | `make check`, alone | `2840663` | passed (exit 0) | `Contracts: 17 kept, 0 broken`; mypy clean; web `551 passed (551)`; API `2315 passed in 1198.99s`; contracts without difference; notices passed; started 22:08:47. Two earlier runs failed on T14's own new test file (`a02380b`: lint; `e546689`: mypy), both fixed |
 | Closing make check of part A | `make check`, alone, on the unmodified tree | `396ecaf` (with the phase branch merged, rule 11 amendment included) | passed (exit 0) | `Contracts: 17 kept, 0 broken`; mypy clean (168 and 14 files); web `552 passed (552)`; API `2355 passed in 1207.92s`; ended by 06:16:47 on 12-25 |
 | Web tests | `make test-web`, alone | `40b6e4e` | passed (exit 0) | `551 passed (551)` in 35 files; 21:13:38, 7.25 s |
 | Unit tests, lint, types on their own | `make test-unit`, `make lint`, `make typecheck` | `2044ee7` | not run | in this worktree the sandbox cannot read the virtualenv's interpreter; `make check` covers the same steps |
 | Contracts, notices, migrations on throwaway databases | in `make check` | `2840663` | passed | as the row above |
 | Migration rehearsals | `make migration-rehearsal` | | not run by T14 | asks the owner; it belongs to T9 and T10a, see their handoffs |
-| End to end | `make e2e` | | not run | part B: the shared database has no tables of this phase |
-| Benchmark (AC-16) | the benchmark script, in the owner's terminal | | not run | the owner has not run it |
-| Secret scan of the history | run by the coordinator | | one finding, not by T14 | a false positive in the benchmark script's self-test (an invented token), in commit `3160c8b` and in a local Orca checkpoint; an exemption is with the owner. As recorded on 12-24; the branch merged on 12-25 changes `.gitleaksignore`, and T14 did not run the scan |
+| End to end | `make e2e`, alone | `57ca4c0` | passed (exit 0) | `57 passed (59.0s)`; 12:55:45 to 12:56:45 on 12-25. Earlier runs of part B: see "End to end and the pages" |
+| Migrations applied to the shared database (the owner, 12-25) | `make up` after a backup; read with `make db-report` | | applied | schema `a3d8f1c6b2e9`; 28 datasets and 1,344,069 events before and after (coordinator), and the same after T14's last run |
+| Benchmark (AC-16) (line of the coordinator) | the benchmark script, in the owner's terminal | | not run | it is the owner's second window, after this part; the coordinator completes the report and AC-16 when it has run |
+| Secret scan of the history (run by the coordinator, 12-25) | gitleaks 8.30.1, whole history | `040ba5b` | no leaks found | 482 commits scanned |
 
 ## Acceptance criteria
 
 API tests are in `apps/api/tests/`, web tests in `apps/web/src/`. "In `make check`" means the result is that of the gate
-above: passed on `2840663` and, with the phase branch merged, on `396ecaf`.
+above: passed on `2840663`, on `396ecaf` and, run by the coordinator, on `33490dc`. "In `make e2e`" means the run on
+`57ca4c0`.
 
 | Criterion | Test | Result |
 | --- | --- | --- |
@@ -29,18 +33,18 @@ above: passed on `2840663` and, with the phase branch merged, on `396ecaf`.
 | AC-2 The clean logs | `unit/test_conformance_checks.py::test_the_clean_logs`, `integration/test_conformance.py::test_a_clean_log_has_no_deviating_case` | in `make check` |
 | AC-3 Fixtures agree with engine and reference | `unit/test_conformance_{model,engine,checks,reference}.py`, `integration/test_conformance.py::test_a_fixture_is_stored_and_answered_as_it_was_computed_by_hand` | in `make check` |
 | AC-4 One checksum; another written order | `integration/test_conformance.py::test_one_log_in_three_formats_gives_one_checksum`, `integration/test_conformance_lists.py::test_another_order_of_same_instant_events_changes_only_the_records_and_the_checksum`, `integration/test_conformance_reconciliation.py::test_the_noisy_log_by_the_hour_gives_the_same_result_in_either_written_order` (new) | in `make check` |
-| AC-5 Every number equals its list | `integration/test_conformance_reconciliation.py` (new, nine logs and one small budget), `integration/test_conformance_lists.py::test_every_number_of_a_result_is_the_length_of_its_list`, `recount` in `test_conformance.py` | in `make check`; the pages: part B |
+| AC-5 Every number equals its list | `integration/test_conformance_reconciliation.py` (new, nine logs and one small budget), `integration/test_conformance_lists.py::test_every_number_of_a_result_is_the_length_of_its_list`, `recount` in `test_conformance.py` | in `make check`; on the pages, in `make e2e` (`conformance-forms.spec.ts`, "every number on the pages of a result is the length of its list" and the three tests after it) |
 | AC-6 Budgets | `unit/test_conformance_engine.py::test_a_check_is_completed_at_its_pairs_and_not_one_below`, `unit/test_conformance_checks.py::test_a_limit_gives_neither_a_verdict_nor_an_explanation`, the budget fixtures | in `make check` |
 | AC-7 Refusals of a model | `unit/test_conformance_model.py`, `integration/test_conformance_models.py` | in `make check` |
 | AC-8 The fifth leased job | `integration/test_job_runner_parity.py`, `test_job_runner_limits.py`, the lease and publication tests of `test_conformance.py` | in `make check` |
 | AC-9 Immutable results, deletion | `integration/test_conformance.py::test_a_result_and_its_tables_cannot_be_changed`, `::test_a_result_of_an_older_version_stays_beside_the_new_one`, `::test_results_and_jobs_leave_with_their_dataset_and_then_the_model_can`, `test_conformance_models.py::test_a_model_that_a_result_or_a_live_job_names_is_not_deleted` | in `make check` |
 | AC-10 Against the reference, every order | `unit/test_conformance_engine.py::test_verdicts_and_alignments_agree_with_every_order_tried_one_by_one`, `::test_each_invariant_fails_on_a_corrupted_result`, `unit/test_conformance_checks.py::test_random_logs_get_the_answers_of_the_reference` | in `make check` |
-| AC-11 The words of the pages | `lib/conformance.test.ts`, `components/conformance/behind.test.tsx`, `pages.test.tsx`, `app/conformance/[id]/page.test.tsx` | component half passed (`40b6e4e`); end-to-end half: part B |
+| AC-11 The words of the pages | `lib/conformance.test.ts`, `components/conformance/behind.test.tsx`, `pages.test.tsx`, `app/conformance/[id]/page.test.tsx` | passed: components in `make check`; end to end in `make e2e` (verdicts, range, explanation and mark sentences, the empty population, no "fits", "valid", "correct" or "violation" on result, form and case pages) |
 | AC-12 Demo mode | `unit/test_http_guards.py`, `test_demo_mode_refuses_both_writes_and_serves_the_reads`, `test_demo_mode_refuses_the_request_and_serves_what_is_stored`, `test_demo_mode_serves_the_seven_reads` | in `make check` |
 | AC-13 Migrations | `integration/test_migrations.py` | in `make check`; rehearsals: not run by T14 |
 | AC-14 Datasets | `unit/test_synthetic.py` | in `make check` |
-| AC-15 Accessibility and widths | `tests/e2e/specs/conformance.spec.ts`, `conformance-forms.spec.ts` | not run: part B; neither spec has ever run |
-| AC-16 Targets measured | the benchmark report | not run: the benchmark has not run, so there is no evidence |
+| AC-15 Accessibility and widths | `tests/e2e/specs/conformance.spec.ts`, `conformance-forms.spec.ts` | passed in `make e2e`: axe (WCAG 2.2 A and AA) with no violation and no sideways scroll at 1440, 390 and 320 on the states listed under "Accessibility", which also says what was not reached |
+| AC-16 Targets measured | the benchmark report | not run (line of the coordinator): the benchmark runs in the owner's second window, after this part |
 
 ## Suites of the earlier phases
 
@@ -102,11 +106,52 @@ be added for one.
 
 ## Accessibility
 
-Not run: part B.
+### In `make e2e`: axe and no sideways scroll at 1440, 390 and 320, all passed
+
+- Dataset section: empty, with a result, demo refusal, over the event limit.
+- Models: list, list that did not load, refused document, demo refusal; one model, in use, results that did not load,
+  delete confirmation.
+- Job: progress page when the check had not ended yet, running, failed (the last two answered in the browser).
+- Result: verdicts, with what is not assessed, with a limit reached, with empty populations, deleted.
+- Forms: all, deviating, none, unreadable, not loaded; one form, several orders, not explained, not loaded, deleted.
+- Activities: all, none, unreadable, not loaded. Cases: of a form, of an activity, unreadable, not loaded.
+- One case: deviating, may be incomplete, not assessed, not listed, unknown, unreadable, not loaded; its events.
+
+Keyboard alone: import, refusal, choice of a model, check, the way to the model, the deletion and its confirmation, and
+from the result to forms, a form, its cases, one case, its events, the activities and the cases behind one.
+
+### Observed on screenshots of a `make e2e` run
+
+T14 looked at these, not at every image: result 1440 and 320 (with a limit), forms 320, activities 390 and 320, one form
+390, one case 320, one model 390, models 320, cases 320, dataset 390 and 320. Nothing was cut off without a way to it
+and no page scrolled sideways. Names break inside words in three tables (finding 2).
+
+### Not reached
+
+A job waiting for a worker or failed as the server first renders it; a result of an earlier version; a check that hit a
+limit of pairs (the on-page limit is the limit of an explanation; the other is in the API and component tests); a second
+page of any list; a line of more than 200 steps; "The model of this check no longer exists"; the loading state. The demo
+refusal and lists that did not load are answered in the browser.
+
+## The pages against the table of numbers
+
+`conformance-forms.spec.ts` compares, for the noisy ITSM result (100 cases, 34 forms): every number of the verdict and
+fitness sentences and of the links above the forms table, and each form's cases, with the rows of its list; each
+deviating form's figure with its deviations and its "At least" sentence; each deviating case's figure with its
+deviations; deviations and cases per activity and kind with the sums over the case pages; the line of the stored result
+on the dataset and model pages; blocks and activities with the outline, and the results of the model with their list;
+the list of models with the model page. For `steps-and-lifecycle`: cases without a step, events that are not steps and
+their cases, and the sum of those events over the case pages. For a generated log with one instant of 17 activities the
+model does not name: the forms and cases a budget left out. The states and the shortest run of a model and the pairs of a
+check have no list. No number was found on a page without a row in the table, among the numbers these tests read.
 
 ## Findings
 
-No product defect found so far.
+1. Minor, for the backlog (TB-45, decided by the coordinator): `DELETE /api/v1/reference-models/{id}` answers 503
+   `provenance-timeout` while a check against that model is being published, where the retry answers 409
+   `reference-model-in-use`. Nothing is lost.
+2. Minor, cosmetic: at 320 and 390 CSS pixels, names break inside words ("Regist er incide nt") in the activities table
+   (320, 390), the list of models (320) and the results table of the dataset page (320, 390).
 
 One test that this phase did not touch failed once (TB-28): `components/variants/Comparison.test.tsx`, "reports rows that
 did not load as a failure, never as an empty list" (`expected '' to be 'The variants could not be loaded: Query

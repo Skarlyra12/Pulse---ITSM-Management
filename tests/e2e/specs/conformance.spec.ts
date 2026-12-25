@@ -66,6 +66,16 @@ async function useModel(request: APIRequestContext, document: string): Promise<s
   return id;
 }
 
+/**
+ * The ITSM model with one activity of its own after it: another model, which only its maker
+ * names. A new name alone would not be one, since the name is not part of a model's identity
+ * (ADR-0044).
+ */
+function ownModel(name: string): string {
+  const document = JSON.parse(MODEL) as { model: unknown };
+  return JSON.stringify({ ...document, name, model: { sequence: [document.model, { activity: name }] } });
+}
+
 /** axe and no sideways scroll at every width; the page is left at 1440. */
 async function audit(page: Page, name: string) {
   for (const width of WIDTHS) {
@@ -245,7 +255,7 @@ test("the confirmation of a deletion, by keyboard", async ({ page, request }) =>
   test.setTimeout(120_000);
   // A model of this run alone, so that nothing names it and it may be deleted.
   const name = `e2e deletion ${Date.now()}`;
-  const id = await useModel(request, JSON.stringify({ ...JSON.parse(MODEL), name }));
+  const id = await useModel(request, ownModel(name));
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(`/reference-models/${id}`);
 
@@ -270,7 +280,9 @@ test("the confirmation of a deletion, by keyboard", async ({ page, request }) =>
 // requests for the job are answered here, which holds it running and then fails it.
 test("a running job and a failed job", async ({ page, request }) => {
   test.setTimeout(600_000);
-  const id = await useModel(request, MODEL);
+  // A model of this test alone: publishing this check holds its model for seconds, and a deletion
+  // of the shared model that another test asks for in that time would answer 503 (TB-45).
+  const id = await useModel(request, ownModel(`e2e large check ${Date.now()}`));
   const log = walkLog({ activities: 8, successors: 3, cases: 5_000, eventsPerCase: 20, seed: 7 });
   const large = await importCsv(request, `e2e-conformance-large-${Date.now()}`, log);
   try {

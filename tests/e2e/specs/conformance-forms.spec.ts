@@ -242,6 +242,287 @@ test("unreadable addresses, what does not exist and lists that did not load", as
   }
 });
 
+// --- reconciliation on the pages (AC-5) ------------------------------------------------------
+// data-and-api.md, "Every number of the interface, and where it comes from", read on the pages:
+// each number is compared with the rows of the list that it opens.
+
+const number = (text: string) => Number(text.replaceAll(",", ""));
+
+/** Words that the interface never says about a case (interface.md, "Never"). */
+const NEVER = /\b(fits?|valid|correct|violations?)\b/i;
+
+/** The rows of the list at an address, with every page of it loaded. */
+async function lengthOf(page: Page, href: string): Promise<number> {
+  const noun = /\/cases(\?|$)/.test(href) ? "cases" : /\/activities(\?|$)/.test(href) ? "activities" : "forms";
+  await page.goto(href);
+  const more = page.getByRole("button", { name: /^Load \d+ more$/ });
+  const done = page.getByText(new RegExp(`^(No ${noun}|[\\d,]+ shown · end of list)$`));
+  await expect(done.or(more).first()).toBeVisible();
+  while (await more.isVisible()) {
+    await more.click();
+    await expect(done.or(more).first()).toBeVisible();
+    await expect(page.locator("table[aria-busy=true]")).toHaveCount(0);
+  }
+  const rows = await page.getByRole("row").count();
+  return rows === 0 ? 0 : rows - 1;
+}
+
+/** Every link of the page whose name is a count of cases, forms or activities. */
+async function counts(page: Page): Promise<{ text: string; href: string; value: number }[]> {
+  const links = await page
+    .getByRole("main")
+    .locator("a")
+    .evaluateAll((all) => all.map((a) => ({ text: a.textContent!.trim(), href: a.getAttribute("href")! })));
+  return links
+    .filter(({ href }) => /\/(cases|activities)(\?|$)/.test(href) || /\/conformance\/[^/?#]+(\?[^#]*)?#forms$/.test(href))
+    .flatMap((link) => {
+      const found = /^(?:.*: )?([\d,]+)(?: (?:deviating )?(?:cases?|forms?|activity|activities))?$/.exec(link.text);
+      return found ? [{ ...link, value: number(found[1]!) }] : [];
+    });
+}
+
+/** Opens each counted link of the page that is shown, and returns how many were compared. */
+async function reconcile(page: Page): Promise<number> {
+  const found = await counts(page);
+  const lengths = new Map<string, number>();
+  for (const { text, href, value } of found) {
+    if (!lengths.has(href)) lengths.set(href, await lengthOf(page, href));
+    expect(lengths.get(href), `"${text}" opens ${href}`).toBe(value);
+  }
+  return found.length;
+}
+
+/** The items of a paged list, with every page loaded. */
+async function items(page: Page, name: string): Promise<string[]> {
+  await expect(listed(page, name).first()).toBeVisible();
+  await expect(page.getByText(/shown · end of list$/).last()).toBeVisible();
+  return listed(page, name).allTextContents();
+}
+
+test("every number on the pages of a result is the length of its list", async ({ page }) => {
+  test.setTimeout(600_000);
+  await page.goto(`/conformance/${resultId}`);
+  await expect(page.getByRole("row")).toHaveCount(35);
+  await expect(page.getByRole("main")).not.toContainText(NEVER);
+  const verdicts = page.getByRole("region", { name: "Verdicts" });
+  // Cases, without a completed activity, the three verdicts, both marks and both reasons.
+  const said = (await verdicts.locator("p").first().getByRole("link").allTextContents()).map(number);
+  expect(said).toEqual([100, 0, 53, 27, 6, 21, 20, 20, 0]);
+  const [cases, without, conforming, deviating, incomplete, cannot, undetermined, order, limit] = said;
+
+  // Forms table: each form's cases opens `cases?form=`, so it is among these links.
+  const forms = await page.getByRole("row").evaluateAll((rows) =>
+    rows.slice(1).map((row) => {
+      const cells = [...row.querySelectorAll("td")];
+      const link = cells.at(-1)!.querySelector("a");
+      return { href: link?.getAttribute("href") ?? null, cost: link?.textContent ?? null };
+    }),
+  );
+  // 9 in the sentences, 8 above the table, 34 in the table, and those of the fitness lines.
+  expect(await reconcile(page)).toBeGreaterThanOrEqual(51);
+
+  // A form's deviations: the list on its page is as long as the figure, as are its changes.
+  const deviatingForms = forms.filter((form) => form.href !== null);
+  expect(deviatingForms.length).toBeGreaterThan(0);
+  for (const form of deviatingForms) {
+    await page.goto(form.href!);
+    const id = /forms\/(\d+)/.exec(form.href!)![1];
+    expect((await items(page, `Deviations of form ${id}`)).length, form.href!).toBe(number(form.cost!));
+    await expect(page.getByText(new RegExp(`^At least ${form.cost} changes? separates? `))).toBeVisible();
+    const link = page.getByRole("main").getByRole("link", { name: /^[\d,]+$/ }).first();
+    const have = number((await link.textContent())!);
+    await expect(page.getByText(new RegExp(`^${have} cases? ha(s|ve) this form\\.$`))).toBeVisible();
+    await expect(page.getByText(EXPLANATION)).toBeVisible();
+    await expect(page.getByRole("main")).not.toContainText(NEVER);
+  }
+
+  // Cases: each deviating case's figure, its own list, and the sums behind the activities.
+  await page.goto(`/conformance/${resultId}/cases?verdict=deviating`);
+  await expect(page.getByRole("row")).toHaveCount(deviating! + 1);
+  const rows = await page.getByRole("row").evaluateAll((all) =>
+    all.slice(1).map((row) => ({
+      case: row.querySelector("th a")!.textContent!,
+      cost: row.querySelectorAll("td")[1]!.querySelector("a")!.textContent!,
+    })),
+  );
+  const tally = new Map<string, { deviations: number; cases: Set<string> }>();
+  for (const row of rows) {
+    await page.goto(`/conformance/${resultId}/case?case=${row.case}`);
+    const lines = await items(page, "Deviations of this case");
+    expect(lines.length, row.case).toBe(number(row.cost));
+    await expect(page.getByRole("main")).not.toContainText(NEVER);
+    for (const line of lines) {
+      const [, kind, activity, place] = /^(extra|missing): (.+?), (record|between|before|after) /.exec(line)!;
+      expect(place).toBeTruthy();
+      const key = `${kind} ${activity}`;
+      const entry = tally.get(key) ?? { deviations: 0, cases: new Set<string>() };
+      entry.deviations += 1;
+      entry.cases.add(row.case);
+      tally.set(key, entry);
+    }
+  }
+
+  // Activities: deviations and cases, extra and missing, against the case pages.
+  await page.goto(`/conformance/${resultId}/activities`);
+  await expect(page.getByText(/shown · end of list$/)).toBeVisible();
+  const table = await page.getByRole("row").evaluateAll((all) =>
+    all.slice(1).map((row) => [...row.querySelectorAll("th, td")].map((cell) => cell.textContent!)),
+  );
+  for (const [activity, , extra, extraCases, missing, missingCases] of table) {
+    for (const [kind, deviations, caseCount] of [
+      ["extra", extra, extraCases],
+      ["missing", missing, missingCases],
+    ]) {
+      const counted = tally.get(`${kind} ${activity}`);
+      expect(number(deviations!), `${kind} ${activity}`).toBe(counted?.deviations ?? 0);
+      expect(number(caseCount!), `cases with ${kind} ${activity}`).toBe(counted?.cases.size ?? 0);
+      tally.delete(`${kind} ${activity}`);
+    }
+  }
+  expect([...tally.keys()], "deviations of an activity that the table does not list").toEqual([]);
+  expect(await reconcile(page)).toBe(table.length * 2);
+
+  // The line of the stored result, on the dataset page and on the page of its model.
+  const line =
+    `${conforming} conforming, ${deviating} deviating (${incomplete} may be incomplete, ${cannot} cannot be completed), ` +
+    `${undetermined} undetermined (${order} order not recorded, ${limit} not checked) of ${cases! - without!} cases with a completed activity`;
+  await page.goto(`/datasets/${datasetId}`);
+  await expect(page.getByRole("region", { name: "Conformance", exact: true })).toContainText(line);
+  await page.goto(`/conformance/${resultId}`);
+  const model = page.getByRole("heading", { level: 1 }).getByRole("link", { name: "Incident management" });
+  const modelPath = (await model.getAttribute("href"))!;
+  await page.goto(modelPath);
+  await expect(page.getByText(/shown · end of list$/)).toBeVisible();
+  await expect(page.getByRole("list", { name: "Results that use this model" }).getByRole("listitem").filter({ hasText: line })).not.toHaveCount(0);
+  const uses = await page.getByRole("list", { name: "Results that use this model" }).getByRole("listitem").count();
+  await expect(page.getByText(new RegExp(`This model has ${uses} results?\\.`))).toBeVisible();
+
+  // The model's counts: the outline has one item per block, and its leaves name the activities.
+  const figures = /^(\d+) activities, (\d+) blocks, (\d+) states; the shortest run has (\d+) steps$/;
+  const [, activities, blocks, states] = figures.exec((await page.getByText(figures).textContent())!)!;
+  const outline = page.getByRole("list", { name: "Outline of the model" });
+  expect(await outline.locator("li").count()).toBe(Number(blocks));
+  const leaves = await outline.locator("li").evaluateAll((all) => all.filter((li) => !li.querySelector("li")).map((li) => li.textContent));
+  expect(new Set(leaves).size).toBe(Number(activities));
+  await page.goto("/reference-models");
+  await expect(page.getByText(/\d+ shown/)).toBeVisible();
+  const listedModel = page.getByRole("row").filter({ has: page.locator(`a[href="${modelPath}"]`) });
+  await expect(listedModel.getByRole("cell")).toHaveText([activities!, blocks!, states!, /\d/]);
+});
+
+// The committed fixture steps-and-lifecycle: events that are not steps, a case without one, and
+// both marks. Its expected.json is written by hand: 27 events, 16 steps, 7 cases, one without a
+// step, 6 with other events.
+test("events that are not steps and cases without one, on the pages", async ({ page, request }) => {
+  test.setTimeout(300_000);
+  const csv = sample("conformance-fixtures/steps-and-lifecycle/events.csv");
+  const dataset = await importCsv(request, `e2e-conformance-lifecycle-${Date.now()}`, csv, {
+    case_id: "case_id",
+    activity: "activity",
+    timestamp: "timestamp",
+    lifecycle: "lifecycle",
+  });
+  const model = await importModel(request, sample("conformance-fixtures/steps-and-lifecycle/model.json"));
+  try {
+    const { resultId: result } = await checkConformance(request, dataset, model.id);
+    await page.goto(`/conformance/${result}`);
+    const skipped = page.getByRole("region", { name: "What is not assessed" });
+    await expect(skipped).toContainText("1 case has no completed activity");
+    await expect(skipped).toContainText("11 events are not steps");
+    await expect(skipped).toContainText("in 6 cases");
+    await expect(page.getByRole("main")).not.toContainText(NEVER);
+    await audit(page, "conformance-result-not-assessed");
+    expect(await reconcile(page)).toBeGreaterThanOrEqual(17);
+
+    // The events that are not steps, case by case, add up to the figure of the result.
+    let others = 0;
+    for (const id of ["L1", "L2", "L3", "L4", "L5", "L6"]) {
+      await page.goto(`/conformance/${result}/case?case=${id}`);
+      const words = await page.getByText(/of its events (is|are) not (a )?completed activit/).textContent();
+      others += number(/^[\d,]+/.exec(words!)![0]);
+      await page.goto(`/datasets/${dataset}?case=${id}`);
+      await expect(page.getByRole("row").nth(1)).toBeVisible();
+    }
+    expect(others).toBe(11);
+
+    await page.goto(`/conformance/${result}/case?case=L4`);
+    await expect(page.getByText("Not assessed", { exact: true })).toBeVisible();
+    await expect(page.getByText("This case has no completed activity.")).toBeVisible();
+    await audit(page, "conformance-case-not-assessed");
+
+    await page.goto(`/conformance/${result}/case?case=L6`);
+    await expect(page.getByText(/no order reaches an end of it/)).toBeVisible();
+    await expect(page.getByRole("main")).not.toContainText(NEVER);
+    await audit(page, "conformance-case-may-be-incomplete");
+  } finally {
+    await removeDataset(request, dataset);
+    if (model.created) await removeModel(request, model.id);
+  }
+});
+
+// The fixture empty-populations, log without any step: there is no figure, and no 0 or dash.
+test("an empty population shows no fitness figure", async ({ page, request }) => {
+  test.setTimeout(300_000);
+  const csv = sample("conformance-fixtures/empty-populations/events-no-steps.csv");
+  const dataset = await importCsv(request, `e2e-conformance-empty-${Date.now()}`, csv, {
+    case_id: "case_id",
+    activity: "activity",
+    timestamp: "timestamp",
+    lifecycle: "lifecycle",
+  });
+  const model = await importModel(request, sample("conformance-fixtures/empty-populations/model.json"));
+  try {
+    const { resultId: result } = await checkConformance(request, dataset, model.id);
+    await page.goto(`/conformance/${result}`);
+    const fitness = page.getByRole("region", { name: "Fitness" });
+    await expect(fitness).toContainText("No case could be decided, so there is no fitness figure.");
+    await expect(fitness).not.toContainText(/\d|—/);
+    await expect(page.getByText("No forms")).toBeVisible();
+    await audit(page, "conformance-result-empty");
+    await reconcile(page);
+  } finally {
+    await removeDataset(request, dataset);
+    if (model.created) await removeModel(request, model.id);
+  }
+});
+
+// A budget that is reached, under the settings of the stack: one case has 17 activities that the
+// model does not name at one instant, so its form is larger than the limit for one explanation
+// (states × 2^17). Generated here as test input; it is no business process.
+test("a form that a budget leaves unexplained, on the pages", async ({ page, request }) => {
+  test.setTimeout(300_000);
+  const rows = ["case_id,activity,timestamp"];
+  for (let i = 0; i < 17; i++) rows.push(`wide,Unnamed ${String(i).padStart(2, "0")},2026-03-02T09:00:00+00:00`);
+  ["Register incident", "Categorise"].forEach((activity, i) =>
+    rows.push(`short,${activity},2026-03-02T${String(9 + i).padStart(2, "0")}:00:00+00:00`),
+  );
+  const dataset = await importCsv(request, `e2e-conformance-limit-${Date.now()}`, `${rows.join("\n")}\n`);
+  const model = await importModel(request, sample("reference-models/itsm.json"));
+  try {
+    const { resultId: result } = await checkConformance(request, dataset, model.id);
+    await page.goto(`/conformance/${result}`);
+    const limits = page.getByRole("region", { name: "Limits that were reached" });
+    await expect(limits).toContainText("1 deviating form, with 1 case, has no listed deviations");
+    await expect(page.getByRole("region", { name: "Fitness" })).toContainText(
+      "1 deviating case is not counted: its deviations are not listed.",
+    );
+    await expect(page.getByRole("row")).toHaveCount(3);
+    await audit(page, "conformance-result-limit");
+    expect(await reconcile(page)).toBeGreaterThanOrEqual(12);
+
+    await page.goto(`/conformance/${result}/case?case=wide`);
+    await expect(page.getByText(/Its deviations are not listed|deviations are not listed/)).toBeVisible();
+    await audit(page, "conformance-case-not-listed");
+    await page.goto(`/conformance/${result}?not_listed=form#forms`);
+    await page.getByRole("rowheader").getByRole("link").click();
+    await expect(page.getByText(/Its deviations are not listed: this form is larger/)).toBeVisible();
+    await audit(page, "conformance-form-not-listed");
+  } finally {
+    await removeDataset(request, dataset);
+    if (model.created) await removeModel(request, model.id);
+  }
+});
+
 test("after the dataset is deleted, a form is not found", async ({ page, request }) => {
   await removeDataset(request, datasetId);
   datasetId = "";
