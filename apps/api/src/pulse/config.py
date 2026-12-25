@@ -114,6 +114,9 @@ class Settings(BaseSettings):
     # --- Conformance checking (ADR-0046). Like the analytics limit, the event limit only
     # refuses: it is not part of a result's identity.
     conformance_max_events: int = Field(default=1_000_000, ge=1)
+    # The rows of the deviation table of one result, counted before one is built. Also a limit
+    # that only refuses: the job fails, nothing is cut, and no result within it changes.
+    conformance_max_deviation_rows: int = Field(default=1_000_000, ge=1, le=10_000_000)
     conformance_lease_seconds: int = Field(default=600, ge=5)
     conformance_max_attempts: int = Field(default=3, ge=1, le=10)
     # The budgets of a check (ADR-0045): the pairs of one form and of one result, then the

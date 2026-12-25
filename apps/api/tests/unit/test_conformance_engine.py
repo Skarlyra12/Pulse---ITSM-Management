@@ -38,6 +38,7 @@ from pulse.modules.conformance.engine import (
     Model,
     ModelLimits,
     Result,
+    TooManyDeviationsError,
     align,
     align_forms,
     assemble,
@@ -48,6 +49,7 @@ from pulse.modules.conformance.engine import (
     read_document,
     violations,
 )
+from pulse.modules.conformance.engine import result as result_stages
 from pulse.modules.conformance.engine.forms import forms
 from pulse.modules.conformance.engine.verdicts import PROGRESS_EVERY
 
@@ -547,6 +549,125 @@ def test_a_form_far_beyond_the_size_budget_is_left_out_at_once() -> None:
         ("deviating", False, 1, "form")
     ]
     assert points((tuple(f"X{number:03}" for number in range(200)),)) == 2**200
+
+
+# --- the limit on deviation rows -------------------------------------------------------------
+
+
+def several_deviating_forms() -> tuple[list[Event], Model]:
+    """Three deviating forms and a conforming one, against the sequence A B C. In budget order:
+
+    - A C, three cases: B is missing, 1 each, so 3 rows;
+    - A, two cases: B and C are missing, 2 each, so 4 rows, 7 in all;
+    - X, one case: X is extra and A, B and C are missing, so 4 rows, 11 in all.
+
+    A B C, one case, has no deviation. The cases are written with the last form first.
+    """
+    events = [
+        *written("C1", "X"),
+        *written("C2", "A", "B", "C"),
+        *written("C3", "A"),
+        *written("C4", "A"),
+        *(event for case in ("C5", "C6", "C7") for event in written(case, "A", "C")),
+    ]
+    return events, sequence_of("A B C")
+
+
+def test_a_result_with_exactly_the_limit_of_deviation_rows_is_the_result_without_one() -> None:
+    events, model = several_deviating_forms()
+
+    limited = conformance(frame(events), model, BUDGETS, nothing, max_deviation_rows=11)
+
+    assert limited.deviations.height == 11
+    assert limited.checksum() == checked(events, model).checksum()
+
+
+def test_one_row_above_the_limit_is_refused_before_the_rows_of_that_form(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    events, model = several_deviating_forms()
+    built: list[int] = []
+    real = result_stages._deviations
+
+    def recorded(*arguments: Any) -> Any:
+        rows = real(*arguments)
+        built.append(len(rows))
+        return rows
+
+    monkeypatch.setattr(result_stages, "_deviations", recorded)
+    found = forms(frame(events), model.machine().activities)
+    checks = check_forms(found, model, BUDGETS, nothing)
+
+    with pytest.raises(TooManyDeviationsError) as refused:
+        align_forms(found, checks, model, BUDGETS, nothing, max_deviation_rows=10)
+
+    assert (refused.value.rows, refused.value.limit) == (11, 10)
+    # The deviations of the first two forms, once per form, and none of the form that passed it.
+    assert built == [1, 2]
+
+    # The whole check hands the limit on, and never reaches the rows of the cases.
+    monkeypatch.setattr(result_stages, "assemble", lambda *_: pytest.fail("rows were assembled"))
+    with pytest.raises(TooManyDeviationsError) as again:
+        conformance(frame(events), model, BUDGETS, nothing, max_deviation_rows=10)
+    assert (again.value.rows, again.value.limit) == (11, 10)
+
+
+@pytest.mark.parametrize(
+    ("limit", "reached"),
+    [(1, 3), (2, 3), (3, 7), (6, 7), (7, 11), (10, 11)],
+)
+def test_the_sum_is_the_one_up_to_the_form_that_passes_the_limit(limit: int, reached: int) -> None:
+    events, model = several_deviating_forms()
+    orders = [frame(events)]
+    orders += [orders[0].sample(fraction=1.0, shuffle=True, seed=seed) for seed in (1, 2, 3)]
+
+    for rows in orders:
+        with pytest.raises(TooManyDeviationsError) as refused:
+            conformance(rows, model, BUDGETS, nothing, max_deviation_rows=limit)
+        assert (refused.value.rows, refused.value.limit) == (reached, limit)
+
+
+def test_the_refusal_holds_two_numbers_and_no_name() -> None:
+    events = written("Secret-Case", "Secret-Step")
+
+    with pytest.raises(TooManyDeviationsError) as refused:
+        conformance(frame(events), sequence_of("Secret-A"), BUDGETS, nothing, max_deviation_rows=1)
+
+    # The step is extra and Secret-A is missing.
+    assert vars(refused.value) == {"rows": 2, "limit": 1}
+    assert "Secret" not in str(refused.value)
+
+
+@pytest.mark.parametrize(("name", "at"), RUNS)
+def test_the_rows_that_the_limit_counts_are_those_of_the_deviation_table(
+    name: str, at: int
+) -> None:
+    run = expected_of(name)["runs"][at]
+    events, model = frame(fixture_events(name, run["events_file"])), fixture_model(name)
+    budgets = budgets_of(run)
+
+    result = conformance(events, model, budgets, nothing)
+
+    listed = result.forms.filter(verdict="deviating").drop_nulls("cost")
+    rows = sum(cost * cases for cost, cases in listed.select("cost", "cases").iter_rows())
+    assert rows == result.deviations.height
+    if rows:  # and so the limit is exact: that many are accepted, and one fewer is not
+        conformance(events, model, budgets, nothing, max_deviation_rows=rows)
+        with pytest.raises(TooManyDeviationsError) as refused:
+            conformance(events, model, budgets, nothing, max_deviation_rows=rows - 1)
+        assert refused.value.limit == rows - 1 < refused.value.rows
+
+
+def test_few_events_against_a_long_model_are_refused_at_the_initial_limit() -> None:
+    # The shape of the finding: a sequence of 999 activities and cases of its first one. Each
+    # case misses 998, so 1,002 cases have 999,996 rows and 1,003 cases have 1,000,994.
+    model = sequence_of(" ".join(f"A{number:03}" for number in range(999)))
+    events = frame([event for case in range(1_003) for event in written(f"C{case:04}", "A000")])
+
+    with pytest.raises(TooManyDeviationsError) as refused:
+        conformance(events, model, BUDGETS, nothing, max_deviation_rows=1_000_000)
+
+    assert refused.value.rows == 1_000_994
 
 
 # --- against every order and every alignment, tried one by one -------------------------------

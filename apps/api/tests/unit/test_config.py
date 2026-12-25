@@ -137,6 +137,7 @@ def test_conformance_settings_have_the_documented_defaults(
     settings = make_settings()
 
     assert settings.conformance_max_events == 1_000_000
+    assert settings.conformance_max_deviation_rows == 1_000_000
     assert settings.conformance_lease_seconds == 600
     assert settings.conformance_max_attempts == 3
     assert settings.conformance_check_pairs_per_form == 100_000
@@ -149,6 +150,8 @@ def test_conformance_settings_have_the_documented_defaults(
     ("name", "value"),
     [
         ("conformance_max_events", 0),
+        ("conformance_max_deviation_rows", 0),
+        ("conformance_max_deviation_rows", 10_000_001),
         ("conformance_lease_seconds", 4),
         ("conformance_max_attempts", 0),
         ("conformance_max_attempts", 11),
@@ -167,6 +170,15 @@ def test_conformance_settings_are_bounded(
 ) -> None:
     with pytest.raises(ValidationError, match=name):
         make_settings(**{name: value})
+
+
+@pytest.mark.parametrize("value", [1, 10_000_000])
+def test_the_ends_of_the_deviation_row_limit_are_accepted(
+    make_settings: SettingsFactory, value: int
+) -> None:
+    settings = make_settings(conformance_max_deviation_rows=value)
+
+    assert settings.conformance_max_deviation_rows == value
 
 
 def test_the_largest_conformance_budgets_are_accepted(make_settings: SettingsFactory) -> None:
@@ -196,6 +208,7 @@ def test_conformance_settings_are_read_from_prefixed_environment_variables(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setenv("PULSE_CONFORMANCE_MAX_EVENTS", "12345")
+    monkeypatch.setenv("PULSE_CONFORMANCE_MAX_DEVIATION_ROWS", "6789")
     monkeypatch.setenv("PULSE_CONFORMANCE_LEASE_SECONDS", "30")
     monkeypatch.setenv("PULSE_CONFORMANCE_MAX_ATTEMPTS", "2")
     monkeypatch.setenv("PULSE_CONFORMANCE_CHECK_PAIRS_PER_FORM", "11")
@@ -206,6 +219,7 @@ def test_conformance_settings_are_read_from_prefixed_environment_variables(
     settings = load_settings()
 
     assert (settings.conformance_max_events, settings.conformance_lease_seconds) == (12345, 30)
+    assert settings.conformance_max_deviation_rows == 6789
     assert settings.conformance_max_attempts == 2
     assert settings.conformance_check_pairs_per_form == 11
     assert settings.conformance_check_pairs_per_result == 22
