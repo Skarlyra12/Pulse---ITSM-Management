@@ -576,8 +576,11 @@ def test_the_line_of_a_result_counts_the_mark_and_the_reasons_as_its_lists_do(
     cannot = len(lists.all(CASES, verdict="deviating", may_be_incomplete=False))
     order = len(lists.all(CASES, reason="order"))
     limit = len(lists.all(CASES, reason="limit"))
-    assert incomplete and cannot and order
-    assert lists.all(CASES, limit_scope="form") and lists.all(CASES, limit_scope="result")
+    assert incomplete > 0
+    assert cannot > 0
+    assert order > 0
+    assert lists.all(CASES, limit_scope="form")
+    assert lists.all(CASES, limit_scope="result")
 
     for found in stored_lines(env, result):
         assert found["deviating_may_be_incomplete"] == incomplete
