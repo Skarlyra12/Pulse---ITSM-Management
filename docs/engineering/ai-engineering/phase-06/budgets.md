@@ -193,3 +193,33 @@ case. How many deviation rows a noisy log makes is not measured; the benchmark r
 - **Any ceiling.** Every ceiling in sections 2 to 4 bounds a setting and is chosen; none was run.
 - A canonical alignment near its size: the largest one measured took 122,880 nodes.
 - Two attempts at once in one worker, concurrent reads, and a request during an import.
+
+## 8. The limit on deviation rows (ADR-0046, amendment of 2026-12-25)
+
+Decided by the owner at the G2 fix round. It is a limit of a check, as those of section 3, and not a budget: it is
+not part of a result's identity, and changing it names no new result.
+
+| Setting | Initial | Ceiling | Origin | Beyond it |
+| --- | --- | --- | --- | --- |
+| `PULSE_CONFORMANCE_MAX_DEVIATION_ROWS` | 500,000 | 10,000,000 | Derived from a [measurement](evidence/g2-deviation-forms.txt) of two shapes, of which the worse one decides: about 500,000 rows from many forms of one case each add up to 283 MiB, which with the 727.0 MiB of section 3 gives about 1,010 MiB, under the target of 1.0 GiB; 1,000,000 rows add up to 458 MiB, which gives about 1,185 MiB, above it. The ceiling is chosen; at it the rows of one form [peaked](evidence/g2-deviation-rows.txt) at 1,321 MiB, with 11.7 s for the checksum | The check fails in the worker (`too_many_deviations`) at its first attempt, before a row is built, and stores nothing. It is not tried again. Exactly the limit is accepted |
+
+- The rows of a result are the sum, over the deviating forms that were aligned, of the extra and missing moves of
+  the alignment times the cases of the form.
+- The other shape, one form with many cases, adds about 141 MiB at 500,000 rows and up to 178 MiB at 1,000,000.
+- Both sums are upper estimates: the two peaks need not coincide, because the events are released before the
+  alignments. The margin at 500,000 rows is about 14 MiB, less than the difference between two runs, and the two
+  shapes are chosen, not a search for the worst one. The benchmark measures whole attempts of both shapes in the
+  container, and confirms the value or reports that it must change.
+
+**Targets for the benchmark's section on this limit.** They stand here and not in section 5, so that no line cited by
+number moves. Each log has as many events as the event limit, so that the read of a million events and the rows at
+the limit meet in one attempt, which the sums above only estimate.
+
+| Log | Check, end to end | Peak memory of an attempt | Stored result | First page of each list | Origin |
+| --- | --- | --- | --- | --- | --- |
+| Few forms with many cases, 1,000,000 events, a result with exactly the limit of deviation rows | ≤ 20 s | ≤ 1.0 GiB | reported | ≤ 100 ms | Time: chosen, the value of the onboarding log of section 5. Memory: the target of every log, estimated above at about 870 MiB (727.0 plus 141). Pages: the target of every list |
+| Many forms of one case each against a long sequence, filled to 1,000,000 events with conforming cases, a result with the limit of deviation rows or as few below it as the shape allows | ≤ 20 s | ≤ 1.0 GiB | reported | ≤ 100 ms | Time: chosen. Memory: estimated above at about 1,010 MiB, 14 MiB under the target; this is the log that decides whether the value stands |
+| Each of the two with one deviating case more, which takes the rows past the limit | Refused: `too_many_deviations` at the first attempt, nothing stored; the time to the refusal is reported | ≤ 1.0 GiB | none | | The refusal: ADR-0046, amendment. Memory: the rows of the refused form are never built |
+
+A peak above 1.0 GiB in any of these attempts is material in the sense of the plan's section 9: the owner decides,
+and the answer that this section expects is a lower value.

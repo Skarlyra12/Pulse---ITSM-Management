@@ -33,7 +33,13 @@ from pulse.modules.conformance.engine import (
     ALGORITHM,
     ALGORITHM_VERSION,
     SCHEMA_VERSION,
+    Alignments,
+    Budgets,
+    Checks,
+    Forms,
+    Model,
     Result,
+    TooManyDeviationsError,
     align_forms,
     assemble,
     check_forms,
@@ -59,6 +65,7 @@ FAILURE_TEXTS: Final = {
     "dataset_not_found": "the dataset no longer exists",
     "dataset_changed": "the dataset is not the one requested",
     "too_many_events": "the dataset has more events than the limit of a check",
+    "too_many_deviations": "the result would have more deviations than the limit of a check",
     "model_not_found": "the reference model no longer exists",
     "algorithm_version_mismatch": (
         "this worker does not compute what was requested; request the check again"
@@ -136,7 +143,7 @@ class ConformancePipeline(LeasedPipeline[ClaimedConformanceJob]):
         self._heartbeat(job)
 
         started = time.perf_counter()
-        alignments = align_forms(found, checks, model, budgets, progress)
+        alignments = self._align(job, found, checks, model, budgets, progress)
         self._heartbeat(job)
         result = assemble(found, checks, alignments, model, budgets)
         clock.measure("alignments_ms", started)
@@ -190,6 +197,36 @@ class ConformancePipeline(LeasedPipeline[ClaimedConformanceJob]):
         if model is None or model.checksum != job.model_checksum:
             raise ConformanceFailedError("model_not_found")
         return identity, model.name, model.document, read_trace_events(reader, job.dataset_id)
+
+    def _align(
+        self,
+        job: ClaimedConformanceJob,
+        found: Forms,
+        checks: Checks,
+        model: Model,
+        budgets: Budgets,
+        progress: Callable[[], None],
+    ) -> Alignments:
+        """The alignments, or the end of the job when the result would have more deviation rows
+        than the limit. The same input passes it again, so it is a failure and no retry."""
+        try:
+            return align_forms(
+                found,
+                checks,
+                model,
+                budgets,
+                progress,
+                max_deviation_rows=self.settings.conformance_max_deviation_rows,
+            )
+        except TooManyDeviationsError as refused:
+            # Counts only. The rows are those counted when the work ended, not the total.
+            logger.warning(
+                "conformance.too_many_deviations",
+                job_id=str(job.id),
+                rows=refused.rows,
+                limit=refused.limit,
+            )
+            raise ConformanceFailedError("too_many_deviations") from None
 
     # --- the lease ------------------------------------------------------------------------
 

@@ -218,6 +218,21 @@ class Checks:
     pairs_used: int
 
 
+class TooManyDeviationsError(Exception):
+    """The result would have more deviation rows than the limit of a check (ADR-0046, amendment
+    of 2026-12-25). It carries two numbers and nothing of the log or the model.
+
+    ``rows`` is the sum up to and including the form that passed the limit. It is the same for
+    the same input, because the forms come in budget order, but it is not the total of the
+    result: the forms after that one were never aligned.
+    """
+
+    def __init__(self, rows: int, limit: int) -> None:
+        super().__init__(f"at least {rows} deviation rows, and the limit is {limit}")
+        self.rows = rows
+        self.limit = limit
+
+
 @dataclass(frozen=True, eq=False)
 class Alignments:
     """The alignment of every deviating form, or the scope that left it out."""
@@ -231,19 +246,26 @@ class Alignments:
 
 
 def conformance(
-    events: pl.DataFrame, model: Model, budgets: Budgets, progress: Callable[[], None]
+    events: pl.DataFrame,
+    model: Model,
+    budgets: Budgets,
+    progress: Callable[[], None],
+    *,
+    max_deviation_rows: int | None = None,
 ) -> Result:
     """The result of checking an event log, whatever the order of its rows, against a model.
 
     ``events`` has the columns of ``event_logs.service.read_trace_events``. ``progress`` is
     called between forms, and inside one check or one search at least once every 100,000 pairs
-    or nodes.
+    or nodes. ``max_deviation_rows`` is the limit of ``align_forms``.
     """
     found = forms(events, model.machine().activities)
     del events
     progress()
     checks = check_forms(found, model, budgets, progress)
-    alignments = align_forms(found, checks, model, budgets, progress)
+    alignments = align_forms(
+        found, checks, model, budgets, progress, max_deviation_rows=max_deviation_rows
+    )
     return assemble(found, checks, alignments, model, budgets)
 
 
@@ -322,9 +344,21 @@ _DEVIATION_COLUMNS: dict[str, pl.DataType] = {
 
 
 def align_forms(
-    found: Forms, checks: Checks, model: Model, budgets: Budgets, progress: Callable[[], None]
+    found: Forms,
+    checks: Checks,
+    model: Model,
+    budgets: Budgets,
+    progress: Callable[[], None],
+    *,
+    max_deviation_rows: int | None = None,
 ) -> Alignments:
-    """The canonical alignment of every deviating form that the budget lists."""
+    """The canonical alignment of every deviating form that the budget lists.
+
+    With ``max_deviation_rows``, the rows of the deviation table are counted before any of them
+    is built: each form adds its extra and missing moves times its cases, and the first form that
+    takes the sum above the limit ends the work with ``TooManyDeviationsError``. The limit is no
+    budget: it changes nothing in a result within it. ``None`` is no limit.
+    """
     _refuse_unnumbered(found, model)
     deviating = found.forms.join(
         checks.outcomes.filter(pl.col("verdict") == DEVIATING).select("number"),
@@ -332,8 +366,10 @@ def align_forms(
         how="semi",
     )
     numbers = {name: number for number, name, _ in found.activities.iter_rows()}
+    cases_of = dict(deviating.select("number", "cases").iter_rows())
     aligner: Aligner | None = None
     left = budgets.alignment_per_result
+    rows = 0  # of the deviation table; a Python integer, so it cannot overflow
     outcomes: list[tuple[int, int | None, list[int] | None, list[int] | None, str | None]] = []
     deviations: list[_Deviation] = []
     for number, form, _ in _in_budget_order(found, deviating):
@@ -347,6 +383,9 @@ def align_forms(
             aligner = aligner or Aligner(model.machine(), progress)
             found_alignment = aligner.align(form)
             kinds = [kind for kind, _ in found_alignment.moves]
+            rows += sum(kind != SYNCHRONOUS for kind in kinds) * cases_of[number]
+            if max_deviation_rows is not None and rows > max_deviation_rows:
+                raise TooManyDeviationsError(rows, max_deviation_rows)
             activities = [numbers[activity] for _, activity in found_alignment.moves]
             outcomes.append((number, found_alignment.cost, kinds, activities, None))
             read = steps_read(form, found_alignment.moves)
