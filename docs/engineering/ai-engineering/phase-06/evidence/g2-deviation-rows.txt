@@ -24,6 +24,8 @@ Read by the coordinator:
   under the target of 1.0 GiB for an attempt; 2,000,000 rows (about 345 MiB added) give about 1,070 MiB,
   above it. The two peaks need not coincide, because the events are released before the alignments, so the
   sum is an upper estimate and not a measurement of an attempt.
-- So 1,000,000 is the largest round number of rows for which even that sum stays under the target. It is
-  also the event limit, which makes the bound easy to state: a result holds at most as many deviation rows
-  as a dataset may hold events.
+- CORRECTED the same day. This reading concluded that 1,000,000 is the largest round number of rows for
+  which even that sum stays under the target. That holds for the shape measured here only: one form with
+  many cases. The engineer of the limit measured a second shape, many forms of one case each, which adds
+  about 450 MiB at 1,000,000 rows and up to 283 MiB at 500,000 (g2-deviation-forms.txt). By the same rule
+  the worse shape decides, and the value is 500,000 (budgets, section 8).

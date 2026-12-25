@@ -210,3 +210,16 @@ not part of a result's identity, and changing it names no new result.
   alignments. The margin at 500,000 rows is about 14 MiB, less than the difference between two runs, and the two
   shapes are chosen, not a search for the worst one. The benchmark measures whole attempts of both shapes in the
   container, and confirms the value or reports that it must change.
+
+**Targets for the benchmark's section on this limit.** They stand here and not in section 5, so that no line cited by
+number moves. Each log has as many events as the event limit, so that the read of a million events and the rows at
+the limit meet in one attempt, which the sums above only estimate.
+
+| Log | Check, end to end | Peak memory of an attempt | Stored result | First page of each list | Origin |
+| --- | --- | --- | --- | --- | --- |
+| Few forms with many cases, 1,000,000 events, a result with exactly the limit of deviation rows | ≤ 20 s | ≤ 1.0 GiB | reported | ≤ 100 ms | Time: chosen, the value of the onboarding log of section 5. Memory: the target of every log, estimated above at about 870 MiB (727.0 plus 141). Pages: the target of every list |
+| Many forms of one case each against a long sequence, filled to 1,000,000 events with conforming cases, a result with the limit of deviation rows or as few below it as the shape allows | ≤ 20 s | ≤ 1.0 GiB | reported | ≤ 100 ms | Time: chosen. Memory: estimated above at about 1,010 MiB, 14 MiB under the target; this is the log that decides whether the value stands |
+| Each of the two with one deviating case more, which takes the rows past the limit | Refused: `too_many_deviations` at the first attempt, nothing stored; the time to the refusal is reported | ≤ 1.0 GiB | none | | The refusal: ADR-0046, amendment. Memory: the rows of the refused form are never built |
+
+A peak above 1.0 GiB in any of these attempts is material in the sense of the plan's section 9: the owner decides,
+and the answer that this section expects is a lower value.
