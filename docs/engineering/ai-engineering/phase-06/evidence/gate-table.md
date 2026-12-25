@@ -1,6 +1,6 @@
 # Phase 06: gate table
 
-Written by T14, part A, on 2026-12-24. Part B completes it after the owner has migrated the shared stack and the benchmark
+Written by T14, part A, on 2026-12-24 and 25. Part B completes it after the owner has migrated the shared stack and the benchmark
 has run. Base of T14: `2044ee7` (branch `phase-06/conformance-checking`). T14 adds tests and this file only; it changes no
 product code.
 
@@ -93,8 +93,11 @@ below; "c." is `test_conformance.py`, "l." `test_conformance_lists.py`, "e." `un
 | A refusal that repeats a submitted value | `model.py`: the unknown kind of a block in the position | `10 failed, 2305 passed`, 02:59:36 | `unit/test_conformance_model.py::test_no_answer_holds_a_submitted_value`, m. `test_no_refusal_and_no_log_line_holds_a_submitted_value` |
 | A cursor accepted with another parameter | `api.py`: `in_log` left out of the scope of the activities | `2 failed, 2313 passed`, 03:19:50 | l. `test_a_cursor_holds_only_for_the_value_of_every_parameter_it_was_issued_with` |
 | A result deleted during a read answers 200 | `service.py`, `_reading`: the last look-up left out | `9 failed, 2306 passed`, 03:40:20 | l. `test_a_result_deleted_between_the_statements_of_a_read_is_not_found`, all nine lists |
-| Extra and missing exchanged | `result.py`, `KIND_NAMES` | not run yet | |
-| The collation of the canonical order | `alignment.py`, `_Points` | not run yet | |
+| Extra and missing exchanged | `result.py`, `KIND_NAMES` swapped (on `a092202`, which adds only this table to `2840663`) | `175 failed, 2140 passed`, 05:18:10 (12-25) | c. `test_a_fixture_is_stored_and_answered_as_it_was_computed_by_hand`, `test_a_noisy_log_has_the_counts_of_its_hand_verdicts` |
+| The collation of the canonical order | `alignment.py`, `_Points`: names compared in lower case (on `a092202`) | `2 failed, 2313 passed`, 05:36:16 | only k. `test_random_logs_get_the_answers_of_the_reference` and `test_a_limit_gives_neither_a_verdict_nor_an_explanation`, on their comparison with the reference; no fixture catches it |
+
+All 19 breaks of the engine, store, job and API, and all 6 of the web, were caught. None was dropped, and no test had to
+be added for one.
 
 ## Accessibility
 
