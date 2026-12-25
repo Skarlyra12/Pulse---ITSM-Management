@@ -1,5 +1,5 @@
 """Conformance check benchmark (Phase 06, T11): five logs of the budgets document through the
-production pipeline, a log at the limit on deviation rows and one step past it, the import of
+production pipeline, two logs at the limit on deviation rows, each also past it, the import of
 models at their limits, the size of one built state and one long alignment. It writes the raw JSON
 and the report; nothing in the report is typed by hand.
 
@@ -96,9 +96,8 @@ NEEDED_GIB_TRIAL = 2.0
 TRIAL_EVENTS = 10_000
 TRIAL_RUNS = 2
 DEVIATION_SECTION = "deviation-rows"
-DEVIATION_STEPS = 10  # steps of a case of its log
-TRIAL_DEVIATION_EVENTS = 100_000  # the trial lowers the limit on deviation rows to this
-DEVIATION_SECONDS = 20  # the onboarding log's, which had the most deviation rows until this one
+DEVIATION_STEPS = 10  # steps of a case of the log with few forms
+TRIAL_DEVIATION_EVENTS = 100_000  # the trial's logs; the limit on deviation rows goes down with it
 DATABASE_PREFIX = "pulse_bench_p06_"
 DATABASE_NAME = re.compile(rf"^{DATABASE_PREFIX}[0-9a-f]{{12}}$")
 LEDGER = "databases.ledger"
@@ -159,8 +158,13 @@ LOGS: dict[str, LogSpec] = {
     "parallel-instant": LogSpec("parallel-instant", "parallel", 100_000, None),
 }
 LONG_LOG = LogSpec("long-alignment", "long", 2 * LONG_STEPS + 1, None)
-# Every step is extra against a model that accepts the empty run, so rows and events are as many.
-DEVIATION_LOG = LogSpec(DEVIATION_SECTION, "optional-absent", EVENTS, None)
+# The two logs whose results stand at the limit on deviation rows; their models are built from
+# the size of each log (_limit_models).
+ROW_LOGS: dict[str, LogSpec] = {
+    "few-forms": LogSpec("rows-few-forms", "few-forms", EVENTS, None),
+    "many-forms": LogSpec("rows-many-forms", "many-forms", EVENTS, None),
+}
+ROW_LOG_NAMES = {"few-forms": "few forms", "many-forms": "many forms"}
 
 
 @dataclass(frozen=True)
@@ -187,6 +191,13 @@ TARGETS: dict[str, Budget] = {
     "parallel-instant": Budget(167, 60, "chosen", "chosen", None, "chosen", "chosen"),
 }
 IMPORT_LINE = 168  # the import's 2 s, and the other request's page target: derived
+# The last table of section 8: the limit on deviation rows. Its line for the refusals states
+# the memory target of both and no time.
+ROW_TARGETS: dict[str, Budget] = {
+    "few-forms": Budget(220, 20, "chosen", "derived", None, "reported", "derived"),
+    "many-forms": Budget(221, 20, "chosen", "derived", None, "reported", UNSTATED),
+}
+ROW_REFUSED_LINE = 222
 
 
 def _say(message: str) -> None:
@@ -480,10 +491,6 @@ def _import_cases(models: Path) -> list[Case]:
 
 
 def _model_body(name: str, models: Path) -> bytes:
-    if name == "optional-absent":  # accepts the empty run
-        return _document({"optional": _activity("Never")}, "Benchmark: optional, never logged")
-    if name == "required-absent":  # one missing step in every case
-        return _document(_activity("Never"), "Benchmark: required, never logged")
     if name == "parallel":
         return _document(_parallel_of(PARALLEL_WIDTH), "Benchmark: 13 parallel")
     if name == "long":
@@ -561,15 +568,66 @@ def _long_alignment_log() -> bytes:
     return _rows_of(rows)
 
 
-def _unmodelled(events: int) -> bytes:
-    """Cases of ten completed steps of one activity that no model here names, each step at an
-    instant of its own."""
+def _timed_rows(cases: list[tuple[str, list[str]]]) -> bytes:
+    """The log of the given cases, every step completed at an instant of its own."""
     start = datetime(2020, 1, 6, tzinfo=UTC)
-    return _rows_of(
-        [
-            (f"DEV-{n // DEVIATION_STEPS:07d}", "Unmodelled", start + timedelta(seconds=n))
-            for n in range(events)
+    rows: list[tuple[str, str, datetime]] = []
+    for case, names in cases:
+        for name in names:
+            rows.append((case, name, start + timedelta(seconds=len(rows))))
+    return _rows_of(rows)
+
+
+def _few_forms(events: int, rows: int) -> bytes:
+    """``rows`` steps of an activity that no model names, in cases of ten: each is one extra
+    step, so one deviation row. The other events are cases of ten steps that conform."""
+    cases = []
+    for prefix, name, total in (("DEV", "Unmodelled", rows), ("FIT", "Known", events - rows)):
+        cases += [
+            (f"{prefix}-{n:07d}", [name] * min(DEVIATION_STEPS, total - n * DEVIATION_STEPS))
+            for n in range(math.ceil(total / DEVIATION_STEPS))
         ]
+    return _timed_rows(cases)
+
+
+def _many_forms_shape(events: int, rows: int) -> tuple[int, int]:
+    """The deviating and the conforming cases of the log with many forms. A deviating case is
+    the first step of the sequence and one step of its own: one extra and all the other steps
+    missing, ``LONG_STEPS`` rows, in a form of its own. A conforming case is the whole sequence.
+    So the rows are the most that stay within ``rows``, and the events are short of ``events``
+    by what is left of a conforming case."""
+    deviating = rows // LONG_STEPS
+    conforming = (events - 2 * deviating) // LONG_STEPS
+    if deviating < 1 or conforming < 1:
+        msg = f"{events:,} events and {rows:,} rows are too few for the log with many forms"
+        raise ValueError(msg)
+    return deviating, conforming
+
+
+def _many_forms(events: int, rows: int) -> bytes:
+    deviating, conforming = _many_forms_shape(events, rows)
+    names = [f"A{n:03d}" for n in range(LONG_STEPS)]
+    cases = [(f"DEV-{n:07d}", [names[0], f"X{n:05d}"]) for n in range(deviating)]
+    cases += [(f"FIT-{n:07d}", names) for n in range(conforming)]
+    return _timed_rows(cases)
+
+
+def _limit_models(shape: str) -> tuple[bytes, bytes]:
+    """The model of a log at the limit, and the one that takes the same log past it."""
+    if shape == "few-forms":  # nothing, or any number of the known step
+        known = {"optional": {"repeat": _activity("Known")}}
+        # one missing step more in every case
+        past = {"sequence": [_activity("Never"), known]}
+        return (
+            _document(known, "Benchmark: any number of known steps"),
+            _document(past, "Benchmark: a step never logged, then known steps"),
+        )
+    names = [_activity(f"A{n:03d}") for n in range(LONG_STEPS)]
+    # The last step replaced: a deviating case has the same rows, a conforming one now has two.
+    ending = [*names[:-1], _activity("Never")]
+    return (
+        _document({"sequence": names}, "Benchmark: long sequence"),
+        _document({"sequence": ending}, "Benchmark: long sequence, another end"),
     )
 
 
@@ -607,15 +665,18 @@ def _cut_to_dates(data: bytes) -> bytes:
     return out.getvalue().encode()
 
 
-def _write_log(spec: LogSpec, events: int, path: Path) -> dict[str, Any]:
-    """Runs in a subprocess, so that the parent stays small."""
+def _write_log(spec: LogSpec, events: int, path: Path, rows: int = 0) -> dict[str, Any]:
+    """Runs in a subprocess, so that the parent stays small. ``rows`` is for the logs at the
+    limit on deviation rows."""
     seed = events
     if spec.scenario == "parallel-instant":
         data = _parallel_instant(events, seed)
     elif spec.scenario == "long-alignment":
         data = _long_alignment_log()
-    elif spec.scenario == DEVIATION_SECTION:
-        data = _unmodelled(events)
+    elif spec.scenario == "rows-few-forms":
+        data = _few_forms(events, rows)
+    elif spec.scenario == "rows-many-forms":
+        data = _many_forms(events, rows)
     else:
         data = _synthetic(spec, events, seed)
         if spec.dates_only:
@@ -678,7 +739,8 @@ def _run_child(request: dict[str, Any]) -> dict[str, Any]:
         _watch_memory(request["memory_limit_mib"])
     kind = request["kind"]
     if kind == "log":
-        return _write_log(LogSpec(**request["spec"]), request["events"], Path(request["path"]))
+        spec, path = LogSpec(**request["spec"]), Path(request["path"])
+        return _write_log(spec, request["events"], path, request.get("rows", 0))
     if kind == "import":
         return _engine_import(Path(request["path"]).read_bytes())
     if kind == "attempt":
@@ -1777,25 +1839,26 @@ def _refused_attempt(
     }
 
 
-def _measure_deviation_rows(
-    work: Path, models: Path, events: int, lowered: bool, runs: int
+def _measure_rows_log(
+    shape: str, work: Path, events: int, limit: int, lowered: bool, runs: int
 ) -> dict[str, Any]:
-    """A log whose result has as many deviation rows as it has events, and the same log against
-    a model that adds one missing step to every case. ``lowered``: the limit is set to the size
-    of the log, which the trial does; else the limit is the setting in effect."""
-    source = work / f"log-{DEVIATION_SECTION}-{events}.csv"
-    extra = {"max_deviation_rows": events} if lowered else {}
-    _say(f"{DEVIATION_SECTION}: generating {events} events")
-    log = _child(
-        {"kind": "log", "spec": asdict(DEVIATION_LOG), "events": events, "path": str(source)}
-    )
+    """One log whose result stands at the limit on deviation rows, and the same dataset against
+    a second model that takes it past the limit. ``lowered``: the attempts are given ``limit``,
+    which the trial does; else they run with the setting in effect, which ``limit`` is."""
+    spec = ROW_LOGS[shape]
+    source = work / f"log-{spec.scenario}-{events}.csv"
+    extra = {"max_deviation_rows": limit} if lowered else {}
+    expected = limit
+    if shape == "many-forms":
+        expected = _many_forms_shape(events, limit)[0] * LONG_STEPS
+    _say(f"{spec.scenario}: generating {events} events")
+    request = {"kind": "log", "spec": asdict(spec), "events": events, "path": str(source)}
+    log = _child({**request, "rows": limit})
     try:
         with _throwaway(work) as (database, url):
-            _say(f"{DEVIATION_SECTION}: database {database}; importing")
-            limit = events if lowered else _settings(url, work).conformance_max_deviation_rows
+            _say(f"{spec.scenario}: database {database}; importing")
             dataset_id = _import_log(url, work, source, dates_only=False)
-            accepting = _import_model(url, work, _model_body(DEVIATION_LOG.model, models))
-            refusing = _import_model(url, work, _model_body("required-absent", models))
+            accepting, refusing = (_import_model(url, work, body) for body in _limit_models(shape))
             ids = (dataset_id, accepting)
             series = [_series(url, work, ids, runs, "series 1", extra)]
             if _unstable(series[0]):
@@ -1810,8 +1873,7 @@ def _measure_deviation_rows(
             ]
             return {
                 "log": log,
-                "limit": limit,
-                "lowered": lowered,
+                "expected_rows": expected,
                 "accepted": accepted,
                 "refused": refused,
             }
@@ -1819,7 +1881,43 @@ def _measure_deviation_rows(
         source.unlink(missing_ok=True)
 
 
+def _measure_deviation_rows(work: Path, trial: bool, runs: int) -> dict[str, Any]:
+    """Both logs at the limit on deviation rows, with as many events as the event limit and the
+    limit on rows as set. The trial takes fewer events and lowers the limit in proportion. A
+    log that fails is recorded and the other still runs."""
+    settings = _settings(_admin_address(), work)
+    events = settings.conformance_max_events
+    limit = settings.conformance_max_deviation_rows
+    if trial:
+        events, limit = TRIAL_DEVIATION_EVENTS, limit * TRIAL_DEVIATION_EVENTS // events
+    logs: dict[str, Any] = {}
+
+    def measure(shape: str) -> dict[str, Any]:
+        _require_space(work, NEEDED_GIB_TRIAL if trial else NEEDED_GIB_PER_LOG)
+        return _measure_rows_log(shape, work, events, limit, trial, runs)
+
+    for shape in ROW_LOGS:
+        _guarded(logs, shape, lambda: measure(shape))  # noqa: B023  # called at once
+    return {"events": events, "limit": limit, "lowered": trial, "logs": logs}
+
+
+def _rows_logs(found: dict[str, Any]) -> list[tuple[str, dict[str, Any]]]:
+    """The logs of the section that were measured."""
+    return [(shape, log) for shape, log in found["logs"].items() if not _failed(log)]
+
+
 def _deviation_problems(found: dict[str, Any]) -> list[str]:
+    problems = [
+        f"{ROW_LOG_NAMES[shape]}: {log['error']}"
+        for shape, log in found["logs"].items()
+        if _failed(log)
+    ]
+    for shape, log in _rows_logs(found):
+        problems += [f"{ROW_LOG_NAMES[shape]}: {problem}" for problem in _rows_problems(log)]
+    return problems
+
+
+def _rows_problems(found: dict[str, Any]) -> list[str]:
     accepted = found["accepted"]
     problems = []
     if not accepted["checksums_equal"]:
@@ -1830,9 +1928,9 @@ def _deviation_problems(found: dict[str, Any]) -> list[str]:
         if page["status"] != 200
     ]
     rows = accepted["storage"]["rows"]["conformance_deviation"]
-    if rows != found["limit"]:
+    if rows != found["expected_rows"]:
         problems.append(
-            f"the accepted result has {rows:,} deviation rows, not the limit {found['limit']:,}"
+            f"the accepted result has {rows:,} deviation rows, not {found['expected_rows']:,}"
         )
     for number, run in enumerate(found["refused"], 1):
         got = (run["outcome"], run["error"], run["attempts"])
@@ -2185,60 +2283,66 @@ def _not_at_size(target: Target) -> Target:
     return Target(**{**asdict(target), "status": "not measured at size", "proposed": ""})
 
 
+def _at_size(found: dict[str, Any]) -> bool:
+    """The section ran at its full size: the trial did not lower it, and the event limit in
+    effect is not below the size that the targets are for."""
+    return not found["lowered"] and found["events"] >= EVENTS
+
+
 def _deviation_targets(found: dict[str, Any]) -> list[Target]:
-    accepted = found["accepted"]
-    firsts = {k: v["median"] for k, v in accepted["pages_ms"].items() if k.endswith(".first")}
-    slowest = max(firsts, key=lambda k: firsts[k])
-    end = accepted["stages_ms"]["end_to_end_ms"]["median"] / 1000
-    what = "deviation rows at the limit"
-    targets = [
-        _judge(
-            "Check, end to end",
-            what,
-            round(end, 2),
-            DEVIATION_SECONDS,
-            "s",
-            "chosen",
-            "time",
-        ),
-        _judge(
-            "Peak memory",
-            what,
-            round(accepted["peak_rss_mib_highest"] / 1024, 3),
-            1.0,
-            "GiB",
-            UNSTATED,
-            "memory",
-        ),
-        _judge(
-            "Peak memory of the refused check",
-            what,
-            round(max(run["peak_rss_mib"] for run in found["refused"]) / 1024, 3),
-            1.0,
-            "GiB",
-            UNSTATED,
-            "memory",
-        ),
-        _judge(
-            f"First page of each list, slowest: {slowest}",
-            what,
-            firsts[slowest],
-            100,
-            "ms",
-            UNSTATED,
-            "time",
-        ),
-        Target(
-            "One checksum in every run",
-            what,
-            "1",
-            str(len(accepted["checksums"])),
-            "met" if accepted["checksums_equal"] else "material",
-        ),
-    ]
-    if found["log"]["events"] >= DEVIATION_LOG.events:
-        return targets
-    return [_not_at_size(target) for target in targets]
+    targets: list[Target] = []
+    for shape, log in _rows_logs(found):
+        budget = ROW_TARGETS[shape]
+        accepted = log["accepted"]
+        firsts = {k: v["median"] for k, v in accepted["pages_ms"].items() if k.endswith(".first")}
+        slowest = max(firsts, key=lambda k: firsts[k])
+        end = accepted["stages_ms"]["end_to_end_ms"]["median"] / 1000
+        peaks = (
+            ("Peak memory", accepted["peak_rss_mib_highest"]),
+            ("Peak memory of the refused check", max(r["peak_rss_mib"] for r in log["refused"])),
+        )
+        what = f"deviation rows, {ROW_LOG_NAMES[shape]}"
+        rows = [
+            _judge(
+                "Check, end to end",
+                what,
+                round(end, 2),
+                budget.seconds,
+                "s",
+                budget.time_origin,
+                "time",
+            ),
+            *(
+                _judge(
+                    measure,
+                    what,
+                    round(mib / 1024, 3),
+                    1.0,
+                    "GiB",
+                    budget.memory_origin,
+                    "memory",
+                )
+                for measure, mib in peaks
+            ),
+            _judge(
+                f"First page of each list, slowest: {slowest}",
+                what,
+                firsts[slowest],
+                100,
+                "ms",
+                budget.pages_origin,
+                "time",
+            ),
+            Target(
+                "One checksum in every run",
+                what,
+                "1",
+                str(len(accepted["checksums"])),
+                "met" if accepted["checksums_equal"] else "material",
+            ),
+        ]
+        targets += rows if _at_size(found) else [_not_at_size(target) for target in rows]
+    return targets
 
 
 def _targets(sections: dict[str, Any]) -> list[Target]:
@@ -2267,13 +2371,24 @@ def _material(raw: dict[str, Any]) -> list[Target]:
             for t in _targets(sections)
             if t.status == "material"
         ]
-    for name in [*LOGS, DEVIATION_SECTION]:
-        key = DEVIATION_SECTION if name == DEVIATION_SECTION else f"log:{name}"
-        measured = [
-            found.get("accepted", found)  # the deviation section keeps its checksums there
-            for sections in (raw["sections"], *earlier)
-            if (found := sections.get(key)) and not _failed(found)
+    everything = (raw["sections"], *earlier)
+    by_name = {
+        name: [
+            found
+            for sections in everything
+            if (found := sections.get(f"log:{name}")) and not _failed(found)
         ]
+        for name in LOGS
+    }
+    for shape in ROW_LOGS:  # the section on deviation rows keeps its checksums one level down
+        by_name[ROW_LOG_NAMES[shape]] = [
+            log["accepted"]
+            for sections in everything
+            if (found := sections.get(DEVIATION_SECTION)) and not _failed(found)
+            for name, log in _rows_logs(found)
+            if name == shape
+        ]
+    for name, measured in by_name.items():
         checksums = {checksum for found in measured for checksum in found["checksums"]}
         if len(measured) > 1 and len(checksums) > 1:
             count = str(len(checksums))
@@ -2406,23 +2521,38 @@ def _run_tables(found: dict[str, Any]) -> list[str]:
 
 
 def _rows_at_limit_report(found: dict[str, Any]) -> list[str]:
-    log, accepted = found["log"], found["accepted"]
-    result = accepted["result"]
-    runs = accepted["series"][-1]["runs"]
     limit = f"{found['limit']:,}" + (" (lowered for the trial)" if found["lowered"] else "")
-    checksums = ", ".join(c[:12] for c in accepted["checksums"])
     lines = [
         "## Deviation rows at the limit",
         "",
-        f"{log['events']:,} events, one completed step each of an activity that no model here"
-        f" names, at instants of their own, in cases of {DEVIATION_STEPS} steps. SHA-256"
-        f" `{log['sha256']}`. Limit on deviation rows: {limit}.",
+        f"Limit on deviation rows: {limit}. Event limit: {found['events']:,}. Each step of both"
+        " logs is completed at an instant of its own. The log with few forms: cases of"
+        f" {DEVIATION_STEPS} steps of an activity that the model does not name, each step an extra"
+        " one, and cases that conform. The log with many forms: cases of two steps, the first of a"
+        f" sequence of {LONG_STEPS} and one of their own, each a form of its own with"
+        f" {LONG_STEPS} deviation rows, and cases that run the whole sequence.",
         "",
-        f"**At the limit, against a model that accepts the empty run:** completed in {len(runs)}"
-        f" of {len(runs)} runs of the series that counts; deviation rows"
-        f" {accepted['storage']['rows']['conformance_deviation']:,}; cases {result['cases']:,},"
-        f" forms {result['forms']:,}. Checksums: {checksums};"
-        f" equal: {accepted['checksums_equal']}. Series: {accepted['series_count']}.",
+    ]
+    for shape, log in _rows_logs(found):
+        lines += _rows_log_report(shape, log)
+    return lines
+
+
+def _rows_log_report(shape: str, found: dict[str, Any]) -> list[str]:
+    log, accepted = found["log"], found["accepted"]
+    result = accepted["result"]
+    runs = accepted["series"][-1]["runs"]
+    checksums = ", ".join(c[:12] for c in accepted["checksums"])
+    lines = [
+        f"### Log with {ROW_LOG_NAMES[shape]}",
+        "",
+        f"Events {log['events']:,}; cases {result['cases']:,}; forms {result['forms']:,};"
+        f" deviation rows {accepted['storage']['rows']['conformance_deviation']:,}. SHA-256"
+        f" `{log['sha256']}`.",
+        "",
+        f"**At the limit:** completed in {len(runs)} of {len(runs)} runs of the series that"
+        f" counts. Checksums: {checksums}; equal: {accepted['checksums_equal']}. Series:"
+        f" {accepted['series_count']}.",
         "",
     ]
     lines += _run_tables(accepted)
@@ -2431,9 +2561,9 @@ def _rows_at_limit_report(found: dict[str, Any]) -> list[str]:
     lines += _page_report(accepted)
     lines += _plan_report(accepted)
     lines += [
-        "**One step past the limit, against a model that requires an activity that the log does"
-        f" not have** (one missing step more in each of the {result['cases']:,} cases). Time to"
-        " failure: the request and the attempt, without the queue and the start of the process.",
+        "**Past the limit, the same dataset against a second model**, which adds deviating steps."
+        " Time to failure: the request and the attempt, without the queue and the start of the"
+        " process.",
         "",
     ]
     lines += _table(
@@ -2833,36 +2963,43 @@ def _log_statements(
 def _row_limit_statement(
     sections: dict[str, Any], environments: list[dict[str, Any]]
 ) -> list[str]:
-    label = "CONFORMANCE_MAX_DEVIATION_ROWS 1,000,000"
+    name = "conformance_max_deviation_rows"
+    listed = [e.get("settings", {}) for e in environments]
+    in_effect = [settings[name]["value"] for settings in listed if name in settings]
+    label = " ".join([name.upper(), *(f"{value:,}" for value in in_effect[:1])])
     found = sections.get(DEVIATION_SECTION)
     if not found or _failed(found):
         state = "failed" if found else "did not run"
         return [label, "nothing", f"not measured: the section {state}"]
-    accepted, refused = found["accepted"], found["refused"]
-    peak = accepted["peak_rss_mib_highest"]
-    peak_refused = max(run["peak_rss_mib"] for run in refused)
-    ends = sorted({f"{run['outcome']} ({run['error']})" for run in refused})
-    seconds = statistics.median(run["to_failure_ms"] for run in refused) / 1000
-    measured = (
-        f"at the limit: {accepted['storage']['rows']['conformance_deviation']:,} rows, check"
-        f" {accepted['stages_ms']['end_to_end_ms']['median'] / 1000:.2f} s, peak {peak} MiB; past"
-        f" it: {', '.join(ends)}, {seconds:.2f} s to the failure, peak {peak_refused} MiB"
-    )
-    events = found["log"]["events"]
-    if max(peak, peak_refused) > 1024:
+    measured: list[str] = []
+    peaks: list[float] = []
+    for shape, log in _rows_logs(found):
+        accepted, refused = log["accepted"], log["refused"]
+        peak = accepted["peak_rss_mib_highest"]
+        peak_refused = max(run["peak_rss_mib"] for run in refused)
+        peaks += [peak, peak_refused]
+        ends = sorted({f"{run['outcome']} ({run['error']})" for run in refused})
+        seconds = statistics.median(run["to_failure_ms"] for run in refused) / 1000
+        measured.append(
+            f"{ROW_LOG_NAMES[shape]}, at the limit:"
+            f" {accepted['storage']['rows']['conformance_deviation']:,} rows, check"
+            f" {accepted['stages_ms']['end_to_end_ms']['median'] / 1000:.2f} s, peak {peak} MiB;"
+            f" past it: {', '.join(ends)}, {seconds:.2f} s to the failure, peak {peak_refused} MiB"
+        )
+    if any(peak > 1024 for peak in peaks):
         verdict = "not confirmed: a peak above 1.0 GiB"
     elif _deviation_problems(found):
         verdict = "not confirmed: see the problems of this run"
-    elif _changed(environments, "conformance_max_deviation_rows"):
+    elif _changed(environments, name):
         verdict = "not measured: the setting differs from its default"
-    elif events < DEVIATION_LOG.events:
+    elif not _at_size(found):
         verdict = (
-            f"not measured at the limit: ran with {events:,} events and a limit of"
-            f" {found['limit']:,}, not {DEVIATION_LOG.events:,}"
+            f"not measured at the limit: ran with {found['events']:,} events and a limit of"
+            f" {found['limit']:,}"
         )
     else:
-        verdict = "confirmed for this log"
-    return [label, measured, verdict]
+        verdict = "confirmed for these two logs"
+    return [label, "<br>".join(measured) or "nothing", verdict]
 
 
 def _attempts(sections: dict[str, Any]) -> list[dict[str, Any]]:
@@ -2876,7 +3013,12 @@ def _attempts(sections: dict[str, Any]) -> list[dict[str, Any]]:
     ]
     rows = sections.get(DEVIATION_SECTION)
     if rows and not _failed(rows):
-        runs += [run for series in rows["accepted"]["series"] for run in series["runs"]]
+        runs += [
+            run
+            for _shape, log in _rows_logs(rows)
+            for series in log["accepted"]["series"]
+            for run in series["runs"]
+        ]
     long = sections.get("long-alignment")
     if long and not _failed(long):
         runs.append(long["as_built"])
@@ -2986,7 +3128,12 @@ def _report(raw: dict[str, Any]) -> str:
         ]
     lines += ["## Targets", "", PROPOSAL_RULE, ""]
     lines += _table(header, [list(astuple(t)) for t in targets])
-    lines += [f"Origins of the targets, from the table of section 5 of `{BUDGETS}`:", ""]
+    lines += [
+        f"Origins of the targets, from the table of section 5 of `{BUDGETS}` and, for the logs at"
+        " the limit on deviation rows, from the last table of its section 8:",
+        "",
+    ]
+    origins = {**TARGETS, **{f"rows, {ROW_LOG_NAMES[k]}": b for k, b in ROW_TARGETS.items()}}
     lines += _table(
         ["Log", "Line", "Time", "Memory", "Storage", "First pages"],
         [
@@ -2998,10 +3145,13 @@ def _report(raw: dict[str, Any]) -> str:
                 b.stored_origin if b.stored_mb is not None else "reported, no target",
                 b.pages_origin,
             ]
-            for name, b in TARGETS.items()
+            for name, b in origins.items()
         ],
     )
     lines += [
+        f"The refusals past the limit on deviation rows: the memory target (line"
+        f" {ROW_REFUSED_LINE}); the time to the refusal is reported.",
+        "",
         f"The import's 2 s and the other request's page target: derived (line {IMPORT_LINE}).",
         "",
         "## Limits and budgets",
@@ -3162,8 +3312,8 @@ NOT_EXERCISED = (
     " forced, for itsm-changes)",
     "the time and memory limits of a state size",
     "lists behind a budget that 10,000 events do not reach (they are asked for and answer empty)",
-    f"the deviation rows at 1,000,000 (the trial runs that section with {TRIAL_DEVIATION_EVENTS:,}"
-    " events and the limit lowered to as many)",
+    "the deviation rows at the limit as set (the trial runs that section with"
+    f" {TRIAL_DEVIATION_EVENTS:,} events and the limit lowered in proportion)",
     "--only, a failed section, a page stopped by the statement timeout, --drop-leftovers with a"
     " database left over",
     "three runs for each state size",
@@ -3223,16 +3373,11 @@ def _measure(args: argparse.Namespace, chosen: list[str], work: Path, models: Pa
         repeat = args.trial and name == "itsm-changes"
         return _measure_log(name, LOGS[name], events, work, models, runs, repeat)
 
-    def deviation_rows() -> Any:
-        _require_space(work, NEEDED_GIB_TRIAL if args.trial else NEEDED_GIB_PER_LOG)
-        events = TRIAL_DEVIATION_EVENTS if args.trial else DEVIATION_LOG.events
-        return _measure_deviation_rows(work, models, events, args.trial, runs)
-
     for key in chosen:
         if key.startswith("log:"):
             _guarded(sections, key, lambda: log(key[4:]))  # noqa: B023  # called at once
         elif key == DEVIATION_SECTION:
-            _guarded(sections, key, deviation_rows)
+            _guarded(sections, key, lambda: _measure_deviation_rows(work, args.trial, runs))
         elif key == "import":
             import_runs = TRIAL_RUNS if args.trial else RUNS
             _guarded(
@@ -3352,13 +3497,17 @@ def _dispatch(args: argparse.Namespace) -> int:
     if args.documents:
         return _write_documents(args.documents, args.models)
     if args.generate_only:
-        others = {DEVIATION_SECTION: DEVIATION_LOG, "long-alignment": LONG_LOG}
-        for name, spec in {**LOGS, **others}.items():
+        at_limit = {spec.scenario: spec for spec in ROW_LOGS.values()}
+        for name, spec in {**LOGS, **at_limit, "long-alignment": LONG_LOG}.items():
             events = spec.events if args.events is None else min(args.events, spec.events)
             if spec is LONG_LOG:
                 events = spec.events
+            if name in at_limit:  # smaller than this, no case of the whole sequence fits
+                events = max(events, 10 * LONG_STEPS)
             path = args.work / f"log-{name}-{events}.csv"
-            found = _write_log(spec, events, path)
+            # No settings are read here: the rows are half the events, the proportion of the
+            # two limits' defaults.
+            found = _write_log(spec, events, path, events // 2 if name in at_limit else 0)
             sys.stdout.write(f"{name}: {json.dumps(found)}\n")
         return 0
     return _run(args)
