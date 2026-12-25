@@ -2205,8 +2205,23 @@ export interface components {
             conforming: number;
             /** Deviating */
             deviating: number;
+            /**
+             * Deviating May Be Incomplete
+             * @description Deviating cases that may only be incomplete. The other deviating cases cannot be completed.
+             */
+            deviating_may_be_incomplete: number;
             /** Undetermined */
             undetermined: number;
+            /**
+             * Undetermined Order
+             * @description Undetermined cases whose verdict depends on an order that the log does not say.
+             */
+            undetermined_order: number;
+            /**
+             * Undetermined Limit
+             * @description Undetermined cases that were not checked, by the limit for one form or for the whole result.
+             */
+            undetermined_limit: number;
             /**
              * Created At
              * Format: date-time
@@ -2301,8 +2316,23 @@ export interface components {
             conforming: number;
             /** Deviating */
             deviating: number;
+            /**
+             * Deviating May Be Incomplete
+             * @description Deviating cases that may only be incomplete. The other deviating cases cannot be completed.
+             */
+            deviating_may_be_incomplete: number;
             /** Undetermined */
             undetermined: number;
+            /**
+             * Undetermined Order
+             * @description Undetermined cases whose verdict depends on an order that the log does not say.
+             */
+            undetermined_order: number;
+            /**
+             * Undetermined Limit
+             * @description Undetermined cases that were not checked, by the limit for one form or for the whole result.
+             */
+            undetermined_limit: number;
             /**
              * Created At
              * Format: date-time
