@@ -8,10 +8,10 @@ product code.
 
 | Gate | Command | Commit | Result | Evidence line, time |
 | --- | --- | --- | --- | --- |
-| make check | `make check`, alone | | not run yet | waits for the gate turn |
+| make check | `make check`, alone | `2840663` | passed (exit 0) | `Contracts: 17 kept, 0 broken`; mypy clean; web `551 passed (551)`; API `2315 passed in 1198.99s`; contracts without difference; notices passed; started 22:08:47. Two earlier runs failed on T14's own new test file (`a02380b`: lint; `e546689`: mypy), both fixed |
 | Web tests | `make test-web`, alone | `40b6e4e` | passed (exit 0) | `551 passed (551)` in 35 files; 21:13:38, 7.25 s |
 | Unit tests, lint, types on their own | `make test-unit`, `make lint`, `make typecheck` | `2044ee7` | not run | in this worktree the sandbox cannot read the virtualenv's interpreter; `make check` covers the same steps |
-| Contracts, notices, migrations on throwaway databases | in `make check` | | not run yet | waits for the gate turn |
+| Contracts, notices, migrations on throwaway databases | in `make check` | `2840663` | passed | as the row above |
 | Migration rehearsals | `make migration-rehearsal` | | not run by T14 | asks the owner; it belongs to T9 and T10a, see their handoffs |
 | End to end | `make e2e` | | not run | part B: the shared database has no tables of this phase |
 | Benchmark (AC-16) | the benchmark script, in the owner's terminal | | not run | the owner has not run it |
@@ -20,7 +20,7 @@ product code.
 ## Acceptance criteria
 
 API tests are in `apps/api/tests/`, web tests in `apps/web/src/`. "In `make check`" means the result is that of the gate
-above, which has not run yet on T14's commit.
+above: passed on `2840663`.
 
 | Criterion | Test | Result |
 | --- | --- | --- |
@@ -70,7 +70,31 @@ committed.
 
 ### Engine, store, job and API
 
-Not run yet: they wait for the gate turn.
+One `make test` for each break, on `2840663`. The time is the start of the run. Each run ended with exit 2 and the line
+below; "c." is `test_conformance.py`, "l." `test_conformance_lists.py`, "e." `unit/test_conformance_engine.py`, "k."
+`unit/test_conformance_checks.py`, "m." `test_conformance_models.py`.
+
+| Break | Edit | Result line, start | Caught by (examples) |
+| --- | --- | --- | --- |
+| "Every order" read as "some order" | `verdicts.py`: `if all(ends)` becomes `if any(ends)` | `79 failed, 2236 passed`, 22:29:24 | k. `test_a_wrong_reading_would_be_found[every order read as some order]`, c. `test_a_noisy_log_has_the_counts_of_its_hand_verdicts[itsm-noisy]` |
+| The mark lost | `verdicts.py`: `may_be_incomplete=False` | `72 failed, 2243 passed`, 22:49:03 | k. `test_the_noisy_logs_get_the_hand_verdicts[itsm]`, l. `test_the_listed_cases_of_a_noisy_log_are_those_of_its_hand_verdicts[itsm-noisy]` |
+| The order of kinds in the canonical alignment: missing before extra | `alignment.py`, `_onward`: the two loops swapped | `72 failed, 2243 passed`, 23:08:20 | k. `test_a_wrong_reading_would_be_found[missing before extra]` |
+| Boundary of the pairs of a check | `verdicts.py`, `_Pairs.count`: `<=` becomes `<` | `32 failed, 2283 passed`, 23:27:54 | e. `test_a_check_is_completed_at_its_pairs_and_not_one_below` |
+| Boundary of the scope of a limit | `result.py`: `check_per_form <= left` becomes `<` | `24 failed, 2291 passed`, 23:47:24 | c. `test_what_the_budgets_used_is_what_the_stored_forms_took`, reconciliation `test_every_number_holds_at_a_budget_that_leaves_forms_and_cases_out` |
+| Boundary of the alignment budget of a form | `result.py`: `size > alignment_per_form` becomes `>=` | `35 failed, 2280 passed`, 00:06:18 (12-25) | k. `test_a_budget_one_pair_or_one_point_off_is_found`, c. fixture `deviating-unlisted` |
+| Boundary of the alignment budget of a result | `result.py`: `size > left` becomes `>=` | `18 failed, 2297 passed`, 00:26:34 | k. `test_a_budget_one_pair_or_one_point_off_is_found`, c. fixture `budget-two-orders` |
+| The stop at the result budget | `result.py`: `stopped = False` | `28 failed, 2287 passed`, 00:45:50 | e. `test_each_invariant_fails_on_a_corrupted_result[result early]`, c. fixture `budget-parallel` |
+| Population of alignment fitness | `result.py`: conforming forms left out | `300 failed, 1995 passed, 20 errors`, 01:05:04 | e. `test_a_log_fixture_gives_every_expected_value`, reconciliation; the product's own invariant also refuses the result |
+| Population of case fitness | `schemas.py`: undetermined cases counted as decided | `20 failed, 2295 passed`, 01:21:50 | c. fixtures and recorded answers, l. `test_every_number_of_a_result_is_the_length_of_its_list[noisy]` |
+| A refusal rule | `model.py`: an optional block has no empty run | `18 failed, 2297 passed`, 01:41:07 | `unit/test_conformance_model.py::test_a_refused_fixture_is_refused_with_its_answer[refused-empty-repetition]` |
+| An undetermined case counted as conforming in a total | `schemas.py`, the summary of a result | `17 failed, 2298 passed`, 02:01:24 | c. `test_a_fixture_is_stored_and_answered_as_it_was_computed_by_hand` |
+| The mark taken from one order | `verdicts.py`: the mark of the sorted order alone (the engine reads forms, so it has no written order to take) | `19 failed, 2296 passed`, 02:20:48 | k. `test_the_noisy_logs_get_the_hand_verdicts[itsm]`, e. `test_the_checksums_are_pinned` |
+| A limit that gives a verdict | `verdicts.py`: at the limit, the verdict of one order | `59 failed, 2256 passed`, 02:40:44 | k. `test_a_limit_gives_neither_a_verdict_nor_an_explanation`, l. `test_a_form_without_an_alignment_says_why[limit]` |
+| A refusal that repeats a submitted value | `model.py`: the unknown kind of a block in the position | `10 failed, 2305 passed`, 02:59:36 | `unit/test_conformance_model.py::test_no_answer_holds_a_submitted_value`, m. `test_no_refusal_and_no_log_line_holds_a_submitted_value` |
+| A cursor accepted with another parameter | `api.py`: `in_log` left out of the scope of the activities | `2 failed, 2313 passed`, 03:19:50 | l. `test_a_cursor_holds_only_for_the_value_of_every_parameter_it_was_issued_with` |
+| A result deleted during a read answers 200 | `service.py`, `_reading`: the last look-up left out | `9 failed, 2306 passed`, 03:40:20 | l. `test_a_result_deleted_between_the_statements_of_a_read_is_not_found`, all nine lists |
+| Extra and missing exchanged | `result.py`, `KIND_NAMES` | not run yet | |
+| The collation of the canonical order | `alignment.py`, `_Points` | not run yet | |
 
 ## Accessibility
 
@@ -79,3 +103,9 @@ Not run: part B.
 ## Findings
 
 No product defect found so far.
+
+One test that this phase did not touch failed once (TB-28): `components/variants/Comparison.test.tsx`, "reports rows that
+did not load as a failure, never as an empty list" (`expected '' to be 'The variants could not be loaded: Query
+timeout'`), in the web half of the `make test` started at 03:39:58 on 2026-12-25 with a break in `service.py`, which the
+web tests do not read. `1 failed | 550 passed (551)`; it passed in the other runs. The whole output is in the worktree at
+`dist/tb28-variants-comparison-0339.output` (not committed).
