@@ -226,7 +226,11 @@ the verdict of a case.
   *deviating* when none is, *undetermined* otherwise, with its reason: `order` when some
   orders are runs and others are not, `limit` when the check was not completed. A
   deviating case *may be incomplete* when some admissible order is the beginning of a run.
-  A case without a step is not assessed.
+  A case without a step is not assessed. The pages write "Conforming"; "Deviating, may be
+  incomplete" or "Deviating, cannot be completed" (no admissible order is the beginning of
+  a run); "Undetermined, order not recorded"; "Undetermined, not checked: limit for one
+  form" or "limit for all checks"; and "Not assessed". Deviations that are not listed are
+  written "not listed: limit for one explanation" or "limit for all explanations".
 
 **Alignment**
 : A list of moves that pairs the steps of a case with a run: *synchronous* (both agree),
@@ -235,12 +239,18 @@ the verdict of a case.
   deviating case Pulse keeps the canonical alignment of least cost over every admissible
   order; its extra and missing moves are the case's *deviations*. A form too large for the
   alignment budget keeps its verdict and has no alignment: its deviations are *not listed*.
+  An alignment is one explanation with the fewest changes; another can be equally short. A
+  deviation shows a difference between the record and the model, not that the work went
+  wrong: a step can happen without being recorded.
 
 **Fitness**
 : *Case fitness* is the conforming cases divided by the conforming and deviating cases.
   *Alignment fitness* is one minus the sum of the costs divided by the sum of the worst
   costs, a case's worst cost being its steps plus the shortest run of the model.
-  Undetermined cases are in neither figure and are counted beside both.
+  Undetermined cases are in neither figure and are counted beside both. The possible range
+  of conforming cases, counting every undetermined case either way, is C to C plus U of S
+  cases with a step (C conforming, U undetermined). It is a second statement beside the
+  case fitness, never one number with it (owner, G1).
 
 **Token-based replay**
 : Replaying each trace on a Petri net, counting produced, consumed, missing and
