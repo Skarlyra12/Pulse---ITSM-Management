@@ -193,3 +193,20 @@ case. How many deviation rows a noisy log makes is not measured; the benchmark r
 - **Any ceiling.** Every ceiling in sections 2 to 4 bounds a setting and is chosen; none was run.
 - A canonical alignment near its size: the largest one measured took 122,880 nodes.
 - Two attempts at once in one worker, concurrent reads, and a request during an import.
+
+## 8. The limit on deviation rows (ADR-0046, amendment of 2026-12-25)
+
+Decided by the owner at the G2 fix round. It is a limit of a check, as those of section 3, and not a budget: it is
+not part of a result's identity, and changing it names no new result.
+
+| Setting | Initial | Ceiling | Origin | Beyond it |
+| --- | --- | --- | --- | --- |
+| `PULSE_CONFORMANCE_MAX_DEVIATION_ROWS` | 1,000,000 | 10,000,000 | Derived from a [measurement](evidence/g2-deviation-rows.txt): 1,000,000 rows of one form add about 225 MiB to a peak, which with the 727.0 MiB of section 3 gives about 950 MiB, under the target of 1.0 GiB; 2,000,000 would give about 1,070 MiB. The ceiling is chosen; at it the rows alone peaked at 1,321 MiB, with 11.7 s for the checksum | The check fails in the worker (`too_many_deviations`) at its first attempt, before a row is built, and stores nothing. It is not tried again. Exactly the limit is accepted |
+
+- The rows of a result are the sum, over the deviating forms that were aligned, of the extra and missing moves of
+  the alignment times the cases of the form.
+- **Not covered by that measurement:** many forms of one case each. In a working measurement of the change, two
+  runs on the development machine, 999,999 rows from 1,001 forms added about 450 MiB before publication, where
+  999,996 rows from one form added about 170 MiB. With 727.0 MiB that would be about 1,175 MiB. Both sums are upper
+  estimates, because the events are released before the alignments. The benchmark confirms the value on whole
+  attempts, or reports that it must change.

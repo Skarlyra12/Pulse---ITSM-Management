@@ -146,8 +146,8 @@ Seven, in two additive migrations: the model (ADR-0044), then the results.
 - A case row names its case, whose events are its provenance, as in ADR-0040. A deviation row names events by source
   position, which with the dataset identifies an event (ADR-0014).
 - The deviation table has one row per extra or missing step of each deviating case whose alignment was computed. Its
-  size grows with the deviating cases and is measured in the benchmark; nothing bounds it but the event limit and the
-  alignment budget (corrected under "Made exact during implementation": the alignment budget does not bound it).
+  size grows with the deviating cases and is measured in the benchmark. The event limit and the alignment budgets do
+  not bound it (see "Made exact during implementation"); the limit on deviation rows does (amendment of 2026-12-25).
 - **The `place` of a deviation row** is the place of its move among *all* moves of the form's canonical alignment,
   synchronous ones included, counted from 1. So the rows of a case are in the order of the alignment, with gaps where
   moves are synchronous.
@@ -165,6 +165,7 @@ for a check is a write and is refused by the write guard; visitors read prepared
 | Limit | Initial value | Beyond it |
 | --- | --- | --- |
 | Events of the dataset (`PULSE_CONFORMANCE_MAX_EVENTS`) | 1,000,000 | Refused when requested (`dataset-too-large`) and by the worker (`too_many_events`) |
+| Deviation rows of the result (`PULSE_CONFORMANCE_MAX_DEVIATION_ROWS`; amendment of 2026-12-25) | 1,000,000 | The check fails in the worker (`too_many_deviations`) before a row is built, and stores nothing |
 | Lease and attempts | 600 s and 3 | As for analytics and variants |
 | Pairs of one check, and of all checks of a result | 100,000 and 10,000,000 | `undetermined`, reason `limit`, with the scope |
 | Size of one alignment, and of all alignments of a result | 1,000,000 and 20,000,000 | Deviations not listed, with the scope |
@@ -195,7 +196,7 @@ holds the half for the import. Every control is planned and none exists yet.
 
 | STRIDE | Threat | Control |
 | --- | --- | --- |
-| D | A large dataset, a model with many states or many steps at one instant exhaust a worker | The event limit at the request and in the worker; the four budgets with their ceilings; the lease renewed also inside one form; bounded attempts and stable failure codes |
+| D | A large dataset, a model with many states or many steps at one instant exhaust a worker | The event limit at the request and in the worker; the four budgets with their ceilings; the limit on deviation rows, counted before a row is built (amendment of 2026-12-25); the lease renewed also inside one form; bounded attempts and stable failure codes |
 | D | Many distinct requests fill the queue and the disk | Identical requests share one job and one result. Not covered: nothing caps live jobs or stored results, and nothing removes them before their dataset is deleted (TB-06); no rate limit (RB-8) |
 | D | A list scans too much or answers too much | Keyset pages of bounded size under the statement timeout. Not covered: a page is bounded in rows, not in bytes (TB-22) |
 | T | A wrong result from an engine defect | Invariants and the validity of every alignment before publication; hand-calculated fixtures; an independent reference; hand verdicts written before the engine |
@@ -243,7 +244,7 @@ holds the half for the import. Every control is planned and none exists yet.
 Recorded by the coordinator on 2026-12-24, from the documents task's reading of the code, and corrected on
 2026-12-25 after the review of the whole branch. **The first two entries depart from the letter of the decision and
 keep its purpose; they are put to the owner at G2.** The third settles a reading. The fourth corrects a statement
-of this record about a bound; the engine is as decided.
+of this record about a bound; the owner answered it with a limit, in the amendment at the end of this record.
 
 - **Renewing the lease.** The engine reports progress between forms and, inside one check or one search, at least
   once every 100,000 pairs or nodes, as the decision says. The pipeline renews the lease on such a report only when
@@ -259,15 +260,55 @@ of this record about a bound; the engine is as decided.
   a form or case answer carries are cut at 30 names without regard to instants. A missing move carries no instant.
   The interface holds back an instant that is not whole and never shows part of one
   ([interface](../engineering/ai-engineering/phase-06/interface.md)).
-- **How many deviation rows there can be.** "Tables" above says that nothing bounds the deviation table but the
-  event limit and the alignment budget. The alignment budgets are spent once per form, on the size of its search,
+- **How many deviation rows there can be.** "Tables" above first said that nothing bounds the deviation table but
+  the event limit and the alignment budget. The alignment budgets are spent once per form, on the size of its search,
   and a form's rows are its cost times its cases. So the budgets do not bound the rows: their number is the sum,
   over the listed deviating forms, of cost times cases, and a case can cost as much as its steps plus the model's
   shortest run. By arithmetic on the code, found independently by the security audit and by the review of the
   whole branch: a model that is a sequence of 999 activities is accepted, a log of 1,000,000 cases of one step
   each is within the event limit, its one form has a search of 2,000 against a budget of 1,000,000, and the result
   would have about 10^9 deviation rows. The worker assembles all rows in memory before the one publishing
-  transaction, so a result of that shape ends the worker's attempts and stores nothing; no verdict is wrong.
-  Nothing in this phase bounds it (TB-38). The plan's section 9 calls a peak above 1.0 GiB for any log material,
-  which the owner decides; so whether this is accepted for local use or given a budget of its own, which would
-  change this record, is the owner's decision at G2.
+  transaction, so a result of that shape ended the worker's attempts and stored nothing; no verdict was wrong.
+  The owner decided at the G2 fix round, on 2026-12-25, to bound the rows (TB-38): see the amendment below.
+
+## Amendment of 2026-12-25: a limit on deviation rows
+
+Decided by the owner at the G2 fix round, from the last finding above: a narrow, deterministic check before an
+excessive row is built or stored, at a measured limit, that refuses an oversized result explicitly, cuts no row,
+makes up no verdict and is not tried again.
+
+- **What it is.** The deviation rows of one result are at most `PULSE_CONFORMANCE_MAX_DEVIATION_ROWS`: 1,000,000 at
+  first, at least 1 and at most 10,000,000. A result with exactly that many rows is accepted, and one with one row
+  more is refused.
+- **Where it is checked.** In the worker, while the forms are aligned in budget order. After each alignment the
+  form's extra and missing moves times its cases are added to a sum, before a deviation of that form is written
+  down. The first form that takes the sum above the limit ends the work. So no list of deviations and no row of a
+  case exists beyond the limit. The request cannot be refused: the number is not known before the alignments.
+- **Beyond it.** The job ends as failed at its first attempt, with the code `too_many_deviations` and its fixed
+  text, and nothing is stored. The log line of the refusal holds the job's ID, the sum reached and the limit. The
+  sum reached is the same for the same input, but it is not the total, because the later forms are not aligned.
+  Whether a check is refused does not depend on that order: it follows from the log, the model, the two alignment
+  budgets and the limit.
+- **It is a limit like the event limit, and not a fifth budget.** It only refuses, so by the rule under "Identity
+  and versions" it is not part of the configuration, the cache key or the checksum. Every result within it is the
+  one that was computed before, and no version changes.
+- **It refuses the whole check, by the owner's decision.** "Alternatives considered" rejects refusing the whole
+  result when a *budget* is reached, because a limit of a verdict gives "undetermined" with its reason and every
+  other verdict is complete. That still holds for the four budgets. This limit does refuse the whole check all the
+  same: also the verdicts already found are not stored, and no verdict is given at all.
+- **The value and its origin** ([measurement](../engineering/ai-engineering/phase-06/evidence/g2-deviation-rows.txt),
+  on the development machine). 1,000,000 rows of one form added about 225 MiB to the peak of a process, and their
+  checksum took 1.2 s. Added to the 727.0 MiB of the worst grouping of a million events, that is about 950 MiB,
+  under the target of 1.0 GiB for an attempt, where 2,000,000 rows would pass it. 10,000,000 rows, the ceiling,
+  peaked at 1,321 MiB with 11.7 s: the ceiling stops a typing error and is not a value to run at.
+- **The value is not yet shown to keep that target for every shape.** The measurement above has one form with many
+  cases. With 1,001 forms of one case each and 999,999 rows, building the alignments and the tables added about
+  450 MiB, where one form with 999,996 rows added about 170 MiB in the same run, because each deviation of a form
+  is first an entry of a list (a working measurement of this change, two runs each, not committed evidence). With
+  the same 727.0 MiB that would be about 1,175 MiB. The two peaks need not coincide, so both sums are upper
+  estimates. The benchmark measures whole attempts and confirms the value or reports that it must change.
+
+**Alternative, not taken now: a fifth budget.** It would leave the deviations of further forms "not listed", as the
+alignment budgets do, and keep every verdict. A budget that can change an outcome is part of the identity, so it
+would change the configuration, the cache key and the checksum of every result. It goes to the
+[technical backlog](../engineering/technical-backlog.md) as a possible refinement.
