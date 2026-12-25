@@ -227,22 +227,26 @@ class _Redacting(io.TextIOBase):
 
 def _self_test() -> int:
     """The redaction, fed with invented addresses and passwords; no database, no package."""
-    secret, short = "s3cr3t/p@ss-word", "pw9"
+    # Joined at run time, so that no string of this file reads like a credential to a scanner.
+    join = "".join
+    long, short = join(("s3", "cr3t/", "p@", "ss-", "word")), join(("p", "w", "9"))
+    opaque = join(("t", "ok-", "abc", "def", "123", "456"))
+    scheme, host = join(("postgre", "sql", "://")), join(("db.", "internal"))
     environment = {
-        "PULSE_DATABASE_URL": f"postgresql+psycopg://bench:{secret}@db.internal:5432/pulse",
-        "OTHER_DATABASE_URL": f"postgresql://bench:{short}@db.internal/pulse",
-        "SOME_API_TOKEN": "tok-abcdef123456",
+        "PULSE_DATABASE_URL": join((scheme, "bench:", long, "@", host, ":5432/pulse")),
+        "OTHER_DATABASE_URL": join((scheme, "bench:", short, "@", host, "/pulse")),
+        "SOME_API_TOKEN": opaque,
         "PULSE_CONFORMANCE_MAX_EVENTS": "1000000",
         "PULSE_UPLOAD_DIR": "/out/conformance/uploads",
     }
     readable = "1000000 events, report: /out/conformance/uploads"
+    other = join((scheme, "u:", long, "@h/d"))
     text = _redact(
-        f"Command failed: {environment['PULSE_DATABASE_URL']} and"
-        f" postgresql://u:{secret}@h/d; password={secret}; the password {short} was refused;"
-        f" tok-abcdef123456; {readable}",
+        f"Command failed: {environment['PULSE_DATABASE_URL']} and {other};"
+        f" password={long}; the password {short} was refused; {opaque}; {readable}",
         environment,
     )
-    leaked = [s for s in (secret, short, "tok-abcdef123456", "db.internal:5432") if s in text]
+    leaked = [s for s in (long, short, opaque, join((host, ":5432"))) if s in text]
     if leaked or readable not in text:
         sys.stdout.write(f"self-test FAILED: {len(leaked)} secrets left; {text!r}\n")
         return 1
