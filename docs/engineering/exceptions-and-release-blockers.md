@@ -49,3 +49,7 @@ and the condition that closes it. Nothing here may be closed by weakening a chec
 
 Proposed to the owner as a release blocker at G2 of Phase 06, with no number until decided:
 [TB-39](technical-backlog.md), logged tracebacks that can hold the database password and process data.
+The owner had its larger part fixed on 2026-12-25, before G2: a logged traceback records no local
+variables, which is where the password was, and statement parameters are hidden. What remains is the
+text of a database error, which can quote row data. Whether that rest blocks the public release is
+still the owner's decision at G2.

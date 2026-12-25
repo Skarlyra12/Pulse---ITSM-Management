@@ -310,14 +310,22 @@ makes up no verdict and is not tried again.
   gives about 1,010 MiB at 500,000 rows and about 1,185 MiB at 1,000,000, so the value is 500,000. An earlier
   measurement of one form alone ([by number](../engineering/ai-engineering/phase-06/evidence/g2-deviation-rows.txt))
   had suggested 1,000,000.
-- **What the value does not show.** Each sum is an upper estimate and not a measured attempt: the two peaks need not
-  coincide, because the events are released before the alignments. Its margin, 14 MiB, is smaller than the
-  difference between two runs, and the two shapes are chosen, not a search for the worst one. The benchmark
-  measures whole attempts of both shapes in the container, and confirms the value or reports that it must change.
+- **What the value does not show.** Each sum is an estimate and not a measured attempt. It was written as an upper
+  estimate, and the reviewer's check of this fix showed that it is not one: the two measurements leave out the
+  invariants, which for the worse shape raise the added memory from 283 to about 339 MiB, and that sum is about
+  1,066 MiB, above the target. Its margin of 14 MiB was already smaller than the difference between two runs, and
+  the shapes are chosen, not a search for the worst one. A third measurement, of
+  [one whole process](../engineering/ai-engineering/phase-06/evidence/g2-deviation-attempt.txt) with the invariants
+  in it, shows that the peaks of the stages do not add: a log of a million events with about 500,000 rows in many
+  forms peaks at 548 MiB, and with about 1,000,000 rows at 721 MiB; a log with as many forms as cases, 500,000 of
+  each, at 656 MiB. So 500,000 stands on the bare machine with a wide margin, and the derivation by the sum is
+  kept above only as the record of how the value was chosen. None of the three is an attempt of the worker, which
+  reads its events from PostgreSQL. The benchmark measures whole attempts of two shapes in the container, and
+  confirms the value or reports that it must change.
 - **The ceiling is chosen.** 10,000,000 rows, already in the cheaper shape, peaked at 1,321 MiB with 11.7 s for the
   checksum: the ceiling stops a typing error and is not a value to run at.
 
 **Alternative, not taken now: a fifth budget.** It would leave the deviations of further forms "not listed", as the
 alignment budgets do, and keep every verdict. A budget that can change an outcome is part of the identity, so it
-would change the configuration, the cache key and the checksum of every result. It goes to the
-[technical backlog](../engineering/technical-backlog.md) as a possible refinement.
+would change the configuration, the cache key and the checksum of every result. It is TB-44 of the
+[technical backlog](../engineering/technical-backlog.md), a possible refinement.

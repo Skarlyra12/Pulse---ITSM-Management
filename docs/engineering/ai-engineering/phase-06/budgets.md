@@ -206,9 +206,9 @@ not part of a result's identity, and changing it names no new result.
 - The rows of a result are the sum, over the deviating forms that were aligned, of the extra and missing moves of
   the alignment times the cases of the form.
 - The other shape, one form with many cases, adds about 141 MiB at 500,000 rows and up to 178 MiB at 1,000,000.
-- Both sums are upper estimates: the two peaks need not coincide, because the events are released before the
-  alignments. The margin at 500,000 rows is about 14 MiB, less than the difference between two runs, and the two
-  shapes are chosen, not a search for the worst one. The benchmark measures whole attempts of both shapes in the
+- Both sums are estimates, written as upper ones and shown not to be: they leave out the invariants, with which the
+  worse shape adds about 339 MiB and the sum is about 1,066 MiB. The peaks of the stages do not add, though: [one whole process](evidence/g2-deviation-attempt.txt) with a million events and about 500,000 rows in many forms peaks at 548 MiB, invariants included, and at 721 MiB with about 1,000,000 rows.
+  The shapes are chosen, not a search for the worst one. The benchmark measures whole attempts of two shapes in the
   container, and confirms the value or reports that it must change.
 
 **Targets for the benchmark's section on this limit.** They stand here and not in section 5, so that no line cited by
@@ -218,7 +218,7 @@ the limit meet in one attempt, which the sums above only estimate.
 | Log | Check, end to end | Peak memory of an attempt | Stored result | First page of each list | Origin |
 | --- | --- | --- | --- | --- | --- |
 | Few forms with many cases, 1,000,000 events, a result with exactly the limit of deviation rows | ≤ 20 s | ≤ 1.0 GiB | reported | ≤ 100 ms | Time: chosen, the value of the onboarding log of section 5. Memory: the target of every log, estimated above at about 870 MiB (727.0 plus 141). Pages: the target of every list |
-| Many forms of one case each against a long sequence, filled to 1,000,000 events with conforming cases, a result with the limit of deviation rows or as few below it as the shape allows | ≤ 20 s | ≤ 1.0 GiB | reported | ≤ 100 ms | Time: chosen. Memory: estimated above at about 1,010 MiB, 14 MiB under the target; this is the log that decides whether the value stands |
+| Many forms of one case each against a long sequence, filled to 1,000,000 events with conforming cases, a result with the limit of deviation rows or as few below it as the shape allows | ≤ 20 s | ≤ 1.0 GiB | reported | ≤ 100 ms | Time: chosen. Memory: the target of every log; estimated by the sum above at about 1,010 MiB, or 1,066 with the invariants, and measured at 548 MiB in one whole process on the bare machine. This is the log that decides whether the value stands. Pages: the target of every list |
 | Each of the two with one deviating case more, which takes the rows past the limit | Refused: `too_many_deviations` at the first attempt, nothing stored; the time to the refusal is reported | ≤ 1.0 GiB | none | | The refusal: ADR-0046, amendment. Memory: the rows of the refused form are never built |
 
 A peak above 1.0 GiB in any of these attempts is material in the sense of the plan's section 9: the owner decides,

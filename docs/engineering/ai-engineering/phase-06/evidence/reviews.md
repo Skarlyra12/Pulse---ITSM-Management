@@ -448,3 +448,32 @@ records.** R-2 stays open by design, for the owner's decision.
   empty diff); the coordinator's timings; the claims of TB-39 to TB-41 and TB-43 about library source and
   PostgreSQL. Still not run: the benchmark, `make e2e` with its changed assertion, the migration of the shared
   database.
+
+## The reviewer's check of the owner's fix round at G2 (F4 and F5)
+
+An independent reviewer (Opus, high effort, read-only, a new session) checked the two fixes of majors on
+2026-12-25, on the committed content of `70208b0..bbf9e5b`, against the owner's decision of that day. It ran no
+test: `make check` on `58733a6` (exit status 0, 2,415 API and 556 web tests) is the engineer's report.
+
+**Verdict: approve with findings.** R-2 and S-1 (TB-38): closed with remarks. S-2 (TB-39): closed for the local
+variables of a frame and for bound parameters; database error texts stay open in TB-39, as decided.
+
+What it found to hold, with the code read: the check is deterministic (budget order, a sum in a Python integer); it
+comes before the deviations of the form that passes the limit and before `assemble`; the refusal has a stable code,
+a fixed text and a log line with the job ID and two numbers; nothing is cut and no verdict is made up; the job is
+not tried again (`leasing.run` marks it failed, and only transient errors and expired leases are taken up again);
+nothing is stored; exactly the limit passes. Nothing of a result's identity is touched. No added test passes for a
+wrong reason. The value, the ceiling and the code agree across the code and the three documents, and the amendment
+handles the alternative that the ADR had rejected openly. The pipeline is the only production caller of
+`align_forms` and `assemble`. For F5: no locals in the JSON or the console format, `hide_parameters` on both
+engines, one made-up marker in the tests, which would fail without the fix.
+
+| Finding | Severity | End |
+| --- | --- | --- |
+| G-1. "Upper estimate" leaves out the invariants, which build one tuple per listed move and join frames as long as the deviation table; with a margin of 14 MiB the sum is not shown to be a bound | Minor | Corrected by the coordinator: measured (the worse shape adds about 339 MiB with the invariants, so the sum is about 1,066 MiB, above the target), and measured again as [one whole process](g2-deviation-attempt.txt), where a million events with about 500,000 rows peak at 548 MiB. ADR-0046 and the budgets now say that the sum is not a bound and what the value stands on. The benchmark's attempts run the invariants |
+| G-2. A shape that is probably worse is not measured and not in the benchmark: as many forms as cases, 500,000 of each, one row each | Minor | Measured by the coordinator in that file: 656 MiB and 16 s for the whole process. Its cost is in the forms, which the event limit bounds. Not added to the benchmark; named in the G2 report |
+| G-3. No test varies the setting and compares the cache key or the configuration | Nit | Not fixed: the identity functions take the four budgets only, by their signature, and the test at the limit compares checksums. Named in the G2 report |
+| G-4. The route's list for F4 does not hold its two evidence files | Nit | Corrected in the route |
+
+Not verified by the reviewer: the gate's output; any memory or time figure; whether `rich` is in the lock file. The
+value stands only once the benchmark has measured whole attempts in the container.
