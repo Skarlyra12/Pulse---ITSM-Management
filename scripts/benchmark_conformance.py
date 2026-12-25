@@ -98,8 +98,11 @@ DATABASE_NAME = re.compile(rf"^{DATABASE_PREFIX}[0-9a-f]{{12}}$")
 LEDGER = "databases.ledger"
 CHILD_URL = "PULSE_BENCH_CHILD_DATABASE_URL"  # how a child gets an address: never an argument
 BUDGETS = "docs/engineering/ai-engineering/phase-06/budgets.md"
-STATE_SIZES = (8, 9, 10, 11)  # never 12 or more: it puts the machine at risk
+STATE_SIZES = (8, 9, 10, 11, 12, 16, 30)  # ascending: the section stops where rule 11 fails
+STATE_SIZE_REFUSED_FROM = 10  # ADR-0044, amendment of 2026-12-25: refused for the size from here
 STATE_SIZE_TIMEOUT_SECONDS = 120
+STATE_SIZE_MEMORY_MIB = 1024
+MEMORY_EXIT = 86  # how a child ends that passed its memory limit
 CHILD_TIMEOUT_SECONDS = 3600
 MAX_MODEL_BYTES = 262_144
 STAGES = (
@@ -169,13 +172,13 @@ class Budget:
 # pages: a miss there is judged as a derived one, the stricter of the two.
 UNSTATED = "not stated in the row, judged as derived"
 TARGETS: dict[str, Budget] = {
-    "itsm-changes": Budget(159, 6, "derived", "derived", 60, "derived", "derived"),
-    "o2c-changes": Budget(160, 6, "derived", "derived", 60, "derived", "derived"),
-    "itsm-dates": Budget(161, 20, "chosen", "derived", 60, "derived", UNSTATED),
-    "onboarding-changes": Budget(162, 20, "chosen", "chosen", 100, "chosen", "chosen"),
-    "parallel-instant": Budget(163, 60, "chosen", "chosen", None, "chosen", "chosen"),
+    "itsm-changes": Budget(163, 6, "derived", "derived", 60, "derived", "derived"),
+    "o2c-changes": Budget(164, 6, "derived", "derived", 60, "derived", "derived"),
+    "itsm-dates": Budget(165, 20, "chosen", "derived", 60, "derived", UNSTATED),
+    "onboarding-changes": Budget(166, 20, "chosen", "chosen", 100, "chosen", "chosen"),
+    "parallel-instant": Budget(167, 60, "chosen", "chosen", None, "chosen", "chosen"),
 }
-IMPORT_LINE = 164  # the import's 2 s, and the other request's page target: derived
+IMPORT_LINE = 168  # the import's 2 s, and the other request's page target: derived
 
 
 def _say(message: str) -> None:
@@ -232,8 +235,9 @@ def _self_test() -> int:
     long, short = join(("s3", "cr3t/", "p@", "ss-", "word")), join(("p", "w", "9"))
     opaque = join(("t", "ok-", "abc", "def", "123", "456"))
     scheme, host = join(("postgre", "sql", "://")), join(("db.", "internal"))
+    driver = join(("postgre", "sql+", "psyc", "opg://"))  # a SQLAlchemy address
     environment = {
-        "PULSE_DATABASE_URL": join((scheme, "bench:", long, "@", host, ":5432/pulse")),
+        "PULSE_DATABASE_URL": join((driver, "bench:", long, "@", host, ":5432/pulse")),
         "OTHER_DATABASE_URL": join((scheme, "bench:", short, "@", host, "/pulse")),
         "SOME_API_TOKEN": opaque,
         "PULSE_CONFORMANCE_MAX_EVENTS": "1000000",
@@ -369,6 +373,10 @@ class Case:
     exceeded: str | None = None
 
 
+# The slowest accepted document of the budgets document's measurements, until the amendment.
+TEN_SAME_FIRST = "10 parallel, same first activity"
+
+
 def _import_cases(models: Path) -> list[Case]:
     seq = [_activity(f"s{n}") for n in range(980)]
     cases = [
@@ -424,8 +432,9 @@ def _import_cases(models: Path) -> list[Case]:
     ]
     cases += [
         Case(f"{n} parallel, same first activity", _document(_same_first(n)), "accepted")
-        for n in (2, 4, 6, 8, 10)
+        for n in (2, 4, 6, 8)
     ]
+    cases.append(Case(TEN_SAME_FIRST, _document(_same_first(10)), "too_many_states", "state_size"))
     cases.append(Case("8 parallel choices of 120", _document(_choices(8, 120)), "accepted"))
     cases += [
         Case(
@@ -460,6 +469,7 @@ def _engine_import(body: bytes) -> dict[str, Any]:
         read = model.read_document(body, limits)
     except model.ModelRefused as refused:
         found: dict[str, Any] = {"outcome": refused.rule, "exceeded": refused.exceeded}
+        found["limit"] = refused.limit
     else:
         found = {
             "outcome": "accepted",
@@ -590,6 +600,9 @@ def _child(
     )
     said = _redact(completed.stderr)
     sys.stderr.write(said)
+    if completed.returncode == MEMORY_EXIT:
+        msg = f"the {request['kind']} child passed its memory limit"
+        raise MemoryError(msg)
     lines = completed.stdout.strip().splitlines()
     if completed.returncode or not lines:
         msg = f"the {request['kind']} child ended with status {completed.returncode}: {said[-400:]}"
@@ -600,7 +613,20 @@ def _child(
     return found
 
 
+def _watch_memory(limit_mib: int) -> None:
+    """Ends this process when it has held more than ``limit_mib``. Looked at every 20 ms."""
+
+    def watch() -> None:
+        while _peak_rss_mib() <= limit_mib:
+            time.sleep(0.02)
+        os._exit(MEMORY_EXIT)
+
+    threading.Thread(target=watch, daemon=True).start()
+
+
 def _run_child(request: dict[str, Any]) -> dict[str, Any]:
+    if "memory_limit_mib" in request:
+        _watch_memory(request["memory_limit_mib"])
     kind = request["kind"]
     if kind == "log":
         return _write_log(LogSpec(**request["spec"]), request["events"], Path(request["path"]))
@@ -1746,26 +1772,63 @@ def _measure_import(work: Path, models: Path, runs: int) -> Any:
     return {"other_request_idle_ms": _summary(idle), "documents": documents}
 
 
+def _as_expected(entry: dict[str, Any]) -> bool:
+    wanted = (entry["expected"], entry["expected_exceeded"])
+    return all((run["outcome"], run.get("exceeded")) == wanted for run in entry["runs"])
+
+
 def _measure_state_sizes(work: Path, sizes: tuple[int, ...], runs: int) -> Any:
+    """``sizes`` in ascending order. The first one that should be refused for its size and is
+    not ends the section: a larger one is not run."""
     path = work / "document.json"
+    request = {
+        "kind": "import",
+        "path": str(path),
+        "memory_limit_mib": STATE_SIZE_MEMORY_MIB,
+    }
     found = []
     for width in sizes:
         path.write_bytes(_document(_same_first(width)))
-        measured: list[dict[str, Any]] = []
+        refused = width >= STATE_SIZE_REFUSED_FROM
+        entry: dict[str, Any] = {
+            "n": width,
+            "expected": "too_many_states" if refused else "accepted",
+            "expected_exceeded": "state_size" if refused else None,
+            "runs": [],
+        }
         for _ in range(runs):
             _say(f"state sizes: n = {width}")
             try:
-                measured.append(
-                    _child(
-                        {"kind": "import", "path": str(path)}, timeout=STATE_SIZE_TIMEOUT_SECONDS
-                    )
-                )
+                entry["runs"].append(_child(request, timeout=STATE_SIZE_TIMEOUT_SECONDS))
             except subprocess.TimeoutExpired:
-                measured.append({"outcome": f"no answer in {STATE_SIZE_TIMEOUT_SECONDS} s"})
+                entry["runs"].append({"outcome": f"no answer in {STATE_SIZE_TIMEOUT_SECONDS} s"})
+            except MemoryError:
+                outcome = f"stopped above {STATE_SIZE_MEMORY_MIB} MiB of memory"
+                entry["runs"].append({"outcome": outcome})
+            if not _as_expected(entry):
                 break
-        found.append({"n": width, "runs": measured})
+        found.append(entry)
+        if refused and not _as_expected(entry):
+            break
     path.unlink(missing_ok=True)
     return found
+
+
+def _answer(outcome: str, exceeded: str | None) -> str:
+    return f"{outcome} ({exceeded})" if exceeded else outcome
+
+
+def _state_size_problems(found: list[dict[str, Any]]) -> list[str]:
+    problems = [
+        f"state-sizes: n = {entry['n']}: expected"
+        f" {_answer(entry['expected'], entry['expected_exceeded'])}, measured"
+        f" {_answer(entry['runs'][-1]['outcome'], entry['runs'][-1].get('exceeded'))}"
+        for entry in found
+        if not _as_expected(entry)
+    ]
+    if found and found[-1]["n"] != STATE_SIZES[-1]:
+        problems.append(f"state-sizes: stopped at n = {found[-1]['n']}; larger n were not run")
+    return problems
 
 
 # --- checks of what was measured ------------------------------------------------------------------
@@ -1787,6 +1850,8 @@ def _problems(sections: dict[str, Any]) -> list[str]:
             ]
         if key == "import":
             problems += _import_problems(value)
+        if key == "state-sizes":
+            problems += _state_size_problems(value)
         if key == "long-alignment":
             forms = value["forms"]
             if len(forms) != 2 or forms[0][1] is None or forms[1][2] != "form":
@@ -2024,9 +2089,21 @@ def _import_targets(found: dict[str, Any]) -> list[Target]:
         slowest = max(chosen, key=lambda d: statistics.median(r["ms"] for r in d["api"]))
         value = round(statistics.median(r["ms"] for r in slowest["api"]) / 1000, 3)
         label = "accepted" if accepted else "refused"
-        targets.append(
-            _judge(f"Import, slowest {label}", slowest["name"], value, 2, "s", "derived", "time")
+        target = _judge(
+            f"Import, slowest {label}", slowest["name"], value, 2, "s", "derived", "time"
         )
+        amended = any(
+            d["name"] == TEN_SAME_FIRST and d["expected_exceeded"] == "state_size"
+            for d in found["documents"]
+        )
+        if accepted and amended:
+            note = (
+                f"'{TEN_SAME_FIRST}', the slowest accepted document of the budgets document's"
+                " measurements, is refused since the amendment of 2026-12-25 to ADR-0044"
+                " (state_size); judged here is the slowest document that is still accepted"
+            )
+            target = Target(**{**asdict(target), "note": note})
+        targets.append(target)
     probed = [
         (run["other_max_ms"], d["name"])
         for d in found["documents"]
@@ -2242,19 +2319,28 @@ def _state_report(found: list[dict[str, Any]]) -> list[str]:
         rows.append(
             [
                 entry["n"],
-                runs[0]["outcome"],
+                _answer(entry["expected"], entry["expected_exceeded"]),
+                _answer(runs[-1]["outcome"], runs[-1].get("exceeded")),
+                runs[-1].get("limit") or "",
                 runs[0].get("built_states", ""),
                 statistics.median(timed) if timed else "",
                 max((r["peak_rss_mib"] for r in runs if "peak_rss_mib" in r), default=""),
             ]
         )
+    header = ["n", "Expected", "Measured", "Limit", "Built states", "Median ms"]
+    ran = ", ".join(str(entry["n"]) for entry in found)
+    skipped = ", ".join(str(n) for n in STATE_SIZES if n not in {e["n"] for e in found})
     return [
         "## Size of one built state",
         "",
         "n parallel branches that each begin with the same activity, default limits, each run in"
-        " its own process. n of 12 or more was not run.",
+        f" its own process with a limit of {STATE_SIZE_TIMEOUT_SECONDS} s and of"
+        f" {STATE_SIZE_MEMORY_MIB} MiB of memory. Expected, from the amendment of 2026-12-25 to"
+        f" ADR-0044: accepted below n = {STATE_SIZE_REFUSED_FROM}, refused for the size of one"
+        f" expression from it. Run: n = {ran}."
+        + (f" Not run, because the section stopped: n = {skipped}." if skipped else ""),
         "",
-        *_table(["n", "Outcome", "Built states", "Median ms", "Highest peak MiB"], rows),
+        *_table([*header, "Highest peak MiB"], rows),
     ]
 
 
@@ -2752,7 +2838,7 @@ NOT_EXERCISED = (
     " target and limit that depends on size",
     "a third run of a series; a series repeated because of its times (the repeat itself runs once,"
     " forced, for itsm-changes)",
-    "state sizes n = 10 and 11, and the 120 s limit of one",
+    "the time and memory limits of a state size",
     "lists behind a budget that 10,000 events do not reach (they are asked for and answer empty)",
     "--only, a failed section, a page stopped by the statement timeout, --drop-leftovers with a"
     " database left over",
@@ -2824,12 +2910,11 @@ def _measure(args: argparse.Namespace, chosen: list[str], work: Path, models: Pa
                 lambda: _measure_import(work, models, import_runs),  # noqa: B023
             )
         elif key == "state-sizes":
-            sizes = STATE_SIZES[:2] if args.trial else STATE_SIZES
             size_runs = 1 if args.trial else RUNS
             _guarded(
                 sections,
                 key,
-                lambda: _measure_state_sizes(work, sizes, size_runs),  # noqa: B023
+                lambda: _measure_state_sizes(work, STATE_SIZES, size_runs),  # noqa: B023
             )
         else:
             _guarded(sections, key, lambda: _measure_long(work, models))
