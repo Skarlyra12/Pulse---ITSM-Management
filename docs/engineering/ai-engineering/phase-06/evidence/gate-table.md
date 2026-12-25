@@ -9,18 +9,19 @@ product code.
 | Gate | Command | Commit | Result | Evidence line, time |
 | --- | --- | --- | --- | --- |
 | make check | `make check`, alone | `2840663` | passed (exit 0) | `Contracts: 17 kept, 0 broken`; mypy clean; web `551 passed (551)`; API `2315 passed in 1198.99s`; contracts without difference; notices passed; started 22:08:47. Two earlier runs failed on T14's own new test file (`a02380b`: lint; `e546689`: mypy), both fixed |
+| Closing make check of part A | `make check`, alone, on the unmodified tree | `396ecaf` (with the phase branch merged, rule 11 amendment included) | passed (exit 0) | `Contracts: 17 kept, 0 broken`; mypy clean (168 and 14 files); web `552 passed (552)`; API `2355 passed in 1207.92s`; ended by 06:16:47 on 12-25 |
 | Web tests | `make test-web`, alone | `40b6e4e` | passed (exit 0) | `551 passed (551)` in 35 files; 21:13:38, 7.25 s |
 | Unit tests, lint, types on their own | `make test-unit`, `make lint`, `make typecheck` | `2044ee7` | not run | in this worktree the sandbox cannot read the virtualenv's interpreter; `make check` covers the same steps |
 | Contracts, notices, migrations on throwaway databases | in `make check` | `2840663` | passed | as the row above |
 | Migration rehearsals | `make migration-rehearsal` | | not run by T14 | asks the owner; it belongs to T9 and T10a, see their handoffs |
 | End to end | `make e2e` | | not run | part B: the shared database has no tables of this phase |
 | Benchmark (AC-16) | the benchmark script, in the owner's terminal | | not run | the owner has not run it |
-| Secret scan of the history | run by the coordinator | | one finding, not by T14 | a false positive in the benchmark script's self-test (an invented token), in commit `3160c8b` and in a local Orca checkpoint; an exemption is with the owner |
+| Secret scan of the history | run by the coordinator | | one finding, not by T14 | a false positive in the benchmark script's self-test (an invented token), in commit `3160c8b` and in a local Orca checkpoint; an exemption is with the owner. As recorded on 12-24; the branch merged on 12-25 changes `.gitleaksignore`, and T14 did not run the scan |
 
 ## Acceptance criteria
 
 API tests are in `apps/api/tests/`, web tests in `apps/web/src/`. "In `make check`" means the result is that of the gate
-above: passed on `2840663`.
+above: passed on `2840663` and, with the phase branch merged, on `396ecaf`.
 
 | Criterion | Test | Result |
 | --- | --- | --- |
