@@ -46,7 +46,8 @@ def configure_logging(*, level: str, log_format: LogFormat) -> None:
         )
         final_processors = [tracebacks, renderer]
     else:
-        renderer = structlog.dev.ConsoleRenderer()
+        # The default formatter with rich installed prints every frame's local variables.
+        renderer = structlog.dev.ConsoleRenderer(exception_formatter=structlog.dev.plain_traceback)
         final_processors = [renderer]
 
     structlog.configure(

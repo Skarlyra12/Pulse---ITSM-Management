@@ -24,8 +24,8 @@ _LOGGER_NAMES = ("", "uvicorn", "uvicorn.error", "uvicorn.access")
 
 
 @contextmanager
-def _json_logging() -> Iterator[None]:
-    """Configure JSON logging as the application does, then put the previous setup back.
+def _logging_as(log_format: LogFormat) -> Iterator[None]:
+    """Configure logging as the application does, then put the previous setup back.
 
     Used inside the test body: ``capsys`` has replaced stdout by then, and pytest's own
     capture handlers of this phase are the ones saved and restored.
@@ -34,7 +34,7 @@ def _json_logging() -> Iterator[None]:
     saved = [(item, list(item.handlers), item.level, item.propagate) for item in loggers]
     configured = structlog.is_configured()
     config = structlog.get_config()
-    configure_logging(level="INFO", log_format=LogFormat.JSON)
+    configure_logging(level="INFO", log_format=log_format)
     structlog.contextvars.clear_contextvars()
     try:
         yield
@@ -68,7 +68,7 @@ def _fail_holding(password: str) -> None:
 def test_a_logged_traceback_has_its_frames_and_no_local_variables(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    with _json_logging():
+    with _logging_as(LogFormat.JSON):
         capsys.readouterr()
         try:
             _fail_holding(MARKER)
@@ -86,6 +86,22 @@ def test_a_logged_traceback_has_its_frames_and_no_local_variables(
     assert all("locals" not in frame for frame in frames)
 
 
+def test_a_console_traceback_prints_no_local_variables(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    with _logging_as(LogFormat.CONSOLE):
+        capsys.readouterr()
+        try:
+            _fail_holding(MARKER)
+        except RuntimeError:
+            structlog.get_logger("pulse.test").exception("synthetic.failed")
+        output = capsys.readouterr().out
+
+    assert MARKER not in output
+    assert "_fail_holding" in output
+    assert "synthetic failure with 1 parameter" in output
+
+
 def test_a_failed_database_connection_does_not_log_the_password(
     make_settings: Callable[..., Settings], capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -93,7 +109,7 @@ def test_a_failed_database_connection_does_not_log_the_password(
     settings = make_settings(database_url=f"postgresql://pulse:{MARKER}@127.0.0.1:1/pulse_unit")
     engine = create_sync_engine(settings)
 
-    with _json_logging():
+    with _logging_as(LogFormat.JSON):
         capsys.readouterr()
         try:
             with engine.connect():
@@ -127,7 +143,7 @@ def test_both_engines_keep_bound_values_out_of_statement_errors(
 
     # A statement error without a database service: in-memory SQLite, with the engine's flag.
     local = create_sqlalchemy_engine("sqlite://", hide_parameters=engine.hide_parameters)
-    with _json_logging():
+    with _logging_as(LogFormat.JSON):
         capsys.readouterr()
         try:
             with local.connect() as connection:
