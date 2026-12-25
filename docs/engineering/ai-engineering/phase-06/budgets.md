@@ -62,7 +62,8 @@ state. "Built states" and "transitions" are those of ADR-0044's construction:
 | 13 parallel choices of 75 activities each | 989 | 8,192 | 3,993,600 | 15.92 s |
 
 Corrected after G1: the order-to-cash block count read 25 and is 17 in the committed
-`datasets/synthetic/reference-models/o2c.json` (same runs). No limit, budget or target changes.
+`datasets/synthetic/reference-models/o2c.json`. The other figures of that row were not counted
+again. No limit, budget or target changes.
 
 The last three rows were built to the end, without the limits. **That table does not bound the import**, and the
 last review showed why: an instrument that tries every activity of the model in every built state does work that
