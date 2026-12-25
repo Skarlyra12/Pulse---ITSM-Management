@@ -1,0 +1,29 @@
+Output of g2_deviation_forms.py, run by the engineer of F4 on 2026-12-25 on the development machine, once
+(the script runs each size twice), with no other load recorded, with the engine of commit 3fcf2fd (the limit
+on deviation rows exists; the script sets none).
+The interpreter is not the worker's: Python 3.15 of the machine with the packages of the API's virtual
+environment (Polars as locked). The figures say what order of magnitude to expect. The benchmark measures
+a whole attempt in the container.
+
+python 3.15.3 on darwin arm64
+{"outcome": "measured", "shape": "one form", "rows": 499998, "forms": 1, "cases": 501, "baseline_mib": 87, "peak_after_aligning_mib": 88, "peak_after_building_mib": 173, "peak_after_digest_mib": 173, "peak_after_csv_mib": 228, "added_mib": 141, "csv_mib": 34, "align_s": 0.0, "build_s": 0.02, "digest_s": 0.57}
+{"outcome": "measured", "shape": "one form", "rows": 499998, "forms": 1, "cases": 501, "baseline_mib": 87, "peak_after_aligning_mib": 87, "peak_after_building_mib": 171, "peak_after_digest_mib": 171, "peak_after_csv_mib": 227, "added_mib": 140, "csv_mib": 34, "align_s": 0.0, "build_s": 0.01, "digest_s": 0.57}
+{"outcome": "measured", "shape": "many forms", "rows": 499500, "forms": 500, "cases": 500, "baseline_mib": 96, "peak_after_aligning_mib": 204, "peak_after_building_mib": 325, "peak_after_digest_mib": 325, "peak_after_csv_mib": 363, "added_mib": 266, "csv_mib": 34, "align_s": 0.89, "build_s": 0.03, "digest_s": 0.61}
+{"outcome": "measured", "shape": "many forms", "rows": 499500, "forms": 500, "cases": 500, "baseline_mib": 96, "peak_after_aligning_mib": 204, "peak_after_building_mib": 333, "peak_after_digest_mib": 333, "peak_after_csv_mib": 380, "added_mib": 283, "csv_mib": 34, "align_s": 0.9, "build_s": 0.03, "digest_s": 0.6}
+{"outcome": "measured", "shape": "one form", "rows": 999996, "forms": 1, "cases": 1002, "baseline_mib": 95, "peak_after_aligning_mib": 96, "peak_after_building_mib": 264, "peak_after_digest_mib": 264, "peak_after_csv_mib": 273, "added_mib": 178, "csv_mib": 68, "align_s": 0.0, "build_s": 0.02, "digest_s": 1.13}
+{"outcome": "measured", "shape": "one form", "rows": 999996, "forms": 1, "cases": 1002, "baseline_mib": 95, "peak_after_aligning_mib": 96, "peak_after_building_mib": 264, "peak_after_digest_mib": 264, "peak_after_csv_mib": 265, "added_mib": 170, "csv_mib": 68, "align_s": 0.0, "build_s": 0.02, "digest_s": 1.16}
+{"outcome": "measured", "shape": "many forms", "rows": 999999, "forms": 1001, "cases": 1001, "baseline_mib": 98, "peak_after_aligning_mib": 312, "peak_after_building_mib": 538, "peak_after_digest_mib": 538, "peak_after_csv_mib": 538, "added_mib": 440, "csv_mib": 69, "align_s": 1.81, "build_s": 0.08, "digest_s": 1.24}
+{"outcome": "measured", "shape": "many forms", "rows": 999999, "forms": 1001, "cases": 1001, "baseline_mib": 97, "peak_after_aligning_mib": 313, "peak_after_building_mib": 555, "peak_after_digest_mib": 555, "peak_after_csv_mib": 555, "added_mib": 458, "csv_mib": 69, "align_s": 1.82, "build_s": 0.05, "digest_s": 1.21}
+
+Read by the engineer:
+
+- For about the same number of rows, many forms of one case each add more than one form of many cases: 266 and
+  283 MiB against 141 and 140 MiB at 500,000 rows, and 440 and 458 MiB against 178 and 170 MiB at 1,000,000.
+  The alignment stage alone adds about 108 MiB and about 215 MiB for many forms, and at most 1 MiB for one form.
+- The grouping of a million events peaked at 727.0 MiB with 64-character names (Phase 05 benchmark; budgets,
+  section 3). Added to it, the worse run of the worse shape gives about 1,010 MiB at 500,000 rows, under the
+  target of 1.0 GiB (1,024 MiB) for an attempt, and about 1,185 MiB at 1,000,000, above it. The two peaks need
+  not coincide, because the events are released before the alignments, so each sum is an upper estimate and not
+  a measurement of an attempt.
+- The margin at 500,000 rows is about 14 MiB, and the two runs of that shape differ by 17 MiB.
+- The two shapes are chosen, not a search for the worst one.

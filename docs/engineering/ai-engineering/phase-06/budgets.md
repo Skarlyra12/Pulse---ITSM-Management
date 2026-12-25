@@ -193,3 +193,20 @@ case. How many deviation rows a noisy log makes is not measured; the benchmark r
 - **Any ceiling.** Every ceiling in sections 2 to 4 bounds a setting and is chosen; none was run.
 - A canonical alignment near its size: the largest one measured took 122,880 nodes.
 - Two attempts at once in one worker, concurrent reads, and a request during an import.
+
+## 8. The limit on deviation rows (ADR-0046, amendment of 2026-12-25)
+
+Decided by the owner at the G2 fix round. It is a limit of a check, as those of section 3, and not a budget: it is
+not part of a result's identity, and changing it names no new result.
+
+| Setting | Initial | Ceiling | Origin | Beyond it |
+| --- | --- | --- | --- | --- |
+| `PULSE_CONFORMANCE_MAX_DEVIATION_ROWS` | 500,000 | 10,000,000 | Derived from a [measurement](evidence/g2-deviation-forms.txt) of two shapes, of which the worse one decides: about 500,000 rows from many forms of one case each add up to 283 MiB, which with the 727.0 MiB of section 3 gives about 1,010 MiB, under the target of 1.0 GiB; 1,000,000 rows add up to 458 MiB, which gives about 1,185 MiB, above it. The ceiling is chosen; at it the rows of one form [peaked](evidence/g2-deviation-rows.txt) at 1,321 MiB, with 11.7 s for the checksum | The check fails in the worker (`too_many_deviations`) at its first attempt, before a row is built, and stores nothing. It is not tried again. Exactly the limit is accepted |
+
+- The rows of a result are the sum, over the deviating forms that were aligned, of the extra and missing moves of
+  the alignment times the cases of the form.
+- The other shape, one form with many cases, adds about 141 MiB at 500,000 rows and up to 178 MiB at 1,000,000.
+- Both sums are upper estimates: the two peaks need not coincide, because the events are released before the
+  alignments. The margin at 500,000 rows is about 14 MiB, less than the difference between two runs, and the two
+  shapes are chosen, not a search for the worst one. The benchmark measures whole attempts of both shapes in the
+  container, and confirms the value or reports that it must change.

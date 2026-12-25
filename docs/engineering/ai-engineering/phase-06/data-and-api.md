@@ -331,9 +331,10 @@ value.
 | 400 existing `invalid-cursor`, `cursor-mismatch` | |
 | 403 existing `demo-read-only`, `cross-origin-write` | The three writes, by the central write guard |
 
-Job failures use stable codes: `dataset_not_found`, `dataset_changed`, `too_many_events`, `model_not_found`,
-`algorithm_version_mismatch`, `invariant_violation`, `checksum_mismatch` (a recomputed result differs from the stored
-one), `attempts_exhausted`, `internal_error`. A failure text is fixed and holds no name and no case.
+Job failures use stable codes: `dataset_not_found`, `dataset_changed`, `too_many_events`, `too_many_deviations` ("the
+result would have more deviations than the limit of a check"), `model_not_found`, `algorithm_version_mismatch`,
+`invariant_violation`, `checksum_mismatch` (a recomputed result differs from the stored one), `attempts_exhausted`,
+`internal_error`. A failure text is fixed and holds no name and no case.
 
 Stage names stored in a job's `timings`, pinned by the parity test: `retrieval_ms`, `model_ms`, `forms_ms`,
 `checks_ms`, `alignments_ms`, `verification_ms`, `serialization_ms`, `persistence_ms`, `end_to_end_ms`. The tasks are
@@ -355,6 +356,7 @@ models and results is Phase 10.
 | `PULSE_REFERENCE_MODEL_MAX_DEPTH` | 32; 64 | No | T9 |
 | `PULSE_REFERENCE_MODEL_MAX_STATES` | 10,000; 100,000 | No | T9 |
 | `PULSE_CONFORMANCE_MAX_EVENTS` | 1,000,000 | No | T10a |
+| `PULSE_CONFORMANCE_MAX_DEVIATION_ROWS` | 500,000; 10,000,000 | No | F4 of T17 |
 | `PULSE_CONFORMANCE_LEASE_SECONDS`, `PULSE_CONFORMANCE_MAX_ATTEMPTS` | 600, 3; attempts at most 10 | No | T10a |
 | `PULSE_CONFORMANCE_CHECK_PAIRS_PER_FORM` | 100,000; 10,000,000 | **Yes** | T10a |
 | `PULSE_CONFORMANCE_CHECK_PAIRS_PER_RESULT` | 10,000,000; 100,000,000 | **Yes** | T10a |

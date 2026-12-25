@@ -986,7 +986,7 @@ def test_a_computation_longer_than_its_lease_keeps_it(
     taken: list[bool] = []
     spent: list[float] = []
 
-    def slow(*arguments: Any) -> Any:
+    def slow(*arguments: Any, **named: Any) -> Any:
         *inputs, progress = arguments
         started = time.monotonic()
 
@@ -995,7 +995,7 @@ def test_a_computation_longer_than_its_lease_keeps_it(
             progress()
             taken.append(_claimed_by_another(env, job_id))
 
-        found = real(*inputs, at_pace)
+        found = real(*inputs, at_pace, **named)
         spent.append(time.monotonic() - started)
         return found
 
@@ -1360,6 +1360,8 @@ def _breaks(code: str, env: Env, monkeypatch: pytest.MonkeyPatch) -> Settings:
         read_as(case_count=2)
     elif code == "too_many_events":
         settings = settings.model_copy(update={"conformance_max_events": 0})
+    elif code == "too_many_deviations":  # the one case has an extra and a missing step
+        settings = settings.model_copy(update={"conformance_max_deviation_rows": 1})
     elif code == "model_not_found":  # a job whose model is gone
         change("DELETE FROM reference_model")
     else:
@@ -1373,6 +1375,7 @@ def _breaks(code: str, env: Env, monkeypatch: pytest.MonkeyPatch) -> Settings:
         "dataset_not_found",
         "dataset_changed",
         "too_many_events",
+        "too_many_deviations",
         "model_not_found",
         "algorithm_version_mismatch",
         "invariant_violation",
@@ -1403,6 +1406,68 @@ def test_a_failed_job_stores_the_fixed_text_of_its_code_and_nothing_else(
         assert secret not in written
         assert not any(secret in line for line in logged)
     assert any("conformance.failed" in line for line in logged)
+
+
+def _five_deviation_rows(env: Env, import_dataset: Import, tmp_path: Path) -> str:  # noqa: F811
+    """A pending check whose result has five deviation rows, against a model of two activities
+    in sequence. Two cases have the first one only, so each misses the second: 2 rows. One case
+    has another activity, which is extra, and misses both: 3 rows."""
+    log = tmp_path / "events.csv"
+    cases = {
+        f"{SECRET_CASE}-1": SECRET_ACTIVITY,
+        f"{SECRET_CASE}-2": SECRET_ACTIVITY,
+        f"{SECRET_CASE}-3": f"{SECRET_ACTIVITY}-of-no-model",
+    }
+    lines = [f"{case},{name},2026-01-01T00:00:00Z,complete" for case, name in cases.items()]
+    log.write_text("case_id,activity,timestamp,lifecycle\n" + "\n".join(lines) + "\n")
+    sequence = [{"activity": SECRET_ACTIVITY}, {"activity": f"{SECRET_ACTIVITY}-that-follows"}]
+    model = import_model(env, document({"sequence": sequence}))
+    return requested(env, import_dataset(log, "five-rows", MAPPING), model)
+
+
+def test_a_check_with_one_deviation_row_above_the_limit_ends_at_its_first_attempt(
+    env: Env,
+    import_dataset: Import,  # noqa: F811
+    tmp_path: Path,
+    logged: list[str],
+) -> None:
+    job_id = _five_deviation_rows(env, import_dataset, tmp_path)
+    limited = env.settings.model_copy(update={"conformance_max_deviation_rows": 4})
+
+    assert run(env, job_id, limited) is Outcome.FAILED
+
+    job = get_job(env, job_id)
+    assert (job["status"], job["attempts"], job["outcome_id"]) == ("failed", 1, None)
+    assert job["error"] == {
+        "code": "too_many_deviations",
+        "detail": "the result would have more deviations than the limit of a check",
+    }
+    for table in TABLES:
+        assert scalar(env.engine, f"SELECT count(*) FROM {table}") == 0, table  # noqa: S608
+    # The same input would pass the limit again, so nothing takes the job up a second time.
+    assert run(env, job_id, limited) is Outcome.SKIPPED
+    assert get_job(env, job_id)["attempts"] == 1
+
+    refusals = [line for line in logged if "conformance.too_many_deviations" in line]
+    assert len(refusals) == 1
+    for part in (job_id, "'rows': 5", "'limit': 4"):
+        assert part in refusals[0]
+    for secret in (SECRET_ACTIVITY, SECRET_CASE):
+        assert not any(secret in line for line in logged)
+
+
+def test_a_check_with_exactly_the_limit_of_deviation_rows_is_published(
+    env: Env,
+    import_dataset: Import,  # noqa: F811
+    tmp_path: Path,
+) -> None:
+    job_id = _five_deviation_rows(env, import_dataset, tmp_path)
+    limited = env.settings.model_copy(update={"conformance_max_deviation_rows": 5})
+
+    assert run(env, job_id, limited) is Outcome.COMPLETED
+
+    assert scalar(env.engine, "SELECT count(*) FROM conformance_deviation") == 5
+    recount(env.engine, get_job(env, job_id)["outcome_id"])
 
 
 def test_budgets_that_are_not_those_of_the_request_end_the_job(env: Env, tiny: uuid.UUID) -> None:
