@@ -1,0 +1,5 @@
+{
+ "description": "One reading passes the size limit and the state limit; the size is compared first.",
+ "limits": {"max_bytes": 262144, "max_blocks": 16, "max_depth": 32, "max_states": 6, "max_field_length": 4096},
+ "refused": {"rule": "too_many_states", "limit": 32, "exceeded": "state_size", "count": null, "position": null}
+}

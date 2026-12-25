@@ -530,6 +530,7 @@ def _documents_that_name(secret: str) -> list[tuple[str, bytes, ModelLimits]]:
         ("empty_block", _body({"sequence": [step, {"choice": []}]}), DEFAULTS),
         ("empty_repetition", _body({"repeat": {"optional": step}}), DEFAULTS),
         ("too_many_states", _body(pair, secret[:200]), _limits(max_states=1)),
+        ("too_many_states", _body(_repeated(step, 11), secret[:200]), DEFAULTS),  # its size
     ]
 
 
@@ -542,7 +543,7 @@ def test_no_answer_holds_a_submitted_value(secret: str) -> None:
         assert refused.args == (rule,)
         assert refused.__context__ is None
         assert refused.__cause__ is None
-        assert refused.exceeded in (None, "built_states", "transitions")
+        assert refused.exceeded in (None, "built_states", "transitions", "state_size")
         for token in (refused.position or "").split("/")[1:]:
             assert token in _FORMAT_TOKENS or token.isdigit()
 
@@ -649,6 +650,150 @@ def test_a_long_sequence_of_optional_activities_needs_no_recursion() -> None:
     assert accepted.blocks == 999
     assert (accepted.states, accepted.shortest_run) == (500, 0)
     assert accepted.transitions == 499 * 500 // 2
+
+
+# --- rule 11: the size of one expression (amendment of 2026-12-25) ----------------------------
+
+# Twice the default block limit of 1,000.
+TOO_LARGE_A_STATE = ("too_many_states", 2_000, "state_size", None, None)
+
+
+def _branches(count: int) -> dict[str, Any]:
+    """Parallel branches: the same first activity, then one of its own."""
+    return {
+        "parallel": [
+            {"sequence": [_activity("Acknowledge"), _activity(f"Review {i:02}")]}
+            for i in range(1, count + 1)
+        ]
+    }
+
+
+def _repeated(block: object, times: int) -> object:
+    for _ in range(times):
+        block = {"repeat": block}
+    return block
+
+
+def _same_optionals(count: int) -> dict[str, Any]:
+    return {"sequence": [{"optional": _activity("A")}] * count}
+
+
+def _count_readings(monkeypatch: pytest.MonkeyPatch, most: int) -> list[int]:
+    """The activity of each reading. A reading after the ``most`` expected fails the test before
+    it is made, so that a limit that does not stop the walk builds nothing further."""
+    made: list[int] = []
+    read: Callable[..., int] = model_module._Expressions.read
+
+    def counting(expressions: object, expression: int, activity: int) -> int:
+        assert len(made) < most, "the walk was not stopped"
+        made.append(activity)
+        return read(expressions, expression, activity)
+
+    monkeypatch.setattr(model_module._Expressions, "read", counting)
+    return made
+
+
+def _keep_expressions(monkeypatch: pytest.MonkeyPatch) -> list[Any]:
+    """Every table of expressions that an import makes."""
+    tables: list[Any] = []
+    create: Callable[..., None] = model_module._Expressions.__init__
+
+    def keeping(expressions: object, max_size: int) -> None:
+        create(expressions, max_size)
+        tables.append(expressions)
+
+    monkeypatch.setattr(model_module._Expressions, "__init__", keeping)
+    return tables
+
+
+def _written_out_sizes(expressions: Any) -> list[int]:
+    """The activity occurrences of each expression, counted through its parts, which are all
+    numbered before it."""
+    sizes: list[int] = []
+    for kind, content in zip(expressions.kind, expressions.content, strict=True):
+        if kind == "a":
+            sizes.append(1)
+        elif kind == "*":
+            sizes.append(sizes[content])
+        else:
+            sizes.append(sum(sizes[part] for part in content or ()))
+    return sizes
+
+
+@pytest.mark.parametrize(
+    ("branches", "readings"),
+    [
+        # With n branches the model's expression has size 2n. The first reading of Acknowledge
+        # gives n alternatives of size 2n - 1, the second C(n, 2) of size 2n - 2.
+        # 12: 276, then 1,452, then twelve Review readings of one alternative each, then
+        # C(12, 3) = 220 alternatives of size 21: 4,620, at the 15th reading.
+        (12, 15),
+        # 16: 496, then 120 alternatives of size 30: 3,600, at the 2nd reading.
+        (16, 2),
+        # 30: 1,770, then 435 alternatives of size 58: 25,230, at the 2nd reading.
+        (30, 2),
+    ],
+)
+def test_branches_with_one_first_activity_are_refused_for_their_size(
+    monkeypatch: pytest.MonkeyPatch, branches: int, readings: int
+) -> None:
+    made = _count_readings(monkeypatch, readings)
+    tables = _keep_expressions(monkeypatch)
+
+    assert _answer(_refusal(_body(_branches(branches)))) == TOO_LARGE_A_STATE
+    assert len(made) == readings  # the last one is the refused one
+
+    # Nothing above the limit was kept, and the size kept is that of the written expression.
+    (expressions,) = tables
+    assert expressions.size == _written_out_sizes(expressions)
+    assert max(expressions.size) <= 2_000
+
+
+def test_an_expression_above_the_limit_is_built_no_further(monkeypatch: pytest.MonkeyPatch) -> None:
+    # 333 branches: the first reading would unite 333 alternatives of size 665. The fourth
+    # passes 2,000, and the other 329 are never formed.
+    formed: list[int] = []
+    exchange: Callable[..., int] = model_module._Expressions._exchange
+
+    def counting(expressions: object, parts: tuple[int, ...], place: int, read: int) -> int:
+        formed.append(place)
+        return exchange(expressions, parts, place, read)
+
+    monkeypatch.setattr(model_module._Expressions, "_exchange", counting)
+
+    assert _answer(_refusal(_body(_branches(333)))) == TOO_LARGE_A_STATE
+    assert len(formed) == 4
+
+
+@pytest.mark.parametrize(
+    ("accepted", "largest", "refused", "readings_to_the_refusal"),
+    [
+        # What the record names. Nine such branches: C(9, 4) = 126 alternatives of size 14.
+        # (Ten are the fixture refused-size-of-ten-branches.)
+        (_branches(9), 1_764, _branches(10), 13),
+        # A repetition doubles the size: ten give 1,024, eleven give 2,048 before any reading.
+        (_repeated(_activity("A"), 10), 1_024, _repeated(_activity("A"), 11), 0),
+        # n optional blocks of one activity: the first reading unites every later rest of the
+        # sequence, n(n - 1)/2 in size.
+        (_same_optionals(63), 1_953, _same_optionals(64), 1),
+    ],
+    ids=["branches", "repetitions", "optional-blocks"],
+)
+def test_what_the_size_limit_accepts_and_refuses(
+    monkeypatch: pytest.MonkeyPatch,
+    accepted: object,
+    largest: int,
+    refused: object,
+    readings_to_the_refusal: int,
+) -> None:
+    with monkeypatch.context() as patch:
+        tables = _keep_expressions(patch)
+        read_document(_body(accepted), DEFAULTS)
+    assert max(tables[0].size) == largest
+
+    made = _count_readings(monkeypatch, readings_to_the_refusal)
+    assert _answer(_refusal(_body(refused))) == TOO_LARGE_A_STATE
+    assert len(made) == readings_to_the_refusal
 
 
 # --- rule 10: the empty run through sequences, parallel blocks and repetitions ----------------
@@ -765,8 +910,20 @@ def test_a_stored_document_is_the_model_that_was_imported(body: bytes, limits: M
             _body({"parallel": [_activity(f"a{i:02}") for i in range(14)]}),
             _limits(max_states=20_000),
         ),
+        # The size of one expression follows the block limit: 2,048 in the model's own, and up
+        # to C(10, 5) alternatives of size 15 after a reading.
+        (_body(_repeated(_activity("A"), 11)), _limits(max_blocks=1_024)),
+        (_body(_branches(10)), _limits(max_blocks=2_000)),
     ],
-    ids=["blocks", "depth", "name-length", "bytes", "built-states"],
+    ids=[
+        "blocks",
+        "depth",
+        "name-length",
+        "bytes",
+        "built-states",
+        "size-of-own-expression",
+        "size-after-a-reading",
+    ],
 )
 def test_a_stored_document_is_read_under_no_limit(body: bytes, raised: ModelLimits) -> None:
     # Imported under a higher limit; under the defaults, a limit that was lowered since.

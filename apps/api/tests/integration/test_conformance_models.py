@@ -738,6 +738,7 @@ RECORDED_REFUSALS = {
     "refused-too-deep": "refused-block-too-deep",
     "refused-empty-repetition": "refused-empty-repetition",
     "refused-too-many-transitions": "refused-transitions",
+    "refused-state-size": "refused-size-of-ten-branches",
 }
 
 
