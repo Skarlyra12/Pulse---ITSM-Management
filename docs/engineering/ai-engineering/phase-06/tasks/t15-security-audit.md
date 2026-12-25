@@ -46,6 +46,8 @@ The report. No commit.
 - A secret or a release blocker is found.
 
 ## Route
-Obtained with `scripts/agent_routing.py` when the task starts, and recorded here then.
+Obtained with `scripts/agent_routing.py` on 2026-12-25: tier critical (declared in the spec; governed by architecture decisions); the security-auditor, read-only. The script marks a Codex review as due for this tier; Codex stays deferred by the owner. No skill; retrieval off (this spec names its ADRs). The auditor runs no suite: the gates are the qa-engineer's, in the gate table.
+
+Started after T13 (rounds 1 to 3, first part) and T14 part A were merged. Not there yet when the audit starts, and to be reported as not run: the benchmark report, `make e2e`, and the migration of the shared database (the owner's windows). ADR-0044 carries an amendment of 2026-12-25 (rule 11 also bounds the size of one expression), made under the owner's instruction of that day and to be confirmed at G2. The two rows of B12 marked "Accepted for local use" (TB-38, TB-39) are to be rated independently.
 
 Placement: this machine (local), set up on this machine.

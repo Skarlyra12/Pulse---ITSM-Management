@@ -49,6 +49,8 @@ The report. No commit.
 - A hand verdict was changed after the engine existed.
 
 ## Route
-Obtained with `scripts/agent_routing.py` when the task starts, and recorded here then.
+Obtained with `scripts/agent_routing.py` on 2026-12-25: tier critical (declared in the spec; governed by architecture decisions); the Claude independent-reviewer, read-only. The script marks a Codex review as due for this tier; Codex stays deferred by the owner. No skill; retrieval off (this spec names its ADRs). The reviewer runs no suite: the gates are the qa-engineer's, in the gate table.
+
+Started after T13 (rounds 1 to 3, first part) and T14 part A were merged. Not there yet when the review starts, and to be reported as not run: the benchmark report, `make e2e`, and the migration of the shared database (the owner's windows). "Accepted ADRs are unchanged" meets two kinds of change, both to be judged and both for the owner at G2: the blocks headed "Made exact", which settle a reading without changing a decision, and the amendment of 2026-12-25 to ADR-0044 (rule 11 also bounds the size of one expression), which changes which documents are accepted and was made under the owner's instruction of that day to correct material resource-exhaustion blockers.
 
 Placement: this machine (local), set up on this machine.
