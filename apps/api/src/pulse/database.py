@@ -35,12 +35,14 @@ class Base(DeclarativeBase):
 
 def create_engine(settings: Settings) -> AsyncEngine:
     """Create the API's async engine. Connections are opened lazily, on first use."""
-    return create_async_engine(str(settings.database_url), pool_pre_ping=True)
+    # Error texts are logged, and bound values can name cases and people: keep them out (TB-39).
+    return create_async_engine(str(settings.database_url), pool_pre_ping=True, hide_parameters=True)
 
 
 def create_sync_engine(settings: Settings) -> Engine:
     """Create a synchronous engine (worker processes, bulk loading). Same driver: psycopg 3."""
-    return create_sync_engine_(str(settings.database_url), pool_pre_ping=True)
+    # Parameters are hidden for the same reason as in create_engine.
+    return create_sync_engine_(str(settings.database_url), pool_pre_ping=True, hide_parameters=True)
 
 
 def create_sessionmaker(engine: AsyncEngine) -> async_sessionmaker[AsyncSession]:

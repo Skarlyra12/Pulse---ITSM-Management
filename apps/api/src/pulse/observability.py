@@ -15,6 +15,7 @@ from typing import Final
 import structlog
 from starlette.datastructures import MutableHeaders
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
+from structlog.tracebacks import ExceptionDictTransformer
 
 from pulse.config import LogFormat
 
@@ -38,9 +39,15 @@ def configure_logging(*, level: str, log_format: LogFormat) -> None:
     final_processors: list[structlog.types.Processor]
     if log_format is LogFormat.JSON:
         renderer = structlog.processors.JSONRenderer()
-        final_processors = [structlog.processors.dict_tracebacks, renderer]
+        # A frame's local variables can hold a submitted document, a case ID or the password
+        # of a failed connection, so tracebacks are logged without them (TB-39).
+        tracebacks = structlog.processors.ExceptionRenderer(
+            ExceptionDictTransformer(show_locals=False)
+        )
+        final_processors = [tracebacks, renderer]
     else:
-        renderer = structlog.dev.ConsoleRenderer()
+        # The default formatter with rich installed prints every frame's local variables.
+        renderer = structlog.dev.ConsoleRenderer(exception_formatter=structlog.dev.plain_traceback)
         final_processors = [renderer]
 
     structlog.configure(
