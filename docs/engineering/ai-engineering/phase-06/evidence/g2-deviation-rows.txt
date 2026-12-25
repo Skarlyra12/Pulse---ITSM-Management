@@ -1,0 +1,29 @@
+Output of g2_deviation_rows.py, run by the coordinator on 2026-12-25 on the development machine, once,
+with no other load recorded, at commit a8644d6 (the engine before the limit on deviation rows existed).
+The interpreter is not the worker's: Python 3.15 of the machine with the packages of the API's virtual
+environment (Polars as locked). The figures say what order of magnitude to expect. The benchmark measures
+a whole attempt in the container.
+
+python 3.15.3 on darwin arm64
+{"outcome": "measured", "rows": 250000, "cases": 25000, "cost": 10, "baseline_mib": 67, "peak_after_building_mib": 130, "peak_after_digest_mib": 130, "peak_after_csv_mib": 181, "added_bytes_per_row": 480, "csv_mib": 18, "build_s": 0.01, "digest_s": 0.29, "csv_s": 0.02}
+{"outcome": "measured", "rows": 500000, "cases": 50000, "cost": 10, "baseline_mib": 68, "peak_after_building_mib": 164, "peak_after_digest_mib": 164, "peak_after_csv_mib": 229, "added_bytes_per_row": 338, "csv_mib": 36, "build_s": 0.01, "digest_s": 0.58, "csv_s": 0.01}
+{"outcome": "measured", "rows": 1000000, "cases": 100000, "cost": 10, "baseline_mib": 71, "peak_after_building_mib": 254, "peak_after_digest_mib": 254, "peak_after_csv_mib": 294, "added_bytes_per_row": 234, "csv_mib": 72, "build_s": 0.02, "digest_s": 1.19, "csv_s": 0.01}
+{"outcome": "measured", "rows": 1000000, "cases": 1000, "cost": 1000, "baseline_mib": 66, "peak_after_building_mib": 257, "peak_after_digest_mib": 257, "peak_after_csv_mib": 290, "added_bytes_per_row": 235, "csv_mib": 74, "build_s": 0.02, "digest_s": 1.16, "csv_s": 0.01}
+{"outcome": "measured", "rows": 2000000, "cases": 200000, "cost": 10, "baseline_mib": 81, "peak_after_building_mib": 426, "peak_after_digest_mib": 426, "peak_after_csv_mib": 426, "added_bytes_per_row": 181, "csv_mib": 146, "build_s": 0.04, "digest_s": 2.33, "csv_s": 0.02}
+{"outcome": "measured", "rows": 3000000, "cases": 300000, "cost": 10, "baseline_mib": 91, "peak_after_building_mib": 613, "peak_after_digest_mib": 613, "peak_after_csv_mib": 613, "added_bytes_per_row": 182, "csv_mib": 219, "build_s": 0.06, "digest_s": 3.49, "csv_s": 0.03}
+{"outcome": "measured", "rows": 10000000, "cases": 1000000, "cost": 10, "baseline_mib": 150, "peak_after_building_mib": 1321, "peak_after_digest_mib": 1321, "peak_after_csv_mib": 1321, "added_bytes_per_row": 123, "csv_mib": 733, "build_s": 0.36, "digest_s": 11.72, "csv_s": 0.13}
+
+Read by the coordinator:
+
+- 1,000,000 rows raise the process's peak from about 70 MiB to about 290 MiB, so they add about 225 MiB,
+  whether they come from 100,000 cases of 10 deviations or from 1,000 cases of 1,000. The checksum reads
+  them in about 1.2 s, and the text copied into PostgreSQL is 72 to 74 MiB.
+- 3,000,000 rows peak at 613 MiB and 10,000,000 at 1,321 MiB, with 11.7 s for the checksum alone.
+- The grouping of a million events peaked at 631.3 MiB (ITSM) and 727.0 MiB with 64-character names
+  (Phase 05 benchmark; budgets, section 3). Added to the worse of them, 1,000,000 rows give about 950 MiB,
+  under the target of 1.0 GiB for an attempt; 2,000,000 rows (about 345 MiB added) give about 1,070 MiB,
+  above it. The two peaks need not coincide, because the events are released before the alignments, so the
+  sum is an upper estimate and not a measurement of an attempt.
+- So 1,000,000 is the largest round number of rows for which even that sum stays under the target. It is
+  also the event limit, which makes the bound easy to state: a result holds at most as many deviation rows
+  as a dataset may hold events.
