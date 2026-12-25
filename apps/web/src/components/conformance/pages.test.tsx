@@ -76,7 +76,10 @@ describe("the section Conformance of a dataset", () => {
     const link = screen.getByRole("link", { name: "Incident management" });
     expect(link.getAttribute("href")).toBe(`/conformance/${first.id}`);
     expect(
-      screen.getByText("53 conforming, 21 deviating, 26 undetermined of 100 cases with a completed activity"),
+      screen.getByText(
+        "53 conforming, 21 deviating (3 may be incomplete, 18 cannot be completed), " +
+          "26 undetermined (10 order not recorded, 16 not checked) of 100 cases with a completed activity",
+      ),
     ).toBeTruthy();
     expect(screen.getByText("The newest 100 are listed")).toBeTruthy();
   });
@@ -280,7 +283,10 @@ describe("one model", () => {
     await renderModel(ok(model));
     const list = await screen.findByRole("list", { name: "Results that use this model" });
     expect(within(list).getAllByRole("listitem")).toHaveLength(2);
-    expect(list.textContent).toContain("53 conforming, 27 deviating, 20 undetermined of 100 cases");
+    expect(list.textContent).toContain(
+      "53 conforming, 27 deviating (6 may be incomplete, 21 cannot be completed), " +
+        "20 undetermined (20 order not recorded, 0 not checked) of 100 cases",
+    );
     expect(within(list).getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual(
       ofModel.items.flatMap((item) => [`/conformance/${item.id}`, `/datasets/${item.dataset_id}`]),
     );

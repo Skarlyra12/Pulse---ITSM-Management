@@ -30,7 +30,9 @@ FORMAT = "pulse-process-model"
 FORMAT_VERSION = 1
 MAX_NAME_LENGTH = 200
 TRANSITIONS_PER_STATE = 20
-SIZE_PER_BLOCK = 2  # one repetition around any document within the block limit is accepted
+# With one repetition around a document of the block limit that has no repetition of its own,
+# the model's own expression stays within the limit; later readings can still pass it (ADR-0044).
+SIZE_PER_BLOCK = 2
 
 _LIST_KINDS = frozenset({"sequence", "choice", "parallel"})
 

@@ -336,7 +336,19 @@ class ConformanceResultSummary(BaseModel):
     cases_with_steps: int = Field(description="Cases with a completed activity.")
     conforming: int
     deviating: int
+    deviating_may_be_incomplete: int = Field(
+        description="Deviating cases that may only be incomplete. The other deviating cases "
+        "cannot be completed."
+    )
     undetermined: int
+    undetermined_order: int = Field(
+        description="Undetermined cases whose verdict depends on an order that the log does not "
+        "say."
+    )
+    undetermined_limit: int = Field(
+        description="Undetermined cases that were not checked, by the limit for one form or for "
+        "the whole result."
+    )
     created_at: datetime
 
     @classmethod
@@ -357,7 +369,10 @@ def _result_summary(stored: service.StoredResult) -> dict[str, Any]:
         "cases_with_steps": result.cases - result.cases_without_steps,
         "conforming": result.conforming,
         "deviating": result.deviating,
+        "deviating_may_be_incomplete": result.deviating_may_be_incomplete,
         "undetermined": _undetermined(result),
+        "undetermined_order": result.undetermined_order,
+        "undetermined_limit": result.undetermined_limit_form + result.undetermined_limit_result,
         "created_at": result.created_at,
     }
 

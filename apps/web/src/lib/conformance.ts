@@ -179,9 +179,18 @@ type Move = {
   instant: number | null;
 };
 
-/** The order inside an instant, as on the form line: by name, because the log records none. */
-export const byName = (a: { activity: string }, b: { activity: string }) =>
-  a.activity < b.activity ? -1 : a.activity > b.activity ? 1 : 0;
+/**
+ * The order inside an instant, as on the form line: by name, because the log records none. By
+ * code point, which is the order of the UTF-8 bytes that the API uses; `<` on strings is not.
+ */
+export function byName(a: { activity: string }, b: { activity: string }): number {
+  const shared = Math.min(a.activity.length, b.activity.length);
+  for (let at = 0; at < shared; at += 1) {
+    const difference = a.activity.codePointAt(at)! - b.activity.codePointAt(at)!;
+    if (difference !== 0) return difference;
+  }
+  return a.activity.length - b.activity.length;
+}
 
 /**
  * The deviations of an alignment in words. A neighbour of a missing step is named as its
@@ -257,11 +266,23 @@ export const WHAT_A_VERDICT_SAYS =
 
 export const NO_FITNESS = "No case could be decided, so there is no fitness figure.";
 
-/** The verdicts of a stored result, as one line of a list. */
+/**
+ * The verdicts of a stored result, as one line of a list. The mark of the deviating cases and the
+ * reasons of the undetermined ones are counted wherever those cases are (ADR-0045).
+ */
 export function summaryWords(result: ConformanceResultSummary): string {
+  const { deviating, deviating_may_be_incomplete: incomplete, undetermined } = result;
+  const marks =
+    deviating === 0
+      ? ""
+      : ` (${count(incomplete)} may be incomplete, ${count(deviating - incomplete)} cannot be completed)`;
+  const reasons =
+    undetermined === 0
+      ? ""
+      : ` (${count(result.undetermined_order)} order not recorded, ${count(result.undetermined_limit)} not checked)`;
   return (
-    `${count(result.conforming)} conforming, ${count(result.deviating)} deviating, ` +
-    `${count(result.undetermined)} undetermined of ${counted(result.cases_with_steps, "case")} with a completed activity`
+    `${count(result.conforming)} conforming, ${count(deviating)} deviating${marks}, ` +
+    `${count(undetermined)} undetermined${reasons} of ${counted(result.cases_with_steps, "case")} with a completed activity`
   );
 }
 

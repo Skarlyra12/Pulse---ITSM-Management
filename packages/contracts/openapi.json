@@ -9084,9 +9084,24 @@
             "type": "integer",
             "title": "Deviating"
           },
+          "deviating_may_be_incomplete": {
+            "type": "integer",
+            "title": "Deviating May Be Incomplete",
+            "description": "Deviating cases that may only be incomplete. The other deviating cases cannot be completed."
+          },
           "undetermined": {
             "type": "integer",
             "title": "Undetermined"
+          },
+          "undetermined_order": {
+            "type": "integer",
+            "title": "Undetermined Order",
+            "description": "Undetermined cases whose verdict depends on an order that the log does not say."
+          },
+          "undetermined_limit": {
+            "type": "integer",
+            "title": "Undetermined Limit",
+            "description": "Undetermined cases that were not checked, by the limit for one form or for the whole result."
           },
           "created_at": {
             "type": "string",
@@ -9191,7 +9206,10 @@
           "cases_with_steps",
           "conforming",
           "deviating",
+          "deviating_may_be_incomplete",
           "undetermined",
+          "undetermined_order",
+          "undetermined_limit",
           "created_at",
           "schema_version",
           "config",
@@ -9290,9 +9308,24 @@
             "type": "integer",
             "title": "Deviating"
           },
+          "deviating_may_be_incomplete": {
+            "type": "integer",
+            "title": "Deviating May Be Incomplete",
+            "description": "Deviating cases that may only be incomplete. The other deviating cases cannot be completed."
+          },
           "undetermined": {
             "type": "integer",
             "title": "Undetermined"
+          },
+          "undetermined_order": {
+            "type": "integer",
+            "title": "Undetermined Order",
+            "description": "Undetermined cases whose verdict depends on an order that the log does not say."
+          },
+          "undetermined_limit": {
+            "type": "integer",
+            "title": "Undetermined Limit",
+            "description": "Undetermined cases that were not checked, by the limit for one form or for the whole result."
           },
           "created_at": {
             "type": "string",
@@ -9312,7 +9345,10 @@
           "cases_with_steps",
           "conforming",
           "deviating",
+          "deviating_may_be_incomplete",
           "undetermined",
+          "undetermined_order",
+          "undetermined_limit",
           "created_at"
         ],
         "title": "ConformanceResultSummary"

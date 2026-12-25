@@ -20,6 +20,8 @@ from sqlalchemy import Engine, event, text
 from sqlalchemy.orm import Session
 from test_conformance import (
     _POPULATIONS_LOG,
+    CHECKS,
+    OF_MODEL,
     SECRET_ACTIVITY,
     SECRET_CASE,
     Env,
@@ -544,6 +546,70 @@ def test_every_number_of_a_result_is_the_length_of_its_list(
     result = make(env, import_dataset, tmp_path)
 
     every_number(Lists(env, result["id"]), result)
+
+
+# --- the line of a stored result: the mark and the reasons are counted (ADR-0045) -------------
+
+
+def stored_lines(env: Env, result: dict[str, Any]) -> list[dict[str, Any]]:
+    """The one result of its dataset and of its model, as the two lists and its page answer it."""
+    paths = (
+        (CHECKS, CHECKS.format(dataset_id=result["dataset_id"])),
+        (OF_MODEL, OF_MODEL.format(model_id=result["model"]["id"])),
+    )
+    listed = []
+    for template, path in paths:
+        response = env.api.call("GET", template, path)
+        assert response.status_code == 200, response.text
+        [summary] = response.json()["items"]
+        listed.append(summary)
+    return [*listed, result]
+
+
+def test_the_line_of_a_result_counts_the_mark_and_the_reasons_as_its_lists_do(
+    env: Env,
+    import_dataset: Import,  # noqa: F811
+) -> None:
+    # Small budgets on the noisy log leave a case of every kind, and both scopes of a limit.
+    lists, result = noisy(env, import_dataset, budgets=SMALL)
+    incomplete = len(lists.all(CASES, verdict="deviating", may_be_incomplete=True))
+    cannot = len(lists.all(CASES, verdict="deviating", may_be_incomplete=False))
+    order = len(lists.all(CASES, reason="order"))
+    limit = len(lists.all(CASES, reason="limit"))
+    assert incomplete > 0
+    assert cannot > 0
+    assert order > 0
+    assert lists.all(CASES, limit_scope="form")
+    assert lists.all(CASES, limit_scope="result")
+
+    for found in stored_lines(env, result):
+        assert found["deviating_may_be_incomplete"] == incomplete
+        assert found["deviating"] - found["deviating_may_be_incomplete"] == cannot
+        assert found["undetermined_order"] == order
+        assert found["undetermined_limit"] == limit
+
+    deviating, undetermined = result["verdicts"]["deviating"], result["verdicts"]["undetermined"]
+    assert result["deviating_may_be_incomplete"] == deviating["may_be_incomplete"]["cases"]
+    assert result["undetermined_order"] == undetermined["order"]["cases"]
+    assert result["undetermined_limit"] == (
+        undetermined["limit_form"]["cases"] + undetermined["limit_result"]["cases"]
+    )
+
+
+def test_the_line_of_a_result_without_such_cases_counts_zero(
+    env: Env,
+    import_dataset: Import,  # noqa: F811
+) -> None:
+    dataset = imported_log(import_dataset, "o2c-small")
+    result = checked(env, dataset, reference(env, "o2c.json"))
+    lists = Lists(env, result["id"])
+    assert lists.all(CASES, verdict="deviating") == lists.all(CASES, verdict="undetermined") == []
+
+    for found in stored_lines(env, result):
+        assert found["conforming"] == 100
+        assert found["deviating_may_be_incomplete"] == 0
+        assert found["undetermined_order"] == 0
+        assert found["undetermined_limit"] == 0
 
 
 def test_parameters_narrow_together_and_pages_keep_the_order(

@@ -474,7 +474,11 @@ def answered(wanted: dict[str, Any], budgets: dict[str, dict[str, int]]) -> dict
     return {
         **{name: wanted[name] for name in totals},
         "cases_with_steps": with_steps,
+        "deviating_may_be_incomplete": wanted["deviating_may_be_incomplete"],
         "undetermined": undetermined,
+        "undetermined_order": wanted["undetermined_order"],
+        "undetermined_limit": wanted["undetermined_limit_form"]
+        + wanted["undetermined_limit_result"],
         "other_events": [
             {"lifecycle": lifecycle, "events": events}
             for lifecycle, events in sorted(wanted["other_events"].items())
