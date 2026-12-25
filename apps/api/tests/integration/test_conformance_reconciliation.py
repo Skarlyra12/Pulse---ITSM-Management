@@ -13,6 +13,7 @@ import csv
 import uuid
 from collections import Counter
 from collections.abc import Callable, Iterator
+from dataclasses import dataclass
 from itertools import groupby
 from pathlib import Path
 from typing import Any
@@ -214,25 +215,59 @@ def neighbours_are_those_of_the_alignment(
 # --- the table, row by row --------------------------------------------------------------------
 
 
+@dataclass
+class Sources:
+    """A result with its lists and the events of its dataset, each read to the last page."""
+
+    env: Env
+    result: dict[str, Any]
+    lists: Lists
+    cases: list[dict[str, Any]]
+    forms: list[dict[str, Any]]
+    activities: list[dict[str, Any]]
+    events: list[dict[str, Any]]
+
+    @property
+    def with_step(self) -> set[str]:
+        return {event["case_id"] for event in self.events if is_step(event)}
+
+
 def the_table(env: Env, result: dict[str, Any]) -> None:
     lists = Lists(env, result["id"])
-    cases = lists.all(CASES)
-    forms = lists.all(FORMS)
-    activities = lists.all(ACTIVITIES)
-    verdicts = result["verdicts"]
-    events = events_of(env, result["dataset_id"])
-    with_step = {event["case_id"] for event in events if is_step(event)}
+    read = Sources(
+        env=env,
+        result=result,
+        lists=lists,
+        cases=lists.all(CASES),
+        forms=lists.all(FORMS),
+        activities=lists.all(ACTIVITIES),
+        events=events_of(env, result["dataset_id"]),
+    )
+    dataset_page(read)
+    named = model_pages(read)
+    result_counts(read)
+    result_fitness(read)
+    result_events_and_activities(read, named)
+    result_budgets(read)
+    deviations = forms_activities_and_cases(read, named)
+    assert set(deviations) == {case["case_id"] for case in read.cases}
 
-    # Dataset page: per stored result, conforming, deviating and undetermined, of the cases with
-    # a completed activity.
+
+def dataset_page(read: Sources) -> None:
+    """Per stored result: conforming, deviating and undetermined, of the cases with a completed
+    activity."""
+    env, result, lists = read.env, read.result, read.lists
     summaries = read_everything(env, f"/api/v1/datasets/{result['dataset_id']}/conformance")
     [summary] = [row for row in summaries if row["id"] == result["id"]]
     for verdict in ("conforming", "deviating", "undetermined"):
         assert summary[verdict] == len(lists.all(CASES, verdict=verdict)), verdict
-    assert summary["cases_with_steps"] == len(with_step)
-    assert summary["cases"] == len(cases) == len({event["case_id"] for event in events})
+    assert summary["cases_with_steps"] == len(read.with_step)
+    assert summary["cases"] == len(read.cases) == len({e["case_id"] for e in read.events})
 
-    # Models page and one model.
+
+def model_pages(read: Sources) -> set[str]:
+    """The models page and one model. Returns the activities that the model names."""
+    env, result = read.env, read.result
     response = env.api.client.get(f"{MODELS}/{result['model']['id']}")
     assert response.status_code == 200, response.text
     model = response.json()
@@ -245,8 +280,14 @@ def the_table(env: Env, result: dict[str, Any]) -> None:
         assert row["states"] == result["model_states"]
         assert row["shortest_run"] == result["shortest_run"]
     assert model["results"] == len(read_everything(env, f"{MODELS}/{model['id']}/conformance"))
+    return {block["activity"] for block in blocks if "activity" in block}
 
-    # Result: cases with and without a completed activity, events and steps.
+
+def result_counts(read: Sources) -> None:
+    """Cases with and without a completed activity, events and steps, the verdicts with their
+    marks and reasons, and the links above the forms table."""
+    result, lists, cases = read.result, read.lists, read.cases
+    events, with_step = read.events, read.with_step
     without = lists.all(CASES, verdict="without_steps")
     assert result["cases"] == len(cases)
     assert result["cases_with_steps"] == len(cases) - len(without) == len(with_step)
@@ -254,14 +295,15 @@ def the_table(env: Env, result: dict[str, Any]) -> None:
     assert {case["case_id"] for case in without} == {c["case_id"] for c in cases} - with_step
     assert result["events"] == len(events)
     assert result["steps"] == sum(is_step(event) for event in events)
-
-    # Result: the verdicts, their marks and reasons, and the links above the forms table.
     for params, wanted in selections(result):
         assert len(lists.all(CASES, **params)) == wanted["cases"], params
         assert len(lists.all(FORMS, **params)) == wanted["forms"], params
-    assert result["forms"] == len(forms)
+    assert result["forms"] == len(read.forms)
 
-    # Result: case fitness and its range, alignment fitness, and what each leaves out.
+
+def result_fitness(read: Sources) -> None:
+    """Case fitness and its range, alignment fitness, and what each leaves out."""
+    result, lists, cases, with_step = read.result, read.lists, read.cases, read.with_step
     conforming = lists.all(CASES, verdict="conforming")
     deviating = lists.all(CASES, verdict="deviating")
     undetermined = lists.all(CASES, verdict="undetermined")
@@ -281,10 +323,14 @@ def the_table(env: Env, result: dict[str, Any]) -> None:
         "cases": len(aligned),
         "left_out": {"undetermined": len(undetermined), "not_listed": len(unlisted)},
     }
-    listed_unlisted = [c for scope in ("form", "result") for c in lists.all(CASES, not_listed=scope)]
-    assert sorted(c["case_id"] for c in listed_unlisted) == [c["case_id"] for c in unlisted]
+    left_out = [case for scope in ("form", "result") for case in lists.all(CASES, not_listed=scope)]
+    assert sorted(c["case_id"] for c in left_out) == [c["case_id"] for c in unlisted]
 
-    # Result: events that are not steps, by lifecycle value, and the cases that have them.
+
+def result_events_and_activities(read: Sources, named: set[str]) -> None:
+    """Events that are not steps, by lifecycle value, with their cases; and the activities that
+    only the log or only the model has."""
+    result, lists, events = read.result, read.lists, read.events
     others = [event for event in events if not is_step(event)]
     assert result["other_events"] == [
         {"lifecycle": lifecycle, "events": count}
@@ -296,16 +342,17 @@ def the_table(env: Env, result: dict[str, Any]) -> None:
         event["case_id"] for event in others
     )
 
-    # Result: activities that the model does not name, and those the log never has.
-    named = {block["activity"] for block in blocks if "activity" in block}
     steps_of = Counter(event["activity"] for event in events if is_step(event))
-    assert result["activities"] == len(activities) == len(named | set(steps_of))
+    assert result["activities"] == len(read.activities) == len(named | set(steps_of))
     assert result["activities_not_in_model"] == len(lists.all(ACTIVITIES, in_model=False))
     assert result["activities_not_in_model"] == len(set(steps_of) - named)
     assert result["activities_not_in_log"] == len(lists.all(ACTIVITIES, in_log=False))
     assert result["activities_not_in_log"] == len(named - set(steps_of))
 
-    # Result: the budgets, what was used and what they left out.
+
+def result_budgets(read: Sources) -> None:
+    """The budgets, what was used and what they left out."""
+    result, lists, forms = read.result, read.lists, read.forms
     check, alignment = result["budgets"]["check"], result["budgets"]["alignment"]
     for scope in ("form", "result"):
         assert check[f"left_out_{scope}"] == {
@@ -324,7 +371,12 @@ def the_table(env: Env, result: dict[str, Any]) -> None:
     )
     assert alignment["used"] == result["model_states"] * points
 
-    # Forms table and one form: cases and changes.
+
+def forms_activities_and_cases(read: Sources, named: set[str]) -> dict[str, list[dict[str, Any]]]:
+    """The forms table and one form, the activities, the cases and one case. Returns the
+    deviations of every case."""
+    lists, cases, forms, events = read.lists, read.cases, read.forms, read.events
+    steps_of = Counter(event["activity"] for event in events if is_step(event))
     moves: dict[int, list[dict[str, Any]]] = {}
     for form in forms:
         assert form["cases"] == len(lists.all(CASES, form=form["number"]))
@@ -335,7 +387,7 @@ def the_table(env: Env, result: dict[str, Any]) -> None:
 
     # Activities: steps, extra and missing deviations and their cases.
     deviations = {case["case_id"]: lists.all(DEVIATIONS, case_id=case["case_id"]) for case in cases}
-    for activity in activities:
+    for activity in read.activities:
         assert activity["steps"] == steps_of[activity["activity"]]
         assert activity["in_model"] == (activity["activity"] in named)
         for kind in ("extra", "missing"):
@@ -365,6 +417,7 @@ def the_table(env: Env, result: dict[str, Any]) -> None:
                 deviations[case_id],
                 {event["source_sequence"]: event for event in of_case},
             )
+    return deviations
 
 
 @pytest.mark.parametrize("log", list(LOGS))
@@ -407,7 +460,8 @@ def test_the_noisy_log_by_the_hour_gives_the_same_result_in_either_written_order
     folder = SYNTHETIC / "itsm-noisy"
     mapping = manifest(folder)["mapping"]["csv_json"]
     model = reference(env, "itsm.json")
-    results, lists = [], []
+    results: list[dict[str, Any]] = []
+    lists: list[Lists] = []
     for name, reverse in (("as-generated", False), ("reversed", True)):
         log = cut_log(folder / "events.csv", tmp_path / f"{name}.csv", _HOUR, reverse=reverse)
         result = checked(env, import_dataset(log, name, mapping), model)
