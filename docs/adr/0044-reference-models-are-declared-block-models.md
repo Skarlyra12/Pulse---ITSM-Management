@@ -240,12 +240,15 @@ owner for confirmation at G2.
   The instrument and its tables are working files of the coordinator, not committed evidence; the committed proof
   is the fixtures and tests of the correction and the benchmark's section on the size of one built state.
   **Those nine families do not hold the slowest accepted document.** The security audit and the review of the
-  whole branch (2026-12-25) each named an accepted document outside them, and the coordinator ran both on the
-  reader as built, on the development machine, once or twice each, again as working measurements: 480 optional
-  blocks of one activity, 9 of another and a repetition of a choice of 18, all in parallel (999 blocks, 9,620
-  built states, 191,418 transitions), took 1.7 to 1.9 s with 113 MiB; an optional repetition of a choice of 20
-  activities, then one of them, then twelve such choices (277 blocks, 8,193 built states, 163,860 transitions),
-  took 0.6 s. Both are within the 2 s target there, the first narrowly. Both are added to the benchmark's import
+  whole branch (2026-12-25) each named an accepted document outside them, and the coordinator ran them on the
+  reader as built, on the development machine, once or twice each, again as working measurements
+  ([reviews](../engineering/ai-engineering/phase-06/evidence/reviews.md), the table at its head). The audit's:
+  400 optional blocks of one activity, 11 of another and a repetition of a choice of 18, all in parallel (843
+  blocks, 9,624 built states, 191,654 transitions), took 1.65 s twice, with 110 MiB. The coordinator widened it
+  to the block limit: 480, 9 and the same repetition (999 blocks, 9,620 built states, 191,418 transitions) took
+  1.88 s with 113 MiB. The review's: an optional repetition of a choice of 20 activities, then one of them, then
+  twelve such choices (277 blocks, 8,193 built states, 163,860 transitions), took 0.59 s. All are within the 2 s
+  target there, the widened one narrowly. The widened one and the review's are added to the benchmark's import
   section, which judges the slowest accepted document in the container.
 - **Still open.** Nothing caps imports that run at the same time (RB-8), and the limit follows the block limit: at
   the ceiling of that setting it is 20,000.

@@ -187,7 +187,7 @@ case. How many deviation rows a noisy log makes is not measured; the benchmark r
   with every case changed.
 - A document that sits at the limit of built states and of transitions at once, and the largest ratio of built
   states to states.
-- The slowest document that rule 11 accepts. Eight chosen documents were timed; nothing searched for a worse one.
+- The slowest document that rule 11 accepts. Eight chosen documents were timed; nothing searched for a worse one then. The audit and the review of 2026-12-25 found worse ones, the slowest 1.88 s on the bare machine (ADR-0044, amendment); the benchmark now holds them.
   What is bounded is the number of readings, 200,000 for an accepted document; the cost of one reading grows with
   the size of the expression read, which ADR-0044's amendment of 2026-12-25 bounds at twice the block limit.
 - **Any ceiling.** Every ceiling in sections 2 to 4 bounds a setting and is chosen; none was run.

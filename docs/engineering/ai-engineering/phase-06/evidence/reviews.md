@@ -413,3 +413,38 @@ departures from the letter (minor)**
 - Before the benchmark run: add the document of R-4.
 - Backlog or the T17 fix round: R-5 to R-8.
 - Escalation under the spec: R-1 is a contradiction between two approved records.
+
+## T16: check of the fixes
+
+The same reviewer, read-only, on 2026-12-25, range `f22b6ae..d0e6b5e190d62ca2e387a69cb6eb42225fa73a01`. No suite
+was run. Summarised from its report; the judgements and evidence are the reviewer's.
+
+**Result: R-1, R-3, R-5, R-6 and R-8 are closed. No blocker and no new major or minor finding; three nits in the
+records.** R-2 stays open by design, for the owner's decision.
+
+| Finding | State | Evidence |
+| --- | --- | --- |
+| R-1 (major) | Closed | Both pages use the one function `summaryWords` (`ConformanceSection.tsx:51`, `ModelResults.tsx:29`), which now writes both marks and both reasons and leaves out a parenthesis only when its count is 0. The numbers come from stored columns (`_result_summary`). The API test compares both lists and the result with the lengths of the case lists, on a log with every kind of case (3 and 18 deviating, 10 and 16 undetermined), so swapped or dropped members would show; the reconciliation repeats it on its nine logs and one small budget; the web tests pin the whole sentence, zero counts included. The contract only adds members, to schemas that are new in this phase |
+| R-3 | Closed | ADR-0044:212-218, `budgets.md:110` (one line for one line), the comment at `engine/model.py:33-35`. The new reason is true, and the counterexample and its 5,859 are stated correctly |
+| R-5 | Closed | ADR-0044:191 and the control row say "refused since the amendment"; the dataset strategy says 92 fixtures, 15 logs and 77 documents |
+| R-6 | Closed | The header of "Made exact" in ADR-0046 says that the first two entries depart from the letter and go to the owner |
+| R-8 | Closed | `byName`, `apps/web/src/lib/conformance.ts:186`: right for every pair of storable names; its test fails on the old comparison |
+
+- **Left on the result page, not counted as R-1:** two sentences count deviating cases without their mark, "n
+  deviating cases are not counted" (`Fitness.tsx:64`) and the forms "with n cases" that have no listed deviations
+  (`LimitsReached.tsx:70`). The verdict paragraph on the same page gives both marks, and each number opens a list
+  whose rows carry them.
+- **For the owner:** the fix of R-1 changes a sentence that was approved at G1; `interface.md` says so with the
+  reason. R-2 and S-1 are stated fairly in TB-38, the B12 row and ADR-0046; the plan's section 9 ("material") is
+  why the decision is the owner's. R-7 is described correctly in TB-36; that it touches the owner's G1
+  clarification has to be said in the G2 report.
+- **The three nits, corrected by the coordinator after this check:** N-1, ADR-0044 credited to the audit the
+  document that the coordinator had widened, and gave a range of times that the table of measurements does not
+  hold. N-2, ADR-0046 pointed to a section "Storage" that is "Tables", and the sentence there stood uncorrected.
+  N-3, `budgets.md:190` still said that nothing had searched for a slower accepted document.
+- **The other two merges:** no false statement found in the threat model, TB-39 to TB-43 or the release-blocker
+  register. The counts of both new benchmark documents were confirmed by hand.
+- **Not verified by the reviewer:** the output of `make check` on `b17a792` (the tree of `d0e6b5e` is identical,
+  empty diff); the coordinator's timings; the claims of TB-39 to TB-41 and TB-43 about library source and
+  PostgreSQL. Still not run: the benchmark, `make e2e` with its changed assertion, the migration of the shared
+  database.

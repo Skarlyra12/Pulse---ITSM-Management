@@ -147,7 +147,7 @@ Seven, in two additive migrations: the model (ADR-0044), then the results.
   position, which with the dataset identifies an event (ADR-0014).
 - The deviation table has one row per extra or missing step of each deviating case whose alignment was computed. Its
   size grows with the deviating cases and is measured in the benchmark; nothing bounds it but the event limit and the
-  alignment budget.
+  alignment budget (corrected under "Made exact during implementation": the alignment budget does not bound it).
 - **The `place` of a deviation row** is the place of its move among *all* moves of the form's canonical alignment,
   synchronous ones included, counted from 1. So the rows of a case are in the order of the alignment, with gaps where
   moves are synchronous.
@@ -259,7 +259,7 @@ of this record about a bound; the engine is as decided.
   a form or case answer carries are cut at 30 names without regard to instants. A missing move carries no instant.
   The interface holds back an instant that is not whole and never shows part of one
   ([interface](../engineering/ai-engineering/phase-06/interface.md)).
-- **How many deviation rows there can be.** "Storage" above says that nothing bounds the deviation table but the
+- **How many deviation rows there can be.** "Tables" above says that nothing bounds the deviation table but the
   event limit and the alignment budget. The alignment budgets are spent once per form, on the size of its search,
   and a form's rows are its cost times its cases. So the budgets do not bound the rows: their number is the sum,
   over the listed deviating forms, of cost times cases, and a case can cost as much as its steps plus the model's
@@ -268,5 +268,6 @@ of this record about a bound; the engine is as decided.
   each is within the event limit, its one form has a search of 2,000 against a budget of 1,000,000, and the result
   would have about 10^9 deviation rows. The worker assembles all rows in memory before the one publishing
   transaction, so a result of that shape ends the worker's attempts and stores nothing; no verdict is wrong.
-  Nothing in this phase bounds it (TB-38). Whether that is accepted for local use or given a budget of its own,
-  which would change this record, is the owner's decision at G2.
+  Nothing in this phase bounds it (TB-38). The plan's section 9 calls a peak above 1.0 GiB for any log material,
+  which the owner decides; so whether this is accepted for local use or given a budget of its own, which would
+  change this record, is the owner's decision at G2.
