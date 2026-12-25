@@ -18,8 +18,8 @@ import tooManyTransitions from "@/test/conformance/refused-too-many-transitions.
 import unsupportedFormat from "@/test/conformance/refused-unsupported-format.json";
 import wrongShape from "@/test/conformance/refused-wrong-shape.json";
 
-import type { ReferenceModel } from "./api";
-import { casesHref, formsHref, importModel, inUseWords, refusalSentence } from "./conformance";
+import type { ConformanceResultSummary, ReferenceModel } from "./api";
+import { byName, casesHref, formsHref, importModel, inUseWords, refusalSentence, summaryWords } from "./conformance";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -137,6 +137,71 @@ describe("why a model stays", () => {
     expect(inUseWords(withResult as ReferenceModel)).toEqual([RESULTS]);
     expect(inUseWords(liveJob as ReferenceModel)).toEqual([LIVE]);
     expect(inUseWords({ ...(withResult as ReferenceModel), live_jobs: 1 })).toEqual([RESULTS, LIVE]);
+  });
+});
+
+describe("the line of a stored result", () => {
+  /** The members that the line reads; the interface's example by default. */
+  const line = (more: Partial<ConformanceResultSummary> = {}) =>
+    summaryWords({
+      conforming: 70,
+      deviating: 5,
+      deviating_may_be_incomplete: 2,
+      undetermined: 25,
+      undetermined_order: 24,
+      undetermined_limit: 1,
+      cases_with_steps: 100,
+      ...more,
+    } as ConformanceResultSummary);
+
+  it("counts the deviating cases with their mark and the undetermined cases with their reason", () => {
+    expect(line()).toBe(
+      "70 conforming, 5 deviating (2 may be incomplete, 3 cannot be completed), " +
+        "25 undetermined (24 order not recorded, 1 not checked) of 100 cases with a completed activity",
+    );
+  });
+
+  it("writes no parenthesis after a count of 0", () => {
+    expect(line({ conforming: 75, deviating: 0, deviating_may_be_incomplete: 0 })).toBe(
+      "75 conforming, 0 deviating, 25 undetermined (24 order not recorded, 1 not checked) " +
+        "of 100 cases with a completed activity",
+    );
+    expect(line({ conforming: 95, undetermined: 0, undetermined_order: 0, undetermined_limit: 0 })).toBe(
+      "95 conforming, 5 deviating (2 may be incomplete, 3 cannot be completed), 0 undetermined " +
+        "of 100 cases with a completed activity",
+    );
+  });
+
+  it("writes both numbers of a parenthesis, a 0 too", () => {
+    expect(line({ deviating_may_be_incomplete: 0, undetermined_order: 0, undetermined_limit: 25 })).toBe(
+      "70 conforming, 5 deviating (0 may be incomplete, 5 cannot be completed), " +
+        "25 undetermined (0 order not recorded, 25 not checked) of 100 cases with a completed activity",
+    );
+    expect(line({ deviating_may_be_incomplete: 5, undetermined_order: 25, undetermined_limit: 0 })).toBe(
+      "70 conforming, 5 deviating (5 may be incomplete, 0 cannot be completed), " +
+        "25 undetermined (25 order not recorded, 0 not checked) of 100 cases with a completed activity",
+    );
+  });
+});
+
+describe("the order of names inside an instant", () => {
+  const sorted = (...names: string[]) =>
+    names
+      .map((activity) => ({ activity }))
+      .sort(byName)
+      .map((step) => step.activity);
+
+  it("is by code point, as the UTF-8 bytes of the API's form line are", () => {
+    // U+FF21, a full-width A, is before U+1F600, an emoji. In UTF-16 code units it is after it.
+    expect(sorted("\u{1F600}", "\uFF21")).toEqual(["\uFF21", "\u{1F600}"]);
+    // Two emoji that share their first code unit, and a name before the names that it begins.
+    expect(sorted("\u{1F601}", "\u{1F600}b", "\u{1F600}", "a", "B")).toEqual([
+      "B",
+      "a",
+      "\u{1F600}",
+      "\u{1F600}b",
+      "\u{1F601}",
+    ]);
   });
 });
 

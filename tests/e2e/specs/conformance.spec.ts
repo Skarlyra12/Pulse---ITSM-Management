@@ -173,7 +173,8 @@ test("import a model, check the noisy log against it, and read the result", asyn
 
   await page.goto(`/datasets/${datasetId}`);
   await expect(region(page, "Conformance")).toContainText(
-    "53 conforming, 27 deviating, 20 undetermined of 100 cases with a completed activity",
+    "53 conforming, 27 deviating (6 may be incomplete, 21 cannot be completed), " +
+      "20 undetermined (20 order not recorded, 0 not checked) of 100 cases with a completed activity",
   );
   await audit(page, "conformance-dataset");
 });
