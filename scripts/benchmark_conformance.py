@@ -2960,9 +2960,7 @@ def _log_statements(
     return rows
 
 
-def _row_limit_statement(
-    sections: dict[str, Any], environments: list[dict[str, Any]]
-) -> list[str]:
+def _row_limit_statement(sections: dict[str, Any], environments: list[dict[str, Any]]) -> list[str]:
     name = "conformance_max_deviation_rows"
     listed = [e.get("settings", {}) for e in environments]
     in_effect = [settings[name]["value"] for settings in listed if name in settings]
