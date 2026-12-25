@@ -215,7 +215,11 @@ owner for confirmation at G2.
 - **Where it is checked.** The size of the model's own expression is compared with the limit before anything is
   read. Then, in the walk fixed above, after each reading the size of the expression that the reading gave is
   compared first, then the built states reached so far, then the transitions read so far. The import refuses at
-  the first count that passes its limit, with rule `too_many_states`, `exceeded` = `state_size` and that limit.
+  the first count that passes its limit, with rule `too_many_states`; `exceeded` names that count and `limit` is
+  its limit, so `state_size` is named only when the size is the count that passed. "Passes" means larger than: an
+  expression of exactly the limit is accepted. The size compared is that of the expression as it is formed, equal
+  alternatives counted once; and the built states reached so far include the one that the reading just gave
+  (the three readings of the fixtures' author, confirmed by the coordinator on 2026-12-25).
 - **Only the import.** A stored model is built again from its canonical document under no limit, as before: a
   limit never makes a stored model unreadable.
 - **What it refuses that was accepted.** 10 parallel branches that begin with the same activity (6,144 built
