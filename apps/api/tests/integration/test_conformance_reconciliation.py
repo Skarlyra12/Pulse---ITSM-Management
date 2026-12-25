@@ -261,6 +261,12 @@ def dataset_page(read: Sources) -> None:
     [summary] = [row for row in summaries if row["id"] == result["id"]]
     for verdict in ("conforming", "deviating", "undetermined"):
         assert summary[verdict] == len(lists.all(CASES, verdict=verdict)), verdict
+    for member, narrowed in (
+        ("deviating_may_be_incomplete", {"may_be_incomplete": True}),
+        ("undetermined_order", {"reason": "order"}),
+        ("undetermined_limit", {"reason": "limit"}),
+    ):
+        assert summary[member] == len(lists.all(CASES, **narrowed)), member
     assert summary["cases_with_steps"] == len(read.with_step)
     assert summary["cases"] == len(read.cases) == len({e["case_id"] for e in read.events})
 

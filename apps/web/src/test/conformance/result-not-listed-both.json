@@ -12,7 +12,10 @@
   "cases_with_steps": 100,
   "conforming": 53,
   "deviating": 27,
+  "deviating_may_be_incomplete": 6,
   "undetermined": 20,
+  "undetermined_order": 20,
+  "undetermined_limit": 0,
   "created_at": "2026-01-01T00:00:00Z",
   "schema_version": 1,
   "config": {
