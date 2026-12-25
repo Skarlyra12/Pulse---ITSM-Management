@@ -137,7 +137,7 @@ def test_conformance_settings_have_the_documented_defaults(
     settings = make_settings()
 
     assert settings.conformance_max_events == 1_000_000
-    assert settings.conformance_max_deviation_rows == 1_000_000
+    assert settings.conformance_max_deviation_rows == 500_000
     assert settings.conformance_lease_seconds == 600
     assert settings.conformance_max_attempts == 3
     assert settings.conformance_check_pairs_per_form == 100_000

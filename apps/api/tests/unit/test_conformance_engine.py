@@ -660,14 +660,14 @@ def test_the_rows_that_the_limit_counts_are_those_of_the_deviation_table(
 
 def test_few_events_against_a_long_model_are_refused_at_the_initial_limit() -> None:
     # The shape of the finding: a sequence of 999 activities and cases of its first one. Each
-    # case misses 998, so 1,002 cases have 999,996 rows and 1,003 cases have 1,000,994.
+    # case misses 998, so 501 cases have 499,998 rows and 502 cases have 500,996.
     model = sequence_of(" ".join(f"A{number:03}" for number in range(999)))
-    events = frame([event for case in range(1_003) for event in written(f"C{case:04}", "A000")])
+    events = frame([event for case in range(502) for event in written(f"C{case:03}", "A000")])
 
     with pytest.raises(TooManyDeviationsError) as refused:
-        conformance(events, model, BUDGETS, nothing, max_deviation_rows=1_000_000)
+        conformance(events, model, BUDGETS, nothing, max_deviation_rows=500_000)
 
-    assert refused.value.rows == 1_000_994
+    assert refused.value.rows == 500_996
 
 
 # --- against every order and every alignment, tried one by one -------------------------------

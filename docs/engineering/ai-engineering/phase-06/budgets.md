@@ -201,12 +201,12 @@ not part of a result's identity, and changing it names no new result.
 
 | Setting | Initial | Ceiling | Origin | Beyond it |
 | --- | --- | --- | --- | --- |
-| `PULSE_CONFORMANCE_MAX_DEVIATION_ROWS` | 1,000,000 | 10,000,000 | Derived from a [measurement](evidence/g2-deviation-rows.txt): 1,000,000 rows of one form add about 225 MiB to a peak, which with the 727.0 MiB of section 3 gives about 950 MiB, under the target of 1.0 GiB; 2,000,000 would give about 1,070 MiB. The ceiling is chosen; at it the rows alone peaked at 1,321 MiB, with 11.7 s for the checksum | The check fails in the worker (`too_many_deviations`) at its first attempt, before a row is built, and stores nothing. It is not tried again. Exactly the limit is accepted |
+| `PULSE_CONFORMANCE_MAX_DEVIATION_ROWS` | 500,000 | 10,000,000 | Derived from a [measurement](evidence/g2-deviation-forms.txt) of two shapes, of which the worse one decides: about 500,000 rows from many forms of one case each add up to 283 MiB, which with the 727.0 MiB of section 3 gives about 1,010 MiB, under the target of 1.0 GiB; 1,000,000 rows add up to 458 MiB, which gives about 1,185 MiB, above it. The ceiling is chosen; at it the rows of one form [peaked](evidence/g2-deviation-rows.txt) at 1,321 MiB, with 11.7 s for the checksum | The check fails in the worker (`too_many_deviations`) at its first attempt, before a row is built, and stores nothing. It is not tried again. Exactly the limit is accepted |
 
 - The rows of a result are the sum, over the deviating forms that were aligned, of the extra and missing moves of
   the alignment times the cases of the form.
-- **Not covered by that measurement:** many forms of one case each. In a working measurement of the change, two
-  runs on the development machine, 999,999 rows from 1,001 forms added about 450 MiB before publication, where
-  999,996 rows from one form added about 170 MiB. With 727.0 MiB that would be about 1,175 MiB. Both sums are upper
-  estimates, because the events are released before the alignments. The benchmark confirms the value on whole
-  attempts, or reports that it must change.
+- The other shape, one form with many cases, adds about 141 MiB at 500,000 rows and up to 178 MiB at 1,000,000.
+- Both sums are upper estimates: the two peaks need not coincide, because the events are released before the
+  alignments. The margin at 500,000 rows is about 14 MiB, less than the difference between two runs, and the two
+  shapes are chosen, not a search for the worst one. The benchmark measures whole attempts of both shapes in the
+  container, and confirms the value or reports that it must change.

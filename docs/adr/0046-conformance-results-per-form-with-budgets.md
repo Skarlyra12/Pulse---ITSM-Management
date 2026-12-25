@@ -165,7 +165,7 @@ for a check is a write and is refused by the write guard; visitors read prepared
 | Limit | Initial value | Beyond it |
 | --- | --- | --- |
 | Events of the dataset (`PULSE_CONFORMANCE_MAX_EVENTS`) | 1,000,000 | Refused when requested (`dataset-too-large`) and by the worker (`too_many_events`) |
-| Deviation rows of the result (`PULSE_CONFORMANCE_MAX_DEVIATION_ROWS`; amendment of 2026-12-25) | 1,000,000 | The check fails in the worker (`too_many_deviations`) before a row is built, and stores nothing |
+| Deviation rows of the result (`PULSE_CONFORMANCE_MAX_DEVIATION_ROWS`; amendment of 2026-12-25) | 500,000 | The check fails in the worker (`too_many_deviations`) before a row is built, and stores nothing |
 | Lease and attempts | 600 s and 3 | As for analytics and variants |
 | Pairs of one check, and of all checks of a result | 100,000 and 10,000,000 | `undetermined`, reason `limit`, with the scope |
 | Size of one alignment, and of all alignments of a result | 1,000,000 and 20,000,000 | Deviations not listed, with the scope |
@@ -277,7 +277,7 @@ Decided by the owner at the G2 fix round, from the last finding above: a narrow,
 excessive row is built or stored, at a measured limit, that refuses an oversized result explicitly, cuts no row,
 makes up no verdict and is not tried again.
 
-- **What it is.** The deviation rows of one result are at most `PULSE_CONFORMANCE_MAX_DEVIATION_ROWS`: 1,000,000 at
+- **What it is.** The deviation rows of one result are at most `PULSE_CONFORMANCE_MAX_DEVIATION_ROWS`: 500,000 at
   first, at least 1 and at most 10,000,000. A result with exactly that many rows is accepted, and one with one row
   more is refused.
 - **Where it is checked.** In the worker, while the forms are aligned in budget order. After each alignment the
@@ -296,17 +296,26 @@ makes up no verdict and is not tried again.
   result when a *budget* is reached, because a limit of a verdict gives "undetermined" with its reason and every
   other verdict is complete. That still holds for the four budgets. This limit does refuse the whole check all the
   same: also the verdicts already found are not stored, and no verdict is given at all.
-- **The value and its origin** ([measurement](../engineering/ai-engineering/phase-06/evidence/g2-deviation-rows.txt),
-  on the development machine). 1,000,000 rows of one form added about 225 MiB to the peak of a process, and their
-  checksum took 1.2 s. Added to the 727.0 MiB of the worst grouping of a million events, that is about 950 MiB,
-  under the target of 1.0 GiB for an attempt, where 2,000,000 rows would pass it. 10,000,000 rows, the ceiling,
-  peaked at 1,321 MiB with 11.7 s: the ceiling stops a typing error and is not a value to run at.
-- **The value is not yet shown to keep that target for every shape.** The measurement above has one form with many
-  cases. With 1,001 forms of one case each and 999,999 rows, building the alignments and the tables added about
-  450 MiB, where one form with 999,996 rows added about 170 MiB in the same run, because each deviation of a form
-  is first an entry of a list (a working measurement of this change, two runs each, not committed evidence). With
-  the same 727.0 MiB that would be about 1,175 MiB. The two peaks need not coincide, so both sums are upper
-  estimates. The benchmark measures whole attempts and confirms the value or reports that it must change.
+- **The value and its origin.** The rule: the largest round number of rows whose memory, added to the worst measured
+  grouping of a million events (727.0 MiB), stays under the target of 1.0 GiB for an attempt. Two shapes were
+  measured on the development machine, and the worse one decides
+  ([by form](../engineering/ai-engineering/phase-06/evidence/g2-deviation-forms.txt), two runs each):
+
+  | Shape | About 500,000 rows add | About 1,000,000 rows add |
+  | --- | --- | --- |
+  | One form with many cases | 141 and 140 MiB | 178 and 170 MiB |
+  | Many forms of one case each | 266 and 283 MiB | 440 and 458 MiB |
+
+  Many forms cost more because each deviation of a form is first an entry of a list. With 727.0 MiB, the worse run
+  gives about 1,010 MiB at 500,000 rows and about 1,185 MiB at 1,000,000, so the value is 500,000. An earlier
+  measurement of one form alone ([by number](../engineering/ai-engineering/phase-06/evidence/g2-deviation-rows.txt))
+  had suggested 1,000,000.
+- **What the value does not show.** Each sum is an upper estimate and not a measured attempt: the two peaks need not
+  coincide, because the events are released before the alignments. Its margin, 14 MiB, is smaller than the
+  difference between two runs, and the two shapes are chosen, not a search for the worst one. The benchmark
+  measures whole attempts of both shapes in the container, and confirms the value or reports that it must change.
+- **The ceiling is chosen.** 10,000,000 rows, already in the cheaper shape, peaked at 1,321 MiB with 11.7 s for the
+  checksum: the ceiling stops a typing error and is not a value to run at.
 
 **Alternative, not taken now: a fifth budget.** It would leave the deviations of further forms "not listed", as the
 alignment budgets do, and keep every verdict. A budget that can change an outcome is part of the identity, so it
