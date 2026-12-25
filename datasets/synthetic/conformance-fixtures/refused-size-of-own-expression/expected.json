@@ -1,0 +1,5 @@
+{
+ "description": "The model's own expression is one larger than the size limit, and no reading gives one above it.",
+ "limits": {"max_bytes": 262144, "max_blocks": 8, "max_depth": 32, "max_states": 10000, "max_field_length": 4096},
+ "refused": {"rule": "too_many_states", "limit": 16, "exceeded": "state_size", "count": null, "position": null}
+}
