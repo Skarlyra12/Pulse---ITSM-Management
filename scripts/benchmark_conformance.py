@@ -191,6 +191,9 @@ TARGETS: dict[str, Budget] = {
     "parallel-instant": Budget(167, 60, "chosen", "chosen", None, "chosen", "chosen"),
 }
 IMPORT_LINE = 168  # the import's 2 s, and the other request's page target: derived
+OTHER_TARGET_MS = 100  # the other request during an import
+IDLE_REQUESTS = 200  # the other request alone: the baseline
+FEW_SAMPLES = 20  # below it a 95th percentile says little more than the maximum
 # The last table of section 8: the limit on deviation rows. Its line for the refusals states
 # the memory target of both and no time.
 ROW_TARGETS: dict[str, Budget] = {
@@ -1474,7 +1477,8 @@ def _form_pages(lists: _Lists, url: str, result_id: uuid.UUID) -> None:
     if longest:
         number, steps = longest[0]
         lists.requests["form.first"] = (f"{lists.base}/forms/{number}", {}, None)
-        places = func.generate_series(1, steps).table_valued("place")
+        # render_derived names the column: without it PostgreSQL calls it after the alias.
+        places = func.generate_series(1, steps).table_valued("place").render_derived()
         lists.add(
             "form_steps",
             f"/forms/{number}/steps",
@@ -1491,7 +1495,7 @@ def _form_pages(lists: _Lists, url: str, result_id: uuid.UUID) -> None:
     )
     if aligned:
         number, moves = aligned[0]
-        places = func.generate_series(1, moves).table_valued("place")
+        places = func.generate_series(1, moves).table_valued("place").render_derived()
         lists.add(
             "alignment",
             f"/forms/{number}/alignment",
@@ -1974,7 +1978,7 @@ def _import_through_api(server: Any, body: bytes) -> dict[str, Any]:
         if status != 200:
             msg = f"the other request answered {status}"
             raise RuntimeError(msg)
-        during.append(spent)
+        during.append(spent)  # every one is kept in the raw file
     thread.join()
     if not answer:
         msg = "the import did not answer"
@@ -1995,6 +1999,7 @@ def _import_through_api(server: Any, body: bytes) -> dict[str, Any]:
         "other_requests": len(during),
         "other_max_ms": round(max(during), 1) if during else None,
         "other_median_ms": round(statistics.median(during), 1) if during else None,
+        "other_ms": [round(value, 1) for value in during],
     }
 
 
@@ -2005,7 +2010,7 @@ def _measure_import(work: Path, models: Path, runs: int) -> Any:
         server = _Server(url)
         try:
             other = server.url("/api/v1/reference-models", {"limit": 1})
-            idle = [_http(other)[2] for _ in range(20)]
+            idle = [_http(other)[2] for _ in range(IDLE_REQUESTS)]
             documents = []
             for case in cases:
                 _say(f"import: {case.name}")
@@ -2025,7 +2030,11 @@ def _measure_import(work: Path, models: Path, runs: int) -> Any:
         finally:
             server.stop()
             path.unlink(missing_ok=True)
-    return {"other_request_idle_ms": _summary(idle), "documents": documents}
+    return {
+        "other_request_idle_ms": _summary(idle),
+        "other_request_idle_samples_ms": [round(value, 1) for value in idle],
+        "documents": documents,
+    }
 
 
 def _as_expected(entry: dict[str, Any]) -> bool:
@@ -2414,6 +2423,22 @@ def _verdict(raw: dict[str, Any]) -> list[str]:
     return words or ["PASS"]
 
 
+def _failed_sections(sections: dict[str, Any]) -> list[str]:
+    """The sections with a failure of execution."""
+    return [key for key, value in sections.items() if _problems({key: value})]
+
+
+def _both_kinds(raw: dict[str, Any]) -> str:
+    """Failures of execution and results against the targets, counted apart. A missed target is
+    a recorded or a material row; the material ones are counted again by themselves."""
+    material = len(_material(raw))
+    recorded = sum(t.status.startswith("recorded") for t in _targets(raw["sections"]))
+    return (
+        f"execution: {len(_failed_sections(raw['sections']))} sections failed; performance:"
+        f" {recorded + material} targets missed, {material} material"
+    )
+
+
 def _import_targets(found: dict[str, Any]) -> list[Target]:
     targets = []
     for accepted in (True, False):
@@ -2447,7 +2472,15 @@ def _import_targets(found: dict[str, Any]) -> list[Target]:
     if probed:
         value, name = max(probed)
         targets.append(
-            _judge("Another request during an import", name, value, 100, "ms", "derived", "time")
+            _judge(
+                "Another request during an import",
+                name,
+                value,
+                OTHER_TARGET_MS,
+                "ms",
+                "derived",
+                "time",
+            )
         )
     return targets
 
@@ -2649,7 +2682,73 @@ def _page_report(found: dict[str, Any]) -> list[str]:
     runs = len(found["series"][-1]["runs"])
     header = ["Page", *(f"Run {n + 1} ms" for n in range(runs))]
     header += ["Median ms", "Items", "Bytes", "Status"]
-    return ["Pages through the HTTP API, limit 100, five requests each:", "", *_table(header, rows)]
+    lines = ["Pages through the HTTP API, limit 100, five requests each:", ""]
+    return [*lines, *_table(header, rows), *_first_page_report(found)]
+
+
+def _percentile95(values: list[float]) -> float:
+    """By the nearest rank: the smallest value with at least 95 percent at or below it."""
+    return sorted(values)[math.ceil(0.95 * len(values)) - 1]
+
+
+def _latency_row(name: str, values: list[float]) -> list[Any]:
+    """Name, requests, median, 95th percentile, maximum, and a mark where they are few."""
+    if not values:
+        return [name, 0, "", "", "", "no request"]
+    few = f"fewer than {FEW_SAMPLES} requests ({len(values)})" if len(values) < FEW_SAMPLES else ""
+    middle = f"{statistics.median(values):.1f}"
+    return [name, len(values), middle, f"{_percentile95(values):.1f}", f"{max(values):.1f}", few]
+
+
+LATENCY_HEADER = ["Requests", "Median ms", "p95 ms", "Max ms", "Note"]
+
+
+def _first_page_report(found: dict[str, Any]) -> list[str]:
+    runs = found["series"][-1]["runs"]
+    rows = [
+        _latency_row(name, [v for run in runs for v in run["pages_ms"][name]["samples_ms"]])
+        for name in found["pages_ms"]
+        if name.endswith(".first")
+    ]
+    return [
+        "First pages, every request of all runs of the counting series together (95th percentile"
+        " by the nearest rank). The target is judged, as before, on the slowest list's median of"
+        " the runs' medians:",
+        "",
+        *_table(["First page", *LATENCY_HEADER], rows),
+    ]
+
+
+def _other_latency_report(found: dict[str, Any]) -> list[str]:
+    """The other request, over all runs of a document together, against the request alone."""
+    documents = found["documents"]
+    baseline = found.get("other_request_idle_samples_ms")
+    if baseline is None or any("other_ms" not in r for d in documents for r in d["api"]):
+        return ["This raw file does not keep every latency of the other request.", ""]
+    samples = {d["name"]: [v for r in d["api"] for v in r["other_ms"]] for d in documents}
+    rows = [_latency_row("baseline, no import running", baseline)]
+    rows += [_latency_row(name, values) for name, values in samples.items()]
+    lines = [
+        f"Latency of the other request over all runs of a document together; the baseline is the"
+        f" same request {len(baseline)} times with no import running. 95th percentile by the"
+        " nearest rank. The target is judged, as before, on one figure: the single highest"
+        " latency of all runs of all documents.",
+        "",
+        *_table(["Document", *LATENCY_HEADER], rows),
+    ]
+    imports = [r["other_ms"] for d in documents for r in d["api"]]
+    over = sum(1 for values in imports if values and max(values) > OTHER_TARGET_MS)
+    measured = [values for values in samples.values() if values]
+    if measured:
+        lines += [
+            f"All documents: {over} of {len(imports)} imports had a maximum over"
+            f" {OTHER_TARGET_MS} ms; worst median of a document"
+            f" {max(statistics.median(v) for v in measured):.1f} ms, worst 95th percentile"
+            f" {max(_percentile95(v) for v in measured):.1f} ms, worst maximum"
+            f" {max(max(v) for v in measured):.1f} ms.",
+            "",
+        ]
+    return lines
 
 
 def _plan_report(found: dict[str, Any]) -> list[str]:
@@ -2703,7 +2802,7 @@ def _import_report(found: dict[str, Any]) -> list[str]:
         f" {found['other_request_idle_ms']['median']:.1f} ms, at most"
         f" {found['other_request_idle_ms']['max']:.1f} ms."
     )
-    lines += ["", *_table(header, rows)]
+    lines += ["", *_table(header, rows), *_other_latency_report(found)]
     for document in found["documents"]:
         if document["name"] == "13 parallel then a sequence of 980":
             spent = statistics.median(r["ms"] for r in document["api"])
@@ -3092,7 +3191,8 @@ def _report(raw: dict[str, Any]) -> str:
         "Written by `scripts/benchmark_conformance.py` from its own run; the numbers are in"
         " [`phase-06-conformance.json`](phase-06-conformance.json)."
     )
-    lines += ["", f"**Verdict of the run: {' and '.join(_verdict(raw))}.**", ""]
+    words = " and ".join(_verdict(raw))
+    lines += ["", f"**Verdict of the run: {words}; {_both_kinds(raw)}.**", ""]
     lines += _environment_report(raw)
     runs = TRIAL_RUNS if raw["environment"].get("trial") else RUNS
     lines += [
@@ -3112,19 +3212,41 @@ def _report(raw: dict[str, Any]) -> str:
         "",
     ]
     problems = _problems(sections)
-    if problems:
-        lines += ["## Problems of this run", "", *(f"- {p}" for p in problems), ""]
+    lines += [
+        "## Failures of execution",
+        "",
+        "The benchmark or the product did not do what was expected (a section that raised, an"
+        " unexpected outcome, a count that does not reconcile); none of this is a performance"
+        " result.",
+        "",
+        *([f"- {p}" for p in problems] or ["None."]),
+        "",
+    ]
     targets = _targets(sections)
+    judged = [k for k in _failed_sections(sections) if _targets({k: sections[k]})]
+    if judged:
+        lines += [
+            "A section that raised has no target judged. These failed without raising, and their"
+            f" rows are still judged below, so do not rely on them: {', '.join(judged)}.",
+            "",
+        ]
     header = ["Measure", "Log or document", "Target", "Measured", "Status"]
     header += ["Proposed by this task", "Note"]
     material = _material(raw)
+    lines += [
+        "## Performance against the approved targets",
+        "",
+        "Measured values against the targets: met, missed (recorded) or material; a missed target"
+        " does not mean that anything failed to run.",
+        "",
+    ]
     if material:
         lines += [
-            "## Material: the work stops and the owner decides (plan, section 9)",
+            "### Material: the work stops and the owner decides (plan, section 9)",
             "",
             *_table(header, [list(astuple(t)) for t in material]),
         ]
-    lines += ["## Targets", "", PROPOSAL_RULE, ""]
+    lines += ["### Targets", "", PROPOSAL_RULE, ""]
     lines += _table(header, [list(astuple(t)) for t in targets])
     lines += [
         f"Origins of the targets, from the table of section 5 of `{BUDGETS}` and, for the logs at"
@@ -3324,6 +3446,7 @@ def _conclude(raw: dict[str, Any]) -> int:
     """The last lines: PASS with what is recorded, or what stands against it with its rows."""
     sections = raw["sections"]
     words = _verdict(raw)
+    sys.stdout.write(f"{_both_kinds(raw)}\n")
     if "FAILED" in words:
         sys.stdout.write("FAILED\n" + "".join(f"  {p}\n" for p in _problems(sections)))
     if "MATERIAL" in words:
