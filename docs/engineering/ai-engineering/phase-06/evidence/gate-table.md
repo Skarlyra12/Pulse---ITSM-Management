@@ -16,9 +16,9 @@ adds only the two e2e specs and this file to it. Rows say who ran them where it 
 | Unit tests, lint, types on their own | `make test-unit`, `make lint`, `make typecheck` | `2044ee7` | not run | in this worktree the sandbox cannot read the virtualenv's interpreter; `make check` covers the same steps |
 | Contracts, notices, migrations on throwaway databases | in `make check` | `2840663` | passed | as the row above |
 | Migration rehearsals | `make migration-rehearsal` | | not run by T14 | asks the owner; it belongs to T9 and T10a, see their handoffs |
-| End to end | `make e2e`, alone | `57ca4c0` | passed (exit 0) | `57 passed (59.0s)`; 12:55:45 to 12:56:45 on 12-25. Earlier runs of part B: see "End to end and the pages" |
+| End to end | `make e2e`, alone | `57ca4c0` | passed (exit 0) | `57 passed (59.0s)`; 12:55:45 to 12:56:45 on 12-25. The earlier runs of part B failed on defects of the specifications, corrected before this run ([triage](triage.md)) |
 | Migrations applied to the shared database (the owner, 12-25) | `make up` after a backup; read with `make db-report` | | applied | schema `a3d8f1c6b2e9`; 28 datasets and 1,344,069 events before and after (coordinator), and the same after T14's last run |
-| Benchmark (AC-16) (line of the coordinator) | the benchmark script, in the owner's terminal | | not run | it is the owner's second window, after this part; the coordinator completes the report and AC-16 when it has run |
+| Benchmark (AC-16) (line of the coordinator) | the benchmark script, in the owner's terminal | `9251a82` | ran: exit status 2 (MATERIAL), no failure of execution | added by the coordinator on 2026-12-28. Three targets missed, one of them material; the owner accepted the three as exceptions the same day, with the targets unchanged ([report](../../../../benchmarks/phase-06-conformance.md); [budgets](../budgets.md), section 9). Two trials before it: the first, at `04906f5`, failed on a defect of the script |
 | Secret scan of the history (run by the coordinator, 12-25) | gitleaks 8.30.1, whole history | `040ba5b` | no leaks found | 482 commits scanned |
 
 ## Acceptance criteria
@@ -44,7 +44,7 @@ above: passed on `2840663`, on `396ecaf` and, run by the coordinator, on `33490d
 | AC-13 Migrations | `integration/test_migrations.py` | in `make check`; rehearsals: not run by T14 |
 | AC-14 Datasets | `unit/test_synthetic.py` | in `make check` |
 | AC-15 Accessibility and widths | `tests/e2e/specs/conformance.spec.ts`, `conformance-forms.spec.ts` | passed in `make e2e`: axe (WCAG 2.2 A and AA) with no violation and no sideways scroll at 1440, 390 and 320 on the states listed under "Accessibility", which also says what was not reached |
-| AC-16 Targets measured | the benchmark report | not run (line of the coordinator): the benchmark runs in the owner's second window, after this part |
+| AC-16 Targets measured | the benchmark report | measured on 2026-12-28 (line of the coordinator): every target has its figure; three are missed and accepted by the owner as exceptions, not met ([budgets](../budgets.md), section 9) |
 
 ## Suites of the earlier phases
 

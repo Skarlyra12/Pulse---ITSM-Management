@@ -182,6 +182,137 @@ not a measurement.
 Jobs running at once, the attempt inside a Celery worker, other hardware, logs of more than
 one million events, and PostgreSQL's memory, disk and WAL use.
 
+## Conformance jobs (Phase 06)
+
+A conformance check runs in the same worker pool as the jobs above. The import of a reference
+model does not: the API reads the document itself. The figures are medians of three runs for
+time and the highest of the runs for memory and storage, measured on 2026-12-28 in a container
+on one developer machine (10 logical CPUs, 7.7 GiB, no container memory limit), one attempt at
+a time, each in a process of its own
+([conformance benchmark](../benchmarks/phase-06-conformance.md), commit `9251a82`). One million
+events is the event limit and the most that was measured.
+
+No section of that run failed to execute. Three of its targets were missed. The owner accepted
+them on 2026-12-28 as exceptions, with the targets unchanged
+([EX-2](../engineering/exceptions-and-release-blockers.md)); they are marked as missed below.
+
+### Time and memory per check
+
+| Log | Events | Time, end to end | Peak RSS of one attempt | Target for the time |
+| --- | ---: | ---: | ---: | ---: |
+| ITSM, with changes | 1,000,000 | 4.02 s | 739.9 MiB | 6 s |
+| Order-to-cash, with changes | 1,000,000 | 3.18 s | 703.5 MiB | 6 s |
+| ITSM, dates only | 1,000,000 | 3.34 s | 701.1 MiB | 20 s |
+| Onboarding, every case changed | 1,000,000 | 4.19 s | 801.4 MiB | 20 s |
+| A model of 13 activities in parallel, every step of a case at one instant | 100,000 | 0.60 s | 395.1 MiB | 60 s |
+| Few forms, a result with 500,000 deviation rows (the limit) | 1,000,000 | 5.70 s | 765.2 MiB | 20 s |
+| Many forms, a result with 499,500 deviation rows | 1,000,000 | 7.01 s | 720.3 MiB | 20 s |
+| The last two with one deviating case more: refused, `too_many_deviations` | 1,000,000 | 0.46 to 1.57 s to the failure | 607.5 and 617.2 MiB | none |
+
+The target for the peak memory of an attempt is 1.0 GiB in every row. Every target of this
+table was met. The process held 125 to 128 MiB before an attempt.
+
+Writing the result is the largest part of the time: 57 to 59% on the four scenario logs of a
+million events, and 74% and 52% on the two logs at the limit on deviation rows. The longest
+time between two renewals of the lease was 4.3 s, against a lease of 600 s.
+
+Pages are read on request, one at a time here: the first page of each list took at most 6.7 ms
+at the median, and every first and middle page of every narrowing at most 18.0 ms at the
+median. Single requests for a first page took up to 83.0 ms.
+
+### The import of a model
+
+It runs in a thread of the API process, so it is outside the worker's memory budget.
+
+| Measure | Measured | Target |
+| --- | ---: | ---: |
+| Slowest accepted document | **2.177 s** (2.209, 2.177 and 2.152 s) | 2 s: **missed** |
+| The document at both limits of rule 11 exactly | 0.84 s | 2 s |
+| Slowest refused document | 0.69 s | 2 s |
+| The three scenario models | 3 to 5 ms | 2 s |
+| Another request during an import, highest latency | **207.7 ms** | 100 ms: **missed** |
+| The same request alone | 0.7 ms at the median, 57.6 ms at most | |
+
+Over all 539 requests sent during the 108 imports, the median is 54.1 ms, the 95th percentile
+96.2 ms and the 99th 140.2 ms, and 24 are over 100 ms. The target is judged on the single
+highest latency. Both misses are accepted for v1.0, for local single-user use and the
+read-only demo, which refuses imports; the limits of a model were not lowered. Building a model
+outside the API process is [TB-47](../engineering/technical-backlog.md), and release blocker
+RB-8 stays open.
+
+The engine reading one document alone, in a process of its own, peaked at 155.6 MiB at most.
+The memory of the API process during an import was not measured.
+
+### Storage per result
+
+With indexes, without the job table; 1 MB is 1,000,000 bytes. A result is one per dataset,
+model and set of budgets, and is kept until its dataset is deleted
+([TB-06](../engineering/technical-backlog.md)).
+
+| Result | Measured | Target |
+| --- | ---: | ---: |
+| ITSM, with changes | **65.3 MB** | 60 MB: **missed** |
+| Order-to-cash, with changes | 50.8 MB | 60 MB |
+| ITSM, dates only | 50.5 MB | 60 MB |
+| Onboarding, every case changed | 63.1 MB | 100 MB |
+| The parallel model, 100,000 events | 3.2 MB | reported, none |
+| A result at the limit on deviation rows, few forms and many forms | 125.5 and 125.0 MB | reported, none |
+
+**The ITSM result is 8.9% over its target.** The owner accepted it without a change of the
+tables. Of its 65.3 MB, 54.7 MB are the table of cases, and 40.4 MB of them its three indexes.
+
+The deviation rows are the part that grows with a log that deviates much: 9.9 MB for 40,079
+rows on the ITSM log, 29.0 MB for 115,126 on the onboarding log, and 97.1 and 120.9 MB for the
+two results at the limit. That is about 194 and 242 bytes a row at the limit, with indexes;
+this is arithmetic on the table sizes, not a measurement of its own.
+
+### Limits and settings
+
+| Setting | Default | Effect |
+| --- | --- | --- |
+| `PULSE_CONFORMANCE_MAX_EVENTS` | 1,000,000 | A larger dataset is refused at request time and in the worker |
+| `PULSE_CONFORMANCE_MAX_DEVIATION_ROWS` | 500,000 (at most 10,000,000) | A check whose result would have more fails with `too_many_deviations` at its first attempt, before a row is built, and stores nothing. Not part of a result's identity |
+| `PULSE_CONFORMANCE_CHECK_PAIRS_PER_FORM`, `PULSE_CONFORMANCE_CHECK_PAIRS_PER_RESULT` | 100,000 and 10,000,000 | Beyond them the cases are `undetermined` for the reason `limit`. Part of a result's identity |
+| `PULSE_CONFORMANCE_ALIGNMENT_SIZE_PER_FORM`, `PULSE_CONFORMANCE_ALIGNMENT_SIZE_PER_RESULT` | 1,000,000 and 20,000,000 | Beyond them the deviations of a form are not listed. Part of a result's identity |
+| `PULSE_CONFORMANCE_LEASE_SECONDS` | 600 | How long a silent worker keeps a job |
+| `PULSE_CONFORMANCE_MAX_ATTEMPTS` | 3 (at most 10) | Claims before a job fails |
+| `PULSE_REFERENCE_MODEL_MAX_BYTES`, `PULSE_REFERENCE_MODEL_MAX_BLOCKS`, `PULSE_REFERENCE_MODEL_MAX_DEPTH`, `PULSE_REFERENCE_MODEL_MAX_STATES` | 262,144, 1,000, 32 and 10,000 | Limits of an imported model, checked in the API. A document beyond one is refused |
+
+No default was changed after the benchmark. In the four scenario logs no budget was reached.
+In the log against the parallel model, the deviations of 13 of its 14 deviating forms are not
+listed, for the size budget of one form. No case of any log was undetermined for a limit.
+
+### What this means for the worker's memory limit
+
+- **One check.** The highest peak measured for one attempt is 801.4 MiB. That is under the
+  per-child value of 1.25 GiB (1,280 MiB), so by these figures a check does not make Celery
+  replace its process, and under the benchmark's target of 1.0 GiB by 222.6 MiB.
+- **Two checks at once.** At the default concurrency of 2 this is 2 × 801.4 MiB plus the main
+  process of 120 MiB: about 1.7 GiB, inside the container limit of 3 GiB. This is by addition
+  and not measured: two checks at once were not run.
+- **A check beside another job.** The pool is shared. Beside an import at the record limit,
+  the largest other job of this document (about 1.2 GiB, extrapolated), a check is about
+  2.1 GiB with the main process. That is below the largest pair already budgeted above, two
+  such imports at about 2.5 GiB. Also by addition, and not measured.
+- **The Compose defaults stay as they are.** These figures give no reason to change
+  `PULSE_WORKER_CONCURRENCY`, `PULSE_WORKER_MAX_MEMORY_PER_CHILD_KIB` or
+  `PULSE_WORKER_MEMORY_LIMIT`.
+- **More events.** Nothing above one million events was measured, and no figure per event is
+  given: the four logs of a million events peak between 701.1 and 801.4 MiB, and the log of
+  100,000 events against the wide parallel model at 395.1 MiB, so memory does not follow the
+  number of events alone.
+- **More deviation rows.** A higher `PULSE_CONFORMANCE_MAX_DEVIATION_ROWS` was not measured by
+  the benchmark. The ceiling of 10,000,000 is not a value to run at: on the bare machine the
+  rows of one form alone peaked at 1,321 MiB there, above the per-child value
+  ([budgets of Phase 06](../engineering/ai-engineering/phase-06/budgets.md), section 8).
+
+### Not measured
+
+Two checks at once, a check beside another kind of job, the attempt inside a Celery worker, a
+container with a memory limit, other hardware, logs of more than one million events, any
+ceiling of a setting, the attempts limit, several imports at once, concurrent reads, and
+PostgreSQL's memory, disk and WAL use.
+
 ## Disk
 
 - Every upload is staged on the `uploads` volume until its job ends, at most

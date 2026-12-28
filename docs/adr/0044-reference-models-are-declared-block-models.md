@@ -239,6 +239,9 @@ owner for confirmation at G2.
   that pass the size limit, accepted or refused for their built states, took 0.4 to 0.7 s with 90 to 165 MiB.
   The instrument and its tables are working files of the coordinator, not committed evidence; the committed proof
   is the fixtures and tests of the correction and the benchmark's section on the size of one built state.
+  Measured on 2026-12-28 ([benchmark](../benchmarks/phase-06-conformance.md), in the container): that section
+  gave the expected answer for 8, 9, 10, 11, 12, 16 and 30 such branches; 8 and 9 are accepted in 69.2 and
+  219.8 ms at the median, and from 10 on each is refused for the size of one expression in at most 1.8 ms.
   **Those nine families do not hold the slowest accepted document.** The security audit and the review of the
   whole branch (2026-12-25) each named an accepted document outside them, and the coordinator ran them on the
   reader as built, on the development machine, once or twice each, again as working measurements
@@ -250,6 +253,12 @@ owner for confirmation at G2.
   twelve such choices (277 blocks, 8,193 built states, 163,860 transitions), took 0.59 s. All are within the 2 s
   target there, the widened one narrowly. The widened one and the review's are added to the benchmark's import
   section, which judges the slowest accepted document in the container.
+  Measured on 2026-12-28 ([benchmark](../benchmarks/phase-06-conformance.md), three runs in the container): the
+  widened one is the slowest accepted document there and took 2.177 s at the median (2.209, 2.177 and 2.152 s),
+  so the 2 s target was missed; the review's took 0.70 s, and the document at both limits of rule 11 exactly
+  0.84 s. The owner waived lowering the states limit on 2026-12-28, and the limits stay
+  ([EX-2](../engineering/exceptions-and-release-blockers.md)); building a model outside the API process is
+  [TB-47](../engineering/technical-backlog.md).
 - **Still open.** Nothing caps imports that run at the same time (RB-8), and the limit follows the block limit: at
   the ceiling of that setting it is 20,000.
 
@@ -294,7 +303,7 @@ built; the entry in the threat model is then written as built, with its tests.
 | --- | --- | --- |
 | D | A huge or deeply nested document | Rules 1, 7 and 8, and the count of nesting before parsing, each before any work that grows with the document |
 | D | A model whose states multiply: wide parallel blocks, an activity that begins several parallel branches, or parallel choices of many activities | Rule 11, on built states, on transitions and, since the amendment of 2026-12-25, on the size of one expression, with an engine that reads only what a state can begin with. Measured with the instrument, built that way: 14 single activities in parallel are refused for their built states after 0.13 s; 10 parallel branches that begin with the same activity had 6,144 built states and took 0.85 s, and are refused for the size of one expression since the amendment; 13 parallel choices of 75 activities are refused for their transitions after 0.56 s |
-| D | An import that holds the API | It runs off the event loop and is bounded by rule 11. The benchmark times it at the limits, and times another request meanwhile (budgets) |
+| D | An import that holds the API | It runs off the event loop and is bounded by rule 11. The benchmark times it at the limits, and times another request meanwhile (budgets). Measured on 2026-12-28 ([benchmark](../benchmarks/phase-06-conformance.md)): the slowest accepted document took 2.177 s at the median against the target of 2 s, and another request sent during an import up to 207.7 ms against 100 ms (54.1 ms at the median over all 539 such requests, 0.7 ms alone); both targets were missed, and the owner accepted both on 2026-12-28 as exceptions for v1.0 without lowering the states limit ([EX-2](../engineering/exceptions-and-release-blockers.md)); building a model outside the API process is [TB-47](../engineering/technical-backlog.md) |
 | D | A model that never ends a repetition | Rule 10 |
 | T | A document that two readers understand differently | Rules 3 to 6: one strict shape, no duplicate members, no number but the version, names compared exactly |
 | T | A model changed after a result was computed | Models are immutable, and a result holds the model's checksum (ADR-0046) |
@@ -338,3 +347,8 @@ A model arrives in the request body, not as a staged file, so the path and stagi
 - Process Discovery is unchanged. The edge from Conformance Checking to Process Discovery leaves the module map.
 - A new format version needs a new record. The format has no probabilities and no durations; Phase 08 may need them.
 - The states are built at import and again by each job. The benchmark confirms the time of an import at the limits.
+  Measured on 2026-12-28 ([benchmark](../benchmarks/phase-06-conformance.md)): it did not confirm it for every
+  accepted document. The slowest one took 2.177 s at the median against the target of 2 s, which is missed; every
+  other document, accepted or refused, was answered within 0.84 s at the median. The owner waived lowering the states limit on
+  2026-12-28 ([EX-2](../engineering/exceptions-and-release-blockers.md)), and building a model outside the API
+  process is [TB-47](../engineering/technical-backlog.md).

@@ -148,6 +148,9 @@ Seven, in two additive migrations: the model (ADR-0044), then the results.
 - The deviation table has one row per extra or missing step of each deviating case whose alignment was computed. Its
   size grows with the deviating cases and is measured in the benchmark. The event limit and the alignment budgets do
   not bound it (see "Made exact during implementation"); the limit on deviation rows does (amendment of 2026-12-25).
+  Measured on 2026-12-28 ([benchmark](../benchmarks/phase-06-conformance.md)), with indexes: 9.9 MB for 40,079 rows
+  (ITSM with changes), 29.0 MB for 115,126 rows (onboarding, every case changed), and 97.1 and 120.9 MB for the two
+  results at the limit on deviation rows.
 - **The `place` of a deviation row** is the place of its move among *all* moves of the form's canonical alignment,
   synchronous ones included, counted from 1. So the rows of a case are in the order of the alignment, with gaps where
   moves are synchronous.
@@ -156,6 +159,12 @@ Seven, in two additive migrations: the model (ADR-0044), then the results.
   whose check a budget ended, store none.
 - Indexes beyond the primary keys are justified in the data design of the G1 package, by the nearest measurements of
   Phase 05, and measured by the benchmark. None was measured on these tables.
+  Measured on 2026-12-28 ([benchmark](../benchmarks/phase-06-conformance.md), which holds the sizes and the plans),
+  on results of a million events: the three indexes of the case table take 22.1 to 40.4 MB on the four scenario
+  logs; the first page of each list took at most 6.7 ms, and every first and middle page of every narrowing at
+  most 18.0 ms, both at the median.
+  The stored result of the ITSM log is 65.3 MB against a target of 60 MB, which is missed; the owner accepted it on
+  2026-12-28 without a change of the tables ([EX-2](../engineering/exceptions-and-release-blockers.md)).
 
 **Retention.** None in this phase: a result stays until its dataset is deleted (TB-06). In demo mode every request
 for a check is a write and is refused by the write guard; visitors read prepared results (ADR-0013).
@@ -170,7 +179,11 @@ for a check is a write and is refused by the write guard; visitors read prepared
 | Pairs of one check, and of all checks of a result | 100,000 and 10,000,000 | `undetermined`, reason `limit`, with the scope |
 | Size of one alignment, and of all alignments of a result | 1,000,000 and 20,000,000 | Deviations not listed, with the scope |
 
-Every value is initial and stands only once the benchmark has confirmed it.
+Every value is initial and stands only once the benchmark has confirmed it. Measured on 2026-12-28
+([benchmark](../benchmarks/phase-06-conformance.md), its table "Limits and budgets"): the benchmark states the event
+limit and the four budgets as confirmed for its logs, the limit on deviation rows as confirmed for its two logs at the
+limit, and the lease as confirmed for its runs (4.3 s at most between two renewals); it did not measure the attempts
+limit or any ceiling.
 
 ### Checked before publication
 
@@ -250,7 +263,9 @@ of this record about a bound; the owner answered it with a limit, in the amendme
   once every 100,000 pairs or nodes, as the decision says. The pipeline renews the lease on such a report only when
   some time has passed since the last renewal: 5 seconds, or a quarter of the lease when that is shorter. So the
   lease is renewed by time, at points that the engine reaches often enough; it is not written to the database
-  100,000 pairs apart. The benchmark reports the longest time between two renewals.
+  100,000 pairs apart. The benchmark reports the longest time between two renewals. Measured on 2026-12-28
+  ([benchmark](../benchmarks/phase-06-conformance.md)): 4.3 s over 22 attempts, against the lease of 600 s; the
+  longest single alignment took 0.4 s.
 - **The lock on the dataset at publication.** The model row is held `FOR KEY SHARE`. The dataset is held through
   Event Log Management's `lock_published_dataset`, whose statement renders `FOR NO KEY UPDATE`: a stronger lock than
   this record names. A deletion still waits for the publication, which is what the decision needs; two publications
@@ -321,7 +336,12 @@ makes up no verdict and is not tried again.
   each, at 656 MiB. So 500,000 stands on the bare machine with a wide margin, and the derivation by the sum is
   kept above only as the record of how the value was chosen. None of the three is an attempt of the worker, which
   reads its events from PostgreSQL. The benchmark measures whole attempts of two shapes in the container, and
-  confirms the value or reports that it must change.
+  confirms the value or reports that it must change. Measured on 2026-12-28
+  ([benchmark](../benchmarks/phase-06-conformance.md)), each shape on a log of 1,000,000 events: at the limit
+  (500,000 rows in few forms, 499,500 in many) both checks complete, in 5.70 and 7.01 s with peaks of 765.2 and
+  720.3 MiB against the target of 1.0 GiB; with one deviating case more the check fails with `too_many_deviations`
+  at its first attempt after 0.46 to 1.57 s, with peaks of 607.5 and 617.2 MiB, and no row is left in any of the
+  five result tables. The value 500,000 stands for these two shapes.
 - **The ceiling is chosen.** 10,000,000 rows, already in the cheaper shape, peaked at 1,321 MiB with 11.7 s for the
   checksum: the ceiling stops a typing error and is not a value to run at.
 

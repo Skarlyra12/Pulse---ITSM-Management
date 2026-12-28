@@ -13,7 +13,7 @@ when its criteria are demonstrably met.
 | 04 | Performance and bottleneck analysis | Process Analytics, web: analytics and the explorer's time measure | Done (merged 2026-12-18; accepted at review 04 with qualifications) |
 | 04.1 | Hardening | Process Analytics | Done (merged and accepted 2026-12-21 at G3) |
 | 05 | Process variant explorer | Process Variants, web: variant pages | Done (merged and accepted 2026-12-22 at G2) |
-| 06 | Conformance checking | Conformance Checking | Planned |
+| 06 | Conformance checking | Conformance Checking, web: conformance pages | **Built**, waiting for the owner's acceptance (G2) |
 | 07 | Organizational and SLA intelligence | Organizational Intelligence | Planned |
 | 08 | Scenario simulation | Simulation | Deferred to v1.1 (owner, 2026-12-24) |
 | 09 | UX, performance and accessibility | Cross-cutting | Planned |
@@ -248,6 +248,22 @@ hand before the engine: for every case the generator changed, and for every unch
 in which two activities share an instant. Not every injected change is a violation, and not
 every unchanged case is conforming. The ground truth never gives a computational limit as a
 reason, so no case of these logs may be undetermined for that reason.
+
+**Built, waiting for acceptance (2026-12-28). Not accepted and not merged.** The tests of the
+exit criterion passed in `make check` on `33490dc`, on the three noisy logs of 100 cases each
+([gate table](engineering/ai-engineering/phase-06/evidence/gate-table.md)); the gates on the
+final commit are in the acceptance report. Delivered: reference models imported as documents, a verdict per
+case over every admissible order with its reason, and alignments, fitness and deviations that
+open onto their cases and events. ADR-0044 to ADR-0046 are proposed and wait for the owner;
+ADR-0044 and ADR-0046 were amended after G1. The
+[benchmark](benchmarks/phase-06-conformance.md) ran on 2026-12-28 with no failure of execution
+and missed three of its targets, one of them material: another request during the import of a
+model (207.7 ms at most against 100 ms), the import of the slowest accepted model (2.177 s
+against 2 s) and the stored result of the ITSM log (65.3 MB against 60 MB). The owner accepted
+the three as exceptions the same day, with the targets unchanged
+([EX-2](engineering/exceptions-and-release-blockers.md)); RB-8 stays open, and building a model
+outside the API process is TB-47. Evidence and open points: the
+[acceptance report](engineering/ai-engineering/phase-06/acceptance-report.md).
 
 ## Phase 07: Organizational and SLA intelligence
 

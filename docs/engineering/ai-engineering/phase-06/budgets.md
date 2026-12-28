@@ -223,3 +223,42 @@ the limit meet in one attempt, which the sums above only estimate.
 
 A peak above 1.0 GiB in any of these attempts is material in the sense of the plan's section 9: the owner decides,
 and the answer that this section expects is a lower value.
+
+## 9. Measured, and the owner's exceptions (2026-12-28)
+
+The [benchmark](../../../benchmarks/phase-06-conformance.md) ran in the container on 2026-12-28 at commit `9251a82`,
+three runs each. This section stands at the end so that no line cited by number moves. **No target, limit or budget
+above was changed.** Of what section 7 lists as not measured, the run measured the time, memory and storage of a check
+of a million events, the documents at the limits, an alignment at its size and a request during an import. Still not
+measured: every ceiling, the attempts limit, two attempts at once, concurrent reads, several imports at once, and a
+search for the slowest document that is accepted.
+
+| Target | Measured | Result |
+| --- | --- | --- |
+| Check, end to end (section 5) | ITSM 4.02 s, order-to-cash 3.18 s, dates only 3.34 s, onboarding 4.19 s, the parallel model 0.60 s | Met |
+| Peak memory of an attempt, ≤ 1.0 GiB | At most 801.4 MiB (onboarding); the two logs of section 8 765.2 and 720.3 MiB at the limit, 607.5 and 617.2 MiB when refused | Met |
+| Stored result | ITSM **65.3 MB against 60 MB**; order-to-cash 50.8 MB, dates only 50.5 MB, onboarding 63.1 MB against 100 MB | ITSM missed, the others met |
+| First page of each list, ≤ 100 ms | At most 6.7 ms at the median | Met |
+| No case undetermined for `limit`; one checksum in every run | 0 cases; one checksum for each of the seven logs | Met |
+| Import, ≤ 2 s | Slowest accepted document **2.177 s** (2.209, 2.177 and 2.152 s; the engine alone 2.09 to 2.17 s); slowest refused 0.69 s; the document at both limits exactly 0.84 s | Accepted documents missed, refused ones met |
+| Another request during an import, within its page target of 100 ms | **207.7 ms at most.** Over all 539 requests sent during the 108 imports: median 54.1 ms, 95th percentile 96.2 ms, 99th 140.2 ms, 24 over 100 ms. Alone: median 0.7 ms, at most 57.6 ms | Missed on the highest latency, which is how the benchmark judges it |
+| The limit on deviation rows (section 8) | Exactly at the limit both logs complete, in 5.70 and 7.01 s; one deviating case more is refused at the first attempt after 0.46 to 1.57 s, and no row is left | Met; the value 500,000 stands |
+
+**The three misses are exceptions that the owner accepted on 2026-12-28. They are not relabelled as met.**
+
+1. **Another request during an import** (material by the plan's section 9). Accepted as a known limitation of v1.0, for
+   local single-user use and the read-only demo, which refuses imports. The build of a model is CPU-bound and runs in
+   a thread of the one API process, so another request waits for the interpreter while it runs; that reading comes
+   from the code and was not confirmed by an experiment. RB-8 stays open, and so does its note that nothing caps
+   imports that run at the same time. Building a model outside the API process is TB-47 of the technical backlog.
+2. **The import's 2 s** (recorded: the median is 8.9% over, and one run of three 10.4%). Section 2 says that the
+   states limit is lowered before release if the 2 s are missed. **The owner waived that**: the limits of section 2
+   stay as they are. A lower limit was not shown to help: the limit cannot go below 8,192 without refusing 13 single
+   activities in parallel, and the time does not follow the counts (the document at both limits exactly is built in
+   0.84 s).
+3. **The stored result of the ITSM log** (recorded; no rule of section 9 names storage). Accepted without a change of
+   the tables. Of the 65.3 MB, 54.7 MB are the table of cases, 40.4 MB of them its three indexes.
+
+The interpreter's settings were not changed, the engine was not redesigned, no migration was added and the benchmark
+was not run again, all by the same decision. The values that the benchmark task proposes in its report (2.8 s and
+81.7 MB) were not adopted.

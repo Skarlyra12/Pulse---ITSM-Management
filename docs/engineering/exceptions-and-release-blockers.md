@@ -25,6 +25,30 @@ and the condition that closes it. Nothing here may be closed by weakening a chec
 - **Closes when:** the billing lock is lifted and the workflow passes on GitHub.
   **Remote CI passing is required for the public release.**
 
+### EX-2: Three performance targets of Phase 06 are missed and accepted
+
+- **Since:** 2026-12-28, the owner's decision on the
+  [conformance benchmark](../benchmarks/phase-06-conformance.md). The targets stay as approved
+  and the misses are reported as misses
+  ([budgets of Phase 06](ai-engineering/phase-06/budgets.md), section 9).
+- **The three:**
+  - *Another request during the import of a model:* at most 207.7 ms against 100 ms, judged on
+    the single highest latency; the median over all requests sent during an import is 54.1 ms and
+    the 95th percentile 96.2 ms. Material by the phase's plan. Accepted as a known limitation of
+    v1.0 for local single-user use and the read-only demo.
+  - *The import of the slowest accepted model:* 2.177 s against 2 s. The budgets' rule that the
+    states limit is lowered before release is waived; the limits stay.
+  - *The stored result of the ITSM log of a million events:* 65.3 MB against 60 MB. Accepted
+    without a change of the tables.
+- **Rules while it lasts:**
+  - The three are reported as missed, never as met, and the targets are not raised to fit.
+  - RB-8 stays open and covers the import of a model; nothing caps imports that run at the
+    same time, and several at once were not measured.
+- **Closes when:** a model is built outside the API process
+  ([TB-47](technical-backlog.md)) and the benchmark's import section meets both targets, for the
+  first two; the third closes only by a decision on the target or on the indexes of the case
+  table.
+
 ## Accepted risks (Phase 00 review)
 
 | Risk | Decision | Limit |
@@ -44,7 +68,7 @@ and the condition that closes it. Nothing here may be closed by weakening a chec
 | RB-5 | Remote CI passing on GitHub (EX-1 closed) | Open |
 | RB-6 | Demo-mode write protection enforced in the backend, not only hidden in the UI | Implemented (Phase 01): write-guard middleware, tested against every state-changing operation; re-verify at release |
 | RB-7 | License obligations met before any image is published ([license compliance](license-compliance.md)): the GPL-3.0 text next to psycopg's LGPL-3.0 text; the license texts of the native libraries bundled in `psycopg-binary` and a source offer for its LGPL-2.1 libraries (or a switch to `psycopg[c]` with Debian's `libpq5`); Corresponding Source pointers for the base images' GPL and LGPL packages; an SBOM generated from each published image | Open. Notices, license files in both images and source SBOMs done (Phase 01 review) |
-| RB-8 | Request rate limits in front of the public demo, per client and on every endpoint, keeping the costliest allowed request below the API's capacity. Mandatory after review 03 (F-16): a view of the largest storable model holds the API's event loop for about 0.19 s ([ADR-0027](../adr/0027-view-identity-cursors-and-caching.md)). Phase 05 adds the variant paths to the scope ([threat model, B11](../security/threat-model.md#b11-process-variants-phase-05)): `/api/v1/datasets/{id}/variants` and everything under `/api/v1/variant-jobs`, `/api/v1/variant-groupings`, `/api/v1/variant-comparisons` and `/api/v1/variant-clusterings`. The costly ones are the three requests for work (demo mode refuses them), filtered rankings and case lists, which read every case of a grouping, and differences, computed on each request. Phase 06 adds the conformance paths ([threat model, B12](../security/threat-model.md#b12-reference-models-and-conformance-checking-phase-06)): everything under `/api/v1/reference-models`, `/api/v1/datasets/{id}/conformance`, `/api/v1/conformance-jobs` and `/api/v1/conformance-results`. The costly ones are the import of a model, which the API reads itself, the check request (demo mode refuses both) and the filtered lists behind a result. Their cost at size is not measured yet: the benchmark of this phase has not run | Open (Phase 03; scope extended in Phases 05 and 06) |
+| RB-8 | Request rate limits in front of the public demo, per client and on every endpoint, keeping the costliest allowed request below the API's capacity. Mandatory after review 03 (F-16): a view of the largest storable model holds the API's event loop for about 0.19 s ([ADR-0027](../adr/0027-view-identity-cursors-and-caching.md)). Phase 05 adds the variant paths to the scope ([threat model, B11](../security/threat-model.md#b11-process-variants-phase-05)): `/api/v1/datasets/{id}/variants` and everything under `/api/v1/variant-jobs`, `/api/v1/variant-groupings`, `/api/v1/variant-comparisons` and `/api/v1/variant-clusterings`. The costly ones are the three requests for work (demo mode refuses them), filtered rankings and case lists, which read every case of a grouping, and differences, computed on each request. Phase 06 adds the conformance paths ([threat model, B12](../security/threat-model.md#b12-reference-models-and-conformance-checking-phase-06)): everything under `/api/v1/reference-models`, `/api/v1/datasets/{id}/conformance`, `/api/v1/conformance-jobs` and `/api/v1/conformance-results`. The costly ones are the import of a model, which the API reads itself, the check request (demo mode refuses both) and the filtered lists behind a result. Measured on 2026-12-28 ([benchmark](../benchmarks/phase-06-conformance.md)): the import of the slowest accepted model holds a thread of the API for 2.18 s, and another request sent meanwhile takes 54.1 ms at the median and up to 207.7 ms, against 0.7 ms alone (accepted for v1.0 as EX-2); a check of a million events takes up to 7.0 s in the worker; the first page of every list at most 6.7 ms at the median. Several imports at once and concurrent reads were not measured | Open (Phase 03; scope extended in Phases 05 and 06) |
 | RB-9 | Manual accessibility evaluation of the explorer before any accessibility claim: VoiceOver and NVDA passes over its states, the browser's own zoom and text-only zoom, and testing with people who use assistive technology. Automated axe-core, reflow and keyboard checks are in place and do not establish WCAG conformance ([ADR-0026](../adr/0026-explorer-interaction-and-accessibility.md), F-17) | Open (Phase 03) |
 
 Proposed to the owner as a release blocker at G2 of Phase 06, with no number until decided:
