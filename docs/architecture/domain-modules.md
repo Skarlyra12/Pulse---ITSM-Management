@@ -148,8 +148,8 @@ enforces it.
   its same-instant steps (conforming, deviating or undetermined, with the reason),
   alignments that explain the deviating cases, fitness, and deviations per case. Definitions
   in [ADR-0044](../adr/0044-reference-models-are-declared-block-models.md) to
-  [ADR-0046](../adr/0046-conformance-results-per-form-with-budgets.md), proposed until the
-  owner accepts them. Models discovered from a log, token-based replay and precision are not
+  [ADR-0046](../adr/0046-conformance-results-per-form-with-budgets.md), accepted by the
+  owner on 2026-12-28. Models discovered from a log, token-based replay and precision are not
   built.
 - **Owns:** seven tables in two migrations: the reference models (`reference_model`), which
   belong to no dataset; `conformance_job`; and the immutable results, `conformance_result` with

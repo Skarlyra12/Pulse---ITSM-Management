@@ -11,6 +11,12 @@ Written by `scripts/benchmark_conformance.py` from its own run; the numbers are 
 > budgets), which the secret scan of the repository takes for keys. They are no secrets; no
 > exception was added to the scan for them, and no figure of this report depends on them. Each
 > result's `checksum`, dataset fingerprint and model checksum are still in the raw file.
+> Checked on 2026-12-28: the published raw file is the run's file without exactly those 29 lines
+> (34,028 lines before, 33,999 after, nothing added, and equal as data once the key is dropped), and
+> this report is the run's report with this block added and nothing else changed. The run's own two
+> files are kept, by the owner's decision, outside the repository in `dist/bench/conformance/`, with
+> the two trials; their SHA-256 are `896297b1747f79d511f88edc8b40f96f6cab51fd88a0ab021f502ac2cb2bad9d`
+> (raw file) and `9f2b8566c2834e94783ce542caf7c385aed59b09ef9fc8d8dae16138f59aa785` (report).
 > Two trials came before it: the first, at
 > `04906f5`, failed on a defect of the benchmark script (a `generate_series` column without a name),
 > corrected in `9251a82`; the second ran every section and missed the same two import targets.

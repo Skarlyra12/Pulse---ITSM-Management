@@ -17,6 +17,11 @@
 
 ## 1. Outcome
 
+**G2: conditional go (owner, 2026-12-28), on this report at `2c1bd8b`.** The seven decisions and the condition are in
+the [G2 decision](g2-decision.md); section 10 marks each point as decided. The condition was one correction (TB-36, the
+wording of a missing step on the page of one case) and the final gates after it, which are the last rows of the table
+in section 7. The rest of this section is the report as the owner read it.
+
 As the evidence stands at `9251a82`: no blocker was found in the code, the complete gate passed on the integrated head, the
 end-to-end run passed on the commit of QA part B, and three performance targets are missed and accepted by you as
 exceptions (EX-2). On that evidence the closing task recommends accepting the phase.
@@ -134,7 +139,7 @@ The end-to-end run is that of QA part B on `57ca4c0`. The gates on the final com
 | G1-12 The five kinds of prompt | All done: the edits of `compose.yaml`, both rehearsals, `make up` (the owner, 2026-12-25), the benchmark runs (the owner, 2026-12-28) and the map update (`b3c9acb`). One further line of `compose.yaml` was approved on its own on 2026-12-25 (`55452c4`) |
 | G1-13 30 undetermined ITSM cases in 100 | Noted |
 
-**Your clarifications of G1** are kept in the records and tested in components. One point touches them: TB-36 (section 10).
+**Your clarifications of G1** are kept in the records and tested in components. One point touched them: TB-36, fixed at G2 (section 10).
 
 ## 5. Targets against results
 
@@ -281,7 +286,7 @@ state.
 
 | Risk | State |
 | --- | --- |
-| Database error texts in the log can quote row data | TB-39, Major. Proposed as a release blocker |
+| Database error texts in the log can quote row data | TB-39, Major. Release blocker RB-10 by the owner's decision at G2, for Phase 09 |
 | The row limit refuses a whole check, so such a log gets no verdict | TB-44. The owner accepted the refusal and deferred TB-44 beyond v1.0 (2026-12-25) |
 | While a model near the limits is imported, another request waits: 207.7 ms at most against 100 ms | Missed, material. EX-2, accepted for v1.0; TB-47; RB-8 stays open |
 | The import of the slowest accepted model takes 2.177 s against 2 s | Missed. EX-2; the rule to lower the states limit is waived |
@@ -314,6 +319,13 @@ the repository).
 ## 10. Decisions for the owner at G2
 
 Three points are decided since the draft and are marked so. The others are open.
+
+**Decided at G2 on 2026-12-28 ([record](g2-decision.md)); the list below is as the owner read it.** Point 1: a
+conditional go. Points 2 and 3: the three records are accepted, with the amendment of ADR-0044. Point 4, and points 10
+and 11: the departures, the backlog and the deviations are accepted. Point 5: TB-36 is fixed now, in the wording only
+(closed in the backlog). Point 6: yes, the rest of TB-39 is release blocker RB-10, for Phase 09. The end-to-end result
+of section 7 is accepted with its recorded failure, which Phase 09 investigates (TB-28). Point 13 follows the final
+gates.
 
 1. **Accept the phase,** or ask for changes. The recommendation and its condition are in section 1.
 2. **The status of ADR-0044, ADR-0045 and ADR-0046.** Only you set it.

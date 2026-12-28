@@ -267,8 +267,11 @@ interface task; no number and no meaning changes).
   A + B".
 - *Where a missing step is placed, on one case:* "missing: X, before record *b*", "missing: X, between record *a*
   and record *b*", "missing: X, after record *a*", with the two records as the API gives them. The page of one case
-  does not know whether two records share an instant; the sentence under the list says what the explanation does
-  not say.
+  does not know whether two records share an instant; it knows only whether the case has steps that share one.
+  **Where it has (owner, G2, 2026-12-28, TB-36): "missing: X, next to record *a* and record *b*", with no word of
+  order,** because "between" would read as an order of two records that the log may not record; the sentence under
+  the list says what the explanation does not say. Where no two steps of the case share an instant, the two records
+  are in a recorded order and "between" stays.
 - *An extra step on one form:* "extra: X" when the form holds the activity once; otherwise its ordinal among the
   steps of that activity in the order of the form line: "extra: the second X". Words up to "ninth", then "the 10th
   X". On one case the record names the step and there is no ordinal.

@@ -1,10 +1,11 @@
 # ADR-0044: A reference model is a declared block model, imported as Pulse's own JSON document
 
-- Status: Proposed
+- Status: Accepted (owner, G2 of Phase 06, 2026-12-28), with the amendment of 2026-12-25 on the size of one
+  expression, which the owner confirmed in the same decision
 - Date: 2026-12-24
 - Approved by the owner at G1 (2026-12-24) as the basis of Phase 06; every point that this text puts to the owner
-  at G1 was decided as recommended ([record](../engineering/ai-engineering/phase-06/g1-decision.md)). The status
-  stays *Proposed* until the phase is accepted.
+  at G1 was decided as recommended ([record](../engineering/ai-engineering/phase-06/g1-decision.md)). Where the
+  text below says that a point is put to the owner at G2, the owner accepted it on 2026-12-28.
 
 ## Context
 

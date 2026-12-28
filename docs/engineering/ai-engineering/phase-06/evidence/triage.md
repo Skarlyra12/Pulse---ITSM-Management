@@ -52,7 +52,7 @@ The audit's "Partly true" rows of B12 are rows 7 and 8 (S-1) and row 22 (S-5). T
 | R-4 | An accepted family close to both older limits is not measured and not in the benchmark | Minor | **Fixed in the benchmark**, with S-3 | `43790d3`. No test | reviews.md: 0.59 s on the bare machine. The benchmark's import section: 0.70 s through the API in the container for that document (8,193 built states, 163,860 transitions), within the 2 s |
 | R-5 | Texts that the amendment left behind | Minor | **Fixed** | `bcaf0b9`, `ca6e45d`. Documents | reviews.md: closed |
 | R-6 | ADR-0046 "Made exact" records two departures as if no rule changed | Minor | **Fixed** in the record. The two departures go to the owner | `bcaf0b9`. Record only | reviews.md: closed |
-| R-7 | The page of one case can state an order that the log does not record | Minor | **Backlog, TB-36.** Named to the owner, because it touches the G1 clarification on unrecorded order | None | reviews.md |
+| R-7 | The page of one case can state an order that the log does not record | Minor | **Fixed** by the owner's decision at G2 (2026-12-28), in the wording only: a case with steps that share an instant gets "next to record a and record b". TB-36 is closed. It was first sent to the backlog and named to the owner, because it touches the G1 clarification on unrecorded order | The G2 round. `lib/conformance.test.ts`, "a deviation of one case"; two expectations of `behind.test.tsx` | reviews.md; [G2 decision](../g2-decision.md) |
 | R-8 | Alignment lines and form lines sort names differently | Nit | **Fixed** | `8bb9b2d`, `lib/conformance.test.ts` | reviews.md: closed |
 
 **A note of the reviewer's check, not counted as R-1:** two sentences of the result page (`Fitness.tsx`, `LimitsReached.tsx`)
