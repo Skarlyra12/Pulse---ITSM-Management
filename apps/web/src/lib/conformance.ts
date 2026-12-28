@@ -243,17 +243,30 @@ export function deviationSentences(moves: Move[], complete: boolean): { place: n
   return found;
 }
 
-/** A deviation of one case, with the record it names, as the events table writes it. */
-export function caseDeviationSentence(deviation: {
-  kind: "extra" | "missing";
-  activity: string;
-  record: number | null;
-  before_record: number | null;
-  after_record: number | null;
-}): string {
+/**
+ * A deviation of one case, with the record it names, as the events table writes it.
+ *
+ * The log records no order inside an instant, and the page of a case knows only whether the
+ * case has an instant of several steps (`shared`), not whether the two records beside a
+ * missing step are in it. Where it has one, the two records are named without a word of order.
+ */
+export function caseDeviationSentence(
+  deviation: {
+    kind: "extra" | "missing";
+    activity: string;
+    record: number | null;
+    before_record: number | null;
+    after_record: number | null;
+  },
+  shared: boolean,
+): string {
   const { kind, activity, record, before_record: before, after_record: after } = deviation;
   if (kind === "extra") return `extra: ${activity}, record ${record}`;
-  if (before !== null && after !== null) return `missing: ${activity}, between record ${before} and record ${after}`;
+  if (before !== null && after !== null) {
+    return shared
+      ? `missing: ${activity}, next to record ${before} and record ${after}`
+      : `missing: ${activity}, between record ${before} and record ${after}`;
+  }
   if (before !== null) return `missing: ${activity}, after record ${before}`;
   if (after !== null) return `missing: ${activity}, before record ${after}`;
   return `missing: ${activity}`;

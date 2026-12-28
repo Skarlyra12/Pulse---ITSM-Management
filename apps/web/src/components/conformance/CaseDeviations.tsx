@@ -23,7 +23,7 @@ export function CaseDeviations({ path, shared }: { path: string; shared: boolean
         <>
           <ul className={styles.lines} role="list" aria-label="Deviations of this case">
             {page.items.map((deviation) => (
-              <li key={deviation.place}>{caseDeviationSentence(deviation)}</li>
+              <li key={deviation.place}>{caseDeviationSentence(deviation, shared)}</li>
             ))}
           </ul>
           <p className={ui.body}>{ONE_EXPLANATION}</p>

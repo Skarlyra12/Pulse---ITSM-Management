@@ -295,7 +295,7 @@ describe("one form", () => {
       "inside one instant",
       [within1, withinSteps, withinAlignment, withinDeviations],
       "missing: Check, among Close + Open",
-      "missing: Check, between record 1 and record 2",
+      "missing: Check, next to record 1 and record 2",
     ],
   ] as const)("names a deviation %s, on the form and on the case", async (_, recorded, onForm, onCase) => {
     const [form, formSteps, moves, deviations] = recorded;
@@ -664,7 +664,7 @@ describe("one case", () => {
     ]);
     expect(items("Deviations of this case")).toEqual([
       "extra: Escalate, record 34",
-      "missing: Review, between record 34 and record 35",
+      "missing: Review, next to record 34 and record 35",
     ]);
     expect(screen.getByText(SHARED_INSTANT)).toBeTruthy();
     expect(screen.getByText(STEPS_AT_ONE_INSTANT)).toBeTruthy();

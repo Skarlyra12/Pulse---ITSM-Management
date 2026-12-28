@@ -19,7 +19,16 @@ import unsupportedFormat from "@/test/conformance/refused-unsupported-format.jso
 import wrongShape from "@/test/conformance/refused-wrong-shape.json";
 
 import type { ConformanceResultSummary, ReferenceModel } from "./api";
-import { byName, casesHref, formsHref, importModel, inUseWords, refusalSentence, summaryWords } from "./conformance";
+import {
+  byName,
+  caseDeviationSentence,
+  casesHref,
+  formsHref,
+  importModel,
+  inUseWords,
+  refusalSentence,
+  summaryWords,
+} from "./conformance";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -202,6 +211,38 @@ describe("the order of names inside an instant", () => {
       "\u{1F600}b",
       "\u{1F601}",
     ]);
+  });
+});
+
+describe("a deviation of one case", () => {
+  const missing = (before: number | null, after: number | null) => ({
+    kind: "missing" as const,
+    activity: "Resolve",
+    record: null,
+    before_record: before,
+    after_record: after,
+  });
+  const extra = { kind: "extra" as const, activity: "Categorise", record: 22, before_record: null, after_record: null };
+
+  it("places a missing step between its two records when every step has an instant of its own", () => {
+    expect(caseDeviationSentence(missing(23, 24), false)).toBe("missing: Resolve, between record 23 and record 24");
+  });
+
+  it("names the two records without a word of order when the case has steps that share an instant", () => {
+    const sentence = caseDeviationSentence(missing(23, 24), true);
+    expect(sentence).toBe("missing: Resolve, next to record 23 and record 24");
+    // The page cannot tell whether these two records share an instant: no order is implied.
+    expect(sentence).not.toMatch(/\b(between|before|after|then|followed|first|last|earlier|later)\b/i);
+  });
+
+  it.each([
+    ["only the record before", missing(23, null), "missing: Resolve, after record 23"],
+    ["only the record after", missing(null, 24), "missing: Resolve, before record 24"],
+    ["no record", missing(null, null), "missing: Resolve"],
+    ["an extra step", extra, "extra: Categorise, record 22"],
+  ])("writes %s in the same words, whether steps share an instant or not", (_, deviation, sentence) => {
+    expect(caseDeviationSentence(deviation, false)).toBe(sentence);
+    expect(caseDeviationSentence(deviation, true)).toBe(sentence);
   });
 });
 
