@@ -73,6 +73,19 @@ The routes came from `scripts/agent_routing.py` and are in each task spec. Retri
 | `eca6cea` | `npm run build`; `actionlint` | compiled, 35 routes; no output, exit 0 |
 | `152d933`, the closing commit before its amendment | secret scan of the history | 29 findings, all `cache_key` lines of the published raw benchmark file, hashes and no secrets. No exception added: the lines were removed from the published file and the commit, which was the coordinator's own and not pushed, was amended to `eca6cea` |
 | `eca6cea` | secret scan of the history | no leaks, 491 commits |
+| `6b7889b`, after G2: the fix of TB-36 and the G2 records | `make check` | passed, exit 0: 2,415 API tests in 1,369.75 s, 562 web tests |
+| `6b7889b`, rebuilt application | `make e2e` | failed, because of the fix: 52 passed, 1 failed, 4 did not run. The reconciliation test of `conformance-forms.spec.ts` did not know the word "next to", shown by case INC-000015 |
+| `ddfacd7`, the spec corrected | `make e2e` | passed: 57 passed in 50.6 s |
+| `7ab20f9`, the final tree | `make check` | passed, exit 0: 2,415 API tests in 1,181.98 s, 562 web tests, 17 import contracts kept, mypy clean on 169 and 14 files |
+| `7ab20f9` | secret scan of the history | no leaks, 496 commits |
+
+**The round after G2 (2026-12-28).** The owner's conditional go asked for one correction, TB-36. An engineer session in
+the coordinator's worktree (Fable 5.2; a subagent, not an Orca worker) changed the sentence and its unit and component
+tests (`74869ad`); the coordinator read the diff and found it as specified. The first end-to-end run then failed on a
+test that reads the sentences, which neither the specification of the task nor the engineer had foreseen: the engineer
+had reported that no end-to-end test would show the new sentence, and one did. The coordinator corrected the spec itself
+(`ddfacd7`), outside the engineer's list of files, and added an expectation for the new sentence. No reviewer other than
+the coordinator read the fix or the spec.
 
 Gates of the QA task, with the 25 deliberate breaks, are in the [gate table](gate-table.md). Its part A was written at
 `396ecaf`, before both fix rounds. Part B (`e75bd3f`) added the gate on `33490dc`, the migration of the shared database, the

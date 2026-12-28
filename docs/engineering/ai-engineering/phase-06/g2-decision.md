@@ -43,4 +43,24 @@ Implementation does not begin until Phase 06 is merged and the design package of
 
 ## How the condition was met
 
-Recorded by the coordinator after the gates, in the commit that follows them.
+Recorded by the coordinator on 2026-12-28, after the gates.
+
+- **The correction** (`74869ad`). The page of one case gets two record numbers for a missing step and cannot tell
+  whether they share an instant; it knows whether the case has steps that share one. Where it has, the sentence is now
+  "missing: X, next to record *a* and record *b*", with no word of order. Where every step has an instant of its own,
+  the two records are in a recorded order and "between record *a* and record *b*" stays. The engine, the API and the
+  page of a form are unchanged.
+- **Its limit.** The page knows this per case, not per pair. In a case with a shared instant it writes "next to" also
+  for two records that are in a recorded order: less exact, never an unrecorded order. The exact form needs the
+  instants of the two records from the API and is not built.
+- **Targeted tests.** `make test-web`: 562 passed in 35 files, six of them new ("a deviation of one case"), with two
+  expectations of the component tests changed to the new sentence.
+- **The final gates.** `make check` passed on `7ab20f9`, the final tree: 2,415 API tests, 562 web tests, 17 import
+  contracts, mypy clean. `make e2e` **failed once, because of the correction**, and then passed: a test that reads
+  every deviation sentence of a result did not know the new word; the spec was corrected and now expects the new
+  sentence on a case of the noisy ITSM log (`ddfacd7`), and the run after it passed with 57 of 57. The secret scan of
+  the history found no leaks in 496 commits. The rows are in the [acceptance report](acceptance-report.md), section 7.
+- **Kept as decided.** Both results of the end-to-end run before G2 stay in the report and in TB-28. The original
+  benchmark files, the two trials and the database backup are where they were, and the shared database holds what it
+  held: 28 datasets and 1,344,069 events at schema `a3d8f1c6b2e9` (`make db-report` after the last run; the end-to-end
+  runs import and delete datasets of their own).

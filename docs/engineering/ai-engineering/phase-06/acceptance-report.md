@@ -241,7 +241,14 @@ the defect of the benchmark script, and the three missed targets with their exce
 | Secret scan of the history | before T15 and T16, 457 commits | No leaks. Ranges of later merges were scanned before merging |
 | Secret scan of the history | `33490dc`, 478 commits; `040ba5b`, 482 commits | No leaks |
 | Secret scan of the history | closing commit, first as `152d933` | **29 findings, none a secret:** the lines `"cache_key": "..."` of the published raw benchmark file, each the SHA-256 identity of a result. No exception was added. The lines were taken out of the published file, and the coordinator amended its own unpushed commit, so that they are in no commit |
-| Secret scan of the history | closing commit `eca6cea`, 491 commits | No leaks. The scan is run once more on the commit that records these results, which adds no file; the owner gets that result with the G2 report |
+| Secret scan of the history | closing commit `eca6cea`, 491 commits | No leaks. Run once more on `2c1bd8b`, the commit that records these results: no leaks, 492 commits |
+| **After G2: the fix of TB-36** | | The rows below are the condition of the owner's conditional go ([record](g2-decision.md)) |
+| `make test-web`, and the lint and type check of the web package | the fix, before its commit `74869ad` (the engineer's run) | Passed: 562 tests in 35 files; lint and type check ended 0 |
+| `make check` | `6b7889b` (the fix and the G2 records) | Passed, exit 0: 2,415 API tests in 1,369.75 s, 562 web tests in 35 files |
+| `make e2e` | `6b7889b`, with the rebuilt application | **Failed, because of the fix:** 52 passed, 1 failed, 4 did not run. The reconciliation test of `conformance-forms.spec.ts` reads every deviation sentence of every deviating case and did not know the word "next to", which case INC-000015 now shows. Not the failure of TB-28: the analytics test passed |
+| `make e2e` | `ddfacd7` (the spec reads "next to", and its first test expects the sentence on INC-000015) | Passed: 57 passed in 50.6 s |
+| `make check` | **`7ab20f9`, the final tree** | Passed, exit 0: 2,415 API tests in 1,181.98 s, 562 web tests in 35 files, 17 import contracts kept, mypy clean on 169 and 14 files, contracts and notices unchanged |
+| Secret scan of the history | `7ab20f9`, 496 commits | No leaks |
 | Contracts and migrations current | `33490dc` | Current: the contracts check of `make check` found no difference. On the final commit it is part of the final `make check`, in the row above |
 | Codebase map current | `b3c9acb`, then the closing commit | Refreshed for `33490dc` at `b3c9acb`. Updated by hand for `9251a82` in the closing commit: four files changed in between, none of them product code (one line of `compose.yaml`, the two end-to-end specs and the benchmark script) |
 | Deliberate breaks (25) | `40b6e4e`, `2840663`, `a092202` | All caught. They predate the amendment and the fixes |
