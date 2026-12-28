@@ -156,6 +156,15 @@ test("from the result to a form, its alignment, its cases, one case and its reco
   });
   await audit(page, "conformance-case");
 
+  // A case with two steps at one instant: the two records beside its missing step are named
+  // without a word of order, because the page cannot tell whether they share that instant (TB-36).
+  await page.goto(`/conformance/${resultId}/case?case=INC-000015`);
+  await expect(page.getByText("Steps joined by + were recorded at the same instant.")).toBeVisible();
+  await expect(listed(page, "Deviations of this case").filter({ hasText: "missing: Resolve" })).toHaveText([
+    /^missing: Resolve, next to record \d+ and record \d+$/,
+  ]);
+  await expect(page.getByRole("list", { name: "Deviations of this case", exact: true })).not.toContainText("between");
+
   // A case with two deviations: the records are those of its events.
   await page.goto(`/conformance/${resultId}/case?case=INC-000005`);
   await expect(listed(page, "Deviations of this case")).toHaveText([
@@ -352,7 +361,8 @@ test("every number on the pages of a result is the length of its list", async ({
     expect(lines.length, row.case).toBe(number(row.cost));
     await expect(page.getByRole("main")).not.toContainText(NEVER);
     for (const line of lines) {
-      const [, kind, activity, place] = /^(extra|missing): (.+?), (record|between|before|after) /.exec(line)!;
+      // "next to" is what a case with steps at one instant says where another says "between" (TB-36).
+      const [, kind, activity, place] = /^(extra|missing): (.+?), (record|between|next to|before|after) /.exec(line)!;
       expect(place).toBeTruthy();
       const key = `${kind} ${activity}`;
       const entry = tally.get(key) ?? { deviations: 0, cases: new Set<string>() };
