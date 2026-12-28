@@ -10,7 +10,9 @@
   committed. The last change to product code under `apps/` is in `94f7365` or before. After the gated head `33490dc` the
   branch changed one line of `compose.yaml` (`55452c4`), the two end-to-end specs (`14e89b0`, `57ca4c0`), the benchmark
   script (`b34db40`) and documents.
-  FINAL-GATE: the final commit hash, with the closing documents, on which the final gates ran.
+  **The final gates ran on `eca6cea35670219486c3dadf627c59c899a3abd9`,** the closing commit, which holds every file of
+  the phase. The one commit after it records their results in this report and in two other documents, and changes
+  nothing else.
 - **Every gate result names its commit.** A result that does not exist yet is marked as such, and nothing is predicted.
 
 ## 1. Outcome
@@ -18,8 +20,10 @@
 As the evidence stands at `9251a82`: no blocker was found in the code, the complete gate passed on the integrated head, the
 end-to-end run passed on the commit of QA part B, and three performance targets are missed and accepted by you as
 exceptions (EX-2). On that evidence the closing task recommends accepting the phase.
-FINAL-GATE: `make check`, `make e2e` and the secret scan of the history on the final commit; the recommendation holds only
-if all three pass.
+On the closing commit `eca6cea` (section 7): `make check` passed, the secret scan of the history found no leaks, and
+`make e2e` **failed once and then passed**: in the first run one test of Phase 04 that this phase did not touch waited
+5 s for the explorer's drawing and did not get it, and in the second run, on the same tree, all 57 tests passed. The
+recommendation stands with that failure named, and it is yours to weigh (section 10, point 1).
 
 As of `9251a82`:
 
@@ -35,7 +39,8 @@ As of `9251a82`:
   (QA part B). Its two findings are minor and in the backlog (TB-45, TB-46).
 - **The benchmark ran** on 2026-12-28 at `9251a82`: exit status 2 (MATERIAL), no failure of execution, three targets missed,
   one of them material (section 5). You accepted the three as exceptions on 2026-12-28. They stay misses.
-- **The phase is not yet shown on its final commit.** Section 7 holds the three gates that are owed.
+- **The final gates ran on the closing commit `eca6cea`** (section 7): `make check` passed; the secret scan found no
+  leaks; `make e2e` failed once on a test of an earlier phase and passed in its second run on the same tree.
 
 **Four things to know before you decide:**
 
@@ -223,12 +228,15 @@ the defect of the benchmark script, and the three missed targets with their exce
 | `make check` | `58733a6` | Passed: 2,415 API, 556 web (the engineer's run) |
 | `make check` | `d50846c` | Failed at `ruff format`, on one signature of the benchmark script. Corrected in `8aacf37`, merged as `33490dc` |
 | `make check` | integrated head `33490dc` | Passed, exit 0: 2,415 API tests in 1,229.23 s, 556 web tests in 35 files, 17 import contracts kept, mypy clean on 169 and 14 files, contracts and notices unchanged |
-| `make check` | final commit | FINAL-GATE: not run |
+| `make check` | closing commit `eca6cea` | Passed, exit 0: 2,415 API tests in 1,363.16 s, 556 web tests in 35 files, 17 import contracts kept, mypy clean on 169 and 14 files, contracts and notices unchanged. A run started on the closing commit before its amendment (the raw benchmark file still held 29 `cache_key` lines, see the secret scan below) also passed, with the same counts |
 | `make e2e` | `57ca4c0` | Passed: 57 passed in 59.0 s (QA part B). Its earlier runs failed on defects of the specs ([triage](evidence/triage.md)) |
-| `make e2e` | final commit | FINAL-GATE: not run |
+| `make e2e` | closing commit `eca6cea`, first run | **Failed:** 55 passed, 1 failed, 1 did not run. `analytics.spec.ts`, "the explorer measures time from the stored result": the first node of the drawing was not visible within 5 s. The page then said "Arranging 9 activities and 11 transitions", and the screenshot taken at the failure shows the graph drawn. The run started right after two complete gates, with five browsers at once. Neither the test nor the explorer was changed in this phase. Recorded as part (d) of TB-28; the cause was not looked for |
+| `make e2e` | closing commit `eca6cea`, second run, same tree | Passed: 57 passed in 1.6 min |
+| `npm run build`, `actionlint` | closing commit `eca6cea` | The build compiled and listed its 35 routes; actionlint printed nothing and ended 0 (no workflow changed in this phase). Both are in the list of EX-1 |
 | Secret scan of the history | before T15 and T16, 457 commits | No leaks. Ranges of later merges were scanned before merging |
 | Secret scan of the history | `33490dc`, 478 commits; `040ba5b`, 482 commits | No leaks |
-| Secret scan of the history | final commit | FINAL-GATE: not run |
+| Secret scan of the history | closing commit, first as `152d933` | **29 findings, none a secret:** the lines `"cache_key": "..."` of the published raw benchmark file, each the SHA-256 identity of a result. No exception was added. The lines were taken out of the published file, and the coordinator amended its own unpushed commit, so that they are in no commit |
+| Secret scan of the history | closing commit `eca6cea`, 491 commits | No leaks. The scan is run once more on the commit that records these results, which adds no file; the owner gets that result with the G2 report |
 | Contracts and migrations current | `33490dc` | Current: the contracts check of `make check` found no difference. On the final commit it is part of the final `make check`, in the row above |
 | Codebase map current | `b3c9acb`, then the closing commit | Refreshed for `33490dc` at `b3c9acb`. Updated by hand for `9251a82` in the closing commit: four files changed in between, none of them product code (one line of `compose.yaml`, the two end-to-end specs and the benchmark script) |
 | Deliberate breaks (25) | `40b6e4e`, `2840663`, `a092202` | All caught. They predate the amendment and the fixes |
@@ -237,9 +245,8 @@ the defect of the benchmark script, and the three missed targets with their exce
 | Review of F4 and F5 | `70208b0..bbf9e5b` | Approve with findings, minor and nit only |
 | Benchmark | `9251a82` | Exit status 2 (MATERIAL): no failure of execution; three targets missed and accepted as exceptions (section 5) |
 
-Two changes had no `make check` before the final one: the end-to-end specs as QA part B left them, whose lint and type
-check did not run, and the benchmark script after `b34db40`, for which `ruff check`, `ruff format` and its self-test passed
-and mypy did not run.
+Two changes had no `make check` before the one on `eca6cea`, which passed with them: the end-to-end specs as QA part B
+left them, and the benchmark script after `b34db40`.
 
 **Accessibility:** automated and by keyboard. In `make e2e` on `57ca4c0`, axe (WCAG 2.2 A and AA) found no violation and no
 page scrolled sideways at 1440, 390 and 320 pixels, on the states that the gate table lists. This is not a claim of
@@ -293,6 +300,8 @@ state.
 | Results stay until their dataset is deleted | TB-06 |
 | A database migrated by this phase does not work with older code. The shared development database is now migrated | The two migrations can be reversed |
 | One web test failed once | Recorded in the gate table, "Findings", and in the TB-28 row of the backlog as its part (c); the cause was not looked for |
+| One end-to-end test of Phase 04 failed in the first final run and passed in the second: the explorer's drawing was not there within 5 s | TB-28, part (d). Load is the likely trigger and not shown to be the cause; a slow arrangement of the graph under load is not ruled out |
+| The published raw benchmark file is not byte for byte the run's output: 29 `cache_key` lines were taken out for the secret scan | Said in the report's preface. The unchanged file is in `dist/bench/conformance/`, git-ignored |
 | Page states that QA part B did not reach (section 8) | Not seen in a browser |
 | A cleanup of one end-to-end spec can delete the shared ITSM model between another test's import and its check | Read from the code by QA part B, never seen. No backlog row |
 | The collation of the canonical order is caught only by the comparison with the reference | No committed fixture catches it |

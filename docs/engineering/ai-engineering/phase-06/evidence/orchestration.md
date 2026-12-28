@@ -32,7 +32,7 @@ Branch names are given without their owner prefix. "Gate" is the last `make chec
 | T14 QA, part B | qa-engineer | Sonnet, medium | p06-t14-qa | `69823d3` | 1. It stalled for hours while the machine slept and was nudged once | no `make check` of its own; `make e2e`: 57 passed in 59.0 s on `57ca4c0` |
 | T15 security audit | security-auditor | Sonnet, medium | none (read-only) | none | 1 | runs none |
 | T16 review of the branch | independent-reviewer | **Opus, high** | none (read-only) | none | 1 and a check of the fixes | runs none |
-| T17 closing | architect, coordinator | Sonnet, medium | phase branch | FINAL-GATE: the hash of the closing commit | 2: the drafts on 2026-12-25 (Sonnet), and their completion on 2026-12-28 by a second architect session (Fable 5.2, not the route's Sonnet). The coordinator's part: the codebase map (`b3c9acb`), the published benchmark report, section 9 of the budgets, EX-2 and the backlog rows. The closing round also updated the roadmap, the README and the map for `9251a82`, and wrote the benchmark's figures into ADR-0044, ADR-0046, the threat model and the resource budget | the final gates, in "Gates run by the coordinator" |
+| T17 closing | architect, coordinator | Sonnet, medium | phase branch | `eca6cea`, and the commit after it that records the final gates | 2: the drafts on 2026-12-25 (Sonnet), and their completion on 2026-12-28 by a second architect session (Fable 5.2, not the route's Sonnet). The coordinator's part: the codebase map (`b3c9acb`), the published benchmark report, section 9 of the budgets, EX-2 and the backlog rows. The closing round also updated the roadmap, the README and the map for `9251a82`, and wrote the benchmark's figures into ADR-0044, ADR-0046, the threat model and the resource budget | the final gates, in "Gates run by the coordinator" |
 
 Fix tasks (triage in [triage.md](triage.md)):
 
@@ -67,9 +67,12 @@ The routes came from `scripts/agent_routing.py` and are in each task spec. Retri
 | Whole history at `33490dc`, 478 commits | gitleaks | no leaks |
 | `b3c9acb` | codebase map status | refreshed for `33490dc`; it had been stale at `473b63f`. Updated by hand for `9251a82` in the closing commit |
 | Whole history at `040ba5b`, 482 commits | gitleaks | no leaks |
-| Final commit | `make check` | FINAL-GATE: not run; the gate on the commit that holds the closing documents |
-| Final commit | `make e2e` | FINAL-GATE: not run on the final commit |
-| Final commit | secret scan of the history | FINAL-GATE: not run on the final head |
+| `eca6cea`, the closing commit | `make check` | passed, exit 0: 2,415 API tests in 1,363.16 s, 556 web tests, 17 import contracts kept, mypy clean on 169 and 14 files. A run started on the closing commit before its amendment (`152d933`) passed with the same counts |
+| `eca6cea` | `make e2e`, first run | failed: 55 passed, 1 failed, 1 did not run (`analytics.spec.ts`, "the explorer measures time from the stored result": the drawing was not there within 5 s; a test and code of earlier phases; TB-28, part (d)) |
+| `eca6cea` | `make e2e`, second run, same tree | passed: 57 passed in 1.6 min |
+| `eca6cea` | `npm run build`; `actionlint` | compiled, 35 routes; no output, exit 0 |
+| `152d933`, the closing commit before its amendment | secret scan of the history | 29 findings, all `cache_key` lines of the published raw benchmark file, hashes and no secrets. No exception added: the lines were removed from the published file and the commit, which was the coordinator's own and not pushed, was amended to `eca6cea` |
+| `eca6cea` | secret scan of the history | no leaks, 491 commits |
 
 Gates of the QA task, with the 25 deliberate breaks, are in the [gate table](gate-table.md). Its part A was written at
 `396ecaf`, before both fix rounds. Part B (`e75bd3f`) added the gate on `33490dc`, the migration of the shared database, the
