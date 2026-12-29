@@ -64,5 +64,6 @@ Small local commits on the task branch and a handoff report in the format of `do
 - A limit cannot be checked before the work it bounds.
 
 ## Route
+Obtained with `scripts/agent_routing.py` on 2026-12-29: tier critical (declared critical; product code; governed by architecture decisions); no skill; retrieval off (this spec names its ADRs). The router names a review per task and Codex as due; by the plan that the owner approved at the design gate, the engine is accepted against the reference in stage A of T6, the coordinator reads the diff at the merge, and the review of the branch is T7's. Codex is not used (owner, design gate).
 
 Placement: this machine (local), set up on this machine.
