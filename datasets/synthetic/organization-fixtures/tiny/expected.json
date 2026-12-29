@@ -1,0 +1,161 @@
+{
+ "description": "The organisational analysis of the committed log datasets/synthetic/itsm-tiny (ADR-0047). The folder itsm-tiny is not changed.",
+ "events_file": "../../itsm-tiny/events.csv",
+ "totals": {
+  "events": 24, "steps": 24, "attributed_steps": 17, "other_events": {},
+  "cases": 4, "cases_without_steps": 0, "cases_with_other_events": 0, "cases_without_resource": 0, "cases_with_unattributed_step": 4,
+  "resources": 5, "pairs": 5, "handover_pairs": 5,
+  "handovers": 5, "same_resource": 7, "resource_not_recorded": 8, "order_not_recorded": 0,
+  "cases_with_handover": 4, "cases_with_same_resource": 3, "cases_with_resource_not_recorded": 4, "cases_with_order_not_recorded": 0,
+  "cases_returning": 0, "cases_return_order_not_recorded": 0, "cases_not_returning": 4,
+  "why": {
+   "events": "24 data rows: INC-1 5, INC-2 7, INC-3 7, INC-4 5.",
+   "steps": "Every record has lifecycle complete, so every event is a step (ADR-0039).",
+   "attributed_steps": "24 steps less the 7 without a resource: records 1, 2, 5 (INC-1), 12 (INC-2), 17, 19 (INC-3), 24 (INC-4).",
+   "other_events": "No record has another lifecycle than complete.",
+   "cases": "INC-1 to INC-4.",
+   "cases_without_steps": "Every case has a step.",
+   "cases_with_other_events": "No event is other than a step.",
+   "cases_without_resource": "Every case has at least one step with a resource.",
+   "cases_with_unattributed_step": "Each of the four cases has a step without a resource.",
+   "resources": "Service Desk L1, Network Ops, Database Team, Workplace Support, Identity & Access.",
+   "pairs": "Rows of the list of pairs: 1-2, 1-3, 1-4, 1-5, 2-3 share a case.",
+   "handover_pairs": "Ordered pairs with a handover: 1 to 2, 1 to 3, 1 to 4, 1 to 5 and 3 to 2.",
+   "handovers": "INC-1 1, INC-2 2, INC-3 1, INC-4 1.",
+   "same_resource": "INC-2 3, INC-3 2, INC-4 2, INC-1 0.",
+   "resource_not_recorded": "INC-1 3, INC-2 1, INC-3 3, INC-4 1.",
+   "order_not_recorded": "The only instant with two steps is INC-1 09:00 (records 1 and 2); neither has a resource, so it holds one resource value and both places are recorded.",
+   "cases_with_handover": "INC-1, INC-2, INC-3, INC-4.",
+   "cases_with_same_resource": "INC-2, INC-3, INC-4.",
+   "cases_with_resource_not_recorded": "INC-1, INC-2, INC-3, INC-4.",
+   "cases_with_order_not_recorded": "No pair has that class.",
+   "cases_returning": "No case has a resource, later another, later the first again (see the cases).",
+   "cases_return_order_not_recorded": "No instant holds two resources.",
+   "cases_not_returning": "All four cases with an attributed step."
+  }
+ },
+ "bounds": {
+  "at_least": 5, "at_most": 5,
+  "why": {"at_least": "H = 5 counted handovers.", "at_most": "H + T with T = 0 pairs whose order is not recorded."}
+ },
+ "cases_of_class": {
+  "handover": ["INC-1", "INC-2", "INC-3", "INC-4"],
+  "same_resource": ["INC-2", "INC-3", "INC-4"],
+  "resource_not_recorded": ["INC-1", "INC-2", "INC-3", "INC-4"],
+  "order_not_recorded": [],
+  "why": {
+   "handover": "Records 3-4, 8-9, 15-16 and 21-23.",
+   "same_resource": "Records 6-7, 13-14 and 20-22; INC-1 has no two neighbouring steps of one resource.",
+   "resource_not_recorded": "Each case has a neighbouring pair with record 1, 12, 17 or 24.",
+   "order_not_recorded": "Every place is recorded."
+  }
+ },
+ "resources": [
+  {"number": 1, "name": "Service Desk L1", "steps": 10, "cases": 4, "handovers_out": 4, "handovers_in": 0, "partners": 4, "cases_returned_to": 0, "cases_may_return_to": 0,
+   "why": {"number": "INC-1 is first in byte order; its earliest attributed step is record 3 at 09:10.", "name": "resource of record 3.", "steps": "Records 3; 6, 7, 8; 13, 14, 15; 20, 21, 22.", "cases": "INC-1 to INC-4.", "handovers_out": "One in each case: records 3-4, 8-9, 15-16, 21-23.", "handovers_in": "No handover ends on Service Desk L1.", "partners": "Resources 2, 3, 4, 5 each share a case with it.", "cases_returned_to": "No case leaves it and comes back.", "cases_may_return_to": "No instant holds two resources."}},
+  {"number": 2, "name": "Network Ops", "steps": 3, "cases": 2, "handovers_out": 0, "handovers_in": 2, "partners": 2, "cases_returned_to": 0, "cases_may_return_to": 0,
+   "why": {"number": "Second new resource of INC-1, record 4 at 11:00.", "name": "resource of record 4.", "steps": "Records 4, 10, 11.", "cases": "INC-1, INC-2.", "handovers_out": "Its last step of a case is followed by a step without a resource (records 5, 12).", "handovers_in": "Records 3-4 and 9-10.", "partners": "Service Desk L1 (INC-1, INC-2) and Database Team (INC-2).", "cases_returned_to": "Records 10 and 11 are neighbours.", "cases_may_return_to": "No shared instant."}},
+  {"number": 3, "name": "Database Team", "steps": 1, "cases": 1, "handovers_out": 1, "handovers_in": 1, "partners": 2, "cases_returned_to": 0, "cases_may_return_to": 0,
+   "why": {"number": "First new resource of INC-2 (record 9); Service Desk L1 already has number 1.", "name": "resource of record 9.", "steps": "Record 9.", "cases": "INC-2.", "handovers_out": "Records 9-10.", "handovers_in": "Records 8-9.", "partners": "Service Desk L1 and Network Ops in INC-2.", "cases_returned_to": "One step.", "cases_may_return_to": "One step."}},
+  {"number": 4, "name": "Workplace Support", "steps": 2, "cases": 1, "handovers_out": 0, "handovers_in": 1, "partners": 1, "cases_returned_to": 0, "cases_may_return_to": 0,
+   "why": {"number": "First new resource of INC-3 (record 16).", "name": "resource of record 16.", "steps": "Records 16 and 18.", "cases": "INC-3.", "handovers_out": "Each of its steps is followed by a step without a resource (records 17, 19).", "handovers_in": "Records 15-16.", "partners": "Service Desk L1.", "cases_returned_to": "Between records 16 and 18 only record 17, which has no resource.", "cases_may_return_to": "No shared instant."}},
+  {"number": 5, "name": "Identity & Access", "steps": 1, "cases": 1, "handovers_out": 0, "handovers_in": 1, "partners": 1, "cases_returned_to": 0, "cases_may_return_to": 0,
+   "why": {"number": "First new resource of INC-4 (record 23).", "name": "resource of record 23.", "steps": "Record 23.", "cases": "INC-4.", "handovers_out": "Record 24 after it has no resource.", "handovers_in": "Records 21-23.", "partners": "Service Desk L1.", "cases_returned_to": "One step.", "cases_may_return_to": "One step."}}
+ ],
+ "pairs": [
+  {"a": 1, "b": 2, "handovers_ab": 1, "handovers_ba": 0, "handovers": 1, "cases": 2, "why": {"a": "Service Desk L1.", "b": "Network Ops.", "handovers_ab": "INC-1 records 3-4.", "handovers_ba": "None.", "handovers": "1 + 0.", "cases": "INC-1 and INC-2 (in INC-2 they are not neighbours)."}},
+  {"a": 1, "b": 3, "handovers_ab": 1, "handovers_ba": 0, "handovers": 1, "cases": 1, "why": {"a": "Service Desk L1.", "b": "Database Team.", "handovers_ab": "INC-2 records 8-9.", "handovers_ba": "None.", "handovers": "1 + 0.", "cases": "INC-2."}},
+  {"a": 1, "b": 4, "handovers_ab": 1, "handovers_ba": 0, "handovers": 1, "cases": 1, "why": {"a": "Service Desk L1.", "b": "Workplace Support.", "handovers_ab": "INC-3 records 15-16.", "handovers_ba": "None.", "handovers": "1 + 0.", "cases": "INC-3."}},
+  {"a": 1, "b": 5, "handovers_ab": 1, "handovers_ba": 0, "handovers": 1, "cases": 1, "why": {"a": "Service Desk L1.", "b": "Identity & Access.", "handovers_ab": "INC-4 records 21-23.", "handovers_ba": "None.", "handovers": "1 + 0.", "cases": "INC-4."}},
+  {"a": 2, "b": 3, "handovers_ab": 0, "handovers_ba": 1, "handovers": 1, "cases": 1, "why": {"a": "Network Ops.", "b": "Database Team.", "handovers_ab": "None from Network Ops to Database Team.", "handovers_ba": "INC-2 records 9-10, Database Team to Network Ops.", "handovers": "0 + 1.", "cases": "INC-2."}}
+ ],
+ "cases": [
+  {
+   "case_id": "INC-1", "steps": 5, "attributed_steps": 2, "other_events": 0, "other_event_records": [], "resources": [1, 2],
+   "places": [
+    {"place": 1, "resource": null, "recorded": true, "why": "09:00 holds records 1 and 2, both without a resource: one value, so both places are recorded."},
+    {"place": 2, "resource": null, "recorded": true, "why": "As place 1."},
+    {"place": 3, "resource": "Service Desk L1", "recorded": true, "why": "Record 3, alone at 09:10."},
+    {"place": 4, "resource": "Network Ops", "recorded": true, "why": "Record 4, alone at 11:00."},
+    {"place": 5, "resource": null, "recorded": true, "why": "Record 5, alone at 03-03 11:00."}
+   ],
+   "neighbouring": [
+    {"places": [1, 2], "class": "resource_not_recorded", "why": "Both recorded, neither has a resource."},
+    {"places": [2, 3], "class": "resource_not_recorded", "why": "Place 2 has none."},
+    {"places": [3, 4], "class": "handover", "why": "Service Desk L1 then Network Ops, both recorded."},
+    {"places": [4, 5], "class": "resource_not_recorded", "why": "Place 5 has none."}
+   ],
+   "handovers": 1, "same_resource": 0, "resource_not_recorded": 3, "order_not_recorded": 0, "returns": "none", "returned_to": [], "may_return_to": [],
+   "why": {"steps": "Records 1 to 5.", "attributed_steps": "Records 3 and 4.", "other_events": "All complete.", "other_event_records": "None.", "resources": "Service Desk L1 and Network Ops.", "handovers": "Places 3-4.", "same_resource": "None.", "resource_not_recorded": "Places 1-2, 2-3, 4-5.", "order_not_recorded": "Every place is recorded.", "returns": "Attributed steps are Service Desk L1 then Network Ops.", "returned_to": "No return.", "may_return_to": "No shared instant of two resources."}
+  },
+  {
+   "case_id": "INC-2", "steps": 7, "attributed_steps": 6, "other_events": 0, "other_event_records": [], "resources": [1, 2, 3],
+   "places": [
+    {"place": 1, "resource": "Service Desk L1", "recorded": true, "why": "Record 6, alone at 09:30."},
+    {"place": 2, "resource": "Service Desk L1", "recorded": true, "why": "Record 7, 09:34."},
+    {"place": 3, "resource": "Service Desk L1", "recorded": true, "why": "Record 8, 09:45."},
+    {"place": 4, "resource": "Database Team", "recorded": true, "why": "Record 9, 10:30."},
+    {"place": 5, "resource": "Network Ops", "recorded": true, "why": "Record 10, 11:15."},
+    {"place": 6, "resource": "Network Ops", "recorded": true, "why": "Record 11, 13:00."},
+    {"place": 7, "resource": null, "recorded": true, "why": "Record 12, 03-03 13:00."}
+   ],
+   "neighbouring": [
+    {"places": [1, 2], "class": "same_resource", "why": "Both Service Desk L1."},
+    {"places": [2, 3], "class": "same_resource", "why": "Both Service Desk L1."},
+    {"places": [3, 4], "class": "handover", "why": "Service Desk L1 to Database Team."},
+    {"places": [4, 5], "class": "handover", "why": "Database Team to Network Ops."},
+    {"places": [5, 6], "class": "same_resource", "why": "Both Network Ops."},
+    {"places": [6, 7], "class": "resource_not_recorded", "why": "Record 12 has none."}
+   ],
+   "handovers": 2, "same_resource": 3, "resource_not_recorded": 1, "order_not_recorded": 0, "returns": "none", "returned_to": [], "may_return_to": [],
+   "why": {"steps": "Records 6 to 12.", "attributed_steps": "All but record 12.", "other_events": "All complete.", "other_event_records": "None.", "resources": "Numbers 1, 3 and 2, listed ascending.", "handovers": "Places 3-4 and 4-5.", "same_resource": "Places 1-2, 2-3, 5-6.", "resource_not_recorded": "Places 6-7.", "order_not_recorded": "Seven instants of one step each.", "returns": "Service Desk L1 three times, Database Team, Network Ops twice: no resource appears again after another.", "returned_to": "No return.", "may_return_to": "All instants differ."}
+  },
+  {
+   "case_id": "INC-3", "steps": 7, "attributed_steps": 5, "other_events": 0, "other_event_records": [], "resources": [1, 4],
+   "places": [
+    {"place": 1, "resource": "Service Desk L1", "recorded": true, "why": "Record 13."},
+    {"place": 2, "resource": "Service Desk L1", "recorded": true, "why": "Record 14."},
+    {"place": 3, "resource": "Service Desk L1", "recorded": true, "why": "Record 15."},
+    {"place": 4, "resource": "Workplace Support", "recorded": true, "why": "Record 16."},
+    {"place": 5, "resource": null, "recorded": true, "why": "Record 17."},
+    {"place": 6, "resource": "Workplace Support", "recorded": true, "why": "Record 18."},
+    {"place": 7, "resource": null, "recorded": true, "why": "Record 19."}
+   ],
+   "neighbouring": [
+    {"places": [1, 2], "class": "same_resource", "why": "Both Service Desk L1."},
+    {"places": [2, 3], "class": "same_resource", "why": "Both Service Desk L1."},
+    {"places": [3, 4], "class": "handover", "why": "Service Desk L1 to Workplace Support."},
+    {"places": [4, 5], "class": "resource_not_recorded", "why": "Record 17 has none."},
+    {"places": [5, 6], "class": "resource_not_recorded", "why": "Record 17 has none; it is counted, never skipped."},
+    {"places": [6, 7], "class": "resource_not_recorded", "why": "Record 19 has none."}
+   ],
+   "handovers": 1, "same_resource": 2, "resource_not_recorded": 3, "order_not_recorded": 0, "returns": "none", "returned_to": [], "may_return_to": [],
+   "why": {"steps": "Records 13 to 19.", "attributed_steps": "Records 13, 14, 15, 16, 18.", "other_events": "All complete.", "other_event_records": "None.", "resources": "Service Desk L1 and Workplace Support.", "handovers": "Places 3-4.", "same_resource": "Places 1-2, 2-3.", "resource_not_recorded": "Places 4-5, 5-6, 6-7.", "order_not_recorded": "All places recorded.", "returns": "Workplace Support, no resource, Workplace Support is no return: nothing says the case left it.", "returned_to": "No return.", "may_return_to": "All instants differ."}
+  },
+  {
+   "case_id": "INC-4", "steps": 5, "attributed_steps": 4, "other_events": 0, "other_event_records": [], "resources": [1, 5],
+   "places": [
+    {"place": 1, "resource": "Service Desk L1", "recorded": true, "why": "Record 20, 10:30."},
+    {"place": 2, "resource": "Service Desk L1", "recorded": true, "why": "Record 22, 10:35: written after record 21, earlier in time."},
+    {"place": 3, "resource": "Service Desk L1", "recorded": true, "why": "Record 21, 10:50."},
+    {"place": 4, "resource": "Identity & Access", "recorded": true, "why": "Record 23, 12:30."},
+    {"place": 5, "resource": null, "recorded": true, "why": "Record 24."}
+   ],
+   "neighbouring": [
+    {"places": [1, 2], "class": "same_resource", "why": "Both Service Desk L1."},
+    {"places": [2, 3], "class": "same_resource", "why": "Both Service Desk L1."},
+    {"places": [3, 4], "class": "handover", "why": "Service Desk L1 to Identity & Access."},
+    {"places": [4, 5], "class": "resource_not_recorded", "why": "Record 24 has none."}
+   ],
+   "handovers": 1, "same_resource": 2, "resource_not_recorded": 1, "order_not_recorded": 0, "returns": "none", "returned_to": [], "may_return_to": [],
+   "why": {"steps": "Records 20 to 24.", "attributed_steps": "Records 20 to 23.", "other_events": "All complete.", "other_event_records": "None.", "resources": "Service Desk L1 and Identity & Access.", "handovers": "Places 3-4.", "same_resource": "Places 1-2, 2-3.", "resource_not_recorded": "Places 4-5.", "order_not_recorded": "All places recorded.", "returns": "Service Desk L1 then Identity & Access only.", "returned_to": "No return.", "may_return_to": "All instants differ."}
+  }
+ ],
+ "handovers": [
+  {"case_id": "INC-1", "place": 3, "from_number": 1, "to_number": 2, "from_record": 3, "to_record": 4, "why": "Records 3 (09:10) and 4 (11:00)."},
+  {"case_id": "INC-2", "place": 3, "from_number": 1, "to_number": 3, "from_record": 8, "to_record": 9, "why": "Records 8 and 9."},
+  {"case_id": "INC-2", "place": 4, "from_number": 3, "to_number": 2, "from_record": 9, "to_record": 10, "why": "Records 9 and 10."},
+  {"case_id": "INC-3", "place": 3, "from_number": 1, "to_number": 4, "from_record": 15, "to_record": 16, "why": "Records 15 and 16."},
+  {"case_id": "INC-4", "place": 3, "from_number": 1, "to_number": 5, "from_record": 21, "to_record": 23, "why": "The last step in time of Service Desk L1 is record 21 (10:50), not record 22, written after it but earlier."}
+ ]
+}

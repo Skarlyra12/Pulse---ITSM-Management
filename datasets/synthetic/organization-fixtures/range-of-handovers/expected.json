@@ -1,0 +1,79 @@
+{
+ "description": "The stated range of handovers is a pair of bounds and not values an order need reach (ADR-0047). C1 is A | A+B | A, C2 is A | B+C | A, C3 is A | A+B.",
+ "events_file": "events.csv",
+ "totals": {
+  "events": 11, "steps": 11, "attributed_steps": 11, "other_events": {},
+  "cases": 3, "cases_without_steps": 0, "cases_with_other_events": 0, "cases_without_resource": 0, "cases_with_unattributed_step": 0,
+  "resources": 3, "pairs": 3, "handover_pairs": 0,
+  "handovers": 0, "same_resource": 0, "resource_not_recorded": 0, "order_not_recorded": 8,
+  "cases_with_handover": 0, "cases_with_same_resource": 0, "cases_with_resource_not_recorded": 0, "cases_with_order_not_recorded": 3,
+  "cases_returning": 2, "cases_return_order_not_recorded": 1, "cases_not_returning": 0,
+  "why": {
+   "events": "11 data rows.", "steps": "All complete.", "attributed_steps": "Every step has a resource.", "other_events": "None.",
+   "cases": "C1, C2, C3.", "cases_without_steps": "None.", "cases_with_other_events": "None.", "cases_without_resource": "None.", "cases_with_unattributed_step": "None.",
+   "resources": "Amber, Birch, Cedar.", "pairs": "1-2, 1-3, 2-3.", "handover_pairs": "No handover is counted.",
+   "handovers": "No two neighbouring places are both recorded.", "same_resource": "None.", "resource_not_recorded": "None.", "order_not_recorded": "C1 3, C2 3, C3 2: 8 = 11 steps less 3 cases.",
+   "cases_with_handover": "None.", "cases_with_same_resource": "None.", "cases_with_resource_not_recorded": "None.", "cases_with_order_not_recorded": "All three.",
+   "cases_returning": "C1 and C2.", "cases_return_order_not_recorded": "C3.", "cases_not_returning": "None."
+  }
+ },
+ "bounds": {"at_least": 0, "at_most": 8, "why": {"at_least": "H = 0, although every order of C1 holds 2 handovers, of C2 3 and of C3 1 or 2: the rule claims less than could be worked out.", "at_most": "H + T = 0 + 8."}},
+ "cases_of_class": {"handover": [], "same_resource": [], "resource_not_recorded": [], "order_not_recorded": ["C1", "C2", "C3"],
+  "why": {"handover": "None.", "same_resource": "None.", "resource_not_recorded": "None.", "order_not_recorded": "Each case has an instant with two resources."}},
+ "resources": [
+  {"number": 1, "name": "Team Amber", "steps": 7, "cases": 3, "handovers_out": 0, "handovers_in": 0, "partners": 2, "cases_returned_to": 2, "cases_may_return_to": 1,
+   "why": {"number": "First step of C1.", "name": "As recorded.", "steps": "Records 1, 2, 4, 5, 8, 9, 10.", "cases": "C1, C2, C3.", "handovers_out": "None counted.", "handovers_in": "None counted.", "partners": "Birch, Cedar.", "cases_returned_to": "C1, C2.", "cases_may_return_to": "C3."}},
+  {"number": 2, "name": "Team Birch", "steps": 3, "cases": 3, "handovers_out": 0, "handovers_in": 0, "partners": 2, "cases_returned_to": 0, "cases_may_return_to": 0,
+   "why": {"number": "Appears at C1 09:10 after Amber, which already has a number.", "name": "As recorded.", "steps": "Records 3, 6, 11.", "cases": "C1, C2, C3.", "handovers_out": "None.", "handovers_in": "None.", "partners": "Amber, Cedar.", "cases_returned_to": "One step in each case.", "cases_may_return_to": "One step in each case."}},
+  {"number": 3, "name": "Team Cedar", "steps": 1, "cases": 1, "handovers_out": 0, "handovers_in": 0, "partners": 2, "cases_returned_to": 0, "cases_may_return_to": 0,
+   "why": {"number": "First appears in C2.", "name": "As recorded.", "steps": "Record 7.", "cases": "C2.", "handovers_out": "None.", "handovers_in": "None.", "partners": "Amber and Birch in C2.", "cases_returned_to": "One step.", "cases_may_return_to": "One step."}}
+ ],
+ "pairs": [
+  {"a": 1, "b": 2, "handovers_ab": 0, "handovers_ba": 0, "handovers": 0, "cases": 3, "why": {"a": "Amber.", "b": "Birch.", "handovers_ab": "None counted.", "handovers_ba": "None counted.", "handovers": "0.", "cases": "C1, C2, C3."}},
+  {"a": 1, "b": 3, "handovers_ab": 0, "handovers_ba": 0, "handovers": 0, "cases": 1, "why": {"a": "Amber.", "b": "Cedar.", "handovers_ab": "None counted.", "handovers_ba": "None counted.", "handovers": "0.", "cases": "C2."}},
+  {"a": 2, "b": 3, "handovers_ab": 0, "handovers_ba": 0, "handovers": 0, "cases": 1, "why": {"a": "Birch.", "b": "Cedar.", "handovers_ab": "None counted.", "handovers_ba": "None counted.", "handovers": "0.", "cases": "C2."}}
+ ],
+ "cases": [
+  {"case_id": "C1", "steps": 4, "attributed_steps": 4, "other_events": 0, "other_event_records": [], "resources": [1, 2],
+   "places": [
+    {"place": 1, "resource": "Team Amber", "recorded": true, "why": "Record 1, alone at 09:00."},
+    {"place": 2, "recorded": false, "possible": ["Team Amber", "Team Birch"], "why": "09:10 holds records 2 (Amber) and 3 (Birch)."},
+    {"place": 3, "recorded": false, "possible": ["Team Amber", "Team Birch"], "why": "The same instant."},
+    {"place": 4, "resource": "Team Amber", "recorded": true, "why": "Record 4."}
+   ],
+   "neighbouring": [
+    {"places": [1, 2], "class": "order_not_recorded", "why": "Place 2 is not recorded."},
+    {"places": [2, 3], "class": "order_not_recorded", "why": "Neither is recorded."},
+    {"places": [3, 4], "class": "order_not_recorded", "why": "Place 3 is not recorded."}
+   ],
+   "handovers": 0, "same_resource": 0, "resource_not_recorded": 0, "order_not_recorded": 3, "returns": "returns", "returned_to": [1], "may_return_to": [],
+   "why": {"steps": "Records 1 to 4.", "attributed_steps": "All four.", "other_events": "None.", "other_event_records": "None.", "resources": "Amber, Birch.", "handovers": "None counted: both orders, A A B A and A B A A, hold one handover each way.", "same_resource": "None.", "resource_not_recorded": "None.", "order_not_recorded": "All three pairs.", "returns": "Amber at 09:00, Birch at a later instant (09:10), Amber at a later instant again (09:20): every order.", "returned_to": "Amber.", "may_return_to": "Amber already returns; Birch has one step."}},
+  {"case_id": "C2", "steps": 4, "attributed_steps": 4, "other_events": 0, "other_event_records": [], "resources": [1, 2, 3],
+   "places": [
+    {"place": 1, "resource": "Team Amber", "recorded": true, "why": "Record 5."},
+    {"place": 2, "recorded": false, "possible": ["Team Birch", "Team Cedar"], "why": "10:10 holds records 6 and 7."},
+    {"place": 3, "recorded": false, "possible": ["Team Birch", "Team Cedar"], "why": "The same instant."},
+    {"place": 4, "resource": "Team Amber", "recorded": true, "why": "Record 8."}
+   ],
+   "neighbouring": [
+    {"places": [1, 2], "class": "order_not_recorded", "why": "Place 2 is not recorded."},
+    {"places": [2, 3], "class": "order_not_recorded", "why": "Neither is recorded."},
+    {"places": [3, 4], "class": "order_not_recorded", "why": "Place 3 is not recorded."}
+   ],
+   "handovers": 0, "same_resource": 0, "resource_not_recorded": 0, "order_not_recorded": 3, "returns": "returns", "returned_to": [1], "may_return_to": [],
+   "why": {"steps": "Records 5 to 8.", "attributed_steps": "All four.", "other_events": "None.", "other_event_records": "None.", "resources": "Amber, Birch, Cedar.", "handovers": "The two orders hold different handovers (A-B, B-C, C-A or A-C, C-B, B-A); none is counted.", "same_resource": "None.", "resource_not_recorded": "None.", "order_not_recorded": "All three pairs.", "returns": "Amber, then another resource later, then Amber later again.", "returned_to": "Amber.", "may_return_to": "Birch and Cedar have one step each."}},
+  {"case_id": "C3", "steps": 3, "attributed_steps": 3, "other_events": 0, "other_event_records": [], "resources": [1, 2],
+   "places": [
+    {"place": 1, "resource": "Team Amber", "recorded": true, "why": "Record 9."},
+    {"place": 2, "recorded": false, "possible": ["Team Amber", "Team Birch"], "why": "11:10 holds records 10 (Amber) and 11 (Birch)."},
+    {"place": 3, "recorded": false, "possible": ["Team Amber", "Team Birch"], "why": "The same instant."}
+   ],
+   "neighbouring": [
+    {"places": [1, 2], "class": "order_not_recorded", "why": "Place 2 is not recorded."},
+    {"places": [2, 3], "class": "order_not_recorded", "why": "Neither is recorded."}
+   ],
+   "handovers": 0, "same_resource": 0, "resource_not_recorded": 0, "order_not_recorded": 2, "returns": "order_not_recorded", "returned_to": [], "may_return_to": [1],
+   "why": {"steps": "Records 9 to 11.", "attributed_steps": "All three.", "other_events": "None.", "other_event_records": "None.", "resources": "Amber, Birch.", "handovers": "None counted: the orders A A B and A B A hold 1 and 2.", "same_resource": "None.", "resource_not_recorded": "None.", "order_not_recorded": "Both pairs.", "returns": "Only may return.", "returned_to": "No instant strictly between.", "may_return_to": "Amber has steps at 11:00 and 11:10, Birch at 11:10, not after the last Amber: A B A is one order, A A B the other."}}
+ ],
+ "handovers": []
+}
