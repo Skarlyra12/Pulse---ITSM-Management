@@ -1,0 +1,210 @@
+# ADR-0049: An SLA rule is a declared document, and a breach is a verdict derived from the first start and the first end that the log records
+
+- Status: Proposed (design gate of Phase 07)
+- Date: 2026-12-29
+
+## Context
+
+The roadmap asks for "user-defined SLA rules (for example 'P1 resolved within 4 hours') evaluated against events,
+so each breach is derived and traceable, never an imported flag". The glossary says the same of an SLA.
+
+A rule needs four answers that change its numbers: which cases it applies to, when its clock starts and stops,
+what "within" means, and what is said of a case whose end is not in the log. Three more come from what the earlier
+phases decided: a case attribute can change inside a case; two events can share an instant without a recorded
+order (ADR-0014, ADR-0045); and the last event of a case is no proof that the case is finished (ADR-0028).
+
+A rule is also a new kind of input, as a reference model was in Phase 06 (ADR-0044).
+
+Measured on the committed logs ([output](../engineering/ai-engineering/phase-07/evidence/p07-measurements.txt)):
+"P1 resolved within 4 hours" applies to 6 of 100 ITSM cases, of which 3 are met and 3 breached; 93 cases record
+another priority and 1 records none. No attribute changes inside a case in any committed log. With dates only, all
+6 are undetermined, because the start and an end then share an instant.
+
+## Decision
+
+### The document
+
+```json
+{"format": "pulse-sla-rule", "version": 1, "name": "P1 resolved within 4 hours",
+ "applies_to": [{"attribute": "priority", "values": ["P1"]}],
+ "start": {"activity": "Register incident"},
+ "end": {"activity": "Resolve"},
+ "within_seconds": 14400}
+```
+
+- The top level is an object with exactly the seven members above.
+- `applies_to` is a list of at most 4 **conditions**; an empty list means that the rule applies to every case. A
+  condition has exactly `attribute`, a name, and `values`, a list of 1 to 50 different texts. A case has to meet
+  every condition.
+- `start` and `end` are objects with exactly `activity`. The two activities differ.
+- `within_seconds` is the limit, a whole number from 1 to 315,360,000.
+- `name` is a label for people. It is not part of the rule.
+
+### What the import refuses
+
+The rules are checked in the order of the table, each over the whole document before the next, and the first that
+fails is the answer; within a rule, the first failure in document order. The answer holds the rule's name, its
+limit or count where it has one, and a position: a JSON Pointer cut back to the last value that is reached through
+the format's own members, as in ADR-0044. **It never repeats a submitted value** (ADR-0009).
+
+| # | Rule | Refused when |
+| --- | --- | --- |
+| 1 | `too_large` | The body is longer than `PULSE_SLA_RULE_MAX_BYTES` (16,384). Checked before anything is read |
+| 2 | `not_json` | The body is not UTF-8, begins with a byte order mark, or is not one JSON value |
+| 3 | `duplicate_member` | An object has two members of the same name |
+| 4 | `wrong_shape` | A matter of members and JSON types: a missing or unknown member, a value of another type |
+| 5 | `unsupported_format` | `format` is another text, or `version` another number than 1, or 1 written with a fraction or an exponent |
+| 6 | `invalid_name` | `name` has no character or more than 200; an attribute name none or more than 255; an activity or a value none or more than `PULSE_MAX_FIELD_LENGTH`; any of them holds a NUL or an unpaired surrogate; an activity begins or ends with white space, or a value is white space only. The import of a log trims an activity and drops such a value, so neither could ever match |
+| 7 | `too_many_conditions` | More than 4 conditions |
+| 8 | `too_many_values` | A condition has more than 50 values |
+| 9 | `duplicate_condition` | Two conditions name one attribute, or a condition holds one value twice |
+| 10 | `invalid_limit` | `within_seconds` is not a whole number from 1 to 315,360,000, or is written with a fraction or an exponent |
+| 11 | `same_activity` | `start` and `end` name the same activity |
+
+The document is read in one pass. Nothing is built from it that grows faster than its bytes.
+
+### Identity
+
+The **canonical document** is the JSON of the rule without its name: keys sorted, no white space, UTF-8, the
+conditions in UTF-8 byte order of their attribute names and the values of each in byte order. A rule's checksum is
+the SHA-256 of that, and its ID the UUIDv5 of the checksum. The same content imported twice is one rule, under the
+name it was first given. A rule is immutable, and is deleted only while no result and no live job names it.
+
+### What is evaluated
+
+For one case, with A the start activity, B the end activity and L the limit:
+
+- Only **steps** count, as ADR-0039 defines them: a `start` event of A does not start the clock.
+- **The start** is the earliest instant of the case with a step of A. A case without one has the verdict
+  `no_start`.
+- **Whether the rule applies** is read from the steps of A at that instant. A condition holds for a step when its
+  event records the attribute as a text, a number or a boolean whose **text form** equals one of the values exactly.
+  The text form of a number or a boolean is the one PostgreSQL writes, so `1` is not `1.0` and `true` is not `True`.
+  An attribute recorded as a list or an object is recorded with another value: it equals no text. An attribute
+  that the event does not record meets no condition.
+  - Every such step meets every condition: **the rule applies.**
+  - None does: **the rule does not apply.** The verdict is `not_applicable`, with `other_value` when a step records
+    another value for some condition's attribute, and `attribute_not_recorded` otherwise.
+  - They differ: **the log does not record whether the rule applies.** The verdict is `undetermined`, reason
+    `attribute`. Such a case is counted with neither of the two groups above, and in no denominator of them.
+- **Typed values come from the file.** A CSV file records every value as text. A JSON or XES file can record a
+  number or a boolean, and the import keeps the type (an XES `float` written as `1` is stored as `1.0`). So one log
+  in three formats gives one evaluation only where the attributes of the rule's conditions have the same text form
+  in each; where they do not, the rule can apply in one import and not in another.
+- **The value at the start decides, and a change is counted on both sides.** For an attribute of a condition, the
+  start's values are the text forms that the steps of A at the start's instant record for it. A case **changes**
+  when an event of the case at a later instant than the start, a step or not, records for such an attribute a text
+  form that is not among the start's values. An event at the start's instant is not later: its order is not
+  recorded. The verdict does not change. Changed cases are counted and listed apart for the cases to which the rule
+  applies and for those to which it does not: a case that records P3 at its start and P1 afterwards is
+  `not_applicable` for another value, carries the mark, and is counted among the second. A case without a start,
+  or undetermined for the attribute, carries no mark.
+- **The end** is the first step of B after the start: at a later instant, or at the start's instant in the orders
+  that put it after the start (below). A step of B before the start is not an end.
+- **Elapsed time** is the end's timestamp less the start's, in whole microseconds of UTC wall-clock time
+  (ADR-0028). **"Within" includes the limit:** an elapsed time equal to L is within it.
+
+### The verdict
+
+The verdict of a case to which the rule applies is the one that every admissible order of its steps gives
+(ADR-0045). Orders can differ only when a step of B shares the instant of the start. This walk is equivalent and
+tries no order.
+
+Let *next* be the earliest instant later than the start with a step of B, if any, and *last* the latest timestamp
+of any event of the case, a step or not.
+
+| Without a step of B at the start's instant | Verdict |
+| --- | --- |
+| *next* exists and is within L of the start | `met` |
+| *next* exists and is later | `breached`, detail `end_recorded` |
+| No *next*, and *last* is later than L after the start | `breached`, detail `end_not_recorded` |
+| No *next*, and *last* is not | `open` |
+
+With a step of B at the start's instant, one order puts it after the start, where the limit is met with no time
+elapsed, and another puts it before, where the table above decides. So the verdict is `met` when the table says
+`met`, and `undetermined` with the reason `order` otherwise.
+
+- **A breach without a recorded end rests on the case's own events:** it is stated only when the case has an event
+  later than the limit, so that whatever follows, no end lies within it. The end of the log as a whole is never
+  used.
+- **`open` says that the log does not decide yet.** It is not a verdict on the case.
+- A case has exactly one of six verdicts: `no_start`, `not_applicable`, `met`, `breached`, `open`, `undetermined`.
+
+**On `itsm-tiny`.** "Every incident resolved within 3 hours" (10,800 s): INC-1, INC-3 and INC-4 are met with 7,200
+s each, INC-3 by its first Resolve; INC-2 is breached with 12,600 s, from record 6 to record 11. "P1 resolved within
+4 hours": INC-4 is met; INC-1 (P2) and INC-3 (P3) are not applicable for another value, and INC-2 because it records
+no priority. "P2 resolved within 1 hour 30 minutes": INC-1 is breached with 7,200 s against 5,400 s.
+
+### What a verdict names
+
+A row per case holds its verdict and detail; the record and time of the start; the record, time and elapsed time
+of the end, where a later end decided the verdict; the record of the case's last event, for a breach without an
+end; and the two marks, an end at the start's instant and a changed attribute. Among several steps of one instant,
+and among several events with the case's latest timestamp, the one with the lowest source position is named, a
+convention as in ADR-0045. Each record is a row of the case's events.
+
+### Totals
+
+- **Every case is in exactly one of four groups,** and the four add up to the cases: without a start; the rule
+  does not apply, by detail; the log does not record whether it applies (`undetermined` for the attribute); the
+  rule applies. The **applicable** cases are the last group: the met, the breached, the open and those undetermined
+  for an order.
+- **Wherever breached cases are counted, those without a recorded end are counted beside them.** The two reasons of
+  `undetermined` are never added into one number: one is a case of the rule, the other may not be.
+- **Compliance** is the met cases over the decided ones, met plus breached. Beside it stands the range over the
+  applicable cases: at least the met ones, at most those plus the open ones and those undetermined for an order.
+  The cases of which the log does not record whether the rule applies are in neither end and in no denominator;
+  they are stated beside the range as cases that may belong to the rule. When no case is decided there is no
+  figure. The API sends whole numbers and no ratio.
+
+### What is not claimed, and not built
+
+- A breach says that the record holds no end within the limit. It does not say why, and a step can happen without
+  being recorded.
+- **Time is wall-clock time in UTC.** No business calendar, no working hours, no holiday, no time zone and no pause
+  of the clock. Every result says so.
+- No verdict is attributed to a resource, and no page counts breaches per resource.
+- No flag of a log is ever read as a breach. A log's own "breached" column is an attribute like any other.
+- Not in this version of the format: the last end instead of the first, several starts or ends, a clock that pauses
+  or restarts, conditions other than equality with a listed value, limits that depend on an attribute, and rules
+  about counts or resources.
+
+## Alternatives considered
+
+- **An imported breach flag.** Excluded by the roadmap: it cannot be traced to events.
+- **Open cases judged against the latest event of the log.** It turns most open cases into breaches or leaves them
+  open on the assumption that the log is complete up to its end. ADR-0028 declined that assumption for case
+  completeness; the same holds here.
+- **The rule applies when any event of the case records the value,** or by the last value. A case that became P1 an
+  hour before it was resolved would then be measured from its registration against the P1 limit. Reading the value
+  at the start is what the example of the roadmap means for a case whose priority does not change, and is stated for
+  one whose priority does.
+- **`undetermined` whenever the attribute changes.** The log records every value; it is the rule that has to say
+  which one counts. It says so, and the changed cases are counted on both sides.
+- **Counting a case whose start is not unique among the applicable ones.** It would put into the denominator of the
+  range a case that may not belong to the rule at all. It is counted on its own.
+- **The last end,** so that a reopened incident counts until its final resolution. It makes a met verdict
+  provisional for every case that may still be reopened. A second kind of end is a later version of the format.
+- **Business calendars.** A real need, and a subsystem of its own: calendars, zones, holidays, and their own
+  provenance. Phase 04 left it out for the same reason.
+- **A rule language with expressions.** More power, and an interpreter for untrusted input. A fixed document with
+  equality conditions can be checked by reading it.
+- **Evaluating on request, without storing.** A result of a million events is read in the worker like every other
+  analysis, and a stored result opens again with the same numbers (ADR-0012).
+
+## Consequences
+
+- A log with a coarse clock gives undetermined verdicts wherever a start and an end share an instant, and the page
+  says why.
+- Cases whose priority is not recorded on their first step are outside every rule about priority. They are counted
+  apart from those with another value, so that a reader sees how many might belong to it.
+- No committed log shows, at its recorded precision, a verdict that depends on an order, a start that is not
+  unique, or a changed attribute. A breach without a recorded end and an open case occur in the noisy logs only,
+  where a change removed a step. All five are proved on hand-written fixtures.
+- A value recorded as a number or a boolean can be tested only from a JSON or XES file, since CSV records text. The
+  fixtures for it are JSON, and the rule is tested through the import and the read of events, not in the engine,
+  which receives text.
+- The glossary gets entries for SLA rule, start, end, limit and the six verdicts. "Undetermined" then has a fourth
+  meaning in Pulse and "open" a second; the glossary names all of them.
+- Changing any rule of the evaluation is a new algorithm version; changing the document is a new format version
+  (ADR-0050).
