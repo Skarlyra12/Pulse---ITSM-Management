@@ -2,5 +2,5 @@
  "description": "Rule 9: one condition holds P1 twice.",
  "limits": {"max_bytes": 16384, "max_field_length": 4096},
  "refused": {"rule": "duplicate_condition", "limit": null, "count": null, "position": "/applies_to/0/values/1",
-  "why": {"rule": "A condition holds one value twice.", "limit": "None.", "count": "None.", "position": "Chosen by T1 (the record leaves it open): the second occurrence of the repeated text."}}
+  "why": {"rule": "A condition holds one value twice.", "limit": "None.", "count": "None.", "position": "The later of the two equal texts (ADR-0049, Made exact after the design gate)."}}
 }

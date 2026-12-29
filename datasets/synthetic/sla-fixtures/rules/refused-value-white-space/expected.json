@@ -2,5 +2,5 @@
  "description": "Rule 6: a condition value of three spaces, which the import of a log would drop.",
  "limits": {"max_bytes": 16384, "max_field_length": 4096},
  "refused": {"rule": "invalid_name", "limit": 4096, "count": null, "position": "/applies_to/0/values/0",
-  "why": {"rule": "A value is white space only.", "limit": "Chosen by T1 (the record leaves it open): the limit of a value, also when no length was passed.", "count": "None.", "position": "The value."}}
+  "why": {"rule": "A value is white space only.", "limit": "The limit of a value, given for every way the rule fails (ADR-0049, Made exact after the design gate).", "count": "None.", "position": "The value."}}
 }

@@ -6,22 +6,11 @@ what a step is), before any engine existed (Phase 07). They are the ground truth
 evaluation engine. No program computed an expected value. An `expected.json` changes only with a reviewed change of
 the records.
 
-## Values that the record leaves open
+## Points made exact after the design gate
 
-ADR-0049 does not fix every member of a refusal, nor one case of a changed attribute. T1 asked; the coordinator had
-stopped, and its run told T1 to decide. **Each value that T1 chose says `Chosen by T1` in its `why`** (or, for the
-change, also in the description), so that a later decision of the architect or the owner can find and change it.
-
-| Open point | Chosen |
-| --- | --- |
-| A condition with an empty list of values | `wrong_shape` at the list |
-| `limit` of `invalid_name` when no length was passed | The limit of the kind of name at the position, as ADR-0044 reads it |
-| `count` of `too_large` | None |
-| `too_many_conditions`, `too_many_values` | A limit and a count, no position, as ADR-0044 does for its count of blocks |
-| `limit` of `invalid_limit` | 315,360,000, for too small, too large and a fraction |
-| Position of `duplicate_condition` | The second occurrence of the repeated text |
-| Position of `same_activity` | `/end/activity` |
-| A later event records a condition's attribute as a list or an object | No change: it has no text form |
+The members of each refusal, and that a later list or object counts as a change, follow the section *Made exact
+after the design gate* of ADR-0049. A member that a refusal does not have is `null`. That section does not settle
+what counts as white space in rule 6 beyond the plain space and tab; no fixture depends on it.
 
 ## The files
 
@@ -60,7 +49,7 @@ The names are those of the [data model](../../../docs/engineering/ai-engineering
 | `changes-unmarked` | An absent later value is no change; a later event that is not a step is one; cases without a start or with unrecorded applicability carry no mark |
 | `conditions` | Two conditions and two values; `other_value` before `attribute_not_recorded`; each step is judged on all conditions |
 | `typed-numbers` | Text forms of numbers (`1` is not `1.0`), a text, an absent value and a JSON null |
-| `typed-other` | Booleans (`true` is not `True`), a list and an object equal no text; a later list or object is no change (chosen by T1) |
+| `typed-other` | Booleans (`true` is not `True`), a list and an object equal no text; a later list or object counts as a change, also after a list at the start |
 
 ## The rule documents
 
@@ -75,7 +64,7 @@ of a rule.
 | 1 `too_large` | `bytes-one-over`, `too-large-and-not-json` |
 | 2 `not_json` | `not-json-cut-short`, `not-json-byte-order-mark` |
 | 3 `duplicate_member` | `duplicate-member` |
-| 4 `wrong_shape` | `member-missing`, `member-unknown`, `value-not-text`, `empty-values-list` (chosen by T1), `shape-before-format` |
+| 4 `wrong_shape` | `member-missing`, `member-unknown`, `value-not-text`, `empty-values-list`, `shape-before-format` |
 | 5 `unsupported_format` | `format-other`, `version-two`, `version-fraction` |
 | 6 `invalid_name` | `name-empty`, `name-too-long`, `attribute-too-long`, `activity-too-long`, `value-too-long`, `activity-leading-space`, `value-white-space`, `activity-surrogate`, `names-in-two-places` |
 | 7 `too_many_conditions` | `too-many-conditions` |

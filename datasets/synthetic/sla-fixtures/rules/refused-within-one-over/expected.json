@@ -2,5 +2,5 @@
  "description": "Rule 10: within_seconds is 315,360,001.",
  "limits": {"max_bytes": 16384, "max_field_length": 4096},
  "refused": {"rule": "invalid_limit", "limit": 315360000, "count": null, "position": "/within_seconds",
-  "why": {"rule": "One above the limit.", "limit": "Chosen by T1 (the record leaves it open whether this answer holds a limit): 315,360,000.", "count": "None.", "position": "The member."}}
+  "why": {"rule": "One above the limit.", "limit": "315,360,000 (ADR-0049, Made exact after the design gate).", "count": "Never the submitted number.", "position": "The member."}}
 }
