@@ -214,8 +214,9 @@ def seeded(
         ingestion=ingestion,
         case=case,
     )
-    for inline in (discovery_queue, analytics_queue, variant_queue):
-        inline.engine.dispose()
+    discovery_queue.engine.dispose()
+    analytics_queue.engine.dispose()
+    variant_queue.engine.dispose()
 
 
 def walk_table(s: Seeded) -> dict[str, tuple[dict[str, Any], dict[str, Any]]]:

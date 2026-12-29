@@ -61,8 +61,7 @@ def _pseudonym(key: str, dataset_id: uuid.UUID, name: str) -> str:
     digest = hmac.new(key.encode(), message, hashlib.sha256).digest()
     bits = int.from_bytes(digest[:8]) >> 4  # the first 60 bits
     code = "".join(
-        _CROCKFORD_BASE32[(bits >> (5 * place)) & 31]
-        for place in reversed(range(_CODE_CHARACTERS))
+        _CROCKFORD_BASE32[(bits >> (5 * place)) & 31] for place in reversed(range(_CODE_CHARACTERS))
     )
     return "R-" + "-".join(code[at : at + _GROUP] for at in range(0, _CODE_CHARACTERS, _GROUP))
 
