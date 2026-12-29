@@ -9,8 +9,8 @@ the records.
 ## Points made exact after the design gate
 
 The members of each refusal, and that a later list or object counts as a change, follow the section *Made exact
-after the design gate* of ADR-0049. A member that a refusal does not have is `null`. That section does not settle
-what counts as white space in rule 6 beyond the plain space and tab; no fixture depends on it.
+after the design gate* of ADR-0049. A member that a refusal does not have is `null`. White space in rule 6 is what
+the import of a log trims, Python's strip of a text (same section); no fixture uses any but the plain space.
 
 ## The files
 
