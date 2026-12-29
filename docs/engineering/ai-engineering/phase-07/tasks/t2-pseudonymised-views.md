@@ -36,6 +36,7 @@ Governed by: ADR-0048, ADR-0009, ADR-0013, ADR-0008. Read each whole.
 - `apps/web/src/components/`: only a new component for the notice, with its test
 - `apps/web/src/app/datasets/[id]/EventsTable.tsx`, `apps/web/src/app/models/[id]/activities/[nodeId]/ActivityEvents.tsx`, `apps/web/src/app/analytics/[id]/activities/[nodeId]/ExecutionTable.tsx`
 - Their tests: `apps/web/src/app/datasets/[id]/page.test.tsx` (the only test of the events table; it replaces the api module with one function, so the new read has to be added to what it replaces), `apps/web/src/components/analytics/analytics.test.tsx` (the executions table), and a new test beside the activity's events table, which has none
+- Added by the coordinator on 2026-12-29, during the task: `apps/web/src/components/conformance/pages.test.tsx`, which renders the dataset page and replaces the api module in the same way. Only the new read is added to what it replaces, in recorded mode; no assertion changes
 - `packages/contracts/openapi.json`, `packages/contracts/src/schema.d.ts` (generated)
 
 ## Must not edit
