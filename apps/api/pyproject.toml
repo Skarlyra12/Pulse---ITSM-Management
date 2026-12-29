@@ -298,6 +298,54 @@ forbidden_modules = [
 allow_indirect_imports = true
 
 [[tool.importlinter.contracts]]
+name = "The organization engine is pure computation: no database, HTTP, queue or other module"
+type = "forbidden"
+source_modules = ["pulse.modules.organization.engine"]
+forbidden_modules = [
+    "sqlalchemy", "fastapi", "starlette", "celery", "psycopg", "redis", "pydantic",
+    "structlog", "httpx", "numpy",
+    "pulse.config", "pulse.database", "pulse.leasing", "pulse.errors", "pulse.pagination",
+    "pulse.observability", "pulse.http_limits", "pulse.write_guard", "pulse.dependencies",
+    "pulse.pseudonyms",
+    "pulse.health", "pulse.main", "pulse.worker", "pulse.synthetic",
+    "pulse.modules.event_logs", "pulse.modules.ingestion", "pulse.modules.discovery",
+    "pulse.modules.analytics", "pulse.modules.variants", "pulse.modules.conformance",
+    "pulse.modules.organization.models", "pulse.modules.organization.service",
+    "pulse.modules.organization.schemas", "pulse.modules.organization.api",
+    "pulse.modules.organization.identity", "pulse.modules.organization.jobs",
+    "pulse.modules.organization.pipeline", "pulse.modules.organization.tasks",
+]
+
+[[tool.importlinter.contracts]]
+name = "The organisational analysis and the SLA evaluation do not import each other"
+type = "independence"
+modules = [
+    "pulse.modules.organization.engine.network",
+    "pulse.modules.organization.engine.sla",
+]
+
+[[tool.importlinter.contracts]]
+name = "Organizational Intelligence reaches Event Log Management only through its public interface, and no other module"
+type = "forbidden"
+source_modules = ["pulse.modules.organization"]
+forbidden_modules = [
+    "pulse.modules.ingestion", "pulse.modules.discovery", "pulse.modules.analytics",
+    "pulse.modules.variants", "pulse.modules.conformance",
+    "pulse.modules.event_logs.models", "pulse.modules.event_logs.api",
+    "pulse.modules.event_logs.schemas",
+]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "No other domain module depends on Organizational Intelligence"
+type = "forbidden"
+source_modules = [
+    "pulse.modules.event_logs", "pulse.modules.ingestion", "pulse.modules.discovery",
+    "pulse.modules.analytics", "pulse.modules.variants", "pulse.modules.conformance",
+]
+forbidden_modules = ["pulse.modules.organization"]
+
+[[tool.importlinter.contracts]]
 name = "Data Ingestion reaches Event Log Management only through its public interface"
 type = "forbidden"
 source_modules = ["pulse.modules.ingestion"]
