@@ -67,6 +67,33 @@ existing function changes. The attribute names reach SQL as parameters.
 - Results are immutable (triggers), and leave only with their dataset. Recomputing a stored result must give the
   stored checksum.
 
+### Made exact after the design gate (2026-12-29)
+
+On questions of the engine's author. Nothing above changes: each line says which reading the text has, by the
+method that the text already names.
+
+- **The checksum of an evaluation holds the rule's checksum,** as the member `rule_checksum`. The method of
+  ADR-0040 takes every column of the result's own row but its IDs, the cache key, the fingerprint, the time of
+  creation and the library versions. `rule_checksum` is such a column, and it stands in place of the rule's ID,
+  as a conformance result holds the checksum of its model (ADR-0046) and a comparison that of its grouping.
+  "Every total" above did not name it. Two rules that give the same rows therefore have two result checksums. An
+  analysis has no such member.
+- **Each table is digested as it is stored.** The names of the resources enter the checksum through the table of
+  resources, which holds the number and the name of each. The tables of pairs, cases and handovers hold resource
+  numbers. That is what "a resource is in it by name ... as in ADR-0046" says: a conformance result holds the
+  names of its activities in one table and their numbers in the others. An event is in it by its record.
+- **The numbers do not depend on the file.** A number follows the case ID, the instant and, in a tie, the name
+  (ADR-0047). None of the three depends on the format of a file or on the order of its rows. So one log as CSV,
+  JSON and XES gives the same numbers and the same digests of all four tables, as the criterion above asks; and
+  the same log written with another order of its same-instant events gives the same numbers and the same tables
+  of resources, pairs and cases. Only the records depend on the file: they are equal where the files hold the
+  events in one order, as the three files of each committed log do (checked for this line on four of them).
+- **The columns of the conditions follow the canonical document.** The evaluation receives, for the condition at
+  index *i* of the rule, counted from 0, a column `value_i` with the text and a column `recorded_i`. The
+  conditions of a rule are in the order of its canonical document, the UTF-8 byte order of their attribute names
+  (ADR-0049, "Identity"). The order of the submitted file is not stored and plays no part. The pipeline asks
+  Event Log Management for the attributes in that order.
+
 ### Tables
 
 Nine, in one additive migration ([data model](../engineering/ai-engineering/phase-07/data-and-api.md)).

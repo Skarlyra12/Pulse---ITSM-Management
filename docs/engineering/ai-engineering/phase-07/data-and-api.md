@@ -188,7 +188,7 @@ caller's `REPEATABLE READ` snapshot, built like `read_trace_events`. Nothing els
 | Function | Columns |
 | --- | --- |
 | `read_resource_events(connection, dataset_id)` | Those of `read_trace_events`, and `resource` (text or null) |
-| `read_attribute_events(connection, dataset_id, attributes)` | Those of `read_trace_events`, and for each of at most four attribute names its text and whether the event records it. A text is itself; a number or a boolean is read in PostgreSQL's text form, so `1` is `1`, `1.0` is `1.0` and a boolean is `true` or `false`. **A list or an object is recorded and has no text** (null), so the engine reads it as another value; an absent attribute is not recorded. The names reach SQL as parameters. **This function is where the rule on typed values lives:** T4 tests it by name on T1's JSON fixture, through the import |
+| `read_attribute_events(connection, dataset_id, attributes)` | Those of `read_trace_events`, and for each of at most four attribute names its text and whether the event records it. A text is itself; a number or a boolean is read in PostgreSQL's text form, so `1` is `1`, `1.0` is `1.0` and a boolean is `true` or `false`. **A list or an object is recorded and has no text** (null), so the engine reads it as another value; an absent attribute is not recorded. The names reach SQL as parameters. **The attributes are asked for in the order of the rule's conditions,** which is that of the canonical document (byte order of the attribute names), and the pipeline hands them to the engine as the columns `value_0` and `recorded_0` for the first condition, `value_1` and `recorded_1` for the second, and so on; the order of the submitted file plays no part. **This function is where the rule on typed values lives:** T4 tests it by name on T1's JSON fixture, through the import |
 
 ## 3. Identity
 
@@ -201,7 +201,7 @@ caller's `REPEATABLE READ` snapshot, built like `read_trace_events`. Nothing els
 | Cache key of an evaluation | The same members, with `algorithm` `sla`, and `rule` (its checksum) |
 | Its `config` | `{"applies":"attributes_of_the_start","clock":"wall_clock_utc","end":"first_after_start","open":"events_of_the_case","orders":"all_admissible_orders","start":"first","steps":"completed_activities"}` |
 | Result ID | UUIDv5 of the cache key, one namespace per kind |
-| Result checksum | SHA-256 of the canonical JSON of the configuration, the versions, every count column of the result row and a digest of each table below it, by the method of ADR-0040, rows in primary-key order. A resource is in it by its name, an event by its record. Left out: IDs, `cache_key`, `dataset_fingerprint`, `created_at`, `library_versions` |
+| Result checksum | SHA-256 of the canonical JSON of the configuration, the versions, every count column of the result row and a digest of each table below it, by the method of ADR-0040, rows in primary-key order. **For an evaluation also `rule_checksum`,** the one other column of its row that is content: it stands in place of the rule's ID, as `model_checksum` does in a conformance result. **Each table is digested as it is stored:** the names of the resources are in it through `organization_resource`, and pairs, cases and handovers hold resource numbers; an event is in it by its record. Left out: IDs, `cache_key`, `dataset_fingerprint`, `created_at`, `library_versions` (ADR-0050, "Made exact after the design gate") |
 
 No limit is part of an identity: each one only refuses (ADR-0046's rule). The pseudonym key is in no identity and in
 no stored row.
@@ -211,7 +211,7 @@ no stored row.
 | Compared | Equal |
 | --- | --- |
 | Two computations of one dataset | Everything, and the checksum |
-| One log imported as CSV, JSON and XES: its analysis | Everything but the IDs and the fingerprint, and the checksum. The analysis reads no attribute |
+| One log imported as CSV, JSON and XES: its analysis | Everything but the IDs and the fingerprint, and the checksum. The analysis reads no attribute. The numbers of the resources follow the case ID, the instant and the name, so they are the same in the three imports; the records are the same because the three files hold the events in one order |
 | The same: its evaluation under one rule | The same, **where the attributes of the rule's conditions have one text form in the three files,** as in the files that the generator writes, which hold every value as text. Where a JSON or XES file records a number or a boolean whose text form is not the CSV file's text (`1.0` for `1`, `true` for `True`), the rule can apply to other cases, and the totals, the rows and the checksum differ |
 | The same log written with another order of its same-instant events | Every count, and the tables of resources, pairs and cases, row for row; of each handover row its case, place and resources; of each SLA row everything but its records. **Not** the records, which are positions in the file, and so not the checksum |
 

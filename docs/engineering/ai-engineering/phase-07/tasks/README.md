@@ -94,6 +94,8 @@ def analyse(events: pl.DataFrame, limits: NetworkLimits,
 # events: case_id, activity, lifecycle, timestamp, source_sequence, resource
 # Network: the totals of organization_result, and the frames resources, pairs, cases, handovers; checksum()
 # raises TooManyResources or TooManyResourcePairs before a pair or a row is built
+# checksum(): each frame is digested as its table is stored. The names are in it through resources;
+# pairs, cases and handovers hold resource numbers (ADR-0050, "Made exact after the design gate")
 
 # organization/engine/rule.py (T3)
 def read_rule(body: bytes, limits: RuleLimits) -> Rule: ...      # raises RuleRefused(rule, limit, count, position)
@@ -101,14 +103,19 @@ def read_rule(body: bytes, limits: RuleLimits) -> Rule: ...      # raises RuleRe
 # "Made exact after the design gate". No member holds a submitted value
 def read_canonical(document: bytes, name: str) -> Rule: ...      # stored bytes only, under no limit
 # Rule: name, canonical (bytes), checksum, conditions, start, end, within_seconds
+# conditions, and the values of each, are in the order of the canonical document: UTF-8 byte order
+# white space in rule 6 is what the import of a log trims, Python's str.strip (ADR-0049, "Made exact")
 
 # organization/engine/sla.py (T3)
 def evaluate(events: pl.DataFrame, rule: Rule, progress: Callable[[], None]) -> Evaluation: ...
 # events: the columns above without resource, and for condition i the columns value_i (text or null)
-# and recorded_i (boolean). The engine receives text: a value that was a number or a boolean in the file
+# and recorded_i (boolean). i counts from 0 over rule.conditions, so in the order of the canonical
+# document and not of the submitted file: value_0 and recorded_0 belong to the first condition.
+# The engine receives text: a value that was a number or a boolean in the file
 # arrives in its text form, and a list or an object as recorded without a text (data model, section 2).
 # Recorded without a text is another value at the start, and a change at a later instant (ADR-0049)
-# Evaluation: the totals of sla_result, and the frame cases; checksum()
+# Evaluation: the totals of sla_result, rule_checksum, and the frame cases; checksum()
+# checksum(): it holds rule_checksum beside the totals and the digest of cases (ADR-0050, "Made exact")
 
 # organization/engine/invariants.py (T3)
 def network_violations(network: Network, *, events: int, cases: int) -> list[str]: ...

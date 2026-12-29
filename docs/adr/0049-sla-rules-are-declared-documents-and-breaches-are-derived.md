@@ -107,6 +107,16 @@ answers follow those of a reference model (ADR-0044, and the reader of the confo
   answered before the reader by the platform's body limit, with its existing answer and no rule member, as for a
   reference model; the reader checks the length as well, for every other caller.
 - **Limits that follow a setting** (rules 1 and 6) are written in fixtures for the default values.
+- **White space in rule 6 is what the import of a log trims** (on a question of the engine's author). The rule
+  gives its own reason: the import trims an activity and drops a value of white space, so neither could ever
+  match. The import trims with Python's `str.strip()` (`apps/api/src/pulse/modules/ingestion/normalize.py`): every
+  character for which `str.isspace()` is true, which is the white space of Unicode, a no-break space among it, and
+  the four separators U+001C to U+001F. So an activity is refused when it begins or ends with such a character,
+  and a value when it holds nothing else. An activity of a rule and an activity of an imported log can then never
+  differ by white space at their edges alone, which is what the rule is for (TB-35 is not repeated). A value that
+  begins or ends with white space and holds another character is accepted, because the import keeps such a value
+  as it is. The rule says nothing of white space in `name` or in an attribute name, and this line adds nothing.
+  No fixture is touched: each of them uses the plain space.
 - **A later list or object is a change.** In "What is evaluated", a case changes when a later event records for an
   attribute of a condition a text form that is not among the start's values, **or records it as a list or an
   object.** The record already reads a list or an object as "recorded with another value" when it decides whether
