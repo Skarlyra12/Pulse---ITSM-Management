@@ -54,6 +54,13 @@ EXECUTIONS = "/api/v1/analytics/{result_id}/activities/{node_id}/executions"
 ELAPSED_PAIRS = "/api/v1/analytics/{result_id}/transitions/{edge_id}/pairs"
 # The operations that send a recorded resource (design package of Phase 07, section 4).
 CARRY_RESOURCES = {EVENTS, ACTIVITY_EVENTS, TRANSITION_PAIRS, EXECUTIONS, ELAPSED_PAIRS}
+# The lists of an organisational analysis send a resource's label, and no event ID beside it.
+ORGANIZATION_LISTS = {
+    "/api/v1/organization-results/{result_id}/resources",
+    "/api/v1/organization-results/{result_id}/pairs",
+    "/api/v1/organization-results/{result_id}/cases",
+    "/api/v1/organization-results/{result_id}/handovers",
+}
 
 Import = Callable[..., uuid.UUID]
 
@@ -449,7 +456,7 @@ def test_no_read_holds_a_resource_name_when_names_are_pseudonymised(
     synthetic data in which no attribute, activity or case ID equals a resource name.
     """
     with reading(seeded.settings) as api:
-        assert walk(api, seeded) == CARRY_RESOURCES
+        assert walk(api, seeded) == CARRY_RESOURCES | ORGANIZATION_LISTS
 
     capsys.readouterr()
     with reading(seeded.pseudonymised()) as api:
