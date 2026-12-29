@@ -103,6 +103,47 @@
         }
       }
     },
+    "/api/v1/presentation": {
+      "get": {
+        "tags": [
+          "presentation"
+        ],
+        "summary": "How this deployment shows resources",
+        "operationId": "get_presentation_api_v1_presentation_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Presentation"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/datasets": {
       "get": {
         "tags": [
@@ -11487,6 +11528,20 @@
         ],
         "title": "PeriodView"
       },
+      "Presentation": {
+        "properties": {
+          "resource_names": {
+            "$ref": "#/components/schemas/ResourceNames",
+            "description": "`recorded`: a resource is shown by its name. `pseudonymised`: by a code that is the same on every answer about one dataset. Pseudonyms are not anonymity: other fields of a log can still hold names."
+          }
+        },
+        "type": "object",
+        "required": [
+          "resource_names"
+        ],
+        "title": "Presentation",
+        "description": "How this deployment shows what was recorded."
+      },
       "PreviewResult": {
         "properties": {
           "format": {
@@ -12631,6 +12686,15 @@
           "sample_sequences"
         ],
         "title": "ReportWarning"
+      },
+      "ResourceNames": {
+        "type": "string",
+        "enum": [
+          "recorded",
+          "pseudonymised"
+        ],
+        "title": "ResourceNames",
+        "description": "How a recorded resource is shown: by its name or by a pseudonym (ADR-0048)."
       },
       "ResourcePolicy": {
         "type": "string",
