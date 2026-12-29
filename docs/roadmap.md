@@ -13,7 +13,7 @@ when its criteria are demonstrably met.
 | 04 | Performance and bottleneck analysis | Process Analytics, web: analytics and the explorer's time measure | Done (merged 2026-12-18; accepted at review 04 with qualifications) |
 | 04.1 | Hardening | Process Analytics | Done (merged and accepted 2026-12-21 at G3) |
 | 05 | Process variant explorer | Process Variants, web: variant pages | Done (merged and accepted 2026-12-22 at G2) |
-| 06 | Conformance checking | Conformance Checking, web: conformance pages | Accepted (owner, G2, 2026-12-28); the merge is the owner's |
+| 06 | Conformance checking | Conformance Checking, web: conformance pages | Done (accepted 2026-12-28 at G2, merged 2026-12-29) |
 | 07 | Organizational and SLA intelligence | Organizational Intelligence | Planned |
 | 08 | Scenario simulation | Simulation | Deferred to v1.1 (owner, 2026-12-24) |
 | 09 | UX, performance and accessibility | Cross-cutting | Planned |
@@ -250,7 +250,7 @@ every unchanged case is conforming. The ground truth never gives a computational
 reason, so no case of these logs may be undetermined for that reason.
 
 **Accepted (owner, G2, 2026-12-28: a conditional go, with one wording fix and the final gates
-before the merge). Not merged yet.** The tests of the exit criterion passed in `make check`, on
+before the merge), merged as pull request #20 on 2026-12-29.** The tests of the exit criterion passed in `make check`, on
 the three noisy logs of 100 cases each
 ([gate table](engineering/ai-engineering/phase-06/evidence/gate-table.md)); the gates on the
 final commit are in the acceptance report. Delivered: reference models imported as documents, a verdict per
@@ -265,6 +265,7 @@ against 2 s) and the stored result of the ITSM log (65.3 MB against 60 MB). The 
 the three as exceptions the same day, with the targets unchanged
 ([EX-2](engineering/exceptions-and-release-blockers.md)); RB-8 stays open, and building a model
 outside the API process is TB-47. Evidence and open points: the
+[closure report](engineering/ai-engineering/phase-06/closure-report.md) and the
 [acceptance report](engineering/ai-engineering/phase-06/acceptance-report.md).
 
 ## Phase 07: Organizational and SLA intelligence
