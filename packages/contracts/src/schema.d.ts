@@ -38,6 +38,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/presentation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** How this deployment shows resources */
+        get: operations["get_presentation_api_v1_presentation_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/datasets": {
         parameters: {
             query?: never;
@@ -3279,6 +3296,14 @@ export interface components {
              */
             to: string | null;
         };
+        /**
+         * Presentation
+         * @description How this deployment shows what was recorded.
+         */
+        Presentation: {
+            /** @description `recorded`: a resource is shown by its name. `pseudonymised`: by a code that is the same on every answer about one dataset. Pseudonyms are not anonymity: other fields of a log can still hold names. */
+            resource_names: components["schemas"]["ResourceNames"];
+        };
         /** PreviewResult */
         PreviewResult: {
             format: components["schemas"]["SourceFormat"];
@@ -3843,6 +3868,12 @@ export interface components {
             /** Sample Sequences */
             sample_sequences: number[];
         };
+        /**
+         * ResourceNames
+         * @description How a recorded resource is shown: by its name or by a pseudonym (ADR-0048).
+         * @enum {string}
+         */
+        ResourceNames: "recorded" | "pseudonymised";
         /**
          * ResourcePolicy
          * @description Whether resources take part in lifecycle pairing (ADR-0029).
@@ -4946,6 +4977,44 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReadinessReport"];
+                };
+            };
+            /** @description Client error, as RFC 9457 problem details */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Server error, as RFC 9457 problem details */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    get_presentation_api_v1_presentation_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Presentation"];
                 };
             };
             /** @description Client error, as RFC 9457 problem details */

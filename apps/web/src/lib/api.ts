@@ -3,11 +3,15 @@
  *
  * Server components call `apiGet`. The API URL is read from PULSE_API_URL at request
  * time, so one image runs in every environment, and the browser never learns it. Browser
- * code goes through the same-origin proxy under /api/v1 instead (see `client.ts`).
+ * code goes through the same-origin proxy under /api/v1 instead (see `client.ts`), as
+ * `getPresentation` does.
  */
 import type { components } from "@pulse/contracts";
 
+import { callApi } from "@/lib/client";
+
 export type Schemas = components["schemas"];
+export type Presentation = Schemas["Presentation"];
 export type ReadinessReport = Schemas["ReadinessReport"];
 export type ComponentCheck = Schemas["ComponentCheck"];
 export type DatasetSummary = Schemas["DatasetSummary"];
@@ -126,6 +130,11 @@ function isReadinessReport(value: unknown): value is ReadinessReport {
     typeof candidate.version === "string" &&
     Array.isArray(candidate.checks)
   );
+}
+
+/** Called by browser code: how this deployment shows resources (ADR-0048). */
+export function getPresentation(): Promise<Presentation> {
+  return callApi<Presentation>("/api/v1/presentation");
 }
 
 /** Readiness: 200 and 503 both carry a report; anything else means unreachable. */

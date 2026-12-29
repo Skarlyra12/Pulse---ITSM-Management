@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { act, cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -124,14 +124,29 @@ describe("ExecutionTable waiting cell", () => {
     waiting_us: 3_600_000_000,
   });
 
-  async function table(items: unknown[]) {
+  async function table(items: unknown[], resource_names = "recorded") {
     vi.resetModules();
+    const getPresentation = vi.fn(async () => ({ resource_names }));
+    vi.doMock("@/lib/api", () => ({ getPresentation }));
     vi.doMock("@/lib/usePaged", () => ({
       usePaged: () => ({ items, next: null, loading: false, error: null, loadMore: vi.fn() }),
     }));
     const { ExecutionTable } = await import("@/app/analytics/[id]/activities/[nodeId]/ExecutionTable");
     render(<ExecutionTable path="/x" status={null} />);
+    return getPresentation;
   }
+
+  it("says that resources are pseudonyms when the API says so", async () => {
+    await table([], "pseudonymised");
+    expect(await screen.findByText(/Pseudonyms are not anonymity/)).toBeTruthy();
+  });
+
+  it("says nothing about pseudonyms when names are shown as recorded", async () => {
+    const read = await table([]);
+    await act(async () => {});
+    expect(read).toHaveBeenCalled();
+    expect(screen.queryByText(/pseudonym/i)).toBeNull();
+  });
 
   it("states the time of the earlier completion without naming an activity the API did not give", async () => {
     // The API sends previous_completion with activity and resource null.
