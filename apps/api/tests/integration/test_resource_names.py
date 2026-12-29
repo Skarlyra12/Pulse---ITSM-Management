@@ -1,7 +1,7 @@
 """How every read of the API shows a resource, against real PostgreSQL (ADR-0048).
 
 One synthetic log is imported twice, discovered, analysed, grouped into variants and checked
-against its reference model. The stored results are then read with resource names recorded and
+against a model of one step. The stored results are then read with resource names recorded and
 with them pseudonymised.
 """
 
@@ -51,6 +51,14 @@ ELAPSED_PAIRS = "/api/v1/analytics/{result_id}/transitions/{edge_id}/pairs"
 CARRY_RESOURCES = {EVENTS, ACTIVITY_EVENTS, TRANSITION_PAIRS, EXECUTIONS, ELAPSED_PAIRS}
 
 Import = Callable[..., uuid.UUID]
+
+# A model of the first step alone: every case deviates from it, so its forms have alignments.
+ONE_STEP_MODEL = {
+    "format": "pulse-process-model",
+    "version": 1,
+    "name": "Order entry only",
+    "model": {"activity": "Create order"},
+}
 
 
 @dataclass(frozen=True)
@@ -174,11 +182,9 @@ def seeded(
             clustering_id=clustering["outcome_id"],
         )["items"]
 
-        reference = api.call(
-            "POST",
-            "/api/v1/reference-models",
-            content=(SYNTHETIC / "reference-models" / "o2c.json").read_bytes(),
-        ).json()["id"]
+        document = json.dumps(ONE_STEP_MODEL)
+        imported = api.call("POST", "/api/v1/reference-models", content=document)
+        reference = imported.json()["id"]
         requested = api.call(
             "POST",
             "/api/v1/datasets/{dataset_id}/conformance",
