@@ -117,6 +117,27 @@ answers follow those of a reference model (ADR-0044, and the reader of the confo
   begins or ends with white space and holds another character is accepted, because the import keeps such a value
   as it is. The rule says nothing of white space in `name` or in an attribute name, and this line adds nothing.
   No fixture is touched: each of them uses the plain space.
+- **Array indexes count as the format's own,** as in ADR-0044, also the indexes under `values` (a reading of the
+  engine's author). So a repeated member in an object that stands where a value should stand is refused by rule 3
+  at that object, for example `/applies_to/0/values/0`, and anything inside a member that the format does not have
+  is reported at the object that holds that member. A position holds the format's own member names and indexes,
+  and never a submitted name.
+- **Nesting decides no answer** (a reading of the engine's author). The format has no rule on depth, and a body
+  within the limit of bytes can nest about 8,000 deep, which is more than a parser that calls itself reads. Rule 2
+  asks only whether the body is one JSON value by RFC 8259. A deep body that is one is judged by rules 3 and 4,
+  so an array at the top level is `wrong_shape` at `""` however deep it is; a body that is not one is `not_json`;
+  and neither is ever a server error (the lesson of TB-18, which ADR-0044 met with a count of nesting before
+  parsing). The reader therefore reads JSON in one pass without calling itself, and takes exactly what RFC 8259
+  has: no `NaN` or `Infinity`, no comment, and only space, tab, line feed and carriage return between values.
+- **A met case whose end stands at the start's instant names no end** (a reading of the engine's author; the data
+  model says it of the columns). Its end record, end time and elapsed time are empty: the verdict holds in
+  whichever order, so no one end decided it. The fixture for an end at the start's instant pins it in its cases
+  E1 and E6.
+- **The mark of an end at the start's instant is a fact of the events,** set for every case with a start: it is
+  true exactly when a step of the end activity has the start's timestamp, whatever the verdict. So it is also
+  true for a case to which the rule does not apply (pinned by case A6 of the fixture for applicability) and for
+  one whose applicability is not recorded (no fixture holds such a case). It is false for a case without a start.
+  It touches no verdict and no total. The changed mark stays as "What is evaluated" limits it.
 - **A later list or object is a change.** In "What is evaluated", a case changes when a later event records for an
   attribute of a condition a text form that is not among the start's values, **or records it as a list or an
   object.** The record already reads a list or an object as "recorded with another value" when it decides whether

@@ -160,7 +160,7 @@ Index `(created_at, id)`.
 | `start_record`, `start_us` | integer, bigint, *null* | The first step of the start activity. Null exactly when `verdict` is `no_start` |
 | `end_record`, `end_us`, `elapsed_us` | integer, bigint, bigint, *null* | Set together, exactly when a later end decided the verdict: `met` without an end at the start's instant, and `breached` with `end_recorded` |
 | `last_record` | integer, *null* | The event with the case's latest timestamp, the one of lowest source position if several. Set exactly for `breached` with `end_not_recorded` |
-| `end_at_start_instant` | boolean | A step of the end activity shares the instant of the start. The page of the case says so; no total counts it |
+| `end_at_start_instant` | boolean | A step of the end activity shares the instant of the start. The page of the case says so; no total counts it. **A fact of the events, set for every case with a start, whatever its verdict:** also true for `not_applicable` and for `undetermined` with `attribute`; false for `no_start`. So a constraint on the end columns reads this column and not the verdict alone: `end_record` is set exactly for `breached` with `end_recorded` and for `met` with this column false (ADR-0049, "Made exact after the design gate") |
 | `attribute_changed` | boolean | True only for a case that is applicable or `not_applicable` (ADR-0049) |
 
 Index `(result_id, verdict, case_id)`.

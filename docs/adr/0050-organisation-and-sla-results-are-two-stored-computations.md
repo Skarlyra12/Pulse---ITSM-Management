@@ -93,6 +93,19 @@ method that the text already names.
   conditions of a rule are in the order of its canonical document, the UTF-8 byte order of their attribute names
   (ADR-0049, "Identity"). The order of the submitted file is not stored and plays no part. The pipeline asks
   Event Log Management for the attributes in that order.
+- **"Each limit is counted before the work it bounds" ("Limits", below), limit by limit.** The resources are
+  counted before anything is computed per resource. The pairs summed over the cases follow from the number of
+  resources of each case and are compared before any pair is formed: that limit bounds the forming of pairs.
+  The different pairs can only be counted while they are formed, so they are compared while that goes on and
+  before a row of any table is built: that limit bounds the rows of the table of pairs. A refusal keeps nothing.
+  The number of different pairs that a refusal carries is the number found when the limit was passed, not the
+  number that the log has; only the limit is stored and shown.
+- **"While the engine works" ("One module, two computations, one job", above) means two things.** The engine
+  calls `progress` once for every 100,000 events while it reads them, while it forms pairs, and between its later
+  steps. Each later step works on a whole frame at once and cannot be interrupted, so between two calls lies at
+  most one such step, not a fixed number of events. The lease has to outlast the longest of them: the targets for
+  a whole analysis of a million events are 7 to 11 s end to end against a lease of 600 s, and the benchmark
+  reports the time of the stage.
 
 ### Tables
 

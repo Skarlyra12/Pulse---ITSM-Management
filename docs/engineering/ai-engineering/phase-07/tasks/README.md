@@ -93,7 +93,9 @@ def analyse(events: pl.DataFrame, limits: NetworkLimits,
             progress: Callable[[], None]) -> Network: ...
 # events: case_id, activity, lifecycle, timestamp, source_sequence, resource
 # Network: the totals of organization_result, and the frames resources, pairs, cases, handovers; checksum()
-# raises TooManyResources or TooManyResourcePairs before a pair or a row is built
+# raises TooManyResources before anything is computed per resource, and TooManyResourcePairs for the
+# pairs summed over the cases before a pair is formed, for the different pairs while they are formed
+# and before a row of any table is built (ADR-0050, "Made exact after the design gate")
 # checksum(): each frame is digested as its table is stored. The names are in it through resources;
 # pairs, cases and handovers hold resource numbers (ADR-0050, "Made exact after the design gate")
 
@@ -123,6 +125,8 @@ def evaluation_violations(evaluation: Evaluation, *, events: int, cases: int) ->
 ```
 
 `progress` is called at least once for every 100,000 events read through, so that the pipeline can renew its lease.
+It is also called between the engine's later steps, each of which works on a whole frame at once: between two
+calls lies at most one such step (ADR-0050, "Made exact after the design gate").
 The pipeline stores nothing while a `violations` function returns a line.
 
 ## Who may not see what
