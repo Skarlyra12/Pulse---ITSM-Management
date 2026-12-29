@@ -31,7 +31,9 @@
   caption. It is shown only when the result has at most 12 resources; with more, the page shows the list alone and
   says: "The matrix is shown for at most 12 resources. This result has *n*; the list below is complete." It is never
   cut to fit.
-- **The notice of pseudonyms.** Above the first table of every page that shows a resource, when
+- **The notice of pseudonyms.** On every page that shows a resource, directly above the first table that has a
+  resource in it (made exact on 2026-12-29, as T2 built it: a table without resources that stands earlier on the
+  page, like the computed graphs of a dataset, does not carry the notice), when
   `GET /api/v1/presentation` answers `pseudonymised`: "Resource names are replaced by pseudonyms in this deployment.
   A pseudonym is the same on every page of one dataset. Pseudonyms are not anonymity: other fields of a log can
   still hold names, and a resource can still be recognised by what it did." The last sentence is the owner's
