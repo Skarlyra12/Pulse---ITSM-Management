@@ -14,7 +14,7 @@ when its criteria are demonstrably met.
 | 04.1 | Hardening | Process Analytics | Done (merged and accepted 2026-12-21 at G3) |
 | 05 | Process variant explorer | Process Variants, web: variant pages | Done (merged and accepted 2026-12-22 at G2) |
 | 06 | Conformance checking | Conformance Checking, web: conformance pages | Done (accepted 2026-12-28 at G2, merged 2026-12-29) |
-| 07 | Organizational and SLA intelligence | Organizational Intelligence | Planned |
+| 07 | Organizational and SLA intelligence | Organizational Intelligence | Design approved (owner, 2026-12-29); in implementation |
 | 08 | Scenario simulation | Simulation | Deferred to v1.1 (owner, 2026-12-24) |
 | 09 | UX, performance and accessibility | Cross-cutting | Planned |
 | 10 | Public release and portfolio case study | Demo mode, deployment | Planned |
@@ -277,6 +277,40 @@ events, so each breach is derived and traceable, never an imported flag.
 
 **Exit criteria:** handover counts and SLA breaches on the `tiny` tier match hand-written
 expectations; resource names can be pseudonymised in every view.
+
+**Design approved (owner, 2026-12-29,
+[record](engineering/ai-engineering/phase-07/g1-decision.md)); in implementation.** The four
+records are proposed until the phase is accepted
+([ADR-0047](adr/0047-organisational-measures-over-steps-and-recorded-places.md),
+[ADR-0048](adr/0048-resource-names-pseudonymised-by-the-api.md),
+[ADR-0049](adr/0049-sla-rules-are-declared-documents-and-breaches-are-derived.md),
+[ADR-0050](adr/0050-organisation-and-sla-results-are-two-stored-computations.md)). The owner
+approved how the exit criteria are read:
+
+- **Handover counts** are, for `itsm-tiny` and for hand-written fixtures: the neighbouring
+  steps of every case in four classes (a handover, the same resource, a resource not recorded,
+  an order not recorded), the handovers of every ordered pair of resources, and each handover
+  with its two records. A handover is counted only where the log fixes both resources; the
+  rest is counted as not recorded, and the result states two bounds.
+- **SLA breaches** are the verdict of every case under three hand-written rules on `itsm-tiny`
+  and under the rules of the fixtures: met, breached, open, undetermined, not applicable, or
+  without a start. A case of which the log does not record whether a rule applies is counted
+  on its own and is in no denominator.
+- **Pseudonymised in every view** means: with the deployment's setting on, no resource member
+  and no resource label of any `GET` answer of the API holds a recorded name, and every page
+  that shows a resource says that it shows pseudonyms and that pseudonyms are not anonymity.
+  Other fields of a log are not covered.
+
+**Time of an SLA rule is wall-clock time in UTC.** A case without a recorded end is breached
+only when its own later events lie beyond the limit, and open otherwise.
+
+**Not built in this phase** (owner, 2026-12-29; rows in the
+[technical backlog](engineering/technical-backlog.md)): workload over time and
+resource-activity profiles, since workload is steps and cases per resource as totals (TB-48); a
+drawing of a network, since the networks are tables (TB-49); returns over chosen activities
+(TB-50); and business calendars, working hours and pauses of an SLA clock (TB-51). No count of
+this phase is a measure of productivity, utilisation or individual performance, and a recorded
+return is by itself neither rework nor inefficiency.
 
 ## Phase 08: Scenario simulation (v1.1)
 

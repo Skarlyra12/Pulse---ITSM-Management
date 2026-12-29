@@ -1,8 +1,10 @@
 # Phase 07: Organizational and SLA intelligence, design package
 
-- Status: **Proposed**, for the one design gate of the phase (G1). Nothing is implemented, and no existing file
-  is changed by this package. Corrected on 2026-12-29 after its independent review (2 blockers, 7 majors and the
-  smaller points); the thirteen decisions are the same in number, and D13 now recommends the other choice.
+- Status: **Approved at the design gate (G1)** (owner, 2026-12-29): all thirteen decisions as recommended, D13 with
+  option (a), with seven guardrails and instructions for the execution ([record](g1-decision.md)). The text below is
+  the package as it was put to the owner, after the corrections of its independent review, with what the approval
+  added: the guardrails in the words of the pages, and the execution of the [plan](plan.md), sections 5 and 6.
+  Where a figure of section 1 on runs of `make check` differs from the plan, the plan is in force.
 - Date: 2026-12-29. Base: `main` at `3fb5b6b` (the merge of pull request #20, Phase 06), read together with the
   closure commit `eba5e22` of Phase 06, which changes documents only.
 - Execution: the lean strategy that the owner approved in principle at G2 of Phase 06
@@ -20,8 +22,9 @@
 | Module, job, stored results, limits | [ADR-0050](../../../adr/0050-organisation-and-sla-results-are-two-stored-computations.md), proposed |
 | Tables, migration, identity, API, settings | [Data model and API](data-and-api.md) |
 | Pages, states and the exact words | [Interface](interface.md) |
-| Limits, targets and the benchmark window | [Budgets](budgets.md) |
-| Tasks, gates, windows, what the lean plan gives up | [Plan](plan.md), [task specifications](tasks/README.md) |
+| The owner's decision, the guardrails and where each one binds | [Decision record](g1-decision.md) |
+| Limits, targets and the benchmark | [Budgets](budgets.md) |
+| Tasks, gates, the owner's two sittings, what the lean plan gives up | [Plan](plan.md), [task specifications](tasks/README.md) |
 | Measurements | [Script](evidence/p07_measurements.py), its [output](evidence/p07-measurements.txt) on the seven committed logs, and a [timed pass](evidence/p07-replicated.txt) |
 
 **In one paragraph.** One new module, `organization`, adds two stored computations on one leased job. The
@@ -74,6 +77,19 @@ Each row is one decision with one recommendation. Alternatives stand only where 
 - "Targeted tests in the workers", which the approved strategy names, is reached for the web package only (D13).
 
 **After approval,** T1 and T2 start. The next owner gate is G2, unless something material happens before.
+
+**What the approval changed in the rows above.** The table is kept as it was put to the owner, because it is what
+was approved. Two of its figures are no longer the plan's:
+
+- **D13.** "Seven such runs by workers and four by the coordinator" was eleven runs of `make check`. The owner asked
+  that no complete gate is repeated where equivalent evidence exists, so the plan now has eight whole-suite runs,
+  all by workers, and the coordinator repeats none: seven of `make check` and one of `make test`. The last task
+  before a gate makes the run that counts for it. T2 runs `make check` once, not twice. T4 needs three runs, not
+  two: one of `make test` that yields its recorded answers, then the two of `make check`
+  ([plan](plan.md), section 5).
+- **D12.** The two sittings stay two. The first now also holds a short trial of the benchmark script, which T6 hands
+  over before the rest of its stage B, and it moves from gate B to after the merge of that script. The second keeps
+  the full run and the one end-to-end run on a pseudonymised deployment ([plan](plan.md), section 6).
 
 ## 2. Scope and non-goals
 
@@ -202,9 +218,11 @@ missing resource stays missing. The setting is read at startup; with `pseudonymi
 characters the API does not start. Only the API is given the key: the worker, the scheduler and the migration
 start without it.
 
-**One more read on three operations.** The function needs the dataset. The rows behind the events of an activity,
-the pairs of a transition and the executions (`EventFacts`, `ExecutionRow`) carry none, so on three of the five
-operations the handler reads the dataset's ID once more per request, and only when the setting is `pseudonymised`.
+**One more read on four operations.** The function needs the dataset. Of the five operations only the events of a
+dataset carry it. The rows behind the other four carry none: the events of an activity and the pairs of a
+transition of a model in `discovery`, the executions of an activity and the pairs of a transition of a result in
+`analytics`. On those four the handler reads the dataset's ID once more per request, and only when the setting is
+`pseudonymised`.
 
 **Stable, and scoped.** One resource has one code in every answer about one dataset, in every session, as long as
 the key stays. Two datasets give two codes for the same name, also two versions of one log. A changed key changes
@@ -213,8 +231,9 @@ every code.
 **Who switches it.** The person who runs the deployment, in its environment. No visitor and no request can switch
 it, and no resource member of an answer can hold a name while it is on. `GET /api/v1/presentation` says which of
 the two is in force, and every page that shows a resource then says: "Resource names are replaced by pseudonyms in
-this deployment. A pseudonym is the same on every page of one dataset. Other fields of a log can still hold
-names."
+this deployment. A pseudonym is the same on every page of one dataset. Pseudonyms are not anonymity: other fields
+of a log can still hold names, and a resource can still be recognised by what it did." It is the notice of the
+[interface](interface.md), section 1, word for word.
 
 **The proof, and what it does not show.** One integration test walks every `GET` operation of the OpenAPI document
 against seeded datasets with results of every module. With the setting on, no text value of any answer equals a
@@ -301,7 +320,7 @@ No existing item is closed, changed or relabelled by this package.
 | TB-35, a name with outer whitespace never matches | **Not repeated:** a rule with such an activity name is refused at import |
 | TB-45, a deletion that waits for a lock answers 503 | **Not repeated:** the deletion of a rule asks for its lock without waiting and answers 409 |
 | TB-17, outputs that follow the source order | Nothing new follows it, but for the records that a handover names and the start, end and last record of an SLA row |
-| TB-27, the length of `make check` | Grows with the new tests. The plan runs it eleven times: four gates of the coordinator and seven runs of workers on API tasks |
+| TB-27, the length of `make check` | Grows with the new tests. The plan runs it seven times, all by workers on API tasks; three of those runs count for gates A, B and C, and gate D takes the last one when the closing changes documents only. Beside them stand three runs of `make test`, which is most of its length: one of T4 for its recorded answers and two of T6 for the deliberate breaks ([plan](plan.md), section 5). It was eleven runs of `make check` and four of `make test` before the approval |
 | TB-21, TB-41, TB-01, TB-28, TB-30, TB-44 | Not touched |
 
 ## 7. Risks
@@ -318,9 +337,10 @@ No existing item is closed, changed or relabelled by this package.
 | Worker memory | The read with the resource column was never measured alone; the only attempt that carried it peaked at 944 to 1,003 MiB (Phase 04) | The existing target of 1.0 GiB stays; a peak above it is material and stops for the owner |
 | A mistake shared by the fixtures, the reference and the engine | Wrong counts that agree | Two authors, not three; the measurement script as a third reading; the final review |
 | Larger tasks, one review at the end | A defect is found late, on a large diff | Two agreed places to split a task; the coordinator reads each product diff at its merge; plan, section 8 |
-| No targeted API tests in a worker (D13) | Lint, type and test failures of API code show only in a whole `make check` of more than 20 minutes; the engine's author gets slow feedback | Accepted with D13 (a): one such run per handoff, two where a response model changes; fixtures to test against exist before the engine |
+| No targeted API tests in a worker (D13) | Lint, type and test failures of API code show only in a whole `make check` of more than 20 minutes; the engine's author gets slow feedback | Accepted with D13 (a): the eight runs of the plan's section 5 (seven of `make check`, one of `make test`) and no other; fixtures to test against exist before the engine |
 | A figure that opens onto cases through an unindexed filter | A first page above 100 ms on a large result | The benchmark times every narrowing; the budgets' rule for a missed first page; an index would be a second migration and the owner's decision |
-| One benchmark window | A script that fails at its first run costs the window | The script has an integration test that runs its smallest section against a database |
+| One full run of the benchmark | A script that fails at its first run costs the owner's second sitting | The script has an integration test that runs its smallest section against a database, and is trialled on one small log in the owner's first sitting, before the full run |
+| A count of steps is read as a judgement of a resource | A team or a person is ranked by a number that measures no merit | The two sentences above the resources table, the list of words that the resource pages do not use, and the component test of AC-20 ([interface](interface.md), section 3) |
 | Little free disk: 26 GiB of 460 GiB at the closure of Phase 06 | A benchmark database or a new worktree does not fit | Workers reuse existing worktrees; the benchmark drops each throwaway database before the next log; the owner's cleanup is still deferred |
 | No CI since the billing lock (EX-1) | Local evidence only | Gates on the exact commit, results recorded |
 
@@ -335,31 +355,41 @@ No existing item is closed, changed or relabelled by this package.
   pairs are the existing limits of a stored graph, taken by analogy.
 - **How a typed attribute value reads through PostgreSQL** for every number that a JSON or XES file can hold. The
   rule is written on the text form that PostgreSQL gives; T4 tests it on a fixture.
-- **Which of the five existing operations already hold the dataset's ID.** The review of this package found three
-  that do not; T2 confirms it in the code.
+- **Whether a function of `discovery` or of `analytics` already gives the dataset's ID of a model or of a result.**
+  Four of the five existing operations do not hold it (section 4): the review of this package read that from the
+  schemas, and T2 confirms it in the code and adds the one read where none exists.
 - **Real names.** No log with people as resources may be used, so pseudonymisation is shown on team names.
 
-## 9. Edits to existing files once approved
+## 9. Edits to existing files
 
-None of these is made by this package. The coordinator, or the task named, makes each.
+**Made at the approval, on 2026-12-29.** Nothing of these is left for the closing but what the second table names.
+
+| File | Edit made |
+| --- | --- |
+| `docs/roadmap.md` | Phase 07 only: the status "Design approved (owner, 2026-12-29); in implementation"; the reading of the exit criteria (D1); wall-clock time (D8); what is not built (D4, D5); the link to the decision |
+| `docs/adr/README.md` | Four rows, 0047 to 0050, *Proposed* |
+| `docs/engineering/technical-backlog.md` | Four new rows, TB-48 to TB-51: workload over time and profiles (D4), a drawing of a network (D5), returns over chosen activities (D3), business calendars (D8). No existing row changed |
+
+**Still to be made,** by the closing or by the task named.
 
 | File | Edit | By |
 | --- | --- | --- |
-| `docs/roadmap.md` | Phase 07: the status "design approved"; the reading of the exit criteria (D1); the non-goals of D4 and D5; the SLA sentence with "wall-clock time" | Coordinator, at approval |
-| `docs/adr/README.md` | Four rows, 0047 to 0050, *Proposed* | Coordinator, at approval |
+| `docs/roadmap.md` | Phase 07: the status after acceptance, and the exit criteria with their evidence | Closing, after G2 |
+| `docs/adr/README.md`, ADR-0047 to ADR-0050 | The status *Accepted*, when the owner accepts the phase. No agent sets it | The owner's decision at G2 |
 | `docs/architecture/domain-modules.md` | Module 8 as decided: no NetworkX, workload as totals, the SLA evaluation, the tables, operations and limits; the two reads under Event Log Management; `pulse.pseudonyms` among the platform code | Closing, as built |
 | `docs/architecture/glossary.md` | "Handover of work" and "Reassignment" replaced by the definitions of ADR-0047; new entries for place, neighbouring pair, working together, workload, return, pseudonym, SLA rule and its verdicts. "Undetermined" gets a fourth meaning, and "open" a second | Closing |
 | `docs/architecture/synthetic-dataset-strategy.md` | What Phase 07 takes from the scenario table; the new fixtures; the sentence on resource names | Closing |
 | `docs/architecture/dependency-evaluation.md` | NetworkX: not used by Organizational Intelligence | Closing |
 | `docs/security/threat-model.md` | A boundary B13 for this phase, as built, with its tests. **It is the document that carries the full list of what pseudonymisation does not protect against** (section 4 and ADR-0048), and the closing owns it. Also the B5 row on personal data, the B10 row on resource names in provenance, and the scope line | Closing (architect) |
-| `docs/engineering/technical-backlog.md` | New rows: workload over time and profiles (D4), a drawing of a network (D5), returns over chosen activities (D3), calendars (D8). Additions to TB-06, TB-22, TB-23 and TB-31 as section 6 says | Coordinator, at approval and at closing |
+| `docs/engineering/technical-backlog.md` | Additions to TB-06, TB-22, TB-23 and TB-31 as section 6 says, with the measured figures; TB-27 with the measured length of `make check`; TB-28 if a test failed once and passed when run again | Closing |
 | `docs/engineering/exceptions-and-release-blockers.md` | RB-8: the new paths. RB-10: the new table | Closing |
 | `docs/operations/resource-budget.md` | A section for the jobs of this phase, after the benchmark | Closing |
-| `apps/api/src/pulse/config.py`, `.env.example` | Eight settings. Beside the two of T2, a comment of a few lines: what the setting replaces, that other fields can still hold names, and where the full list is | T2 (two), T4 (six) |
-| `compose.yaml` | Eight lines: seven in the environment that four services share, and the key's line under the `api` service alone. The file is protected | Coordinator, once, with the owner's approval, at gate B |
+| `apps/api/src/pulse/config.py`, `.env.example` | Eight settings. Beside the two of T2, a comment of a few lines: what the setting replaces, that this is pseudonymisation and not anonymisation, that other fields can still hold names, and where the full list is. The key's name stands with an empty value | T2 (two), T4 (six) |
+| `compose.yaml` | Eight lines: seven in the environment that four services share, and the key's line under the `api` service alone, which passes the value through and has no default. The file is protected | Coordinator, once, with the owner's approval, in the owner's first sitting |
 | `datasets/synthetic/README.md` | The two new fixture folders | T1 |
-| `docs/CODEBASE_MAP.md`, `README.md` | Refreshed at the end | Closing |
-| The overview in `CLAUDE.md` | Refreshed at the end. `CLAUDE.md` is a governance file and the framework is frozen: **only with the owner's approval at the closing** | Closing, after that approval |
+| `docs/CODEBASE_MAP.md`, `README.md` | Refreshed at the end. `README.md` is outside `docs/`: an edit to it after the last counted run of `make check` costs one run of the coordinator ([plan](plan.md), section 5) | Closing |
+| The overview in `CLAUDE.md` | Refreshed at the end. `CLAUDE.md` is a governance file and the framework is frozen: **only with the owner's approval at the closing.** The same note on a run applies | Closing, after that approval |
+| `docs/engineering/ai-engineering/phase-07/` | The acceptance report for G2, one consolidated report, with the gate table and the raw output of the benchmark | Closing |
 
 The text of ADR-0012, rule 3, names NetworkX among the library versions. An accepted record is not edited; ADR-0050
 says that the library is not used.

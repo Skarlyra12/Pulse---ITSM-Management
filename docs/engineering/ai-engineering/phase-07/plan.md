@@ -1,13 +1,13 @@
 # Phase 07: Organizational and SLA intelligence, execution plan
 
-- Status: **Proposed**, part of the [design package](design-package.md). It becomes the plan of record when the
-  owner approves the package at the design gate (G1).
-- Date: 2026-12-29, corrected the same day after the independent review of the package. Base: `main` at `3fb5b6b`
-  with the closure commit of Phase 06. Branch: `phase-07/organizational-sla-intelligence`, local only until the
-  owner pushes it.
-- The lean strategy is the owner's, approved in principle at G2 of Phase 06: about seven tasks, one design gate,
-  targeted tests in the workers, consolidated integration gates, one benchmark window, one final review. Section 5
-  says where this plan does not reach "targeted tests in the workers", and why.
+- Status: **Approved at the design gate** (owner, 2026-12-29, [record](g1-decision.md)): the plan of record. Its
+  sections 5 and 6 are written as the owner worded the execution at approval: targeted tests wherever the sandbox
+  supports them, the existing authorized commands for API work, no complete gate repeated where equivalent
+  evidence exists, the benchmark script trialled before the final sitting, and two sittings of the owner.
+- Date: 2026-12-29. Base: `main` at `81bfa9b`, which holds the closure of Phase 06 (pull request #21). Branch:
+  `phase-07/organizational-sla-intelligence`, local only until the owner pushes it.
+- The lean strategy is the owner's: seven tasks, one design gate, four integration gates, one final review by a
+  security audit and an independent review, one consolidated G2 report. No sandbox or permission setting changes.
 
 ## 1. The tasks
 
@@ -18,11 +18,13 @@ flowchart LR
     T3 --> T6a[T6 stage A: reference and checks]
     T2 & T6a --> GA{{gate A}}
     GA --> T4[T4 store, job, API]
-    T4 --> GB{{gate B}} --> W1[/owner: backup, make up/]
-    W1 --> T5[T5 pages] & T6b[T6 stage B: reconciliation, benchmark script]
-    T5 --> T6c[T6 stage B, last part: the specs]
-    T6b --> T6c
-    T6c --> GC{{gate C}} --> W2[/owner: benchmark/]
+    T4 --> GB{{gate B}}
+    GB --> T5[T5 pages] & T6s[T6 stage B, first: the benchmark script]
+    T6s --> W1[/owner, first sitting: backup, make up, short trial/]
+    T6s --> T6b[T6 stage B: reconciliation, breaks, resource spec]
+    T5 & T6b --> T6c[T6 stage B, last part: the specs, the run for gate C]
+    T6c & W1 --> GC{{gate C}}
+    GC --> W2[/owner, second sitting: full benchmark, pseudonymised run/]
     W2 --> T7[T7 audit and review] --> CL[closing] --> GD{{gate D}} --> G2{{G2}}
 ```
 
@@ -33,13 +35,14 @@ flowchart LR
 | [T2](tasks/t2-pseudonymised-views.md) Pseudonymised resource views on the existing surfaces | engineer | Sonnet, high | G1 | The platform function, two settings, one operation, three modules and three pages that use it, the test that walks every `GET` |
 | [T3](tasks/t3-engines.md) The two engines and the rule document | engineer, not T1's or T6's session | **Opus, high** | T1 merged | The engine package of the new module, pure, with unit tests on the fixtures |
 | [T4](tasks/t4-store-job-api.md) Store, job and API | engineer | Sonnet, high | Gate A | The migration, the sixth leased job, sixteen operations, six settings, the contracts, the recorded answers |
-| [T5](tasks/t5-pages.md) Pages and end-to-end specs | engineer, T2's session where possible | Sonnet, medium | Gate B and the owner's first window | Ten pages, two sections of the dataset page, two specs |
-| [T6](tasks/t6-verification.md) Verification, in two stages | qa-engineer, T1's session, never T3's | Sonnet, high | Stage A: T3 handed over. Stage B: gate B; its last part: T5 merged | A: the reference and the checks. B: reconciliation, deliberate breaks, the benchmark script, the resource spec, the gate table |
+| [T5](tasks/t5-pages.md) Pages and end-to-end specs | engineer, T2's session where possible | Sonnet, medium | Gate B. It does not wait for the owner's first sitting | Ten pages, two sections of the dataset page, two specs |
+| [T6](tasks/t6-verification.md) Verification, in two stages | qa-engineer, T1's session, never T3's | Sonnet, high | Stage A: T3 handed over. Stage B: gate B; its last part: T5 merged | A: the reference and the checks, and the run that counts for gate A. B: **first the benchmark script with its integration test, handed over and merged on its own;** then reconciliation, deliberate breaks, the resource spec, the gate table, and the run that counts for gate C |
 | [T7](tasks/t7-final-review.md) Final review: security audit and independent review, side by side | security-auditor; independent-reviewer | Sonnet, medium; **Opus, high** | Gate C and the benchmark report | Two review reports, one triage |
 | Closing: documents as built, fix round, acceptance report, map | architect, coordinator | Sonnet, medium | T7 | The edits of the package's section 9, the report for G2 |
 
-**Counted plainly.** Seven task specifications, nine worker sessions (T6 runs in two stages; T7 is two read-only
-sessions), and this package and the closing around them. Phase 06 had 19 tasks, 18 specifications and 7 fix tasks.
+**Counted plainly.** Seven task specifications, nine worker sessions (T6 runs in two stages, the second with one
+handoff in its middle; T7 is two read-only sessions), and this package and the closing around them. Phase 06 had 19
+tasks, 18 specifications and 7 fix tasks.
 
 **Two agreed places to split.** T4 and T5 are each larger than any task of Phase 06. The coordinator may split T4
 after "the store, the job, the requests and the two results" (the lists follow), and T5 after the pages of the
@@ -66,12 +69,12 @@ states that they were followed.
 | # | Criterion | Proved by | Task |
 | --- | --- | --- | --- |
 | **AC-1** | **Exit criterion, handovers.** On `itsm-tiny` and on every organisational fixture, through the API: the four counts of neighbouring pairs, each with its cases, the handovers of every ordered pair of resources, and each handover with its case and its two records, as written by hand | Literal tests | T3 (engine), T4 (API) |
-| **AC-2** | **Exit criterion, SLA.** On `itsm-tiny` under the three rules that ADR-0049 names and on every SLA fixture, through the API: the verdict and detail of every case, its start record, its end or last record, and the elapsed time; and the four groups (no start, does not apply, applicability not recorded, applies) add up to the cases | Literal tests | T3, T4 |
-| **AC-3** | **Exit criterion, pseudonyms.** With the setting on, no `GET` operation of the contract returns a text equal to a recorded resource name of its dataset; with it off, the names are where the package's section 4 says; an operation without an entry fails the test. Every page with a resource shows the notice. The end-to-end suite passes on a deployment in either mode, and no spec of this phase asserts a resource by a literal name | The walk over the OpenAPI document; component tests; one end-to-end run in each mode | T2, T4 (its operations), T5, T6 |
+| **AC-2** | **Exit criterion, SLA.** On `itsm-tiny` under the three rules that ADR-0049 names and on every SLA fixture, through the API: the verdict and detail of every case, its start record, its end or last record, and the elapsed time; and the four groups (no start, does not apply, applicability not recorded, applies) add up to the cases. **A case of unknown applicability is in no other count, is not in `applicable`, and is in neither end and not in the denominator of the range;** the fixture with two starts at the first instant that differ on the condition proves it | Literal tests | T1 (fixture), T3, T4 |
+| **AC-3** | **Exit criterion, pseudonyms.** With the setting on, no `GET` operation of the contract returns a text equal to a recorded resource name of its dataset; with it off, the names are where the package's section 4 says; an operation without an entry fails the test. Every page with a resource shows the notice. The end-to-end suite passes on a deployment in either mode, and no spec of this phase asserts a resource by a literal name | The walk over the OpenAPI document, in both modes: it proves that the API sends codes. Component tests of the notice, on the recorded answers with only the answer of the presentation operation switched: they prove the notice and its sentences, and assert no code, since the answers are recorded with the setting `recorded` (AC-22 (d)). One end-to-end run in each mode: the run of the owner's second sitting proves that the pages show codes | T2, T4 (its operations), T5, T6 |
 | AC-4 | On every fixture and on random small logs, the engine gives what a check of every admissible order, one by one, gives: recorded places, the four classes, the two bounds of the handovers, returns per resource, every SLA verdict | Property tests against the reference | T6 |
 | AC-5 | The three clean committed logs give the counts of the [budgets](budgets.md), section 1, in the engine, the reference and the script alike | Test on the committed datasets | T6 |
 | AC-6 | One checksum for two computations. One checksum of the analysis for one log as CSV, JSON and XES, and one of an evaluation for the three files that the generator writes. For the same log written with another order of its same-instant events: every count and the tables of resources, pairs and cases are equal row for row; handover and SLA rows are equal but for their records | Integration tests | T4, T6 |
-| AC-7 | **Every figure opens onto cases and events.** Every stored total equals a count or a sum over the stored rows. A count of cases, handovers or resources has a list of that length. A count of steps, of events that are not steps, or of pairs of a class has a list of cases with that stored length, whose rows add up to it. Every page shows the numbers of its lists | SQL in a test; reconciliation through the API; the end-to-end specs | T4, T6, T5 |
+| AC-7 | **Every figure opens onto cases and events.** Every stored total equals a count or a sum over the stored rows. A count of cases, handovers or resources has a list of that length. A count of steps, of events that are not steps, or of pairs of a class has a list of cases with that stored length, whose rows add up to it. **One exception, named in the [data model](data-and-api.md), section 4: the steps of one resource.** They open the cases of that resource, a list of the length of the resource's count of cases, whose rows hold the steps of the case and do not add up to the figure; the page says so above that list. In its place: the steps of all resources add up to the steps that name a resource, on `itsm-tiny` and the fixtures the steps of each resource are the hand-written number, and the reconciliation counts them again in the events of its cases on the logs that it covers. Every page shows the numbers of its lists | SQL in a test; reconciliation through the API; the end-to-end specs | T4, T6, T5 |
 | AC-8 | Each limit refuses at one above its value and accepts at its value, stores nothing when it refuses, and answers with the limit: resources, pairs, pairs summed over the cases, events. Each refusal rule of a rule document at and above its limit, with the rule, the limit or count and a position, and never a submitted value | Unit and integration tests | T3, T4 |
 | AC-9 | The sixth leased job: the parity test pins the log events, failure texts and stage names of both kinds; the lease is renewed during a computation longer than it; a lost lease and a stale attempt store nothing; identical requests share one job | Integration tests | T4 |
 | AC-10 | A stored result is immutable, opens unchanged beside a newer version and leaves with its dataset; a rule cannot be deleted while a result or a live job names it, and the answer under a held lock is 409 | Integration tests | T4 |
@@ -84,6 +87,10 @@ states that they were followed.
 | AC-17 | The targets of the [budgets](budgets.md), section 3, are measured and reported as they are | Benchmark report | T6, the owner |
 | AC-18 | No existing test is weakened, skipped or changed in what it expects, and every existing suite passes at every gate | The gates | Coordinator |
 | AC-19 | **Typed values.** A condition's attribute that a JSON file records as a number or a boolean is compared in its text form; a list or an object is another value; an absent one is not recorded | One named integration test on T1's JSON fixture, through the import and the read of events | T1 (fixture), T4 (test) |
+| **AC-20** | **Guardrails on workload and returns** (owner, design gate). On the pages of the analysis (the analysis, one resource, the handovers, the cases, one case): "productivity", "utilisation" or "utilization", "performance", "efficiency", "best", "worst" and "top" are not used about a resource, and "rework", "inefficient", "bounce" and "ping-pong" not for a return, in any sentence, heading, column name, label, link or accessible name. The sentence that the counts are not a measure of productivity, utilisation or individual performance, and the sentence that a return is by itself neither rework nor inefficiency, stand where the [interface](interface.md) says, and are the only places where three of those words and "rework" and "inefficiency" occur. A table ordered by a count says that it is ordered by that count and by nothing else; no column is a rank | A component test that renders each of these pages from the recorded answers and searches its text and accessible names, twice: as recorded, and with only the answer of the presentation operation switched to `pseudonymised`. The second rendering uses the same recorded answers, whose labels are names, and asserts the notice, the sentences and the absent words, never a code. That the pages show codes is proved by the end-to-end run of the second sitting and by T2's walk (AC-3) | T5 |
+| **AC-21** | **Pseudonymisation is not called anonymisation** (owner, design gate). The notice, the comment beside the setting in the example environment file and the entry of the threat model each say that pseudonyms are not anonymity. "Anonymous", "anonymised", "anonymized" and "anonymisation" occur in the code, the pages and the documents of this feature only in a statement of what it is not | A component test of the notice (T2). **A search of the files that the task changed, for the four words, as a line of every handoff** (rule 16 of the tasks): each hit is quoted and is a statement of what the feature is not, or the line says "none". The same search over the whole diff of the phase at the closing | Every task, in its handoff; T2 and T5 also for the words of the pages; the closing; T7 checks it |
+| **AC-22** | **The key is protected** (owner, design gate). (a) The example environment file holds the variable's name with an empty value. (b) With the setting on and no key the API does not start, and the error names the variable and never a value. (c) The log captured while the API starts, and while it answers every `GET` operation of the walk on a pseudonymised deployment, holds no key. (d) No recorded answer holds a key or a code: recorded answers are taken with the setting `recorded`. (e) The benchmark builds its key when it runs and prints none; its raw output is searched before it is committed. (f) No fixture and no report holds a key, real or made up; test keys are put together at run time. (g) The line of `compose.yaml` passes the value of the environment through, has no default, and stands under the `api` service alone. (h) The secret scan runs before each merge, and no agent reads an environment file | Unit and integration tests for (a) to (d); a search for (e) and (f); the reading of one line for (g); the scan for (h) | T2: (a), (b), (c). T4: (c) for its operations, (d). T6: (e). Every task: (f); T7 audits it. The coordinator: (g), (h) |
+| **AC-23** | **Public demonstration data stay synthetic** (owner, design gate). Every data file that the phase adds, a log or a fixture of events or of rules, lies under `datasets/synthetic/` and is written by hand or generated by the committed generator. The recorded answers for the web tests are answers of the API about those committed files and hold nothing else. No log, fixture, recorded answer, test or report holds a name, a case ID or a value taken from a real system. Whichever value the public demonstration runs with (Phase 10), it holds the committed synthetic scenarios and nothing else | The handoff of every task that adds a data file names each file and how it was made. The coordinator reads the diff of every merge for a data file outside `datasets/synthetic/` and outside the folder of recorded answers, and stops the merge on one. The audit of the whole diff | T1 and T4 (the files they add), every task (none elsewhere); the coordinator, at every merge; T7, session A |
 
 ## 3. Ground truth before the engine
 
@@ -136,50 +143,110 @@ named in plain words.
 | `tests/e2e/specs/`: one new spec for resource names on every page that shows one, in either mode | T6 |
 | `scripts/`: one new benchmark script; its integration test | T6 |
 | `docs/engineering/ai-engineering/phase-07/evidence/`: the gate table | T6 |
-| `compose.yaml` | The coordinator, once, at gate B, with the owner's approval |
+| `compose.yaml` | The coordinator, once, in the owner's first sitting, with the owner's approval |
 | Documents of the package's section 9 | The coordinator and the closing |
 
 ## 5. Tests: who runs what
 
-**Every setting stays as it is** (decision D13). In a worker's sandbox the project's Python cannot be executed, so
-nothing that goes through `uv run` starts there: not `make test-unit`, `make lint`, `make typecheck` or
-`make contracts`, and no `pytest` on a named file. Only `make check`, `make test` and `make e2e` leave the sandbox,
-and each is a whole suite. So this plan reaches "targeted tests in the workers" **for the web package only.**
+**Every setting stays as it is** (decision D13 (a); the owner at the design gate: sandbox settings and framework
+permissions unchanged). In a worker's sandbox the project's Python cannot be executed, so nothing that goes through
+`uv run` starts there: not `make test-unit`, `make lint`, `make typecheck` or `make contracts`, and no `pytest` on
+a named file. The owner's two rules for tests follow from that:
+
+- **Targeted tests wherever the sandbox supports them.** That is the web package, and the JSON of the fixtures.
+- **For API work, the existing authorized commands only:** `make check` and `make test`, each as a command of its
+  own, in a turn that the coordinator gives. `make e2e`, `make app-refresh` and `make migration-rehearsal` are the
+  coordinator's.
 
 | Work | What its worker runs | When |
 | --- | --- | --- |
 | Web code (T5, and the web part of T2) | `make test-web`; the lint and the type check of the web package. In the sandbox, about 35 s | As often as needed |
 | Fixtures (T1) | `python3 -I -m json.tool` on each JSON file | As often as needed |
-| API code that changes no response model (T3, both stages of T6) | **The whole `make check`, once, before the handoff,** in a turn that the coordinator gives | Once per handoff |
-| API code that changes a response model (T2, T4) | The whole `make check`; it stops at its contracts step with the regenerated files in the tree; the worker commits them on their own and runs `make check` **again**, which has to pass. T2 does its API part first and its web part after the contracts are committed, because the web part uses the new type | Twice per handoff |
-| Deliberate breaks in the engine and the API (T6) | `make test`, once for each break | Four |
-| End to end | Nothing. The coordinator runs `make e2e` at gates A, C and D, and once more in the owner's second window | |
+| API code (T2's API part, T3, T4, T6) | `make check`, only the runs of the table below | As that table says |
+| The recorded answers for the web tests (T4) | `make test`, once: run 4 of the table below | Before T4's two runs of `make check` |
+| Deliberate breaks in the engine and the API (T6) | `make test`, twice | Section 8 |
+| End to end | Nothing. The coordinator runs `make e2e` at gates A, C and D, and once more in the owner's second sitting | |
+
+**Equivalent evidence: no complete gate is run twice on one tree.**
+
+- A complete `make check` that ended 0 on a commit whose tree is equal, outside `docs/`, to the commit that a gate
+  is taken on **counts as that gate's `make check`.** The coordinator reads its result lines in the worker's
+  transcript, compares the two commits (`git diff --stat` between them, without `docs/`, shows nothing), and
+  records the commit and the counts in the gate table.
+- So **the last task before a gate makes the run for the gate.** Before that run the coordinator merges the head of
+  the phase branch into the task's branch (a worker does not merge, rule 11 of the tasks), so that the task's
+  commit holds everything the gate will hold. The coordinator then does not repeat the run.
+- The coordinator runs `make check` itself whenever the trees differ outside `docs/`.
+- **No complete gate is run on a commit that changes documents only,** and a worker does not make a run that the
+  next gate would repeat on the same tree.
+- A gate keeps what it shows (section 6). Only who produces the evidence of `make check` changes.
+
+**The whole-suite runs that remain, task by task.** Each is `make check`, but for run 4.
+
+| Run | By | On | Counts for |
+| --- | --- | --- | --- |
+| 1 | T2 | Its API part: the function, the settings, the operation, the three modules, the walk. No web code that uses the new type yet | Regenerating the contracts, which nothing else can do. The run goes through lint, types and every test and **stops at its contracts step by design,** with the two regenerated files in the tree. T2 commits them, then does its web part with targeted tests, and makes no second run: gate A's run covers the whole |
+| 2 | T3 | Its delivered commit | The engine's author seeing their own tests, lint and types once. It is the only way they can |
+| 3 | T6, stage A | Its last commit, after the coordinator has merged T1, T2 and T3 into its branch | **Gate A** |
+| 4 | T4 | Its code complete, **with `make test`** | **Yielding the recorded answers.** T4's integration tests compare each named answer with a committed file, and the files do not exist yet, so these tests fail by design and write each answer under `dist/`; every other test has to pass. T4 reads each written answer against T1's expectations, copies it into the folder of recorded answers and commits them. `make check` would stop at the same tests and never reach its contracts step, so the shorter command is enough |
+| 5 | T4 | The commit with the recorded answers | Regenerating the contracts. Lint, types and every test have to pass; the run stops at the contracts step by design. T4 commits the two regenerated files on their own |
+| 6 | T4 | The commit with the regenerated contracts, after the coordinator has merged the phase head into its branch if that has moved outside `docs/` | **Gate B** |
+| 7 | T6, stage B, first handoff | The benchmark script and its integration test | The script having met a database, its lint and its types, before the owner's first sitting |
+| 8 | T6, stage B, end | Its last commit, after the coordinator has merged T5 and the `compose.yaml` commit into its branch | **Gate C** |
+| None | | The closing commit, when it differs from run 8 only under `docs/` | **Gate D** takes run 8 |
+
+**Eight runs, all by workers, none by the coordinator:** seven of `make check` and one of `make test` (run 4),
+against eleven of `make check` in the package as it was put to the owner (seven by workers and four by the
+coordinator). Beside them, two runs of `make test` for the deliberate breaks, against four.
+
+**Why T4 needs three and not two.** A test that compares an answer with a recorded file cannot pass before the file
+exists, and a test that passes when its file is missing proves nothing; so the answers come from a run that fails.
+The contracts are regenerated only by the last step but one of `make check`, which a failing test step never
+reaches; so that is a second run. The run that counts for gate B has to end 0; that is the third. No run can be
+saved without weakening the comparing tests or writing a recorded answer by hand, and neither is done. T2 has no
+such step: it records no new answer, and the existing recorded answers have to stay as they are.
+
+More runs come only from what goes wrong or changes late:
+
+- a run that fails for a reason other than the one it fails for by design (the comparing tests in run 4, the
+  contracts step in runs 1 and 5) is repeated after its fix;
+- a fix round after T7 that changes code: its last task makes one run after the coordinator has merged the phase
+  head into its branch, and that run counts for gate D (two runs if the fix changes a response model, and one
+  more before them if it changes a recorded answer);
+- a closing edit outside `docs/`. There are two candidates: the status sentence of `README.md` and, only with the
+  owner's approval, the overview in `CLAUDE.md`. If neither a fix nor an earlier commit carried them into a counted
+  run, the coordinator runs `make check` once on the closing commit.
+
+**One step of `make check` reads documents.** Its first step, `agents-check`, checks the links and the backticked
+paths of every markdown file under `docs/engineering/ai-engineering/`, and the numbers and status lines of the
+records. A commit that changes only documents is therefore not covered by the evidence of an earlier run for that
+one step. The step is the script `scripts/check_agent_config.py`, which uses the standard library only. The make
+target starts it through `uv run`, which does not start in the sandbox; the coordinator starts the same script with
+the system's Python (`python3 -I`), which does, and did so for this package and for the closure of Phase 06. **The
+coordinator runs it on every commit that changes documents,** and the gate table records it as that script run
+directly, not as `make agents-check`.
 
 **What this means, plainly.**
 
-- **Lint, type and import-contract errors of API code are first seen in that run,** not while the code is written.
-  The engine's author gets one answer per run of more than 20 minutes.
-- **The count of whole-suite runs.** Workers: seven of `make check` (T2 two, T3 one, T4 two, T6 one per stage) and
-  four of `make test` for the breaks. Coordinator: four of `make check`, one per gate on the merged result, and
-  four of `make e2e`. Eleven runs of `make check` in all, and more only for a fix round. Phase 06 had a gate of the
-  worker for each of 19 tasks and their fix rounds, about ten gates of the coordinator, and 25 breaks of one
-  `make test` each.
-- **Where the lean plan still saves:** seven tasks instead of nineteen, no review and no coordinator gate per task,
-  six breaks instead of 25. It does not save the worker's whole-suite run on an API task; that is as in Phase 06.
-- One `make check` at a time on this machine (TB-27): the coordinator hands out the turn.
-
-**If the owner ever decides otherwise** and lets sandboxed commands run the project's Python, which is a sandbox
-setting of the owner's and theirs alone to change, a worker may also run `pytest` on its own unit files, and the
-lint and the type check, while it writes. Nothing in this plan assumes it, and no agent asks for it or applies it.
+- **Lint, type and import-contract errors of API code are first seen in a whole run,** not while the code is
+  written. The engine's author gets one answer per run of more than 20 minutes.
+- **Targeted tests in the workers are reached for the web package only.** The owner's instruction is kept as it is
+  worded: wherever supported.
+- One `make check` or `make test` at a time on this machine (TB-27): the coordinator hands out the turn, and gives
+  none during a sitting of the owner.
+- Phase 06 had a gate of the worker for each of 19 tasks and their fix rounds, about ten gates of the coordinator,
+  and 25 breaks of one `make test` each.
 
 A test that fails once and passes when run again is recorded with its name in the handoff and in TB-28. It is never
 run again to make it pass, and no assertion is weakened.
 
-## 6. Integration, gates and the owner's two windows
+## 6. Integration, gates and the owner's two sittings
 
-The coordinator merges with merge commits, locally, in this order: T1, T2, T3, T6 stage A, T4, T5, T6 stage B, the
-fixes. Before each merge: `git merge-tree` for conflicts, a secret scan of the branch, and a reading of the product
-diff against the spec's *May edit* list and acceptance evidence.
+The coordinator merges with merge commits, locally, in this order: T1, T2, T3, T6 stage A, T4, the benchmark script
+of T6 stage B, T5, the rest of T6 stage B, the fixes. Before each merge: `git merge-tree` for conflicts, a secret
+scan of the branch, and a reading of the product diff against the spec's *May edit* list and acceptance evidence.
+Before the run that counts for a gate, the coordinator merges the head of the phase branch into the branch of the
+task that makes the run (section 5).
 
 **Which start waits for a gate, and which does not.**
 
@@ -189,44 +256,63 @@ diff against the spec's *May edit* list and acceptance evidence.
 | T3 | The merge of T1, **before gate A** | T1 brings data files and their notes, no code. The coordinator has scanned them and the architect has compared them with the script |
 | T6 stage A | The merge of T3, **before gate A** | The engine is pure: no database, no API, no other module. T3's worker ran `make check` on the delivered commit. Accepting this engine is what stage A is for, and gate A then runs on the merge that holds both |
 | **T4** | **The commit that passed gate A** | The store is built on an accepted engine and on the merged contracts of T2 |
-| **T5, T6 stage B** | **The commit that passed gate B,** after the owner's first window | Pages and reconciliation need the gated API and the migrated stack |
-| The last part of T6 stage B: its edits to T5's two specs | **The merge commit of T5** on the phase branch, which the coordinator merges into T6's branch | Tests only, on paths that T5 has handed over. On those paths the order is T5, then T6. Gate C runs on the merge of T6 stage B, which holds both |
+| **T5, T6 stage B** | **The commit that passed gate B.** Neither waits for the owner's first sitting | Pages and reconciliation need the gated API. They do not need the migrated stack (below) |
+| The last part of T6 stage B: its edits to T5's two specs, and its run for gate C | **The merge commit of T5** on the phase branch, which the coordinator merges into T6's branch together with the `compose.yaml` commit of the first sitting | Tests only, on paths that T5 has handed over. On those paths the order is T5, then T6. The run is made on the tree that gate C is taken on |
 
 So "no worker starts from a merge that has not passed its gate" holds for every start that builds product code on
 product code: T4, T5 and T6 stage B. It does not hold, on purpose and as the table says, for T3, for T6 stage A
 and for the last part of T6 stage B.
 
-| Gate | On | The coordinator runs | It shows |
-| --- | --- | --- | --- |
-| **A** | The merge of T6 stage A, which holds T1, T2 and T3 | `make check`; `make app-refresh`; `make e2e` | The fixtures load; the engines agree with the expectations and the reference; names and pseudonyms are right in every existing answer; the existing pages and their end-to-end specs still pass with the notice in place |
-| **B** | The merge of T4 | `make check`; `make migration-rehearsal` (one approval) | The store, the job and every operation; additions only in the contract, which T4 has already regenerated and committed; the migration goes up, back and up |
-| **C** | The merge of T6 stage B, which follows that of T5 | `make check`; `make app-refresh`; `make e2e` | The pages on the migrated stack, with the reconciliation and the accessibility checks |
-| **D** | The closing commit, after the fixes | `make check`; `make e2e`; `npm run build`; `actionlint`; the secret scan of the whole history; contracts, migration and codebase map current | What G2 asks for, on one commit |
+**The four gates.** Each keeps what it shows. The evidence of `make check` comes from the run named in section 5,
+which the coordinator reads and records; everything else in the third column the coordinator runs itself.
+
+| Gate | On | Evidence of `make check` | The coordinator runs | It shows |
+| --- | --- | --- | --- | --- |
+| **A** | The merge of T6 stage A, which holds T1, T2 and T3 | Run 3, of T6 stage A | The comparison of the two trees; `make app-refresh`; `make e2e` | The fixtures load; the engines agree with the expectations and the reference; names and pseudonyms are right in every existing answer; the existing pages and their end-to-end specs still pass with the notice in place |
+| **B** | The merge of T4 | Run 6, of T4 | The comparison; `make migration-rehearsal` (one approval) | The store, the job and every operation; additions only in the contract, which T4 has regenerated and committed; the migration goes up, back and up |
+| **C** | The merge of T6 stage B, which follows that of T5, after the owner's first sitting | Run 8, of T6 stage B | The comparison; `make app-refresh`; `make e2e` | The pages on the migrated stack, with the reconciliation and the accessibility checks |
+| **D** | The closing commit, after the fixes | Run 8, when the closing commit differs from it only under `docs/`; otherwise the last run of the fix round, or one run of the coordinator | The comparison; `make e2e`; `npm run build`; `actionlint`; the secret scan of the whole history; contracts, migration and codebase map current | What G2 asks for, on one commit |
 
 A gate that fails stops the tasks that wait for it. The failure goes back to the task that owns the failing path,
-as one fix round; the gate runs again on the new merge.
+as one fix round; the evidence is made again on the new merge. If the trees of a gate differ outside `docs/` from
+the run that was meant to count, the coordinator runs `make check` itself and says so in the gate table.
 
-**The owner's first window, after gate B.** One sitting:
+**What needs the migrated, running stack, and so waits for the first sitting.**
+
+| Work | Needs it | Why |
+| --- | --- | --- |
+| T5, all of it | No | Component tests read recorded answers; its two end-to-end specs are written and not run by T5 |
+| T6 stage B: reconciliation, breaks, the resource spec, its runs of `make check` and `make test` | No | The API tests create and migrate databases of their own on the running PostgreSQL, as every `make check` does; the specs are not run by T6 |
+| The short trial and the full run of the benchmark | **Yes** | They run in the container, on the image built from the phase's code, as the benchmark of Phase 06 did; `make up` builds that image |
+| `make app-refresh` and `make e2e` at gate C, and everything after it | **Yes** | `make app-refresh` refuses to start code whose schema the database does not have |
+
+**The owner's first sitting, after the benchmark script of T6 is merged and before gate C.** One sitting:
 
 1. A backup of the shared development database, validated by a restore into a database of its own, as before the
    migrations of Phase 06.
 2. The approval of one edit of `compose.yaml` by the coordinator: seven lines of the new settings in the
-   environment that four services share, and the key's line under the `api` service alone. The key's line passes a
-   value of the environment and has no default.
-3. `make up`, which rebuilds the stack and applies the one migration. `make db-report` before and after shows the
-   schema version and that the datasets and events are the same.
-
-**The owner's second window, after gate C.** One sitting:
-
-1. `make app-stop`; the benchmark's short trial, then its full run, in the owner's terminal
+   environment that four services share, and the key's line under the `api` service alone. The key's line passes
+   the value of the environment through and has no default.
+3. `make db-report`; `make up`, which rebuilds the stack and applies the one migration; `make db-report` again. The
+   two reports show the schema version before and after, and that the datasets and events are the same.
+4. `make app-stop`; **the short trial of the benchmark,** in the owner's terminal, on one small log
    ([budgets](budgets.md), section 5); `make app-refresh`.
+
+A trial that fails is what the trial is for: the script goes back to T6, which corrects it before its last run,
+and the second sitting then begins with the short trial again.
+
+**The owner's second sitting, after gate C.** One sitting:
+
+1. `make app-stop`; the full run of the benchmark, in the owner's terminal, on the commit that passed gate C;
+   `make app-refresh`. The short trial comes first only if the script changed since the first sitting.
 2. One start of the stack with `PULSE_RESOURCE_NAMES=pseudonymised` and a key, set by the owner in their own
    environment file, then `make e2e` by the coordinator, then the stack back as it was. The whole suite runs: the
    resource spec reads which mode the deployment is in and asserts that mode, and no other spec of this phase
-   asserts a resource by a literal name (T5).
+   asserts a resource by a literal name (T5). No agent reads that file or sees the key.
 
-**One more prompt of the existing settings:** the codebase map update at the closing. No permission, sandbox or
-framework setting changes, at no point of the phase, and no volume is removed.
+**Nothing else asks the owner before G2** but the closing: the codebase map update, and the overview in
+`CLAUDE.md` only with the owner's approval. No permission, sandbox or framework setting changes, at no point of the
+phase, and no volume is removed.
 
 ## 7. The final review, and G2
 
@@ -246,15 +332,19 @@ not run, the departures from this plan, and the open risks.
 | --- | --- | --- |
 | The G0 brief and its gate: one design gate instead of two | A decision of substance is taken on one reading | The thirteen decisions on one page, each with its alternative where there is one; the independent review of the package |
 | A review of every task that changes product code | A defect is found at the end, on a diff of seven tasks, and its fix is larger | The coordinator reads each product diff at its merge; one review of the whole branch; one fix round |
-| A gate of the coordinator after every merge | A failure of two tasks together appears at a gate where up to four tasks are merged, and has to be traced back | Each API task's own `make check` on its delivered commit; the merge order; `git merge-tree` before each merge |
+| A gate of the coordinator after every merge | A failure of two tasks together appears at a gate where up to four tasks are merged, and has to be traced back | The merge order; `git merge-tree` before each merge; the run for a gate is made on the merged tree by its last task |
+| A `make check` that the coordinator starts itself at each gate | A gate rests on a run that a worker made and reported | The coordinator reads the result lines in the worker's transcript, compares the two trees and records the commit and the counts; it runs the gate itself whenever the trees differ outside `docs/` |
+| A passing run of its own for every API task | T2 hands over its web part and its regenerated contracts without a second run; a fault there shows at gate A | T2's API part passed every step before the contracts step; its web part has the targeted tests, lint and type check of the web package; gate A's run is on the merged tree |
 | Three authors for fixtures, hand verdicts and reference | The expectations and the reference can share one misreading | Two authors and the script as a third reading; the disagreement rule of section 1 |
 | Tasks no larger than a day's session | T4 and T5 can outlast a session's context | The two agreed places to split |
 | A second migration for a correction | A fault in the tables found after gate B costs an owner decision | The data model is in the package; T4 tests every constraint; the rehearsal is before `make up` |
-| Deliberate breaks at every level (25 in Phase 06) | A test that would not catch its defect stays unnoticed | Six breaks: four in the engine and the API, two in the pages |
-| Trial runs of the benchmark across days | A fault of the script costs the one window | The script's own integration test; a short trial at the start of the window |
+| Deliberate breaks at every level, one run each (25 in Phase 06) | A test that would not catch its defect stays unnoticed; two breaks in one run could hide each other | Six breaks. Four in the engine and the API in two runs of `make test`: three that share no code and no test (the network engine, the SLA engine, the labels) in one run, each caught by a named test of its own part, and the second break of the network engine in the other. Two in the pages, by `make test-web` |
+| Trial runs of the benchmark, with their corrections, in a session of their own before the measured run | A fault of the script costs the full run | The script and its integration test are handed over first and make one run of `make check`; the short trial is in the owner's first sitting; the full run is in the second, and begins with the trial again only if the script changed |
 | A browser test of every state | States that only a small limit shows are checked in components only | The list of what was not reached, in the acceptance report |
 
-**Asked for by the approved strategy and not reached:** targeted tests in the workers, for API code (section 5).
+**Targeted tests, as the owner worded them at approval:** wherever supported. That is the web package and the
+fixtures. For API code the authorized commands are whole suites, and section 5 keeps their runs to eight: seven of
+`make check` and one of `make test`, beside the two runs of `make test` for the deliberate breaks.
 
 **Kept from Phase 06.**
 
@@ -271,7 +361,7 @@ not run, the departures from this plan, and the open risks.
 
 ## 9. Stop for the owner
 
-Besides the two windows and G2: a material benchmark result ([budgets](budgets.md), section 4); a disagreement that
+Besides the two sittings and G2: a material benchmark result ([budgets](budgets.md), section 4); a disagreement that
 the record's text does not settle; a new dependency; a change to an existing table, path, schema member or accepted
 record; a second migration; a new exemption of the secret scan; a permission, sandbox or framework change; a gate
 that cannot be passed without weakening a test; work that belongs to Phase 08, 09 or 10. Routine operations do not

@@ -1,8 +1,9 @@
 # Phase 07: task specifications
 
 One file per task of the [plan](../plan.md), section 1, in the framework's
-[template](../../templates/task-spec.md). They bind once the owner has approved the
-[design package](../design-package.md). The rules below hold for every task; a spec only adds to them.
+[template](../../templates/task-spec.md). The owner approved them with the
+[design package](../design-package.md) at the design gate on 2026-12-29 ([record](../g1-decision.md)), which binds
+every task, its seven guardrails included. The rules below hold for every task; a spec only adds to them.
 
 | Task | Spec |
 | --- | --- |
@@ -31,14 +32,23 @@ One file per task of the [plan](../plan.md), section 1, in the framework's
    disagreement is settled.
 7. **Data.** Only `datasets/synthetic/` and generated logs. No resource name, activity name, case ID, attribute
    value or other value of a log or a rule in an error, a failure text, a log line or a metric.
-8. **Tests.** Run what your spec names under "Tests you run", and nothing else. In your sandbox the project's
-   Python cannot be executed, so no command that goes through `uv run` starts: not `make lint`, `make typecheck`,
-   `make test-unit` or `make contracts`, and no `pytest` on a file. That is the setting as it stands, not a fault
-   to work around. Web tests run in the sandbox. A task that changes API code runs the whole `make check` before
-   its handoff, as a command of its own, **in a turn that the coordinator gives:** only one can run at a time, and
-   it takes more than 20 minutes. `make e2e` is the coordinator's. A test that did not run is reported as not run,
-   with the reason. If a test fails that you did not touch, keep the whole output and report its name (TB-28); do
-   not run it again to make it pass.
+8. **Tests** (the owner, design gate: targeted tests wherever supported; for API work the existing authorized
+   commands; no setting changes). Run what your spec names under "Tests you run", and nothing else.
+   - Web tests, and the lint and the type check of the web package, run in your sandbox: use them as often as you
+     need.
+   - In your sandbox the project's Python cannot be executed, so no command that goes through `uv run` starts: not
+     `make lint`, `make typecheck`, `make test-unit` or `make contracts`, and no `pytest` on a file. That is the
+     setting as it stands, not a fault to work around.
+   - For API code the commands are `make check` and `make test`, each as a command of its own, **only the runs
+     that your spec names, in a turn that the coordinator gives:** one can run at a time, and it takes more than
+     20 minutes. Do not make a run that your spec does not name: a complete gate is not repeated on a tree that the
+     next gate covers (plan, section 5).
+   - **When your run counts for a gate,** wait until the coordinator has merged the head of the phase branch into
+     your branch, make the run on that commit, and put its result lines and the commit into your handoff as they
+     were printed. You do not merge.
+   - `make e2e`, `make app-refresh` and `make migration-rehearsal` are the coordinator's.
+   - A test that did not run is reported as not run, with the reason. If a test fails that you did not touch, keep
+     the whole output and report its name (TB-28); do not run it again to make it pass.
 9. **The stack.** `make app-refresh`, `make app-stop` and `make db-report` need no approval. Everything else that
    starts, migrates or stops the stack is the owner's or the coordinator's. No volume is ever removed.
 10. **Worktrees.** Start in the worktree that the coordinator names, on a new branch from the head of the phase
@@ -46,8 +56,8 @@ One file per task of the [plan](../plan.md), section 1, in the framework's
 11. **Commits.** `git add` and `git commit` alone, the message in quoted `-m` arguments. No push, no merge, no
     rebase and no other rewriting.
 12. **Protected files.** No task edits `compose.yaml`, the `Makefile`, `infrastructure/docker/`, `scripts/stack/`,
-    `.claude/` or `CLAUDE.md`. The eight lines of `compose.yaml` are the coordinator's, at gate B: seven in the
-    shared environment, and the key's line under the `api` service alone.
+    `.claude/` or `CLAUDE.md`. The eight lines of `compose.yaml` are the coordinator's, in the owner's first
+    sitting: seven in the shared environment, and the key's line under the `api` service alone, without a default.
 13. **Secrets.** `PULSE_RESOURCE_PSEUDONYM_KEY` is a secret. Tests use a made-up key of their own, **put together
     when the test runs** from short parts (a word repeated, a counter), never written out as one literal of 32 or
     more characters: such a literal can stop the secret scan, and a new exemption of the scan is a stop for the
@@ -57,6 +67,20 @@ One file per task of the [plan](../plan.md), section 1, in the framework's
     sentences of that page, and name in the handoff every test that reads one.
 15. **Route.** The coordinator runs `scripts/agent_routing.py` on your spec when the task starts and records the
     result in it. Until then the section "Route" is empty on purpose.
+16. **The owner's guardrails bind every task** ([record](../g1-decision.md)). In short: a count of a resource is
+    never presented as productivity, utilisation or individual performance; a return never as rework or
+    inefficiency; a figure that depends on an unrecorded order keeps its bounds or its separate count; a case of
+    unknown SLA applicability is in no denominator and is reported on its own; pseudonyms are never called
+    anonymous; the key is never logged, committed or written into a fixture, a recorded answer, a report or a
+    benchmark's output; demonstration data stay synthetic. A code comment, a test name, a commit message and a
+    handoff follow the same words as a page. **Two lines of every handoff** follow from it:
+    - **AC-21:** a search of the files that you changed for "anonymous", "anonymised", "anonymized" and
+      "anonymisation". Quote each hit; each has to be a statement of what the feature is not. Without a hit the
+      line says "none".
+    - **AC-23:** every data file that you added, with its path and how it was made: written by hand, generated by
+      the committed generator, or an answer of the API about a committed synthetic file. A log or a fixture lies
+      under `datasets/synthetic/`; a recorded answer in the folder of recorded answers; no data file lies anywhere
+      else. Without one the line says "none".
 
 ## The fixed interface of the engines
 

@@ -11,7 +11,7 @@ Critical: no
 
 ## Base
 - Branch: phase-07/organizational-sla-intelligence
-- Commit: the head your worktree starts from, after gate B and the owner's first window. Record it with `git rev-parse HEAD`.
+- Commit: the commit that passed gate B. Record it with `git rev-parse HEAD`. You do not wait for the owner's first sitting: nothing of this task needs the migrated, running stack. Your two end-to-end specs are written here and first run by the coordinator at gate C.
 
 ## Context sources
 Governed by: ADR-0047, ADR-0048, ADR-0049, ADR-0026 (keyboard and non-graph rules), ADR-0007, ADR-0016.
@@ -37,29 +37,36 @@ Anything under `apps/api/`, `packages/contracts/`, the recorded answers, the com
 
 ## Constraints
 - **The words are the contract.** Every sentence of the interface specification, section 3, stands in the library file and is asserted. The sentences on handovers, on returns, on what a verdict says and on how time is counted are shown always, also with zero counts.
-- **Every figure of a result is a link to cases or events,** in one of the two ways that the table of the data model names: a list of that length, or the cases whose own counts add up to it, with the sentence that says so and the extra column. Only the sums, differences and bounds that the specification lists are text. No number is computed in the page but those.
+- **Every figure of a result is a link to cases or events,** in one of the two ways that the table of the data model names: a list of that length, or the cases whose own counts add up to it, with the sentence that says so and the extra column. **One exception: the steps of one resource.** That figure opens the cases of the resource, whose rows do not add up to it; above that list stands, always, the sentence of the specification that the list does not show how many of a case's steps are the resource's and that the events of a case show them. Only the sums, differences and bounds that the specification lists are text. No number is computed in the page but those; of them the page adds up one itself, the cases with a step that names a resource, from the three return classes.
 - **A resource is its label, as sent.** No page sorts by it, shortens it, transforms it or puts it into an address; a resource in an address is its number. The notice of pseudonyms is T2's component.
 - **No end-to-end spec asserts a resource by a literal name.** The whole suite also runs against a pseudonymised deployment. A spec takes every resource label that it expects from an answer of the API in the same run, or reads the presentation operation first and expects the labels of that mode. Counts, records, case IDs and activity names are literals.
-- **Least numbers:** where the result has pairs whose order is not recorded, the sentence of the specification stands at every figure of handovers of a pair or of a resource.
+- **No handover figure without its uncertainty** (owner, design gate). Where the result has pairs whose order is not recorded: the two bounds on the analysis page, "at least" in the line on the dataset page, and the sentence on least numbers at every other figure of handovers, the list of cases and the page of such a case included. "May return" is always counted apart from "returns".
+- **Workload is not merit** (owner, design gate; AC-20). The sentence that the counts are not a measure of productivity, utilisation or individual performance stands under every table of resources and on the page of one resource. A table ordered by a count says, in the sentence of the specification, that it is ordered by that count and by nothing else; no column is a rank, no row carries a position, and the first and the last row look like every other. On the pages of the analysis the words "productivity", "utilisation", "utilization", "performance", "efficiency", "best", "worst" and "top" are used about a resource nowhere else: not in a sentence, a heading, a column name, a label, a link or an accessible name.
+- **A return is not rework** (owner, design gate; AC-20). The paragraph that a return is a recorded sequence and by itself neither rework nor inefficiency stands wherever a return is counted or named. "Rework", "inefficient", "bounce" and "ping-pong" are used for a return nowhere else, in a route, a component name or a test name either.
+- **Never "anonymous"** (AC-21): as in T2, for your pages and code.
 - **The four groups of an evaluation** are kept apart on the page as the specification writes them; the cases whose applicability is not recorded are in no other number and in no denominator.
 - **The matrix** is one table with headers on both sides, only for a result of at most 12 resources, and never cut.
 - **No drawing, no chart, no colour for a verdict, no breach beside a resource.**
 - Tables in `ScrollTable`; lists with `usePaged`, `PagedFooter` and `ListFailure`; existing tokens only; tabular right-aligned figures; sentence case; no emoji.
-- Component tests read the recorded answers of T4 and nothing made up. A field that is missing from the contract goes back to the coordinator; you change no contract.
+- Component tests read the recorded answers of T4 and nothing made up. The one answer that a test sets itself is that of the presentation operation, which has two values by contract ("Acceptance evidence"). A field that is missing from the contract goes back to the coordinator; you change no contract.
 - Every state of the specification's section 4 has a sentence and a test.
 - The end-to-end specs import the committed logs and fixtures, request the work, and reconcile each page with its lists (AC-7). They delete what they imported, and they do not delete a rule that another spec may be using.
 
 ## Acceptance evidence
 - AC-15: every sentence of section 3, in component tests on recorded answers, and in the two specs on `itsm-tiny`, on the committed ITSM log and on one fixture with steps at one instant.
-- AC-7, the pages: every figure of every page opens its list, and equals its length or the sum of its rows.
+- **AC-20:** one component test renders each page of the analysis (the analysis, one resource, the handovers, the cases, one case) from the recorded answers and searches its text and its accessible names: none of the words that AC-20 lists outside the two sentences that say what the counts and a return are not; those two sentences present; the two sentences on the order of a table present. It renders each page twice: as recorded, and with the notice (the next line).
+- **The pseudonymised mode in a component test.** The recorded answers exist in one mode: they are taken with the setting `recorded`, so their labels are names (AC-22 (d)). A component test of the other mode uses **the same recorded answers and switches only the answer of the presentation operation** to `pseudonymised`, a value that the contract fixes; that is not made-up data, and nothing else is changed or invented. Such a test asserts the notice with its three sentences, the sentences of the page and the absent words. **It never asserts a code,** and it does not claim that a page shows codes: that is proved by the end-to-end run of the owner's second sitting and by T2's walk (AC-3).
+- AC-21: a search of your files for the words of anonymity, shown in the handoff.
+- AC-15, the uncertainty: a component test on a recorded answer with pairs whose order is not recorded shows the bounds, "at least" on the dataset line, and the sentence on least numbers on each page that the specification names.
+- AC-7, the pages: every figure of every page opens its list, and equals its length or the sum of its rows. The steps of one resource open its cases: the list has the length of the resource's cases, and a component test asserts the sentence above it.
 - AC-3, the specs: a search of the two specs finds no resource name of any committed log or fixture as a literal, and the handoff shows the search and its result.
 - AC-16: axe (WCAG 2.2 A and AA) on every page and state reached, at 1440, 390 and 320 CSS pixels; the whole path by keyboard; no sideways scroll at 320.
 - The states of section 4, each with its test; the ones that no test could reach are listed.
 - The handoff names every existing end-to-end spec and component test that reads a sentence of the dataset page.
-- The states and sentences that only a pseudonymised deployment shows are covered by component tests on the notice and on labels that are codes.
+- The states and sentences that only a pseudonymised deployment shows are covered by component tests on the notice, with the answer of the presentation operation switched as above, and on the sentence for a mode that cannot be read. No component test of yours renders a code.
 
 ## Tests you run
-- `make test-web`, and the lint and the type check of the web package, as often as you need.
+- **Targeted, in your sandbox, as often as you need:** `make test-web`, and the lint and the type check of the web package. This task changes no API code, so it makes no run of `make check` and none of `make test`: the run that counts for gate C is T6's, on the tree that holds your merge.
 - Not `make e2e`: the coordinator runs it at gate C, with your two specs. Write them so that their first run is not their first reading: each step names the sentence it expects.
 
 ## Deliverable

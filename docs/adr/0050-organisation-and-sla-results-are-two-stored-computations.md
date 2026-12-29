@@ -2,6 +2,8 @@
 
 - Status: Proposed (design gate of Phase 07)
 - Date: 2026-12-29
+- Approved by the owner at the design gate (2026-12-29) as the basis of Phase 07
+  ([record](../engineering/ai-engineering/phase-07/g1-decision.md)). It stays *Proposed* until the phase is accepted.
 
 ## Context
 

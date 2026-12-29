@@ -2,6 +2,10 @@
 
 - Status: Proposed (design gate of Phase 07)
 - Date: 2026-12-29
+- Approved by the owner at the design gate (2026-12-29) as the basis of Phase 07, with three guardrails that this
+  text carries: pseudonymisation is told apart from anonymisation, the key is protected, and the data of the public
+  demonstration stay synthetic ([record](../engineering/ai-engineering/phase-07/g1-decision.md)). It stays
+  *Proposed* until the phase is accepted.
 
 ## Context
 
@@ -29,9 +33,11 @@ Three things can go wrong with a pseudonym, and each shaped the decision:
 **label** that is sent. It is platform code and imports no module. Every schema of every module that sends a
 resource calls it where the schema is built from a row. No other code decides how a resource is shown.
 
-The function needs the dataset. The rows behind three of the five existing operations carry none (they are
-addressed by a model or by a result), so their handlers read the dataset's ID once more per request. They do so
-only when the setting is `pseudonymised`, so the default costs nothing.
+The function needs the dataset. Of the five existing operations only the events of a dataset carry it. The rows
+behind the other four carry none, because they are addressed by a model or by a result: the events of an activity
+and the pairs of a transition in `discovery`, the executions of an activity and the pairs of a transition in
+`analytics`. Their handlers read the dataset's ID once more per request. They do so only when the setting is
+`pseudonymised`, so the default costs nothing.
 
 ### The setting
 
@@ -47,15 +53,26 @@ only when the setting is `pseudonymised`, so the default costs nothing.
 - With `pseudonymised`, the API refuses to start unless `PULSE_RESOURCE_PSEUDONYM_KEY` has at least 32 characters.
   The error names the variable and never a value. The key is a secret: it is never logged, never sent and never
   stored in the database.
+- **The key is never committed** (owner, design gate). The example environment file holds the variable's name with
+  an empty value. The line of `compose.yaml` passes the value of the environment through and has no default. No
+  fixture, recorded answer, report or benchmark output holds a key, real or made up; a test builds its own when it
+  runs. A test captures the log while the API starts and while it answers a pseudonymised request, and finds no
+  key in it.
 - **Only the API process reads the key.** The check stands where the API application is created, not in the
   settings that every process loads: the worker, the scheduler and the migration never present a resource, start
   without the key, and are not given it. In `compose.yaml` the key's line belongs to the `api` service alone, not
   to the shared environment of the four services.
 - `GET /api/v1/presentation` answers which value is in force. Every page that shows a resource reads it and, for
   `pseudonymised`, says: "Resource names are replaced by pseudonyms in this deployment. A pseudonym is the same on
-  every page of one dataset. Other fields of a log can still hold names."
-- Which value the public demo runs with is decided with its deployment, in Phase 10. Its data are synthetic team
-  names either way.
+  every page of one dataset. Pseudonyms are not anonymity: other fields of a log can still hold names, and a
+  resource can still be recognised by what it did."
+- **This is pseudonymisation and never anonymisation** (owner, design gate). The words "anonymous", "anonymised"
+  and "anonymisation" are used for this feature nowhere, in no page, comment, message or document, except to say
+  what it is not.
+- Which value the public demo runs with is decided with its deployment, in Phase 10. **Whichever it is, the data
+  of the public demonstration stay synthetic** (owner, design gate; ADR-0013): the demo holds the committed
+  synthetic scenarios, whose resources are invented team names, and nothing else. Pseudonymisation is no ground
+  for putting other data into it.
 
 ### The code
 

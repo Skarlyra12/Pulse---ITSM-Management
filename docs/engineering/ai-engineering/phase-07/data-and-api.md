@@ -1,6 +1,7 @@
 # Phase 07: data model and API contracts
 
-- Status: **Proposed**, part of the [design package](design-package.md).
+- Status: **Approved at the design gate** (owner, 2026-12-29, [record](g1-decision.md)), part of the
+  [design package](design-package.md).
 - The rules behind every column: [ADR-0047](../../../adr/0047-organisational-measures-over-steps-and-recorded-places.md),
   [ADR-0048](../../../adr/0048-resource-names-pseudonymised-by-the-api.md),
   [ADR-0049](../../../adr/0049-sla-rules-are-declared-documents-and-breaches-are-derived.md) and
@@ -176,8 +177,8 @@ Everything but a rule hangs from the dataset by `ON DELETE CASCADE`.
   approval): up, back and up on a database of its own.
 - `test_migrations.py` checks the head, drift and a full downgrade and upgrade; T4 adds an upgrade from the previous
   head with data in it, and tests every check constraint and trigger directly, because the drift check sees neither.
-- The shared development database gets it when the owner runs `make up` after gate B, after a backup
-  ([plan](plan.md), section 6). Going back to older code needs the downgrade first (ADR-0011).
+- The shared development database gets it when the owner runs `make up` in their first sitting, after gate B and
+  after a backup ([plan](plan.md), section 6). Going back to older code needs the downgrade first (ADR-0011).
 
 ## 2. What Event Log Management gains
 
@@ -276,6 +277,12 @@ number opens. There are two kinds, and the page says which:
 - **A count of cases, of handovers or of resources** opens a list of that length.
 - **A count of steps, of events or of neighbouring pairs** opens the cases that hold them. Each row shows the case's
   own count, the number is the sum over the rows, and the number of rows is a stored count too.
+- **One exception: the steps of one resource.** They open the cases of that resource, a list as long as the
+  resource's stored count of cases. A row holds the steps of the case, not this resource's share of them, so the
+  rows do not add up to the figure. The page says so above that list, and the events of a case show the share.
+  Storing it would need a row per case and resource, which ADR-0050 leaves out. What stands in its place as proof:
+  the steps of all resources add up to `attributed_steps`, on `itsm-tiny` and the fixtures the steps of each
+  resource are the hand-written number, and the reconciliation counts them again in the events of its cases (AC-7).
 
 | Page | Shown | Member | List |
 | --- | --- | --- | --- |
@@ -288,7 +295,7 @@ number opens. There are two kinds, and the page says which:
 | Analysis | The four classes of neighbouring pairs, each with its cases | `neighbouring`: for each class `pairs` and `cases` | `cases?pair_class=`: `cases` rows, each with its count of the class; `pairs` is their sum. For handovers also the list of pairs, whose handovers add up to the same number |
 | Analysis | Cases that return, may return, do not; cases whose steps name no resource | `returns` | `cases?returns=` |
 | Analysis, resources | Per resource: its cases | `OrganizationResource.cases` | `cases?resource=` |
-| Analysis, resources | Per resource: its steps | `steps` | `cases?resource=`, the same list. A row does not hold how many of the case's steps are this resource's; the case's events show them |
+| Analysis, resources | Per resource: its steps | `steps` | **The exception above.** `cases?resource=`, the same list as for its cases, of the length of `OrganizationResource.cases`. A row does not hold how many of the case's steps are this resource's; the page says so, and the case's events show them |
 | Analysis, resources | Per resource: handovers it gives and receives | `handovers_out`, `handovers_in` | `handovers?from=`; `handovers?to=` |
 | Analysis, resources | Per resource: cases that return to it, and that may | `cases_returned_to`, `cases_may_return_to` | `cases?returned_to=`; `cases?may_return_to=` |
 | Analysis, pairs and matrix | Per pair: handovers each way; common cases | `handovers_ab`, `handovers_ba`, `cases` | `handovers?from=&to=`; `cases?resource=&with=` |
@@ -303,9 +310,17 @@ number opens. There are two kinds, and the page says which:
 | Evaluation, cases | Per case: verdict, start, end or last record, elapsed time | `SlaCase` | The case's events |
 | Job | Attempts, timings | `OrganizationJob` | |
 
-**Text and not a link,** because each is a sum, a difference or a bound of numbers that open their own lists: the
-cases with a completed activity; all neighbouring pairs together; the two bounds of the handovers; the decided
-cases; the two ends of the compliance range.
+**Text and not a link,** because each is a sum, a difference or a bound of numbers that open their own lists:
+
+- the cases with a completed activity (`cases_with_steps`): the cases less those without one;
+- **all events of the dataset** (`events`), in "What was counted": the steps plus the events that are not steps,
+  each of which opens its cases;
+- **the cases with a step that names a resource,** in "Returns": no member of its own, the sum of the three return
+  classes `returning`, `order_not_recorded` and `none`, each of which opens its list. It equals `cases_with_steps`
+  less `cases_without_resource`. It is the one number of this list that the page adds up itself; every other is
+  sent;
+- all neighbouring pairs together; the two bounds of the handovers;
+- the decided cases; the two ends of the compliance range.
 
 - **Paging** is by cursor, scoped to the list and all its parameters (`pulse.pagination`), with the range and
   surrogate checks of the conformance lists. Resources, cases and handovers return 100 rows by default and at most
@@ -371,8 +386,10 @@ every state-changing operation covers them. Every `GET` is served.
 - **Only the API needs the key** (ADR-0048). The check that refuses to start without it stands where the API
   application is created, so the worker, the scheduler and the migration load their settings without it.
 - A worker adds a setting to `config.py` and `.env.example`. The eight lines of `compose.yaml` are added once, by
-  the coordinator with the owner's approval, at gate B: seven in the environment that four services share, and the
-  key's line under the `api` service alone. Until then the containers run with the defaults.
+  the coordinator with the owner's approval, in the owner's first sitting: seven in the environment that four
+  services share, and the key's line under the `api` service alone. The key's line passes the value of the
+  environment through and has no default, so no key stands in a committed file. Until then the containers run with
+  the defaults.
 
 ## 6. Updating the generated contracts
 
@@ -383,10 +400,18 @@ every state-changing operation covers them. Every `GET` is served.
    removed line. A removed or changed existing member stops the task.
 3. **They are regenerated by `make check`,** in its contracts step, and by nothing else that a worker can run:
    `make contracts` goes through `uv run` and cannot start in the sandbox (decision D13), and `make test` does not
-   regenerate them. So a task that changes a response model runs `make check` before its handoff, in its turn; the
-   run stops at the contracts step with the regenerated files in the tree; the worker commits them on their own and
-   runs `make check` again, and that run has to pass.
+   regenerate them. So a task that changes a response model runs `make check` in its turn; the run stops at the
+   contracts step by design, with the regenerated files in the tree, and the worker commits them on their own.
+   The step is reached only when every test before it has passed. T2 makes no further run: its web part follows
+   with targeted tests, and the run that counts for gate A covers the whole ([plan](plan.md), section 5).
 4. **Tests of displayed fields read real API responses:** the integration tests of T4 compare each named answer
    with a committed file under a new folder for this phase beside `apps/web/src/test/conformance/`, with what
-   changes from run to run replaced by fixed values, and write a differing answer to a folder under `dist/`. The
-   component tests of T5 read these files and nothing made up.
+   changes from run to run replaced by fixed values, and write a differing or a missing answer to a folder under
+   `dist/`. A test whose file is missing fails; it never passes on nothing. The component tests of T5 read these
+   files and nothing made up.
+5. **So T4 needs three runs, in this order.** First a run that yields the answers: the committed files do not
+   exist yet, so the comparing tests fail by design and write each answer; `make test` is enough for it, since
+   `make check` would stop at the same tests and not reach its contracts step. T4 reads each answer against T1's
+   expectations, copies it into the folder and commits. Then `make check`, which now passes its tests and stops at
+   the contracts step; T4 commits the two regenerated files. Then `make check` once more, which has to end 0 and
+   counts for gate B. They are runs 4, 5 and 6 of the [plan](plan.md), section 5.

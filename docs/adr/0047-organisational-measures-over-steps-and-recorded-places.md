@@ -2,6 +2,9 @@
 
 - Status: Proposed (design gate of Phase 07)
 - Date: 2026-12-29
+- Approved by the owner at the design gate (2026-12-29) as the basis of Phase 07, with guardrails that this text
+  carries under "Workload", "Return" and "What is not claimed"
+  ([record](../engineering/ai-engineering/phase-07/g1-decision.md)). It stays *Proposed* until the phase is accepted.
 
 ## Context
 
@@ -107,6 +110,10 @@ Database Team with Network Ops in 1.
 For each resource: its steps, and the cases in which it has a step. Its share is its steps over all attributed
 steps, sent as two whole numbers. Nothing is counted per period and nothing per activity.
 
+**These counts are not a measure of productivity, of utilisation or of individual performance** (owner, design
+gate), and nothing presents them as one. A list of resources may be ordered by a count; it then says that it is
+ordered by that count and by nothing else. No result ranks resources, and no page uses a word of merit for one.
+
 ### Return
 
 A case **returns** to a resource R when it has a step by R, at a later instant a step by another recorded resource,
@@ -117,6 +124,8 @@ instant not before the first R's and not after the last R's.
 - For one resource these are statements about every order: a case returns to R exactly when every admissible order
   holds R, then another recorded resource, then R; it may return exactly when some order does and another does not.
 - A step without a resource between two steps of R is no return: nothing says that the case left R.
+- **A return is a recorded sequence of steps, and by itself neither rework nor inefficiency** (owner, design gate).
+  The roadmap calls the analysis "ping-pong"; no result and no page calls a return that, nor rework, nor a bounce.
 - Each case with an attributed step has one class: `returns` when it returns to at least one resource,
   `order_not_recorded` when it only may return, `none` otherwise. A case with steps and no attributed step is
   `no_resource`; a case without a step is counted beside them and has no class.
@@ -159,8 +168,12 @@ handovers of a pair, or of a resource as giver or as receiver, opens those hando
 - A handover is two neighbouring steps of a case that different resources recorded. It is not proof that work was
   passed from one to the other.
 - Work done in parallel produces handovers and returns: the steps of two teams alternate in time.
+- A return does not by itself mean rework, and it does not mean inefficiency.
 - Working together does not say that two resources worked at the same time, or with each other.
-- Workload counts recorded steps. It does not measure effort, time spent, capacity or the quality of work.
+- Workload counts recorded steps and cases. It is not productivity, utilisation or individual performance, and it
+  does not measure effort, time spent, capacity or the quality of work.
+- The uncertainty stays in every figure: a count of handovers is shown with its bounds or as a least number
+  wherever the order of some pairs is not recorded, and "may return" is counted apart from "returns".
 - No measure names a cause, and none judges a person. A resource can be a person, a team or a system.
 
 ## Alternatives considered

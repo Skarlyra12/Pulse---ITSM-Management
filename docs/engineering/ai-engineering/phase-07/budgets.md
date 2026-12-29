@@ -1,6 +1,7 @@
-# Phase 07: limits, targets and the benchmark window
+# Phase 07: limits, targets and the benchmark
 
-- Status: **Proposed**, part of the [design package](design-package.md). Every value is an initial value.
+- Status: **Approved at the design gate** (owner, 2026-12-29, [record](g1-decision.md)), part of the
+  [design package](design-package.md). Every value is an initial value.
 - Decisions behind the values: [ADR-0049](../../../adr/0049-sla-rules-are-declared-documents-and-breaches-are-derived.md)
   and [ADR-0050](../../../adr/0050-organisation-and-sla-results-are-two-stored-computations.md), both proposed.
 - Evidence: the [measurements](evidence/p07-measurements.txt) and the [timed pass](evidence/p07-replicated.txt) of
@@ -101,13 +102,13 @@ own; median for time, the highest for memory and storage. Peak memory is read as
 | The same with one resource more, with one pair more, and with the pairs summed over the cases one above their bound | Refused at the first attempt, nothing stored; the time to the refusal is reported | | ≤ 1.0 GiB | none | | |
 | Names of resources and cases of 4,096 characters, with cases of more than 10 resources, 10,000 events | reported | | ≤ 1.0 GiB | reported | | ≤ 100 ms, and no answer above 1,048,576 bytes; the largest row is reported |
 
-Also in the window:
+Also in the full run:
 
 | Measure | Target | Origin |
 | --- | --- | --- |
 | Import of a rule at each limit of section 2, accepted and refused | ≤ 100 ms | Chosen. A rule is read in one pass over at most 16,384 bytes |
 | Another request to the API during such an import, the highest latency | ≤ 100 ms | Existing: the target that the import of a model missed (EX-2), unchanged and judged the same way |
-| The first page of the events list and of every list with a resource, with `PULSE_RESOURCE_NAMES=pseudonymised` | ≤ 100 ms; the difference to `recorded` is reported | Existing page target. A label is one HMAC-SHA-256 of a short text, and three existing operations read the dataset's ID once more |
+| The first page of the events list and of every list with a resource, with `PULSE_RESOURCE_NAMES=pseudonymised` | ≤ 100 ms; the difference to `recorded` is reported | Existing page target. A label is one HMAC-SHA-256 of a short text, and four of the five existing operations read the dataset's ID once more (all but the events of a dataset) |
 | One checksum for each log in its three runs | 1 | ADR-0012 |
 | Every narrowing of the two case lists, and the handovers that the most and the least frequent resource gives and receives: first and middle page, with its query plan | ≤ 100 ms for each first page; the middle pages are reported | Existing page target. Most of these read in key order with a filter and no index of their own (TB-31), so this is where a miss is most likely |
 
@@ -148,19 +149,28 @@ none of them is left without a rule.
 | **Material:** a derived time more than 10% over; a first page of a list or of a narrowing more than 10% over the existing 100 ms, in either mode of `PULSE_RESOURCE_NAMES`; peak memory above 1.0 GiB for any log; another request during an import above 100 ms; an answer above 1,048,576 bytes; a checksum that differs between runs; a refusal that stores a row; or a fix that would change a limit, a record or a table | **Stop.** The owner decides. For a narrowing without an index the choices are an index, which is a second migration, a narrowing that is not offered, or an exception with the target unchanged; the report gives the plan and the bytes that an index would cost |
 
 A benchmark is never made to pass by changing its log, its runs or its target. A missed target is written as
-missed. Nothing relies on a limit before the window has measured it.
+missed. Nothing relies on a limit before the full run has measured it.
 
-## 5. The one window
+## 5. The benchmark: a trial in the first sitting, the full run in the second
 
-- **Who.** T6 writes the script beside the existing ones in `scripts/`. The owner runs the prepared commands in a
-  terminal of their own: a short trial on one small log, then the full run. No make target, stack script or
-  permission is added.
-- **When.** After gate C, on the commit that the gate passed, with the four application services stopped
-  (`make app-stop`) and started again afterwards (`make app-refresh`).
-- **So that the window is not lost.** The script has an integration test that runs its smallest section against the
-  test database, so it has met a database before the owner starts it. Its output holds no line that the secret scan
-  reads as a secret: no `cache_key` and no key of any kind.
-- **Raw output** is committed with the report, as in Phase 06. The throwaway databases are dropped and listed.
+The owner asked at the design gate that the script is trialled before the final window, and that every action of
+the owner falls into the two sittings ([record](g1-decision.md); [plan](plan.md), section 6).
+
+- **Who.** T6 writes the script beside the existing ones in `scripts/`, with an integration test that runs its
+  smallest section against the test database, and **hands both over first,** before the rest of its stage B. The
+  owner runs the prepared commands in a terminal of their own. No make target, stack script or permission is added.
+- **The trial, in the owner's first sitting.** After `make up` has built the image and applied the migration:
+  `make app-stop`, the short trial on one small log, `make app-refresh`. It shows that every section of the script
+  runs in the container against a database. It measures no target.
+- **Between the sittings.** A trial that failed goes back to T6 and is corrected before T6's last run. The script
+  changes for nothing else after its handoff.
+- **The full run, in the owner's second sitting.** After gate C, on the commit that the gate passed, with the four
+  application services stopped and started again afterwards. It begins with the short trial only if the script
+  changed since the first sitting. The targets of section 3 are judged on this run alone.
+- **The key.** For the timings with `PULSE_RESOURCE_NAMES=pseudonymised` the script builds a key when it runs and
+  keeps it in memory. Its output holds no line that the secret scan reads as a secret: no key, no `cache_key`.
+- **Raw output** is committed with the report, as in Phase 06, after the secret scan has read it. The throwaway
+  databases are dropped and listed.
 
 ## 6. Not measured
 

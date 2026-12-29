@@ -1,7 +1,8 @@
 # Phase 07: interface specification
 
-- Status: **Proposed**, part of the [design package](design-package.md). After approval the interface task (T5) does
-  not stop for it again.
+- Status: **Approved at the design gate** (owner, 2026-12-29, [record](g1-decision.md)), with three of the owner's
+  guardrails written into the words of section 3: on workload, on returns, and on pseudonyms and anonymity. The
+  interface task (T5) does not stop for it again.
 - **No new direction.** The direction of the variant and conformance pages stands
   ([Phase 05](../phase-05/interface.md), section 1; [Phase 06](../phase-06/interface.md)): a light ledger, ruled
   rows, figures that line up, words and never colour alone, quiet chrome. No design tool was run for this document.
@@ -32,16 +33,19 @@
   cut to fit.
 - **The notice of pseudonyms.** Above the first table of every page that shows a resource, when
   `GET /api/v1/presentation` answers `pseudonymised`: "Resource names are replaced by pseudonyms in this deployment.
-  A pseudonym is the same on every page of one dataset. Other fields of a log can still hold names." The last
-  sentence is there so that the notice is not read as anonymity; the full list of what is not covered is in the
-  threat model. It also stands on the three existing pages with a resource column (T2). When the answer cannot be
-  read, the page says so and does not guess.
+  A pseudonym is the same on every page of one dataset. Pseudonyms are not anonymity: other fields of a log can
+  still hold names, and a resource can still be recognised by what it did." The last sentence is the owner's
+  guardrail in the words of the page; the full list of what is not covered is in the threat model. The notice also
+  stands on the three existing pages with a resource column (T2). When the answer cannot be read, the page says so
+  and does not guess. **"Anonymous", "anonymised" and "anonymisation" are used for this feature nowhere,** on no
+  page and in no comment or message, except to say what it is not, as the notice does.
 
 **The networks are tables.** The list of pairs and the matrix are the whole of both networks, and they are the
 accessible form. There is no drawing, so there is nothing that needs a non-graph alternative (decision D5).
 
 **Not done:** no drawing of a network, no colour per verdict, no icons beside labels, no cards, no chart of a
-workload, no ranking of resources by a verdict, no avatar, initial or any other stand-in for a person.
+workload, no ranking of resources by a verdict or by anything that reads as merit, no highlight of the first or the
+last row of a table, no avatar, initial or any other stand-in for a person.
 
 ## 2. Pages and navigation
 
@@ -69,8 +73,10 @@ flowchart LR
 After "Conformance":
 
 - **"Resources and handovers".** The stored analyses, each with its date and the line "5 resources, 110 handovers in
-  100 cases with a completed activity", or "No analysis yet". The button "Analyse resources". A dataset over the
-  event limit gets the API's refusal with the limit.
+  100 cases with a completed activity", or "No analysis yet". **When the result has pairs whose order is not
+  recorded, the line keeps the uncertainty:** "5 resources, at least 66 handovers in 100 cases with a completed
+  activity; the order of 133 neighbouring pairs is not recorded". The button "Analyse resources". A dataset over
+  the event limit gets the API's refusal with the limit.
 - **"Service levels".** The stored evaluations, each with the rule's name, its date and the line "3 met, 3 breached
   (0 without a recorded end), 0 open, 0 undetermined for an order, of 6 cases the rule applies to", or "No
   evaluation yet". When the log does not record for some cases whether the rule applies, the line goes on: "; for
@@ -83,23 +89,30 @@ After "Conformance":
 2. **What was counted,** the paragraph of section 3.
 3. **Neighbouring steps,** the paragraph of section 3 with the four classes and the two bounds.
 4. **Returns,** the paragraph of section 3.
-5. **Resources,** a table by steps, most first: Resource, Steps, Share of steps, Cases, Gives, Receives, Cases that
-   return to it, Cases that may return to it. The resource opens its page. "Steps" and "Cases" open the resource's
-   cases; "Gives" and "Receives" open the handovers from it and to it; the last two open those cases.
+5. **Resources,** a table: Resource, Steps, Share of steps, Cases, Gives, Receives, Cases that return to it, Cases
+   that may return to it. Its rows stand in the order of their number of steps, and the page says so and that the
+   order means nothing else (section 3). The resource opens its page. "Steps" and "Cases" open the resource's
+   cases, one list whose length is "Cases" and which says what it does not show of the steps (section 3); "Gives"
+   and "Receives" open the handovers from it and to it; the last two open those cases. Under the
+   table, always, the sentence on what the counts are not (section 3).
 6. **Handovers and common cases,** the matrix when it applies, then the list of pairs: Resource, Resource, From the
-   first to the second, From the second to the first, Cases with both. A number of handovers opens the handovers of
-   that pair and direction; "Cases with both" opens those cases. A link "Only pairs with a handover" narrows it.
+   first to the second, From the second to the first, Cases with both. Its rows stand in the order of their number
+   of handovers, and the page says so. A number of handovers opens the handovers of that pair and direction; "Cases
+   with both" opens those cases. A link "Only pairs with a handover" narrows it.
 
-When the result has pairs whose order is not recorded, the sentence on least numbers (section 3) stands under the
-resources table, under the list of pairs and the matrix, on the page of one resource and above every list of
-handovers.
+**No handover figure without its uncertainty.** When the result has pairs whose order is not recorded, the sentence
+on least numbers (section 3) stands under the resources table, under the list of pairs and the matrix, on the page
+of one resource, above the list of cases, on the page of one case that has such pairs, and above every list of
+handovers. The analysis page gives the two bounds, and the line on the dataset page says "at least".
 
 ### One resource
 
 Its label; "*s* steps (*share* of the *t* steps that name a resource) in *c* cases", the steps and the cases each
 a link to its cases; "gives *g* handovers and receives *h*", each a link to those handovers; "shares a case with
 *p* resources", a link to its pairs, which follow as the list above with this resource first; "*n* cases return to
-it" and "*m* may return to it: the order is not recorded", each a link to those cases.
+it" and "*m* may return to it: the order is not recorded", each a link to those cases. Under them, always, the
+sentence on what the counts are not and the second paragraph on returns (section 3). The page has no heading, no
+label and no position that compares this resource with another.
 
 ### Handovers
 
@@ -143,7 +156,9 @@ or the sentence why it cannot be deleted.
 3. **The verdicts,** the paragraph of section 3, every count of cases a link.
 4. **Compliance,** the two statements of section 3, or the sentence that there is none.
 5. **What a verdict says,** and **how time is counted** (section 3).
-6. Links to the cases by verdict, each with its number.
+6. Links to the cases by verdict and detail, each with its number. The cases undetermined for an order and the
+   cases undetermined for the attribute are two links with two numbers, and no line adds them (ADR-0049,
+   "Totals").
 
 The cases: Case, Verdict, Start, End, Elapsed. "Start" is "record 20, 2026-03-02 10:30:00"; "End" the same for the
 end, or "none recorded; last record 31" for a breach without an end, or empty. "Elapsed" is a duration beside the
@@ -197,8 +212,12 @@ order is not recorded:
 > steps is not recorded) and 99 do not.
 >
 > A case returns to a resource when it has a step by it, a later step by another resource, and a later step by the
-> first again. Nothing records that the case left the resource in between, and two resources that work on a case at
-> the same time look the same.
+> first again. A return is a recorded sequence of steps. By itself it is neither rework nor inefficiency: nothing
+> records that the case left the resource in between, and two resources that work on a case at the same time look
+> the same.
+
+The second paragraph stands wherever a return is counted or named: on the analysis page, on the page of one
+resource, above the list of cases narrowed by a return, and on the page of one case that returns or may return.
 
 When cases have steps and none names a resource: "*n* more cases have completed activities and none names a
 resource."
@@ -208,9 +227,28 @@ resource."
 | Where | Words |
 | --- | --- |
 | A share | "240 of 396 (60.6%)": two whole numbers, then a percentage with the rounding rule of the variant pages |
-| Under the resources table | "These are counts of recorded steps. They do not measure effort, time spent or the quality of work, and a resource can be a person, a team or a system." |
+| Above the resources table | "The rows are in the order of their number of steps. The order says nothing else about a resource." |
+| Under every table of resources, and on the page of one resource | "These are counts of recorded steps and cases. They are not a measure of productivity, utilisation or individual performance, nor of effort, time spent or the quality of work. A resource can be a person, a team or a system." |
+| Above the list of pairs | "The rows are in the order of their number of handovers. The order says nothing else about a pair." |
 | Under the list of pairs | "Cases with both counts the cases in which each resource has a step. It does not say that they worked at the same time or with each other." |
 | A step without a resource | "not recorded", in every table. Never a dash, a zero or a pseudonym |
+
+**Words that the resource pages do not use.** The pages of the analysis are the analysis itself, one resource,
+the handovers, the cases and one case. On them:
+
+- "productivity", "utilisation" (also written "utilization"), "performance", "efficiency", "best", "worst" and
+  "top" are not used about a resource: in no sentence, heading, column name, label, link or accessible name. The
+  one sentence above that says what the counts are not is the only place where the first three occur.
+- "rework", "inefficient", "bounce" and "ping-pong" are not used for a return. The one sentence above that says
+  what a return is not is the only place where "rework" and "inefficiency" occur. The roadmap's word for the
+  analysis stays in the roadmap.
+- No column is named "Rank", and no row carries a position number. A table of resources or of pairs is ordered by
+  one stated count, and the sentence above it says which.
+
+A component test renders each of these pages from the recorded answers and finds none of these words outside the
+two sentences (AC-20). It renders them twice: as recorded, and with only the answer of `GET /api/v1/presentation`
+switched to `pseudonymised`, where it also finds the notice. The recorded answers hold names in both renderings,
+so the test asserts no code; that a page shows codes is proved end to end on a pseudonymised deployment.
 
 **The narrowing of the cases list, as a sentence:** "All cases", "Cases that return to a resource", "Cases that may
 return to a resource: order not recorded", "Cases that do not return to a resource", "Cases whose steps name no
@@ -219,7 +257,10 @@ resource", "Cases without a completed activity", "Cases with a step by *A*", "Ca
 with neighbouring steps of the same resource", "Cases with neighbouring steps of which one names no resource",
 "Cases with neighbouring steps whose order is not recorded", "Cases with a step that names no resource", "Cases
 with events that are not completed activities". For the last six the page adds, with the figure it was opened
-from: "The 171 pairs are the sum of the last column over these 79 cases." Any other combination of values is an
+from: "The 171 pairs are the sum of the last column over these 79 cases." **Above the list "Cases with a step by
+*A*", always,** whichever figure opened it: "*A* has *s* steps in these *c* cases. This list does not show how many
+of a case's steps are *A*'s; the events of a case show them." It is the one list that a count of steps opens
+without rows that add up to it ([data model](data-and-api.md), section 4). Any other combination of values is an
 address that cannot be read. A resource is named in the sentence only when its row has loaded; when the result has
 no such resource the page says "This result has no such resource".
 
@@ -266,10 +307,13 @@ the rule does not apply to, the value changes after the start; they stay outside
 > and 3 of the 6 cases the rule applies to are met.
 
 - The rate and the range are two statements and never one number, as for fitness in Phase 06. When no case is open
-  or undetermined for an order, the second sentence reads: "No case is open or undetermined, so this is also the
-  share of all cases the rule applies to."
+  or undetermined for an order, the second sentence reads: "No case is open or undetermined for an order, so this
+  is also the share of all cases the rule applies to."
 - **The cases whose applicability is not recorded are in neither end of the range and not in its denominator.**
-  When there are any, a third sentence follows: "*k* more cases may belong to the rule; they are not counted here."
+  When there are any, a third sentence follows, after either form of the second: "*k* more cases may belong to the
+  rule; they are not counted here." So the short form of the second sentence never stands alone when *k* is not 0:
+  "all cases the rule applies to" are the cases of which the log records that it applies, and the *k* cases stay
+  named beside them.
 - When no case is decided: "No case could be decided, so there is no compliance figure." Never 0, 1 or a dash.
 - A percentage may stand beside the two whole numbers, never alone.
 
@@ -297,8 +341,12 @@ the rule does not apply to, the value changes after the start; they stay outside
 
 **Never.** A breach is never shown beside a resource, and no page counts breaches per resource. "Violation",
 "fault", "failure", "slow" and "late" are not used for a case; "breached" is used only for the verdict. "Passed to",
-"transferred" and "worked with" are not used for a handover or a common case. A verdict is never shown by colour or
-an icon alone. A pseudonym is never shortened, and a page never shows a name and its pseudonym together.
+"transferred" and "worked with" are not used for a handover or a common case. A count of a resource is never called
+its productivity, utilisation or performance, and a return is never called rework, a bounce or ping-pong (the lists
+above). A handover figure is never shown without its bounds, its "at least" or the sentence on least numbers when
+the order of some pairs is not recorded; an SLA figure never without the cases that are open, undetermined, or of
+unrecorded applicability beside it. A verdict is never shown by colour or an icon alone. A pseudonym is never
+shortened, never called anonymous, and a page never shows a name and its pseudonym together.
 
 ## 4. States
 
@@ -322,7 +370,7 @@ are never cut. In addition:
 | A resource | Its label is text as the API sends it. The page never transforms, sorts by or shortens it, and never builds an address from it |
 | The matrix | One `<table>` with `scope` on every header cell and a caption; an empty cell is empty, with the accessible text "no handover" |
 | Numbers | A figure is its two whole numbers. Zero counts are shown in the verdict paragraph, so that the verdicts are always seen together |
-| Links | Every figure of a result is a link to cases or events, in one of the two ways that the [data model](data-and-api.md), section 4, names: a list of that length, or the cases whose own counts add up to it. Only sums, differences and bounds of such figures are text: the cases with a completed activity, all pairs together, the two bounds of the handovers, the decided cases and the ends of the range |
+| Links | Every figure of a result is a link to cases or events, in one of the two ways that the [data model](data-and-api.md), section 4, names: a list of that length, or the cases whose own counts add up to it. **One exception, as that section names it: the steps of one resource.** The link opens the cases of that resource, whose rows do not add up to its steps, and the list says so in the sentence of section 3. Only sums, differences and bounds of such figures are text: the cases with a completed activity, all events of the dataset, the cases with a step that names a resource, all pairs together, the two bounds of the handovers, the decided cases and the ends of the range |
 | Durations and limits | `duration` of `lib/format.ts`; a limit is written as a duration with its seconds in parentheses |
 | Records | Written as the events table writes them, without a separator |
 

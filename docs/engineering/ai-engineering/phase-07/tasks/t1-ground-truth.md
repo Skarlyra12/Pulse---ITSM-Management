@@ -57,5 +57,6 @@ Small local commits on the task branch and a handoff report in the format of `do
 - A rule of a record cannot be shown by a log of at most 20 events.
 
 ## Route
+Obtained with `scripts/agent_routing.py` on 2026-12-29: tier critical (declared critical; governed by architecture decisions); no skill; retrieval off (this spec names its ADRs). The router names a review per task and Codex as due; by the plan that the owner approved at the design gate, the coordinator reads the diff at the merge, the architect compares the expectations with the measurement script, and the review of the branch is T7's. Codex is not used (owner, design gate).
 
 Placement: this machine (local), set up on this machine.

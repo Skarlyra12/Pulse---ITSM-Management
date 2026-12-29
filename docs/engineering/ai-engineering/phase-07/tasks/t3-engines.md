@@ -52,7 +52,7 @@ Do not open `docs/engineering/ai-engineering/phase-07/evidence/p07_measurements.
 - `itsm-tiny`: 5 handovers, 7 pairs with the same resource, 8 with a resource not recorded, 0 with an order not recorded.
 
 ## Tests you run
-- **The whole `make check`, once, alone, before the handoff,** in a turn that the coordinator gives. Report its result line and the commit.
+- **`make check`, once, alone, before the handoff,** in a turn that the coordinator gives (run 2 of the plan's section 5). Report its result lines and the commit. No further run unless this one fails.
 - Nothing through `uv run` starts in your sandbox, so you cannot run your three test files, the lint or the type check while you write. Lint, type and test failures first show in that run; if it fails, fix and ask for another turn. Work so that the one run is likely to pass: small functions, each fixture read by a test that names it, your own diff read for unused names and missing types before you ask.
 
 ## Deliverable
