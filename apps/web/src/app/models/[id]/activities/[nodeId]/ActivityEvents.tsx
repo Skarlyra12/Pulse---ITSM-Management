@@ -1,6 +1,7 @@
 "use client";
 
 import { PagedFooter } from "@/components/PagedFooter";
+import { PseudonymNotice } from "@/components/PseudonymNotice";
 import type { Schemas } from "@/lib/api";
 import { instant } from "@/lib/format";
 import { usePaged } from "@/lib/usePaged";
@@ -17,6 +18,7 @@ export function ActivityEvents({ path }: { path: string }) {
         <h2 id="events">Events</h2>
         <span className={ui.meta}>every event counted for this activity, in trace order</span>
       </div>
+      <PseudonymNotice />
       <div className={ui.tableWrap}>
         <table className={ui.table} aria-busy={page.loading}>
           <thead>

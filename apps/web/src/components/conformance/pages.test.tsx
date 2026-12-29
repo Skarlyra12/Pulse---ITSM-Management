@@ -42,7 +42,10 @@ vi.mock("next/navigation", () => ({
     throw new Error("not found");
   },
 }));
-vi.mock("@/lib/api", () => ({ apiGet: vi.fn() }));
+vi.mock("@/lib/api", () => ({
+  apiGet: vi.fn(),
+  getPresentation: async () => ({ resource_names: "recorded" }),
+}));
 vi.mock("@/lib/client", async (original) => ({ ...(await original<object>()), callApi: vi.fn() }));
 
 afterEach(() => {

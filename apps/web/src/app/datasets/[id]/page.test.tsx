@@ -1,14 +1,14 @@
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { act, cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { apiGet } from "@/lib/api";
+import { apiGet, getPresentation, type Presentation } from "@/lib/api";
 import { callApi } from "@/lib/client";
 import groupings from "@/test/variants/grouping-list.json";
 
 import DatasetPage from "./page";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }), notFound: vi.fn() }));
-vi.mock("@/lib/api", () => ({ apiGet: vi.fn() }));
+vi.mock("@/lib/api", () => ({ apiGet: vi.fn(), getPresentation: vi.fn() }));
 vi.mock("@/lib/client", async (original) => ({ ...(await original<object>()), callApi: vi.fn() }));
 
 afterEach(() => {
@@ -18,7 +18,12 @@ afterEach(() => {
 
 const ok = (data: unknown) => ({ kind: "ok", data });
 
-async function renderPage(variants: unknown, query: Record<string, string | string[]> = {}) {
+async function renderPage(
+  variants: unknown,
+  query: Record<string, string | string[]> = {},
+  resourceNames: Presentation["resource_names"] = "recorded",
+) {
+  vi.mocked(getPresentation).mockResolvedValue({ resource_names: resourceNames });
   vi.mocked(apiGet).mockImplementation((async (path: string) => {
     if (path.includes("/variants")) return variants;
     if (path.endsWith("/models")) return ok([]);
@@ -67,5 +72,21 @@ describe("the section Variants of a dataset", () => {
     await renderPage(ok(groupings), { case: ["a", "b"] });
     expect(screen.getByRole("alert").textContent).toBe("This address cannot be read. Correct case");
     expect(callApi).not.toHaveBeenCalled();
+  });
+});
+
+describe("the section Events of a dataset", () => {
+  const events = () => within(screen.getByRole("region", { name: "Events" }));
+
+  it("says that resources are pseudonyms when the API says so", async () => {
+    await renderPage(ok(groupings), {}, "pseudonymised");
+    expect(await events().findByText(/Pseudonyms are not anonymity/)).toBeTruthy();
+  });
+
+  it("says nothing about pseudonyms when names are shown as recorded", async () => {
+    await renderPage(ok(groupings));
+    await act(async () => {});
+    expect(getPresentation).toHaveBeenCalled();
+    expect(events().queryByText(/pseudonym/i)).toBeNull();
   });
 });

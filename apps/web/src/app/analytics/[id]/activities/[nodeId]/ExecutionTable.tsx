@@ -3,6 +3,7 @@
 import styles from "@/components/analytics/analytics.module.css";
 import { reasonLabel, statusLabel, waitingSource } from "@/components/analytics/text";
 import { PagedFooter } from "@/components/PagedFooter";
+import { PseudonymNotice } from "@/components/PseudonymNotice";
 import type { Execution } from "@/lib/api";
 import { duration, instant } from "@/lib/format";
 import { usePaged } from "@/lib/usePaged";
@@ -37,6 +38,7 @@ export function ExecutionTable({ path, status }: { path: string; status: string 
           Apply
         </button>
       </form>
+      <PseudonymNotice />
       <div className={ui.tableWrap}>
         <table className={ui.table} aria-busy={page.loading}>
           <thead>
