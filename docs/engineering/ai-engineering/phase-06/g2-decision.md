@@ -64,3 +64,9 @@ Recorded by the coordinator on 2026-12-28, after the gates.
   benchmark files, the two trials and the database backup are where they were, and the shared database holds what it
   held: 28 datasets and 1,344,069 events at schema `a3d8f1c6b2e9` (`make db-report` after the last run; the end-to-end
   runs import and delete datasets of their own).
+
+## The merge
+
+The owner pushed the branch, opened pull request #20 and merged it on 2026-12-29 with a merge commit (`3fb5b6b`),
+and confirmed the acceptance of G2. The check of the merge and the state after the phase are in the
+[closure report](closure-report.md).
