@@ -1,0 +1,6 @@
+{
+ "description": "Rule 8: a condition with 51 values.",
+ "limits": {"max_bytes": 16384, "max_field_length": 4096},
+ "refused": {"rule": "too_many_values", "limit": 50, "count": 51, "position": null,
+  "why": {"rule": "More than 50 values.", "limit": "50.", "count": "Chosen by T1 (the record leaves it open): the number of values of the condition.", "position": "Chosen by T1 (the record leaves it open): none, as for a count in ADR-0044."}}
+}

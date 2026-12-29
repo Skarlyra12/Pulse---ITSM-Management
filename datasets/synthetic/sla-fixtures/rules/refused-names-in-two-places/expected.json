@@ -1,0 +1,6 @@
+{
+ "description": "Rule 6 broken twice: the name and the start activity are empty. The first failure in document order answers.",
+ "limits": {"max_bytes": 16384, "max_field_length": 4096},
+ "refused": {"rule": "invalid_name", "limit": 200, "count": null, "position": "/name",
+  "why": {"rule": "Both are rule 6.", "limit": "Chosen by T1 (the record leaves it open): the limit of the name at the position, also when it is empty.", "count": "None.", "position": "name is written before start."}}
+}

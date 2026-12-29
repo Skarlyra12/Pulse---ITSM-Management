@@ -1,0 +1,6 @@
+{
+ "description": "Rule 1: a body of 16,385 bytes, one above the limit. The bytes after the document are spaces.",
+ "limits": {"max_bytes": 16384, "max_field_length": 4096},
+ "refused": {"rule": "too_large", "limit": 16384, "count": null, "position": null,
+  "why": {"rule": "The body is longer than the limit.", "limit": "PULSE_SLA_RULE_MAX_BYTES, default 16,384.", "count": "Chosen by T1 (the record leaves it open): no count of bytes, as ADR-0044 gives a count only for its count of blocks.", "position": "Nothing was read."}}
+}

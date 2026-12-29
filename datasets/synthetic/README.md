@@ -33,6 +33,8 @@ extraction horizon, giving right-censored cases whose truth is known.
 | [`analytics-fixtures/`](analytics-fixtures/README.md) | Temporal metrics calculated by hand (Phase 04) | Written by hand |
 | [`variant-fixtures/`](variant-fixtures/README.md) | Variant groupings, comparisons and clusters calculated by hand (Phase 05) | Written by hand |
 | [`conformance-fixtures/`](conformance-fixtures/README.md) | Reference models, event logs and refused documents for conformance, calculated by hand (Phase 06) | Written by hand |
+| [`organization-fixtures/`](organization-fixtures/README.md) | Event logs for handovers, working together, workload and returns, calculated by hand (Phase 07) | Written by hand |
+| [`sla-fixtures/`](sla-fixtures/README.md) | Event logs, SLA rules and refused rule documents, calculated by hand (Phase 07) | Written by hand |
 
 A noisy folder holds the same 100 cases as its clean folder, some of them changed: each case
 with probability 0.2 (`skip`, `swap`, `repeat` or `insert` of a whole execution), and a few

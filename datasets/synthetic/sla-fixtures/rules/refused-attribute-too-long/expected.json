@@ -1,0 +1,6 @@
+{
+ "description": "Rule 6: an attribute name of 256 characters.",
+ "limits": {"max_bytes": 16384, "max_field_length": 4096},
+ "refused": {"rule": "invalid_name", "limit": 255, "count": null, "position": "/applies_to/0/attribute",
+  "why": {"rule": "More than 255 characters.", "limit": "The limit of an attribute name.", "count": "None.", "position": "The member of the first condition."}}
+}

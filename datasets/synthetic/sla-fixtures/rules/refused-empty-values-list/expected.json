@@ -1,0 +1,6 @@
+{
+ "description": "A condition with no value. ADR-0049 asks for 1 to 50 values, and no row of its table of refusals names a list of none.",
+ "limits": {"max_bytes": 16384, "max_field_length": 4096},
+ "refused": {"rule": "wrong_shape", "limit": null, "count": null, "position": "/applies_to/0/values",
+  "why": {"rule": "Chosen by T1 (the record leaves it open): the list is not of the shape that the format gives it, and no other row fits.", "limit": "None.", "count": "None.", "position": "Chosen by T1 with the rule: the list that has the wrong shape."}}
+}

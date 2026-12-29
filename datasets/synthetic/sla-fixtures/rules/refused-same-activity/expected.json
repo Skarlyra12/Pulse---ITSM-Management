@@ -1,0 +1,6 @@
+{
+ "description": "Rule 11: start and end name the activity A.",
+ "limits": {"max_bytes": 16384, "max_field_length": 4096},
+ "refused": {"rule": "same_activity", "limit": null, "count": null, "position": "/end/activity",
+  "why": {"rule": "The two activities do not differ.", "limit": "None.", "count": "None.", "position": "Chosen by T1 (the record leaves it open): the end's activity, which here is also the second of the two in the text."}}
+}

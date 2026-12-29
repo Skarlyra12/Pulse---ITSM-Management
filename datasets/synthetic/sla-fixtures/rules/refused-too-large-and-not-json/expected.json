@@ -1,0 +1,6 @@
+{
+ "description": "Two rules broken: 16,385 bytes that are not JSON. Rule 1 is checked before anything is read.",
+ "limits": {"max_bytes": 16384, "max_field_length": 4096},
+ "refused": {"rule": "too_large", "limit": 16384, "count": null, "position": null,
+  "why": {"rule": "Rule 1 comes before rule 2.", "limit": "The default byte limit.", "count": "Chosen by T1 (the record leaves it open): none, as for refused-bytes-one-over.", "position": "Nothing was read."}}
+}

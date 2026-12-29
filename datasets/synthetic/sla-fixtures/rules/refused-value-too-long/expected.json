@@ -1,0 +1,6 @@
+{
+ "description": "Rule 6: a condition value of 4,097 characters.",
+ "limits": {"max_bytes": 16384, "max_field_length": 4096},
+ "refused": {"rule": "invalid_name", "limit": 4096, "count": null, "position": "/applies_to/0/values/0",
+  "why": {"rule": "More than PULSE_MAX_FIELD_LENGTH.", "limit": "The default of that setting.", "count": "None.", "position": "The value."}}
+}

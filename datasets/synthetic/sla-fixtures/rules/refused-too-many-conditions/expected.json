@@ -1,0 +1,6 @@
+{
+ "description": "Rule 7: five conditions.",
+ "limits": {"max_bytes": 16384, "max_field_length": 4096},
+ "refused": {"rule": "too_many_conditions", "limit": 4, "count": 5, "position": null,
+  "why": {"rule": "More than 4 conditions.", "limit": "4.", "count": "Chosen by T1 (the record leaves it open): the number of conditions, as ADR-0044 gives the number of blocks.", "position": "Chosen by T1 (the record leaves it open): none, as ADR-0044 gives its count of blocks no position."}}
+}
