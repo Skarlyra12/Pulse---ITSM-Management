@@ -3,7 +3,14 @@ from collections.abc import Callable
 import pytest
 from pydantic import ValidationError
 
-from pulse.config import ConfigurationError, Environment, LogFormat, Settings, load_settings
+from pulse.config import (
+    ConfigurationError,
+    Environment,
+    LogFormat,
+    ResourceNames,
+    Settings,
+    load_settings,
+)
 
 SettingsFactory = Callable[..., Settings]
 
@@ -225,6 +232,40 @@ def test_conformance_settings_are_read_from_prefixed_environment_variables(
     assert settings.conformance_check_pairs_per_result == 22
     assert settings.conformance_alignment_size_per_form == 33
     assert settings.conformance_alignment_size_per_result == 44
+
+
+def test_resources_are_recorded_and_there_is_no_key_by_default(
+    make_settings: SettingsFactory,
+) -> None:
+    settings = make_settings()
+
+    assert settings.resource_names is ResourceNames.RECORDED
+    assert settings.resource_pseudonym_key is None
+
+
+def test_resource_settings_are_read_and_the_key_is_not_shown(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    key = "-".join(["made", "up"] * 5)  # put together here: no key stands in the file
+    monkeypatch.setenv("PULSE_RESOURCE_NAMES", "pseudonymised")
+    monkeypatch.setenv("PULSE_RESOURCE_PSEUDONYM_KEY", key)
+
+    settings = load_settings()
+
+    assert settings.resource_names is ResourceNames.PSEUDONYMISED
+    assert settings.resource_pseudonym_key is not None
+    assert settings.resource_pseudonym_key.get_secret_value() == key
+    assert key not in repr(settings)
+    assert key not in str(settings.model_dump())
+
+
+def test_an_unknown_way_to_show_resources_is_refused(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("PULSE_RESOURCE_NAMES", "hidden-value")
+
+    with pytest.raises(ConfigurationError, match="PULSE_RESOURCE_NAMES") as refused:
+        load_settings()
+
+    assert "hidden-value" not in str(refused.value)
 
 
 def test_production_requires_json_logs(make_settings: SettingsFactory) -> None:

@@ -23,6 +23,7 @@ from pulse.modules.analytics.models import (
     TransitionMetricRow,
 )
 from pulse.modules.event_logs.service import EventFacts, EventPair
+from pulse.pseudonyms import ResourceLabel
 
 EPOCH = datetime(1970, 1, 1, tzinfo=UTC)
 
@@ -416,7 +417,7 @@ class CaseContributionView(BaseModel):
     )
 
     @classmethod
-    def of(cls, row: CaseRow) -> "CaseContributionView":
+    def of(cls, row: CaseRow, label: ResourceLabel) -> "CaseContributionView":
         return cls(
             case_id=row.case_id,
             events=row.events,
@@ -424,9 +425,13 @@ class CaseContributionView(BaseModel):
                 event_id=row.first_event_id,
                 activity=row.first_activity,
                 timestamp=utc(row.first_us),
+                resource=label(None),  # a stored case row holds no resource (TB-21)
             ),
             last_event=EventRefView(
-                event_id=row.last_event_id, activity=row.last_activity, timestamp=utc(row.last_us)
+                event_id=row.last_event_id,
+                activity=row.last_activity,
+                timestamp=utc(row.last_us),
+                resource=label(None),
             ),
             span_us=row.span_us,
             status=row.status,  # type: ignore[arg-type]
@@ -458,13 +463,13 @@ class ExecutionView(BaseModel):
     waiting_us: int | None
 
     @classmethod
-    def of(cls, row: ExecutionRow) -> "ExecutionView":
+    def of(cls, row: ExecutionRow, label: ResourceLabel) -> "ExecutionView":
         def ref(
             event_id: uuid.UUID | None, us: int | None, resource: str | None
         ) -> EventRefView | None:
             if event_id is None or us is None:
                 return None
-            return EventRefView(event_id=event_id, timestamp=utc(us), resource=resource)
+            return EventRefView(event_id=event_id, timestamp=utc(us), resource=label(resource))
 
         return cls(
             case_id=row.case_id,
@@ -509,14 +514,14 @@ class PairEventView(BaseModel):
     resource: str | None
 
     @classmethod
-    def of(cls, event: EventFacts) -> "PairEventView":
+    def of(cls, event: EventFacts, label: ResourceLabel) -> "PairEventView":
         return cls(
             event_id=event.event_id,
             activity=event.activity,
             lifecycle=event.lifecycle.value if event.lifecycle is not None else None,
             timestamp=event.timestamp,
             source_sequence=event.source_sequence,
-            resource=event.resource,
+            resource=label(event.resource),
         )
 
 
@@ -527,11 +532,11 @@ class ElapsedPairView(BaseModel):
     elapsed_us: int
 
     @classmethod
-    def of(cls, pair: EventPair, elapsed: int) -> "ElapsedPairView":
+    def of(cls, pair: EventPair, elapsed: int, label: ResourceLabel) -> "ElapsedPairView":
         return cls(
             case_id=pair.case_id,
-            source=PairEventView.of(pair.source),
-            target=PairEventView.of(pair.target),
+            source=PairEventView.of(pair.source, label),
+            target=PairEventView.of(pair.target, label),
             elapsed_us=elapsed,
         )
 

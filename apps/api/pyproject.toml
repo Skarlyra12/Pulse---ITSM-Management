@@ -133,7 +133,7 @@ type = "forbidden"
 source_modules = [
     "pulse.config", "pulse.database", "pulse.errors", "pulse.observability",
     "pulse.pagination", "pulse.http_limits", "pulse.write_guard", "pulse.dependencies",
-    "pulse.celery_app", "pulse.leasing",
+    "pulse.celery_app", "pulse.leasing", "pulse.pseudonyms",
 ]
 forbidden_modules = ["pulse.modules", "pulse.main", "pulse.worker", "pulse.health", "pulse.synthetic"]
 

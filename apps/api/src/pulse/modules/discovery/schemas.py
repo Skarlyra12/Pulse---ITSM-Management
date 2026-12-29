@@ -15,6 +15,7 @@ from pulse.modules.discovery.models import (
     ProcessModel,
 )
 from pulse.modules.event_logs.service import EventFacts, EventPair, Lifecycle
+from pulse.pseudonyms import ResourceLabel
 
 PROJECTION_HELP = (
     "`activity_lifecycle` (default): one node per activity and lifecycle transition, so "
@@ -196,7 +197,7 @@ class ProvenanceEvent(BaseModel):
     resource: str | None
 
     @classmethod
-    def of(cls, event: EventFacts) -> "ProvenanceEvent":
+    def of(cls, event: EventFacts, label: ResourceLabel) -> "ProvenanceEvent":
         return cls(
             event_id=event.event_id,
             case_id=event.case_id,
@@ -204,7 +205,7 @@ class ProvenanceEvent(BaseModel):
             lifecycle=event.lifecycle,
             timestamp=event.timestamp,
             source_sequence=event.source_sequence,
-            resource=event.resource,
+            resource=label(event.resource),
         )
 
 
@@ -219,11 +220,11 @@ class EventPairView(BaseModel):
     target: ProvenanceEvent = Field(description="The event directly after the source.")
 
     @classmethod
-    def of(cls, pair: EventPair) -> "EventPairView":
+    def of(cls, pair: EventPair, label: ResourceLabel) -> "EventPairView":
         return cls(
             case_id=pair.case_id,
-            source=ProvenanceEvent.of(pair.source),
-            target=ProvenanceEvent.of(pair.target),
+            source=ProvenanceEvent.of(pair.source, label),
+            target=ProvenanceEvent.of(pair.target, label),
         )
 
 
