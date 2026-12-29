@@ -29,13 +29,6 @@ SLA = DATA / "sla-fixtures"
 ORGANIZATION_FIXTURES = sorted(p.parent.name for p in ORGANIZATION.glob("*/expected.json"))
 SLA_FIXTURES = sorted(p.parent.name for p in SLA.glob("*/expected.json"))
 ACCEPTED_RULES = sorted(p.parent.name for p in SLA.glob("rules/accepted-*/expected.json"))
-#: The accepted rules whose fixture writes the canonical document out; the others are too long.
-WRITTEN_OUT = [
-    name
-    for name in ACCEPTED_RULES
-    if "document"
-    in json.loads((SLA / "rules" / name / "expected.json").read_text(encoding="utf-8"))["accepted"]
-]
 
 _MINUTE = 60_000_000
 
@@ -57,6 +50,15 @@ def expected_of(path: Path) -> dict[str, Any]:
 def organization_log(name: str) -> list[Event]:
     expected = expected_of(ORGANIZATION / name / "expected.json")
     return read_log(ORGANIZATION / name / expected.get("events_file", "events.csv"))
+
+
+def accepted_rule(name: str) -> dict[str, Any]:
+    found: dict[str, Any] = expected_of(SLA / "rules" / name / "expected.json")["accepted"]
+    return found
+
+
+#: The accepted rules whose fixture writes the canonical document out; the others are too long.
+WRITTEN_OUT = [name for name in ACCEPTED_RULES if "document" in accepted_rule(name)]
 
 
 def test_the_fixtures_are_all_here() -> None:
@@ -182,7 +184,7 @@ def test_every_sla_fixture(name: str) -> None:
 
 @pytest.mark.parametrize("name", WRITTEN_OUT)
 def test_the_canonical_document_of_an_accepted_rule(name: str) -> None:
-    accepted = expected_of(SLA / "rules" / name / "expected.json")["accepted"]
+    accepted = accepted_rule(name)
 
     for body in sorted((SLA / "rules" / name).glob("rule*.json")):
         assert canonical_document(body.read_bytes()).decode("utf-8") == accepted["document"]
@@ -299,15 +301,31 @@ def test_the_walk(steps: tuple[tuple[str, int], ...], verdict: str, detail: str 
 
 # --- the mark of an end at the start's instant ---------------------------------------------------
 
+
+def rule_document(
+    conditions: dict[str, list[str]], start: str, end: str, within_seconds: int
+) -> bytes:
+    """A submitted rule, its conditions in the order in which they are given."""
+    return json.dumps(
+        {
+            "format": "pulse-sla-rule",
+            "version": 1,
+            "name": "A rule of the reference tests",
+            "applies_to": [
+                {"attribute": attribute, "values": values}
+                for attribute, values in conditions.items()
+            ],
+            "start": {"activity": start},
+            "end": {"activity": end},
+            "within_seconds": within_seconds,
+        }
+    ).encode("utf-8")
+
+
 #: ADR-0049, "Made exact after the design gate": the mark is a fact of the events, set for
 #: every case with a start whatever its verdict. No fixture of T1 holds a case whose verdict
 #: comes from the attribute and that has an end at the start's instant.
-P1_WITHIN_AN_HOUR = Rule(
-    conditions=(("priority", frozenset({"P1"})),),
-    start="Register",
-    end="Resolve",
-    within_us=60 * _MINUTE,
-)
+P1_WITHIN_AN_HOUR = rule_document({"priority": ["P1"]}, "Register", "Resolve", 3_600)
 
 
 def end_at_start_events() -> list[Event]:
@@ -337,7 +355,7 @@ END_AT_START_EXPECTED = [
 
 
 def test_an_end_at_the_start_instant_is_marked_whatever_the_verdict() -> None:
-    got = evaluate(end_at_start_events(), P1_WITHIN_AN_HOUR)
+    got = evaluate(end_at_start_events(), rule_of(P1_WITHIN_AN_HOUR))
 
     assert [
         (
@@ -381,32 +399,19 @@ NETWORKS = {
     "onboarding-small": (12, 10, 75, 0, 25),
 }
 #: The example rule of each log, then the cases it applies to, met and breached.
-EXAMPLE_RULES: dict[str, tuple[dict[str, Any], tuple[int, int, int]]] = {
+EXAMPLE_RULES = {
     "itsm-small": (
-        {
-            "applies_to": [{"attribute": "priority", "values": ["P1"]}],
-            "start": {"activity": "Register incident"},
-            "end": {"activity": "Resolve"},
-            "within_seconds": 14_400,
-        },
+        rule_document({"priority": ["P1"]}, "Register incident", "Resolve", 4 * 3_600),
         (6, 3, 3),
     ),
     "o2c-small": (
-        {
-            "applies_to": [],
-            "start": {"activity": "Create order"},
-            "end": {"activity": "Receive payment"},
-            "within_seconds": 30 * 86_400,
-        },
+        rule_document({}, "Create order", "Receive payment", 30 * 86_400),
         (100, 88, 12),
     ),
     "onboarding-small": (
-        {
-            "applies_to": [{"attribute": "department", "values": ["Engineering"]}],
-            "start": {"activity": "Sign contract"},
-            "end": {"activity": "First working day"},
-            "within_seconds": 7 * 86_400,
-        },
+        rule_document(
+            {"department": ["Engineering"]}, "Sign contract", "First working day", 7 * 86_400
+        ),
         (25, 25, 0),
     ),
 }
@@ -459,9 +464,9 @@ def test_the_sizes_and_networks_of_the_clean_logs(name: str) -> None:
 
 @pytest.mark.parametrize("name", CLEAN_LOGS)
 def test_the_example_rule_of_each_clean_log(name: str) -> None:
-    members, counts = EXAMPLE_RULES[name]
+    body, counts = EXAMPLE_RULES[name]
 
-    got = evaluate(clean_log(name), rule_of(json.dumps(members)))
+    got = evaluate(clean_log(name), rule_of(body))
 
     groups = _groups(got.totals)
     breached = got.totals["breached_end_recorded"] + got.totals["breached_end_not_recorded"]
@@ -508,23 +513,11 @@ def random_log(seed: int) -> list[Event]:
     ]
 
 
+#: The last rule writes its conditions in the other order than the canonical document has them.
 RANDOM_RULES = (
-    Rule(conditions=(), start="Open", end="Close", within_us=2 * _MINUTE),
-    Rule(
-        conditions=(("priority", frozenset({"P1"})),),
-        start="Open",
-        end="Close",
-        within_us=_MINUTE,
-    ),
-    Rule(
-        conditions=(
-            ("category", frozenset({"network"})),
-            ("priority", frozenset({"P1", "P2"})),
-        ),
-        start="Open",
-        end="Close",
-        within_us=2 * _MINUTE,
-    ),
+    rule_document({}, "Open", "Close", 120),
+    rule_document({"priority": ["P1"]}, "Open", "Close", 60),
+    rule_document({"priority": ["P2", "P1"], "category": ["network"]}, "Open", "Close", 120),
 )
 
 
@@ -544,8 +537,8 @@ def test_the_random_logs_reach_every_class_and_verdict() -> None:
         for case in analyse(events).cases:
             classes.update(pair["class"] for pair in case["neighbouring"])
             returns.add(case["returns"])
-        for rule in RANDOM_RULES:
-            for row in evaluate(events, rule).cases:
+        for body in RANDOM_RULES:
+            for row in evaluate(events, rule_of(body)).cases:
                 verdicts.add((row["verdict"], row["detail"]))
                 marks.add((row["verdict"], row["end_at_start_instant"], row["attribute_changed"]))
 
