@@ -142,7 +142,7 @@ Index `(created_at, id)`.
 | `open` | integer | |
 | `undetermined_order` | integer | Cases to which the rule applies and whose verdict depends on an order |
 | `undetermined_attribute` | integer | Cases of which the log does not record whether the rule applies. In no other count but `cases` |
-| `changed_applicable`, `changed_not_applicable` | integer | Cases in which an attribute of a condition changes after the start (ADR-0049), among those to which the rule applies and among those to which it does not |
+| `changed_applicable`, `changed_not_applicable` | integer | Cases in which an attribute of a condition changes after the start (ADR-0049), among those to which the rule applies and among those to which it does not. A later event that records the attribute as a list or an object is a change; one that does not record it is none |
 
 - Check: the nine counts above the last row add up to `cases`. In words: `no_start`, the two of `not_applicable`,
   `undetermined_attribute`, and the **applicable** cases, which are `met`, the two of `breached`, `open` and
@@ -341,7 +341,7 @@ value, a resource name or a case ID.
 | Status, code | When |
 | --- | --- |
 | 413 existing `body-too-large` | A rule longer than `PULSE_SLA_RULE_MAX_BYTES`, refused unread |
-| 422 `sla-rule-not-valid` | Rules 2 to 11 of ADR-0049, with `rule`, and `limit`, `count` and `position` where the rule has them. The position is a JSON Pointer through the format's own members |
+| 422 `sla-rule-not-valid` | Rules 2 to 11 of ADR-0049. The answer always has the four members `rule`, `limit`, `count` and `position`; a member that the rule does not have is null. It is the shape of `reference-model-not-valid` without `exceeded`. Which rule has which, and where its position points, is the table of ADR-0049, "Made exact after the design gate": a limit for `invalid_name`, `too_many_conditions`, `too_many_values` and `invalid_limit`; a count for the two `too_many` rules only; no position for `not_json`, `too_many_conditions` and `same_activity`. The position is a JSON Pointer through the format's own members and indexes. No member holds a submitted value: the number submitted as `within_seconds` is never sent back |
 | 404 `sla-rule-not-found`, `organization-job-not-found`, `organization-result-not-found`, `sla-result-not-found`; existing `dataset-not-found` | |
 | 409 `sla-rule-in-use` | A deletion while a result or a live job names the rule, with both counts. The deletion asks for the rule's lock without waiting, and answers 409 when a publication holds it (TB-45) |
 | 422 existing `dataset-too-large` | Over the event limit, with the limit |

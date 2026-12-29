@@ -300,6 +300,11 @@ met, the breached, the open and those undetermined for an order.
 When an attribute of the rule changes inside a case, one sentence for each side that has any: "In *n* of the 6
 cases the value changes after the start. The rule reads the value at the start." and "In *m* of the 94 cases that
 the rule does not apply to, the value changes after the start; they stay outside the rule for the same reason."
+A later event that records the attribute as a list or an object counts among these cases
+([ADR-0049](../../../adr/0049-sla-rules-are-declared-documents-and-breaches-are-derived.md), "Made exact"), and
+Pulse does not compare such a value with the start's. So that the sentence stays true for them, each of the two
+sentences is followed, on every result, by: "A value that is a list or an object is not compared and is counted as
+a change."
 
 **Compliance**
 

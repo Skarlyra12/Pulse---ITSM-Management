@@ -49,14 +49,16 @@ another priority and 1 records none. No attribute changes inside a case in any c
 The rules are checked in the order of the table, each over the whole document before the next, and the first that
 fails is the answer; within a rule, the first failure in document order. The answer holds the rule's name, its
 limit or count where it has one, and a position: a JSON Pointer cut back to the last value that is reached through
-the format's own members, as in ADR-0044. **It never repeats a submitted value** (ADR-0009).
+the format's own members, as in ADR-0044. **It never repeats a submitted value** (ADR-0009). Which rule has a
+limit, a count and a position, and where the position points, is stated rule by rule under "Made exact after the
+design gate", below.
 
 | # | Rule | Refused when |
 | --- | --- | --- |
 | 1 | `too_large` | The body is longer than `PULSE_SLA_RULE_MAX_BYTES` (16,384). Checked before anything is read |
 | 2 | `not_json` | The body is not UTF-8, begins with a byte order mark, or is not one JSON value |
 | 3 | `duplicate_member` | An object has two members of the same name |
-| 4 | `wrong_shape` | A matter of members and JSON types: a missing or unknown member, a value of another type |
+| 4 | `wrong_shape` | A matter of members and JSON types: a missing or unknown member, a value of another type. Also a `values` list without a value (made exact, below) |
 | 5 | `unsupported_format` | `format` is another text, or `version` another number than 1, or 1 written with a fraction or an exponent |
 | 6 | `invalid_name` | `name` has no character or more than 200; an attribute name none or more than 255; an activity or a value none or more than `PULSE_MAX_FIELD_LENGTH`; any of them holds a NUL or an unpaired surrogate; an activity begins or ends with white space, or a value is white space only. The import of a log trims an activity and drops such a value, so neither could ever match |
 | 7 | `too_many_conditions` | More than 4 conditions |
@@ -66,6 +68,51 @@ the format's own members, as in ADR-0044. **It never repeats a submitted value**
 | 11 | `same_activity` | `start` and `end` name the same activity |
 
 The document is read in one pass. Nothing is built from it that grows faster than its bytes.
+
+### Made exact after the design gate (2026-12-29)
+
+On questions of the fixtures' author, before any reader existed. No rule, limit or code is added and none changes.
+One row of the table above gains a case that the format already excluded and no rule named (rule 4, the first
+line below), and one sentence of "What is evaluated" is read in the wider of its two senses (the last line). The
+answers follow those of a reference model (ADR-0044, and the reader of the conformance module as built).
+
+- **A `values` list without a value is refused by rule 4, `wrong_shape`,** at the list. The format says 1 to 50
+  values, so an empty list is not what the format has there. It has no limit and no count.
+- **The members of an answer.** The reader's answer always has four members: `rule`, `limit`, `count`, `position`.
+  A member that a rule does not have is null, as in the answer for a reference model. That answer has a fifth
+  member, `exceeded`, for its one rule with several limits; no rule of an SLA document has several, so this answer
+  has none. No member ever holds a submitted value: `count` is a number of conditions or of values that the reader
+  counted, never the number submitted as `within_seconds`.
+
+| # | Rule | `limit` | `count` | `position` |
+| --- | --- | --- | --- | --- |
+| 1 | `too_large` | `PULSE_SLA_RULE_MAX_BYTES` (16,384) | none | none |
+| 2 | `not_json` | none | none | none |
+| 3 | `duplicate_member` | none | none | The object that holds the repeated member |
+| 4 | `wrong_shape` | none | none | The value of another type, or the empty `values` list; for a missing or an unknown member, the object that holds it. `""` is the whole document |
+| 5 | `unsupported_format` | none | none | `/format` or `/version` |
+| 6 | `invalid_name` | That of the kind of name at the position: 200 for `/name`, 255 for an attribute, `PULSE_MAX_FIELD_LENGTH` (4,096) for an activity or a value. It is given for every way the rule fails: no character, too long, a NUL, an unpaired surrogate, white space | none | The name itself: `/name`, `/applies_to/0/attribute`, `/applies_to/0/values/0`, `/start/activity`, `/end/activity` |
+| 7 | `too_many_conditions` | 4 | The number of conditions | none: the rule counts over the document, as the blocks rule of ADR-0044 does |
+| 8 | `too_many_values` | 50 | The number of values of that condition | The condition, `/applies_to/0`: the object that the rule names, as ADR-0044 places its rules 9 and 10 at the block |
+| 9 | `duplicate_condition` | none | none | The later of the two equal texts: `/applies_to/1/attribute` for an attribute named twice, `/applies_to/0/values/1` for a value held twice |
+| 10 | `invalid_limit` | 315,360,000, for every way the rule fails: 0, a negative number, one above, a fraction, an exponent | none | `/within_seconds` |
+| 11 | `same_activity` | none | none | none: the rule names two members, neither alone breaks it, and it can fail in one place only |
+
+- **The indexes in the table are examples.** A position holds the index of the condition and of the value that
+  the rule found, counted from 0 in the order of the document.
+- **Document order within a rule** is the order in which the values at the reported positions begin in the text,
+  as in ADR-0044. So for members of one object it is the order in which they are written, not that of the example
+  above. Two failures at one position give one answer.
+- **Through the API,** rules 2 to 11 are answered with 422 `sla-rule-not-valid` and these four members. Rule 1 is
+  answered before the reader by the platform's body limit, with its existing answer and no rule member, as for a
+  reference model; the reader checks the length as well, for every other caller.
+- **Limits that follow a setting** (rules 1 and 6) are written in fixtures for the default values.
+- **A later list or object is a change.** In "What is evaluated", a case changes when a later event records for an
+  attribute of a condition a text form that is not among the start's values, **or records it as a list or an
+  object.** The record already reads a list or an object as "recorded with another value" when it decides whether
+  the rule applies; the same reading holds for the mark. Such a value has no text form, so it is among no start's
+  values, also when a step of the start records a list or an object itself: the two are not compared. An event
+  that does not record the attribute is no change. The verdict is not touched by the mark, as before.
 
 ### Identity
 
@@ -98,8 +145,8 @@ For one case, with A the start activity, B the end activity and L the limit:
 - **The value at the start decides, and a change is counted on both sides.** For an attribute of a condition, the
   start's values are the text forms that the steps of A at the start's instant record for it. A case **changes**
   when an event of the case at a later instant than the start, a step or not, records for such an attribute a text
-  form that is not among the start's values. An event at the start's instant is not later: its order is not
-  recorded. The verdict does not change. Changed cases are counted and listed apart for the cases to which the rule
+  form that is not among the start's values, or records it as a list or an object (made exact, above). An event at
+  the start's instant is not later: its order is not recorded. The verdict does not change. Changed cases are counted and listed apart for the cases to which the rule
   applies and for those to which it does not: a case that records P3 at its start and P1 afterwards is
   `not_applicable` for another value, carries the mark, and is counted among the second. A case without a start,
   or undetermined for the attribute, carries no mark.

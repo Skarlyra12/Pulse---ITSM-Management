@@ -97,6 +97,8 @@ def analyse(events: pl.DataFrame, limits: NetworkLimits,
 
 # organization/engine/rule.py (T3)
 def read_rule(body: bytes, limits: RuleLimits) -> Rule: ...      # raises RuleRefused(rule, limit, count, position)
+# each of limit, count and position is None where the rule has none: the table of ADR-0049,
+# "Made exact after the design gate". No member holds a submitted value
 def read_canonical(document: bytes, name: str) -> Rule: ...      # stored bytes only, under no limit
 # Rule: name, canonical (bytes), checksum, conditions, start, end, within_seconds
 
@@ -104,7 +106,8 @@ def read_canonical(document: bytes, name: str) -> Rule: ...      # stored bytes 
 def evaluate(events: pl.DataFrame, rule: Rule, progress: Callable[[], None]) -> Evaluation: ...
 # events: the columns above without resource, and for condition i the columns value_i (text or null)
 # and recorded_i (boolean). The engine receives text: a value that was a number or a boolean in the file
-# arrives in its text form, and a list or an object as recorded without a text (data model, section 2)
+# arrives in its text form, and a list or an object as recorded without a text (data model, section 2).
+# Recorded without a text is another value at the start, and a change at a later instant (ADR-0049)
 # Evaluation: the totals of sla_result, and the frame cases; checksum()
 
 # organization/engine/invariants.py (T3)
