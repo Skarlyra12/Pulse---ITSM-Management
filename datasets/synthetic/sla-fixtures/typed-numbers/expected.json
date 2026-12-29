@@ -1,0 +1,41 @@
+{
+ "description": "A value that a JSON file records as a number is compared in the text form that PostgreSQL writes: 1 is not 1.0. To be read through the import and the read of events (AC-19). The mapping takes priority as an attribute.",
+ "events_file": "events.json",
+ "text_forms": [
+  {"record": 1, "recorded": true, "text_form": "1", "why": "The number 1 is written 1."},
+  {"record": 3, "recorded": true, "text_form": "1.5", "why": "The number 1.5 is written 1.5."},
+  {"record": 5, "recorded": true, "text_form": "1.0", "why": "The number 1.0 keeps its fraction: ADR-0049, '1 is not 1.0'."},
+  {"record": 7, "recorded": true, "text_form": "1", "why": "A text is itself."},
+  {"record": 9, "recorded": false, "text_form": null, "why": "The event has no member priority: not recorded."},
+  {"record": 11, "recorded": false, "text_form": null, "why": "A JSON null is an empty value, which the import omits (ADR-0014 import: 'empty values are omitted'): not recorded."},
+  {"record": 13, "recorded": true, "text_form": "1", "why": "Number 1."},
+  {"record": 14, "recorded": true, "text_form": "1", "why": "Text 1."},
+  {"record": 15, "recorded": true, "text_form": "1", "why": "Number 1."},
+  {"record": 16, "recorded": true, "text_form": "1.0", "why": "Number 1.0."}
+ ],
+ "evaluations": [{
+  "rule_file": "rule.json",
+  "totals": {"events": 16, "steps": 16, "cases": 8, "no_start": 0, "not_applicable_other_value": 1, "not_applicable_not_recorded": 2, "met": 5, "breached_end_recorded": 0, "breached_end_not_recorded": 0, "open": 0, "undetermined_order": 0, "undetermined_attribute": 0, "changed_applicable": 1, "changed_not_applicable": 0,
+   "why": {"events": "16 records.", "steps": "All complete.", "cases": "T1 to T8.", "no_start": "None.", "not_applicable_other_value": "T3.", "not_applicable_not_recorded": "T5, T6.", "met": "T1, T2, T4, T7, T8.", "breached_end_recorded": "None.", "breached_end_not_recorded": "None.", "open": "None.", "undetermined_order": "None.", "undetermined_attribute": "None.", "changed_applicable": "T8.", "changed_not_applicable": "No later value in T3, T5, T6."}},
+  "groups": {"no_start": 0, "does_not_apply": 3, "applicability_not_recorded": 0, "applies": 5, "why": {"no_start": "None.", "does_not_apply": "T3, T5, T6.", "applicability_not_recorded": "None.", "applies": "0 + 3 + 0 + 5 = 8."}},
+  "compliance": {"met": 5, "decided": 5, "applicable": 5, "at_least": 5, "at_most": 5, "may_belong": 0, "why": {"met": "Five.", "decided": "5 + 0.", "applicable": "Five.", "at_least": "5.", "at_most": "5 + 0 + 0.", "may_belong": "None."}},
+  "cases": [
+   {"case_id": "T1", "verdict": "met", "detail": null, "start_record": 1, "end_record": 2, "elapsed_us": 600000000, "last_record": null, "end_at_start_instant": false, "attribute_changed": false,
+    "why": {"verdict": "Number 1 has the text 1, listed.", "detail": "None.", "start_record": "Record 1.", "end_record": "Record 2.", "elapsed_us": "10 minutes.", "last_record": "Not a breach.", "end_at_start_instant": "No.", "attribute_changed": "No later value."}},
+   {"case_id": "T2", "verdict": "met", "detail": null, "start_record": 3, "end_record": 4, "elapsed_us": 600000000, "last_record": null, "end_at_start_instant": false, "attribute_changed": false,
+    "why": {"verdict": "Number 1.5 has the text 1.5, listed.", "detail": "None.", "start_record": "Record 3.", "end_record": "Record 4.", "elapsed_us": "10 minutes.", "last_record": "Not a breach.", "end_at_start_instant": "No.", "attribute_changed": "No later value."}},
+   {"case_id": "T3", "verdict": "not_applicable", "detail": "other_value", "start_record": 5, "end_record": null, "elapsed_us": null, "last_record": null, "end_at_start_instant": false, "attribute_changed": false,
+    "why": {"verdict": "1.0 is neither 1 nor 1.5 as a text.", "detail": "A value is recorded.", "start_record": "Record 5.", "end_record": "None.", "elapsed_us": "None.", "last_record": "Not a breach.", "end_at_start_instant": "No.", "attribute_changed": "No later value."}},
+   {"case_id": "T4", "verdict": "met", "detail": null, "start_record": 7, "end_record": 8, "elapsed_us": 600000000, "last_record": null, "end_at_start_instant": false, "attribute_changed": false,
+    "why": {"verdict": "The text 1 is listed.", "detail": "None.", "start_record": "Record 7.", "end_record": "Record 8.", "elapsed_us": "10 minutes.", "last_record": "Not a breach.", "end_at_start_instant": "No.", "attribute_changed": "No later value."}},
+   {"case_id": "T5", "verdict": "not_applicable", "detail": "attribute_not_recorded", "start_record": 9, "end_record": null, "elapsed_us": null, "last_record": null, "end_at_start_instant": false, "attribute_changed": false,
+    "why": {"verdict": "No priority.", "detail": "Not recorded.", "start_record": "Record 9.", "end_record": "None.", "elapsed_us": "None.", "last_record": "Not a breach.", "end_at_start_instant": "No.", "attribute_changed": "No later value."}},
+   {"case_id": "T6", "verdict": "not_applicable", "detail": "attribute_not_recorded", "start_record": 11, "end_record": null, "elapsed_us": null, "last_record": null, "end_at_start_instant": false, "attribute_changed": false,
+    "why": {"verdict": "A null is not stored.", "detail": "Not recorded.", "start_record": "Record 11.", "end_record": "None.", "elapsed_us": "None.", "last_record": "Not a breach.", "end_at_start_instant": "No.", "attribute_changed": "No later value."}},
+   {"case_id": "T7", "verdict": "met", "detail": null, "start_record": 13, "end_record": 14, "elapsed_us": 600000000, "last_record": null, "end_at_start_instant": false, "attribute_changed": false,
+    "why": {"verdict": "Number 1.", "detail": "None.", "start_record": "Record 13.", "end_record": "Record 14.", "elapsed_us": "10 minutes.", "last_record": "Not a breach.", "end_at_start_instant": "No.", "attribute_changed": "The later text 1 has the same text form as the start's number 1."}},
+   {"case_id": "T8", "verdict": "met", "detail": null, "start_record": 15, "end_record": 16, "elapsed_us": 600000000, "last_record": null, "end_at_start_instant": false, "attribute_changed": true,
+    "why": {"verdict": "Number 1.", "detail": "None.", "start_record": "Record 15.", "end_record": "Record 16.", "elapsed_us": "10 minutes.", "last_record": "Not a breach.", "end_at_start_instant": "No.", "attribute_changed": "The later 1.0 is not the text 1."}}
+  ]
+ }]
+}

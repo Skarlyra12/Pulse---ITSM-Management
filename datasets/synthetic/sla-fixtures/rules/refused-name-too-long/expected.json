@@ -1,0 +1,6 @@
+{
+ "description": "Rule 6: a name of 201 characters.",
+ "limits": {"max_bytes": 16384, "max_field_length": 4096},
+ "refused": {"rule": "invalid_name", "limit": 200, "count": null, "position": "/name",
+  "why": {"rule": "More than 200 characters.", "limit": "The limit of the rule's name.", "count": "None.", "position": "The member."}}
+}

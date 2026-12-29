@@ -1,0 +1,6 @@
+{
+ "description": "Rule 9: two conditions name the attribute priority.",
+ "limits": {"max_bytes": 16384, "max_field_length": 4096},
+ "refused": {"rule": "duplicate_condition", "limit": null, "count": null, "position": "/applies_to/1/attribute",
+  "why": {"rule": "Two conditions name one attribute.", "limit": "None.", "count": "None.", "position": "The later of the two equal texts (ADR-0049, Made exact after the design gate)."}}
+}

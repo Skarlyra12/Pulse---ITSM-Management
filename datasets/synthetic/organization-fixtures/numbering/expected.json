@@ -1,0 +1,84 @@
+{
+ "description": "Numbers by first appearance: case ID in UTF-8 byte order, then instant, a tie at one instant by name in byte order; names compared exactly (ADR-0047, 'Numbers of resources').",
+ "events_file": "events.csv",
+ "totals": {
+  "events": 10, "steps": 10, "attributed_steps": 10, "other_events": {},
+  "cases": 4, "cases_without_steps": 0, "cases_with_other_events": 0, "cases_without_resource": 0, "cases_with_unattributed_step": 0,
+  "resources": 7, "pairs": 9, "handover_pairs": 3,
+  "handovers": 3, "same_resource": 0, "resource_not_recorded": 0, "order_not_recorded": 3,
+  "cases_with_handover": 3, "cases_with_same_resource": 0, "cases_with_resource_not_recorded": 0, "cases_with_order_not_recorded": 1,
+  "cases_returning": 0, "cases_return_order_not_recorded": 0, "cases_not_returning": 4,
+  "why": {
+   "events": "10 data rows.", "steps": "All complete.", "attributed_steps": "All.", "other_events": "None.",
+   "cases": "C10, C2, C3, C4.", "cases_without_steps": "None.", "cases_with_other_events": "None.", "cases_without_resource": "None.", "cases_with_unattributed_step": "None.",
+   "resources": "Zulu, alpha, Étoile, Kite, Lark, Mole and the lower-case kite team, which is another text.", "pairs": "Six among the four resources of C10, and one each for C2, C3, C4.", "handover_pairs": "Kite to Lark, Lark to Mole, Kite to kite team.",
+   "handovers": "C2, C3, C4.", "same_resource": "None.", "resource_not_recorded": "None.", "order_not_recorded": "C10. 3 + 3 = 6 = 10 steps less 4 cases.",
+   "cases_with_handover": "C2, C3, C4.", "cases_with_same_resource": "None.", "cases_with_resource_not_recorded": "None.", "cases_with_order_not_recorded": "C10.",
+   "cases_returning": "None.", "cases_return_order_not_recorded": "None: no resource has two steps in a case.", "cases_not_returning": "All four."
+  }
+ },
+ "bounds": {"at_least": 3, "at_most": 6, "why": {"at_least": "H = 3.", "at_most": "H + T = 3 + 3."}},
+ "cases_of_class": {"handover": ["C2", "C3", "C4"], "same_resource": [], "resource_not_recorded": [], "order_not_recorded": ["C10"],
+  "why": {"handover": "Records 1-2, 7-8, 9-10.", "same_resource": "None.", "resource_not_recorded": "None.", "order_not_recorded": "Three resources at 09:00 of C10."}},
+ "resources": [
+  {"number": 1, "name": "Zulu Team", "steps": 1, "cases": 1, "handovers_out": 0, "handovers_in": 0, "partners": 3, "cases_returned_to": 0, "cases_may_return_to": 0,
+   "why": {"number": "C10 comes first in byte order (before C2); at its first instant Z (0x5A) is before a (0x61) and É (bytes C3 89).", "name": "Record 5.", "steps": "Record 5.", "cases": "C10.", "handovers_out": "Order not recorded.", "handovers_in": "Order not recorded.", "partners": "alpha, Étoile, Kite in C10.", "cases_returned_to": "One step.", "cases_may_return_to": "One step."}},
+  {"number": 2, "name": "alpha Team", "steps": 1, "cases": 1, "handovers_out": 0, "handovers_in": 0, "partners": 3, "cases_returned_to": 0, "cases_may_return_to": 0,
+   "why": {"number": "Second byte value at the tie: 0x61.", "name": "Record 4.", "steps": "Record 4.", "cases": "C10.", "handovers_out": "Not recorded.", "handovers_in": "Not recorded.", "partners": "Zulu, Étoile, Kite.", "cases_returned_to": "One step.", "cases_may_return_to": "One step."}},
+  {"number": 3, "name": "Étoile Team", "steps": 1, "cases": 1, "handovers_out": 0, "handovers_in": 0, "partners": 3, "cases_returned_to": 0, "cases_may_return_to": 0,
+   "why": {"number": "Third: first byte 0xC3.", "name": "Record 3.", "steps": "Record 3.", "cases": "C10.", "handovers_out": "Not recorded.", "handovers_in": "Not recorded.", "partners": "Zulu, alpha, Kite.", "cases_returned_to": "One step.", "cases_may_return_to": "One step."}},
+  {"number": 4, "name": "Kite Team", "steps": 3, "cases": 3, "handovers_out": 2, "handovers_in": 0, "partners": 5, "cases_returned_to": 0, "cases_may_return_to": 0,
+   "why": {"number": "C10's later instant 09:30; C2's earlier time does not count, the case comes first.", "name": "Records 1, 6, 9.", "steps": "Records 1, 6, 9.", "cases": "C10, C2, C4.", "handovers_out": "C2 to Lark, C4 to kite team.", "handovers_in": "C10 places 3-4 have no recorded order.", "partners": "Zulu, alpha, Étoile (C10), Lark (C2), kite team (C4).", "cases_returned_to": "One step in each case.", "cases_may_return_to": "One step in each case."}},
+  {"number": 5, "name": "Lark Team", "steps": 2, "cases": 2, "handovers_out": 1, "handovers_in": 1, "partners": 2, "cases_returned_to": 0, "cases_may_return_to": 0,
+   "why": {"number": "C2, the second case in byte order.", "name": "Records 2, 7.", "steps": "Records 2, 7.", "cases": "C2, C3.", "handovers_out": "C3.", "handovers_in": "C2.", "partners": "Kite, Mole.", "cases_returned_to": "One step in each case.", "cases_may_return_to": "One step in each case."}},
+  {"number": 6, "name": "Mole Team", "steps": 1, "cases": 1, "handovers_out": 0, "handovers_in": 1, "partners": 1, "cases_returned_to": 0, "cases_may_return_to": 0,
+   "why": {"number": "C3.", "name": "Record 8.", "steps": "Record 8.", "cases": "C3.", "handovers_out": "None.", "handovers_in": "C3.", "partners": "Lark.", "cases_returned_to": "One step.", "cases_may_return_to": "One step."}},
+  {"number": 7, "name": "kite team", "steps": 1, "cases": 1, "handovers_out": 0, "handovers_in": 1, "partners": 1, "cases_returned_to": 0, "cases_may_return_to": 0,
+   "why": {"number": "C4, the last case.", "name": "Record 10, not equal to Kite Team: resources are compared exactly.", "steps": "Record 10.", "cases": "C4.", "handovers_out": "None.", "handovers_in": "C4.", "partners": "Kite Team.", "cases_returned_to": "One step.", "cases_may_return_to": "One step."}}
+ ],
+ "pairs": [
+  {"a": 1, "b": 2, "handovers_ab": 0, "handovers_ba": 0, "handovers": 0, "cases": 1, "why": {"a": "Zulu.", "b": "alpha.", "handovers_ab": "Order not recorded.", "handovers_ba": "Order not recorded.", "handovers": "0.", "cases": "C10."}},
+  {"a": 1, "b": 3, "handovers_ab": 0, "handovers_ba": 0, "handovers": 0, "cases": 1, "why": {"a": "Zulu.", "b": "Étoile.", "handovers_ab": "Not recorded.", "handovers_ba": "Not recorded.", "handovers": "0.", "cases": "C10."}},
+  {"a": 1, "b": 4, "handovers_ab": 0, "handovers_ba": 0, "handovers": 0, "cases": 1, "why": {"a": "Zulu.", "b": "Kite.", "handovers_ab": "Not recorded.", "handovers_ba": "None.", "handovers": "0.", "cases": "C10."}},
+  {"a": 2, "b": 3, "handovers_ab": 0, "handovers_ba": 0, "handovers": 0, "cases": 1, "why": {"a": "alpha.", "b": "Étoile.", "handovers_ab": "Not recorded.", "handovers_ba": "Not recorded.", "handovers": "0.", "cases": "C10."}},
+  {"a": 2, "b": 4, "handovers_ab": 0, "handovers_ba": 0, "handovers": 0, "cases": 1, "why": {"a": "alpha.", "b": "Kite.", "handovers_ab": "Not recorded.", "handovers_ba": "None.", "handovers": "0.", "cases": "C10."}},
+  {"a": 3, "b": 4, "handovers_ab": 0, "handovers_ba": 0, "handovers": 0, "cases": 1, "why": {"a": "Étoile.", "b": "Kite.", "handovers_ab": "Not recorded.", "handovers_ba": "None.", "handovers": "0.", "cases": "C10."}},
+  {"a": 4, "b": 5, "handovers_ab": 1, "handovers_ba": 0, "handovers": 1, "cases": 1, "why": {"a": "Kite.", "b": "Lark.", "handovers_ab": "C2.", "handovers_ba": "None.", "handovers": "1.", "cases": "C2."}},
+  {"a": 4, "b": 7, "handovers_ab": 1, "handovers_ba": 0, "handovers": 1, "cases": 1, "why": {"a": "Kite Team.", "b": "kite team.", "handovers_ab": "C4.", "handovers_ba": "None.", "handovers": "1.", "cases": "C4."}},
+  {"a": 5, "b": 6, "handovers_ab": 1, "handovers_ba": 0, "handovers": 1, "cases": 1, "why": {"a": "Lark.", "b": "Mole.", "handovers_ab": "C3.", "handovers_ba": "None.", "handovers": "1.", "cases": "C3."}}
+ ],
+ "cases": [
+  {"case_id": "C10", "steps": 4, "attributed_steps": 4, "other_events": 0, "other_event_records": [], "resources": [1, 2, 3, 4],
+   "places": [
+    {"place": 1, "recorded": false, "possible": ["Zulu Team", "alpha Team", "Étoile Team"], "why": "09:00 holds records 3, 4, 5."},
+    {"place": 2, "recorded": false, "possible": ["Zulu Team", "alpha Team", "Étoile Team"], "why": "The same instant."},
+    {"place": 3, "recorded": false, "possible": ["Zulu Team", "alpha Team", "Étoile Team"], "why": "The same instant."},
+    {"place": 4, "resource": "Kite Team", "recorded": true, "why": "Record 6."}],
+   "neighbouring": [
+    {"places": [1, 2], "class": "order_not_recorded", "why": "Neither recorded."},
+    {"places": [2, 3], "class": "order_not_recorded", "why": "Neither recorded."},
+    {"places": [3, 4], "class": "order_not_recorded", "why": "Place 3 not recorded."}],
+   "handovers": 0, "same_resource": 0, "resource_not_recorded": 0, "order_not_recorded": 3, "returns": "none", "returned_to": [], "may_return_to": [],
+   "why": {"steps": "Records 3-6.", "attributed_steps": "All.", "other_events": "None.", "other_event_records": "None.", "resources": "Numbers 1 to 4.", "handovers": "None.", "same_resource": "None.", "resource_not_recorded": "None.", "order_not_recorded": "All three.", "returns": "No resource has two steps.", "returned_to": "None.", "may_return_to": "None."}},
+  {"case_id": "C2", "steps": 2, "attributed_steps": 2, "other_events": 0, "other_event_records": [], "resources": [4, 5],
+   "places": [{"place": 1, "resource": "Kite Team", "recorded": true, "why": "Record 1."}, {"place": 2, "resource": "Lark Team", "recorded": true, "why": "Record 2."}],
+   "neighbouring": [{"places": [1, 2], "class": "handover", "why": "Kite to Lark."}],
+   "handovers": 1, "same_resource": 0, "resource_not_recorded": 0, "order_not_recorded": 0, "returns": "none", "returned_to": [], "may_return_to": [],
+   "why": {"steps": "Records 1, 2.", "attributed_steps": "Both.", "other_events": "None.", "other_event_records": "None.", "resources": "Kite, Lark.", "handovers": "The pair.", "same_resource": "None.", "resource_not_recorded": "None.", "order_not_recorded": "None.", "returns": "Each once.", "returned_to": "None.", "may_return_to": "None."}},
+  {"case_id": "C3", "steps": 2, "attributed_steps": 2, "other_events": 0, "other_event_records": [], "resources": [5, 6],
+   "places": [{"place": 1, "resource": "Lark Team", "recorded": true, "why": "Record 7."}, {"place": 2, "resource": "Mole Team", "recorded": true, "why": "Record 8."}],
+   "neighbouring": [{"places": [1, 2], "class": "handover", "why": "Lark to Mole."}],
+   "handovers": 1, "same_resource": 0, "resource_not_recorded": 0, "order_not_recorded": 0, "returns": "none", "returned_to": [], "may_return_to": [],
+   "why": {"steps": "Records 7, 8.", "attributed_steps": "Both.", "other_events": "None.", "other_event_records": "None.", "resources": "Lark, Mole.", "handovers": "The pair.", "same_resource": "None.", "resource_not_recorded": "None.", "order_not_recorded": "None.", "returns": "Each once.", "returned_to": "None.", "may_return_to": "None."}},
+  {"case_id": "C4", "steps": 2, "attributed_steps": 2, "other_events": 0, "other_event_records": [], "resources": [4, 7],
+   "places": [{"place": 1, "resource": "Kite Team", "recorded": true, "why": "Record 9."}, {"place": 2, "resource": "kite team", "recorded": true, "why": "Record 10."}],
+   "neighbouring": [{"places": [1, 2], "class": "handover", "why": "Two different texts."}],
+   "handovers": 1, "same_resource": 0, "resource_not_recorded": 0, "order_not_recorded": 0, "returns": "none", "returned_to": [], "may_return_to": [],
+   "why": {"steps": "Records 9, 10.", "attributed_steps": "Both.", "other_events": "None.", "other_event_records": "None.", "resources": "Kite Team, kite team.", "handovers": "The pair.", "same_resource": "The texts differ in case.", "resource_not_recorded": "None.", "order_not_recorded": "None.", "returns": "Each once.", "returned_to": "None.", "may_return_to": "None."}}
+ ],
+ "handovers": [
+  {"case_id": "C2", "place": 1, "from_number": 4, "to_number": 5, "from_record": 1, "to_record": 2, "why": "Records 1, 2."},
+  {"case_id": "C3", "place": 1, "from_number": 5, "to_number": 6, "from_record": 7, "to_record": 8, "why": "Records 7, 8."},
+  {"case_id": "C4", "place": 1, "from_number": 4, "to_number": 7, "from_record": 9, "to_record": 10, "why": "Records 9, 10."}
+ ]
+}

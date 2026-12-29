@@ -1,0 +1,7 @@
+{
+ "description": "Four conditions, written out of order.",
+ "limits": {"max_bytes": 16384, "max_field_length": 4096},
+ "accepted": {"format_version": 1, "conditions": 4, "within_seconds": 60,
+  "document": "{\"applies_to\":[{\"attribute\":\"a\",\"values\":[\"1\"]},{\"attribute\":\"b\",\"values\":[\"1\"]},{\"attribute\":\"c\",\"values\":[\"1\"]},{\"attribute\":\"d\",\"values\":[\"1\"]}],\"end\":{\"activity\":\"B\"},\"format\":\"pulse-sla-rule\",\"start\":{\"activity\":\"A\"},\"version\":1,\"within_seconds\":60}",
+  "why": {"format_version": "1.", "conditions": "a, b, c, d.", "within_seconds": "As written.", "document": "Conditions in byte order of their attribute names."}}
+}

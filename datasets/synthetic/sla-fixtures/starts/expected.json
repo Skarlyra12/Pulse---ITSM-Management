@@ -1,0 +1,25 @@
+{
+ "description": "Several starts (the earliest counts), a start that is not unique, a case without a start, a start or end that is only a start event.",
+ "events_file": "events.csv",
+ "evaluations": [{
+  "rule_file": "rule.json",
+  "totals": {"events": 16, "steps": 13, "cases": 6, "no_start": 2, "not_applicable_other_value": 0, "not_applicable_not_recorded": 0, "met": 2, "breached_end_recorded": 2, "breached_end_not_recorded": 0, "open": 0, "undetermined_order": 0, "undetermined_attribute": 0, "changed_applicable": 0, "changed_not_applicable": 0,
+   "why": {"events": "16 data rows.", "steps": "All but records 9, 11 and 15, which are start events.", "cases": "S1 to S6.", "no_start": "S3, S4.", "not_applicable_other_value": "No condition.", "not_applicable_not_recorded": "No condition.", "met": "S2, S5.", "breached_end_recorded": "S1, S6.", "breached_end_not_recorded": "None.", "open": "None.", "undetermined_order": "No end at a start instant.", "undetermined_attribute": "No condition.", "changed_applicable": "No condition.", "changed_not_applicable": "No condition."}},
+  "groups": {"no_start": 2, "does_not_apply": 0, "applicability_not_recorded": 0, "applies": 4, "why": {"no_start": "S3, S4.", "does_not_apply": "None.", "applicability_not_recorded": "None.", "applies": "S1, S2, S5, S6: 2 + 0 + 0 + 4 = 6."}},
+  "compliance": {"met": 2, "decided": 4, "applicable": 4, "at_least": 2, "at_most": 2, "may_belong": 0, "why": {"met": "S2, S5.", "decided": "2 + 2.", "applicable": "Four.", "at_least": "2.", "at_most": "2 + 0 + 0.", "may_belong": "None."}},
+  "cases": [
+   {"case_id": "S1", "verdict": "breached", "detail": "end_recorded", "start_record": 1, "end_record": 3, "elapsed_us": 4500000000, "last_record": null, "end_at_start_instant": false, "attribute_changed": false,
+    "why": {"verdict": "From the earliest registration 09:00 to 10:15 is 75 minutes; the second registration does not restart the clock.", "detail": "End recorded.", "start_record": "Record 1, the earliest instant with a step of the start activity.", "end_record": "Record 3.", "elapsed_us": "75 minutes.", "last_record": "The breach has an end.", "end_at_start_instant": "No.", "attribute_changed": "No condition."}},
+   {"case_id": "S2", "verdict": "met", "detail": null, "start_record": 4, "end_record": 6, "elapsed_us": 1200000000, "last_record": null, "end_at_start_instant": false, "attribute_changed": false,
+    "why": {"verdict": "20 minutes.", "detail": "None.", "start_record": "Records 4 and 5 are two steps at the start instant; the lowest source position is 4.", "end_record": "Record 6.", "elapsed_us": "10:00 to 10:20.", "last_record": "Not a breach.", "end_at_start_instant": "No.", "attribute_changed": "No condition."}},
+   {"case_id": "S3", "verdict": "no_start", "detail": null, "start_record": null, "end_record": null, "elapsed_us": null, "last_record": null, "end_at_start_instant": false, "attribute_changed": false,
+    "why": {"verdict": "No Register incident.", "detail": "None.", "start_record": "No start.", "end_record": "No start, so no end.", "elapsed_us": "None.", "last_record": "Not a breach.", "end_at_start_instant": "No start instant.", "attribute_changed": "A case without a start carries no mark."}},
+   {"case_id": "S4", "verdict": "no_start", "detail": null, "start_record": null, "end_record": null, "elapsed_us": null, "last_record": null, "end_at_start_instant": false, "attribute_changed": false,
+    "why": {"verdict": "Its only registration is a start event, which is not a step.", "detail": "None.", "start_record": "No step of the start activity.", "end_record": "None.", "elapsed_us": "None.", "last_record": "Not a breach.", "end_at_start_instant": "No start instant.", "attribute_changed": "No mark."}},
+   {"case_id": "S5", "verdict": "met", "detail": null, "start_record": 12, "end_record": 13, "elapsed_us": 1800000000, "last_record": null, "end_at_start_instant": false, "attribute_changed": false,
+    "why": {"verdict": "30 minutes from the completed registration.", "detail": "None.", "start_record": "Record 12; record 11 is a start event and does not start the clock.", "end_record": "Record 13.", "elapsed_us": "10:00 to 10:30.", "last_record": "Not a breach.", "end_at_start_instant": "No.", "attribute_changed": "No condition."}},
+   {"case_id": "S6", "verdict": "breached", "detail": "end_recorded", "start_record": 14, "end_record": 16, "elapsed_us": 7200000000, "last_record": null, "end_at_start_instant": false, "attribute_changed": false,
+    "why": {"verdict": "The start event of Resolve at 12:10 is no end; the Resolve completes at 14:00, two hours later.", "detail": "End recorded.", "start_record": "Record 14.", "end_record": "Record 16, not record 15.", "elapsed_us": "12:00 to 14:00.", "last_record": "The breach has an end.", "end_at_start_instant": "No.", "attribute_changed": "No condition."}}
+  ]
+ }]
+}

@@ -1,0 +1,6 @@
+{
+ "description": "Rule 6: the end activity is an unpaired surrogate, written as an escape.",
+ "limits": {"max_bytes": 16384, "max_field_length": 4096},
+ "refused": {"rule": "invalid_name", "limit": 4096, "count": null, "position": "/end/activity",
+  "why": {"rule": "An unpaired surrogate passes rule 2 as an escape and is refused by rule 6.", "limit": "The limit of an activity, given for every way the rule fails (ADR-0049, Made exact after the design gate).", "count": "None.", "position": "The member."}}
+}

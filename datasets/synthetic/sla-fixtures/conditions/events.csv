@@ -1,0 +1,19 @@
+case_id,activity,timestamp,resource,lifecycle,priority,category
+K1,Register incident,2026-04-06T09:00:00+00:00,,complete,P1,network
+K1,Resolve,2026-04-06T09:10:00+00:00,,complete,,
+K2,Register incident,2026-04-06T10:00:00+00:00,,complete,P2,network
+K2,Resolve,2026-04-06T10:10:00+00:00,,complete,,
+K3,Register incident,2026-04-06T11:00:00+00:00,,complete,P1,database
+K3,Resolve,2026-04-06T11:10:00+00:00,,complete,,
+K4,Register incident,2026-04-06T12:00:00+00:00,,complete,P1,
+K4,Resolve,2026-04-06T12:10:00+00:00,,complete,,
+K5,Register incident,2026-04-06T13:00:00+00:00,,complete,P3,
+K5,Resolve,2026-04-06T13:10:00+00:00,,complete,,
+K6,Register incident,2026-04-06T14:00:00+00:00,,complete,P1,database
+K6,Register incident,2026-04-06T14:00:00+00:00,,complete,P3,network
+K6,Resolve,2026-04-06T14:10:00+00:00,,complete,,
+K7,Register incident,2026-04-06T15:00:00+00:00,,complete,P1,network
+K7,Register incident,2026-04-06T15:00:00+00:00,,complete,P1,
+K7,Resolve,2026-04-06T15:10:00+00:00,,complete,,
+K8,Register incident,2026-04-06T16:00:00+00:00,,complete,P1,network
+K8,Resolve,2026-04-06T16:10:00+00:00,,complete,P1,database

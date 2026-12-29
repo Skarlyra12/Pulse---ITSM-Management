@@ -1,0 +1,6 @@
+{
+ "description": "Rule 10: within_seconds is written 60.0.",
+ "limits": {"max_bytes": 16384, "max_field_length": 4096},
+ "refused": {"rule": "invalid_limit", "limit": 315360000, "count": null, "position": "/within_seconds",
+  "why": {"rule": "Written with a fraction.", "limit": "The upper limit, for every way the rule fails (ADR-0049, Made exact after the design gate).", "count": "Never the submitted number.", "position": "The member."}}
+}

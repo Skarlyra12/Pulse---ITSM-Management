@@ -1,0 +1,1 @@
+{"format":"pulse-sla-rule","version":1,"name":"The same rule under another name","applies_to":[{"attribute":"Zone","values":["north"]},{"attribute":"category","values":["network"]},{"attribute":"priority","values":[" P1","P1","p1"]}],"start":{"activity":"Register incident"},"end":{"activity":"Resolve"},"within_seconds":14400}

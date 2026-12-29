@@ -1,0 +1,6 @@
+{
+ "description": "Rule 5: the format of a reference model.",
+ "limits": {"max_bytes": 16384, "max_field_length": 4096},
+ "refused": {"rule": "unsupported_format", "limit": null, "count": null, "position": "/format",
+  "why": {"rule": "format is another text.", "limit": "None.", "count": "None.", "position": "The member."}}
+}

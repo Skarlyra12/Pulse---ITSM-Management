@@ -1,0 +1,6 @@
+{
+ "description": "Rule 10: within_seconds is 0, one below its smallest value.",
+ "limits": {"max_bytes": 16384, "max_field_length": 4096},
+ "refused": {"rule": "invalid_limit", "limit": 315360000, "count": null, "position": "/within_seconds",
+  "why": {"rule": "Not a whole number from 1 to 315,360,000.", "limit": "The upper limit, for every way the rule fails (ADR-0049, Made exact after the design gate).", "count": "Never the submitted number.", "position": "The member."}}
+}

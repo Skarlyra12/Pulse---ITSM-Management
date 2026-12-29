@@ -1,0 +1,27 @@
+{
+ "description": "Whether the rule applies is read from the steps of the start activity at the start's instant. Two that differ leave it unrecorded: such a case is in no denominator and is counted on its own (ADR-0049).",
+ "events_file": "events.csv",
+ "evaluations": [{
+  "rule_file": "rule.json",
+  "totals": {"events": 17, "steps": 17, "cases": 7, "no_start": 1, "not_applicable_other_value": 2, "not_applicable_not_recorded": 1, "met": 1, "breached_end_recorded": 0, "breached_end_not_recorded": 0, "open": 0, "undetermined_order": 0, "undetermined_attribute": 2, "changed_applicable": 0, "changed_not_applicable": 0,
+   "why": {"events": "17 data rows.", "steps": "All complete.", "cases": "A1 to A7.", "no_start": "A7.", "not_applicable_other_value": "A3, A6.", "not_applicable_not_recorded": "A5.", "met": "A4.", "breached_end_recorded": "None.", "breached_end_not_recorded": "None.", "open": "None.", "undetermined_order": "None.", "undetermined_attribute": "A1, A2.", "changed_applicable": "A4 records P1 only.", "changed_not_applicable": "No later event of A3, A5 or A6 records another priority than the start's."}},
+  "groups": {"no_start": 1, "does_not_apply": 3, "applicability_not_recorded": 2, "applies": 1, "why": {"no_start": "A7.", "does_not_apply": "A3, A5, A6.", "applicability_not_recorded": "A1, A2.", "applies": "A4: 1 + 3 + 2 + 1 = 7."}},
+  "compliance": {"met": 1, "decided": 1, "applicable": 1, "at_least": 1, "at_most": 1, "may_belong": 2, "why": {"met": "A4.", "decided": "1 + 0.", "applicable": "A4 only; A1 and A2 are in no count of the rule's cases.", "at_least": "1.", "at_most": "1 + 0 + 0.", "may_belong": "A1, A2."}},
+  "cases": [
+   {"case_id": "A1", "verdict": "undetermined", "detail": "attribute", "start_record": 1, "end_record": null, "elapsed_us": null, "last_record": null, "end_at_start_instant": false, "attribute_changed": false,
+    "why": {"verdict": "Records 1 (P1) and 2 (P2) are two starts at the first instant; one meets the condition and one does not.", "detail": "The reason is the attribute.", "start_record": "Lowest source position at 09:00.", "end_record": "No end is named although a Resolve exists: the rule may not apply.", "elapsed_us": "None.", "last_record": "Not a breach.", "end_at_start_instant": "Resolve is later.", "attribute_changed": "A case undetermined for the attribute carries no mark."}},
+   {"case_id": "A2", "verdict": "undetermined", "detail": "attribute", "start_record": 4, "end_record": null, "elapsed_us": null, "last_record": null, "end_at_start_instant": false, "attribute_changed": false,
+    "why": {"verdict": "Record 4 records no priority and meets no condition; record 5 records P1 and meets it.", "detail": "Attribute.", "start_record": "Record 4, the lowest source position.", "end_record": "None.", "elapsed_us": "None.", "last_record": "Not a breach.", "end_at_start_instant": "No.", "attribute_changed": "No mark."}},
+   {"case_id": "A3", "verdict": "not_applicable", "detail": "other_value", "start_record": 7, "end_record": null, "elapsed_us": null, "last_record": null, "end_at_start_instant": false, "attribute_changed": false,
+    "why": {"verdict": "Neither record 7 (P2) nor record 8 (no priority) meets the condition.", "detail": "Record 7 records another value.", "start_record": "Record 7.", "end_record": "None.", "elapsed_us": "None.", "last_record": "Not a breach.", "end_at_start_instant": "No.", "attribute_changed": "Record 9 records none."}},
+   {"case_id": "A4", "verdict": "met", "detail": null, "start_record": 10, "end_record": 12, "elapsed_us": 600000000, "last_record": null, "end_at_start_instant": false, "attribute_changed": false,
+    "why": {"verdict": "Records 10 and 11 both record P1; 10 minutes.", "detail": "None.", "start_record": "Record 10.", "end_record": "Record 12.", "elapsed_us": "12:00 to 12:10.", "last_record": "Not a breach.", "end_at_start_instant": "No.", "attribute_changed": "No."}},
+   {"case_id": "A5", "verdict": "not_applicable", "detail": "attribute_not_recorded", "start_record": 13, "end_record": null, "elapsed_us": null, "last_record": null, "end_at_start_instant": false, "attribute_changed": false,
+    "why": {"verdict": "The one start records no priority.", "detail": "No step records another value.", "start_record": "Record 13.", "end_record": "None.", "elapsed_us": "None.", "last_record": "Not a breach.", "end_at_start_instant": "No.", "attribute_changed": "No later priority."}},
+   {"case_id": "A6", "verdict": "not_applicable", "detail": "other_value", "start_record": 15, "end_record": null, "elapsed_us": null, "last_record": null, "end_at_start_instant": true, "attribute_changed": false,
+    "why": {"verdict": "P2.", "detail": "Another value.", "start_record": "Record 15.", "end_record": "None.", "elapsed_us": "None.", "last_record": "Not a breach.", "end_at_start_instant": "Record 16 is a step of the end activity at 14:00. The mark states that fact, whether or not the rule applies (data model).", "attribute_changed": "No later event."}},
+   {"case_id": "A7", "verdict": "no_start", "detail": null, "start_record": null, "end_record": null, "elapsed_us": null, "last_record": null, "end_at_start_instant": false, "attribute_changed": false,
+    "why": {"verdict": "No Register incident.", "detail": "None.", "start_record": "No start.", "end_record": "None.", "elapsed_us": "None.", "last_record": "Not a breach.", "end_at_start_instant": "No start instant.", "attribute_changed": "No mark."}}
+  ]
+ }]
+}

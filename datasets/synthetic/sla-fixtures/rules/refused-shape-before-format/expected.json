@@ -1,0 +1,6 @@
+{
+ "description": "Two rules broken: version 2 (rule 5), written first, and within_seconds a text (rule 4). The rules are checked in the order of the table, each over the whole document.",
+ "limits": {"max_bytes": 16384, "max_field_length": 4096},
+ "refused": {"rule": "wrong_shape", "limit": null, "count": null, "position": "/within_seconds",
+  "why": {"rule": "Rule 4 is checked before rule 5, although version comes first in the text.", "limit": "None.", "count": "None.", "position": "The value of the wrong type."}}
+}

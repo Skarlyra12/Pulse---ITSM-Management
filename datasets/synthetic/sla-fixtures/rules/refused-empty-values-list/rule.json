@@ -1,0 +1,1 @@
+{"format":"pulse-sla-rule","version":1,"name":"x","applies_to":[{"attribute":"priority","values":[]}],"start":{"activity":"A"},"end":{"activity":"B"},"within_seconds":60}

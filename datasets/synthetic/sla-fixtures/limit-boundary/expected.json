@@ -1,0 +1,21 @@
+{
+ "description": "'Within' includes the limit; one microsecond more is a breach; time is UTC wall-clock time whatever offset the file wrote.",
+ "events_file": "events.csv",
+ "evaluations": [{
+  "rule_file": "rule.json",
+  "totals": {"events": 8, "steps": 8, "cases": 4, "no_start": 0, "not_applicable_other_value": 0, "not_applicable_not_recorded": 0, "met": 3, "breached_end_recorded": 1, "breached_end_not_recorded": 0, "open": 0, "undetermined_order": 0, "undetermined_attribute": 0, "changed_applicable": 0, "changed_not_applicable": 0,
+   "why": {"events": "8 data rows.", "steps": "All complete.", "cases": "B1 to B4.", "no_start": "Each registers.", "not_applicable_other_value": "No condition.", "not_applicable_not_recorded": "No condition.", "met": "B1, B3, B4.", "breached_end_recorded": "B2.", "breached_end_not_recorded": "None.", "open": "None.", "undetermined_order": "No end at a start instant.", "undetermined_attribute": "No condition.", "changed_applicable": "No condition.", "changed_not_applicable": "No condition."}},
+  "groups": {"no_start": 0, "does_not_apply": 0, "applicability_not_recorded": 0, "applies": 4, "why": {"no_start": "None.", "does_not_apply": "None.", "applicability_not_recorded": "None.", "applies": "All four."}},
+  "compliance": {"met": 3, "decided": 4, "applicable": 4, "at_least": 3, "at_most": 3, "may_belong": 0, "why": {"met": "B1, B3, B4.", "decided": "3 + 1.", "applicable": "All four.", "at_least": "3.", "at_most": "3 + 0 + 0.", "may_belong": "None."}},
+  "cases": [
+   {"case_id": "B1", "verdict": "met", "detail": null, "start_record": 1, "end_record": 2, "elapsed_us": 3600000000, "last_record": null, "end_at_start_instant": false, "attribute_changed": false,
+    "why": {"verdict": "Elapsed equals the limit of 3,600 s: within.", "detail": "None.", "start_record": "Record 1.", "end_record": "Record 2.", "elapsed_us": "09:00 to 10:00.", "last_record": "Not a breach.", "end_at_start_instant": "No.", "attribute_changed": "No condition."}},
+   {"case_id": "B2", "verdict": "breached", "detail": "end_recorded", "start_record": 3, "end_record": 4, "elapsed_us": 3600000001, "last_record": null, "end_at_start_instant": false, "attribute_changed": false,
+    "why": {"verdict": "One microsecond past the limit.", "detail": "The end is recorded.", "start_record": "Record 3.", "end_record": "Record 4.", "elapsed_us": "10:00:00.000001 less 09:00:00.", "last_record": "The breach has an end.", "end_at_start_instant": "No.", "attribute_changed": "No condition."}},
+   {"case_id": "B3", "verdict": "met", "detail": null, "start_record": 5, "end_record": 6, "elapsed_us": 3600000000, "last_record": null, "end_at_start_instant": false, "attribute_changed": false,
+    "why": {"verdict": "10:00+01:00 is 09:00 UTC, so 3,600 s to 10:00 UTC, within.", "detail": "None.", "start_record": "Record 5.", "end_record": "Record 6.", "elapsed_us": "UTC instants 09:00 and 10:00.", "last_record": "Not a breach.", "end_at_start_instant": "The instants differ in UTC.", "attribute_changed": "No condition."}},
+   {"case_id": "B4", "verdict": "met", "detail": null, "start_record": 7, "end_record": 8, "elapsed_us": 3599999999, "last_record": null, "end_at_start_instant": false, "attribute_changed": false,
+    "why": {"verdict": "One microsecond inside.", "detail": "None.", "start_record": "Record 7.", "end_record": "Record 8.", "elapsed_us": "09:59:59.999999 less 09:00.", "last_record": "Not a breach.", "end_at_start_instant": "No.", "attribute_changed": "No condition."}}
+  ]
+ }]
+}
