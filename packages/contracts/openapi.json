@@ -5129,10 +5129,1761 @@
           }
         }
       }
+    },
+    "/api/v1/reference-models": {
+      "post": {
+        "tags": [
+          "conformance"
+        ],
+        "summary": "Import a reference model",
+        "description": "Reads a model document and stores its model. The same content is the same model: it is answered with 200 and the stored model, under the name it was first given.",
+        "operationId": "import_reference_model_api_v1_reference_models_post",
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReferenceModel"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Already stored.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReferenceModel"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "A body over the byte limit (`body-too-large`), refused unread.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A document that is refused (`reference-model-not-valid`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReferenceModelProblem"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "description": "The model document (ADR-0044): `format`, `version`, `name` and `model`.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "conformance"
+        ],
+        "summary": "The reference models, newest first",
+        "operationId": "list_reference_models_api_v1_reference_models_get",
+        "parameters": [
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 8192
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReferenceModelPage"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reference-models/{model_id}": {
+      "get": {
+        "tags": [
+          "conformance"
+        ],
+        "summary": "A reference model: its blocks, counts, identity and what names it",
+        "operationId": "get_reference_model_api_v1_reference_models__model_id__get",
+        "parameters": [
+          {
+            "name": "model_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Model Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReferenceModel"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such resource.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "conformance"
+        ],
+        "summary": "Delete a reference model that nothing names",
+        "operationId": "delete_reference_model_api_v1_reference_models__model_id__delete",
+        "parameters": [
+          {
+            "name": "model_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Model Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "description": "Client error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such resource.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A result or a live job names the model (`reference-model-in-use`), with the counts `results` and `live_jobs`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/datasets/{dataset_id}/conformance": {
+      "post": {
+        "tags": [
+          "conformance"
+        ],
+        "summary": "Request a check of a dataset against a reference model",
+        "description": "Returns the job that computes the check, shared by identical requests. When the result is stored already, the answer is 200 with the completed job that computed it.",
+        "operationId": "request_conformance_check_api_v1_datasets__dataset_id__conformance_post",
+        "parameters": [
+          {
+            "name": "dataset_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Dataset Id"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConformanceJob"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "The result is stored.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConformanceJob"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such resource.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A body that is not the request (`invalid-conformance-request`), or a dataset over the event limit (`dataset-too-large`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "model_id": {
+                    "description": "The reference model to check the dataset against.",
+                    "format": "uuid",
+                    "title": "Model Id",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "model_id"
+                ],
+                "title": "CheckRequest",
+                "type": "object"
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "conformance"
+        ],
+        "summary": "The conformance results of a dataset, newest first",
+        "operationId": "list_dataset_conformance_results_api_v1_datasets__dataset_id__conformance_get",
+        "parameters": [
+          {
+            "name": "dataset_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Dataset Id"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 8192
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConformanceResultPage"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such resource.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reference-models/{model_id}/conformance": {
+      "get": {
+        "tags": [
+          "conformance"
+        ],
+        "summary": "The conformance results of a reference model, newest first",
+        "operationId": "list_model_conformance_results_api_v1_reference_models__model_id__conformance_get",
+        "parameters": [
+          {
+            "name": "model_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Model Id"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 8192
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConformanceResultPage"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such resource.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/conformance-jobs/{job_id}": {
+      "get": {
+        "tags": [
+          "conformance"
+        ],
+        "summary": "A conformance job: its status, and its result once completed",
+        "operationId": "get_conformance_job_api_v1_conformance_jobs__job_id__get",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Job Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConformanceJob"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such resource.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/conformance-results/{result_id}": {
+      "get": {
+        "tags": [
+          "conformance"
+        ],
+        "summary": "A conformance result: every total, with its identity and budgets",
+        "operationId": "get_conformance_result_api_v1_conformance_results__result_id__get",
+        "parameters": [
+          {
+            "name": "result_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Result Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConformanceResult"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such resource.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/conformance-results/{result_id}/activities": {
+      "get": {
+        "tags": [
+          "conformance"
+        ],
+        "summary": "The activities of a result, with their deviations",
+        "description": "Every activity of the log and of the model, by number. `deviating` keeps those that a deviation names, `in_model=false` those of the log that the model does not name, and `in_log=false` those of the model without a step in the log.",
+        "operationId": "list_conformance_activities_api_v1_conformance_results__result_id__activities_get",
+        "parameters": [
+          {
+            "name": "result_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Result Id"
+            }
+          },
+          {
+            "name": "deviating",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Deviating"
+            }
+          },
+          {
+            "name": "in_model",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "In Model"
+            }
+          },
+          {
+            "name": "in_log",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "In Log"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 8192
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1,
+              "default": 100,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConformanceActivityPage"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such resource.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/conformance-results/{result_id}/forms": {
+      "get": {
+        "tags": [
+          "conformance"
+        ],
+        "summary": "The forms of a result, most cases first",
+        "description": "Forms by their number of cases, most first, then by number. The parameters combine with *and*. Each count of forms of the result equals the list behind it.",
+        "operationId": "list_conformance_forms_api_v1_conformance_results__result_id__forms_get",
+        "parameters": [
+          {
+            "name": "result_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Result Id"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 8192
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "verdict",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "conforming",
+                    "deviating",
+                    "undetermined"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Verdict"
+            }
+          },
+          {
+            "name": "reason",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "order",
+                    "limit"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Reason"
+            }
+          },
+          {
+            "name": "limit_scope",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "form",
+                    "result"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Limit Scope"
+            }
+          },
+          {
+            "name": "may_be_incomplete",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "May Be Incomplete"
+            }
+          },
+          {
+            "name": "not_listed",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "form",
+                    "result"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Not Listed"
+            }
+          },
+          {
+            "name": "order_dependent",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Order Dependent"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConformanceFormPage"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such resource.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Parameters that cannot be combined (`invalid-conformance-request`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/conformance-results/{result_id}/forms/{number}": {
+      "get": {
+        "tags": [
+          "conformance"
+        ],
+        "summary": "One form: its verdict, its cases and what its check and alignment took",
+        "operationId": "get_conformance_form_api_v1_conformance_results__result_id__forms__number__get",
+        "parameters": [
+          {
+            "name": "result_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Result Id"
+            }
+          },
+          {
+            "name": "number",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "maximum": 2147483647,
+              "minimum": 1,
+              "description": "The number of a form.",
+              "title": "Number"
+            },
+            "description": "The number of a form."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConformanceForm"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such resource.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/conformance-results/{result_id}/forms/{number}/steps": {
+      "get": {
+        "tags": [
+          "conformance"
+        ],
+        "summary": "A form's steps, instant by instant",
+        "operationId": "list_conformance_form_steps_api_v1_conformance_results__result_id__forms__number__steps_get",
+        "parameters": [
+          {
+            "name": "result_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Result Id"
+            }
+          },
+          {
+            "name": "number",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "maximum": 2147483647,
+              "minimum": 1,
+              "description": "The number of a form.",
+              "title": "Number"
+            },
+            "description": "The number of a form."
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 8192
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1,
+              "default": 100,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FormStepPage"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such resource.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/conformance-results/{result_id}/forms/{number}/alignment": {
+      "get": {
+        "tags": [
+          "conformance"
+        ],
+        "summary": "The alignment of a deviating form, move by move",
+        "description": "One explanation with the fewest changes. A conforming or undetermined form has none, nor has a deviating form that a budget left unlisted (`alignment-not-available`): the form says which.",
+        "operationId": "list_conformance_alignment_api_v1_conformance_results__result_id__forms__number__alignment_get",
+        "parameters": [
+          {
+            "name": "result_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Result Id"
+            }
+          },
+          {
+            "name": "number",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "maximum": 2147483647,
+              "minimum": 1,
+              "description": "The number of a form.",
+              "title": "Number"
+            },
+            "description": "The number of a form."
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 8192
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1,
+              "default": 100,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlignmentMovePage"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such resource.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/conformance-results/{result_id}/cases": {
+      "get": {
+        "tags": [
+          "conformance"
+        ],
+        "summary": "The cases behind a number of a result, by case ID",
+        "description": "The parameters combine with *and*. `verdict=without_steps` lists the cases without a completed activity. `activity` and `kind`, given together, list the cases with such a deviation. Each count of cases of the result equals the list behind it. The events of a case come from `GET /datasets/{id}/events?case_id=`.",
+        "operationId": "list_conformance_cases_api_v1_conformance_results__result_id__cases_get",
+        "parameters": [
+          {
+            "name": "result_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Result Id"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 8192
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1,
+              "default": 100,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "case_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 4096,
+                  "pattern": "^[^\\x00]*$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Exactly this case: one row, or none.",
+              "title": "Case Id"
+            },
+            "description": "Exactly this case: one row, or none."
+          },
+          {
+            "name": "verdict",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "conforming",
+                    "deviating",
+                    "undetermined",
+                    "without_steps"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Verdict"
+            }
+          },
+          {
+            "name": "reason",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "order",
+                    "limit"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Reason"
+            }
+          },
+          {
+            "name": "limit_scope",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "form",
+                    "result"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Limit Scope"
+            }
+          },
+          {
+            "name": "may_be_incomplete",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "May Be Incomplete"
+            }
+          },
+          {
+            "name": "not_listed",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "form",
+                    "result"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Not Listed"
+            }
+          },
+          {
+            "name": "with_other_events",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "With Other Events"
+            }
+          },
+          {
+            "name": "form",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 2147483647,
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Form"
+            }
+          },
+          {
+            "name": "activity",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 4096,
+                  "pattern": "^[^\\x00]*$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Activity"
+            }
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "extra",
+                    "missing"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Kind"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConformanceCasePage"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such resource.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Parameters that cannot be combined (`invalid-conformance-request`), or an `activity` that the result does not have (`unknown-activity`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/conformance-results/{result_id}/deviations": {
+      "get": {
+        "tags": [
+          "conformance"
+        ],
+        "summary": "The deviations of one case, by place in the alignment",
+        "description": "Empty for a case that is not deviating, whose form was not aligned, or that the result does not have.",
+        "operationId": "list_conformance_deviations_api_v1_conformance_results__result_id__deviations_get",
+        "parameters": [
+          {
+            "name": "result_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Result Id"
+            }
+          },
+          {
+            "name": "case_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 4096,
+              "pattern": "^[^\\x00]*$",
+              "title": "Case Id"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 8192
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1,
+              "default": 100,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviationPage"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server error, as RFC 9457 problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such resource.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
+      "ActivityBlock": {
+        "properties": {
+          "activity": {
+            "type": "string",
+            "title": "Activity"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "activity"
+        ],
+        "title": "ActivityBlock"
+      },
       "ActivityMetricItem": {
         "properties": {
           "activity": {
@@ -5393,6 +7144,125 @@
           "ends"
         ],
         "title": "ActivityView"
+      },
+      "AlignmentFitness": {
+        "properties": {
+          "cost": {
+            "type": "integer",
+            "title": "Cost"
+          },
+          "worst": {
+            "type": "integer",
+            "title": "Worst"
+          },
+          "cases": {
+            "type": "integer",
+            "title": "Cases",
+            "description": "The cases that the two numbers cover."
+          },
+          "left_out": {
+            "$ref": "#/components/schemas/AlignmentLeftOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "cost",
+          "worst",
+          "cases",
+          "left_out"
+        ],
+        "title": "AlignmentFitness",
+        "description": "Changes against the worst case, over ``cases``. ``cases`` 0 means there is no figure."
+      },
+      "AlignmentLeftOut": {
+        "properties": {
+          "undetermined": {
+            "type": "integer",
+            "title": "Undetermined",
+            "description": "Cases without a verdict."
+          },
+          "not_listed": {
+            "type": "integer",
+            "title": "Not Listed",
+            "description": "Deviating cases whose changes were not computed."
+          }
+        },
+        "type": "object",
+        "required": [
+          "undetermined",
+          "not_listed"
+        ],
+        "title": "AlignmentLeftOut"
+      },
+      "AlignmentMove": {
+        "properties": {
+          "place": {
+            "type": "integer",
+            "title": "Place",
+            "description": "The place among all moves of the alignment, from 1."
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "synchronous",
+              "extra",
+              "missing"
+            ],
+            "title": "Kind"
+          },
+          "activity": {
+            "type": "string",
+            "title": "Activity"
+          },
+          "instant": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Instant",
+            "description": "The instant of the step that the move reads. A missing move reads none."
+          }
+        },
+        "type": "object",
+        "required": [
+          "place",
+          "kind",
+          "activity",
+          "instant"
+        ],
+        "title": "AlignmentMove"
+      },
+      "AlignmentMovePage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AlignmentMove"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "AlignmentMovePage"
       },
       "AnalyticsError": {
         "properties": {
@@ -5797,6 +7667,28 @@
         ],
         "title": "AnalyticsSummary"
       },
+      "Block": {
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/ActivityBlock"
+          },
+          {
+            "$ref": "#/components/schemas/SequenceBlock"
+          },
+          {
+            "$ref": "#/components/schemas/ChoiceBlock"
+          },
+          {
+            "$ref": "#/components/schemas/ParallelBlock"
+          },
+          {
+            "$ref": "#/components/schemas/RepeatBlock"
+          },
+          {
+            "$ref": "#/components/schemas/OptionalBlock"
+          }
+        ]
+      },
       "Body_create_ingestion_api_v1_ingestions_post": {
         "properties": {
           "file": {
@@ -6154,6 +8046,44 @@
         "title": "CaseFilterView",
         "description": "The normalised filter (ADR-0041): what a ranking or a list was answered for."
       },
+      "CaseFitness": {
+        "properties": {
+          "conforming": {
+            "type": "integer",
+            "title": "Conforming"
+          },
+          "decided": {
+            "type": "integer",
+            "title": "Decided",
+            "description": "Conforming plus deviating."
+          },
+          "with_steps": {
+            "type": "integer",
+            "title": "With Steps",
+            "description": "Cases with a completed activity."
+          },
+          "at_least": {
+            "type": "integer",
+            "title": "At Least",
+            "description": "The least the conforming cases can be: conforming."
+          },
+          "at_most": {
+            "type": "integer",
+            "title": "At Most",
+            "description": "The most: conforming plus undetermined."
+          }
+        },
+        "type": "object",
+        "required": [
+          "conforming",
+          "decided",
+          "with_steps",
+          "at_least",
+          "at_most"
+        ],
+        "title": "CaseFitness",
+        "description": "Whole numbers of cases; the API sends no share. ``decided`` 0 means there is no figure."
+      },
       "CheckStatus": {
         "type": "string",
         "enum": [
@@ -6161,6 +8091,23 @@
           "fail"
         ],
         "title": "CheckStatus"
+      },
+      "ChoiceBlock": {
+        "properties": {
+          "choice": {
+            "items": {
+              "$ref": "#/components/schemas/Block"
+            },
+            "type": "array",
+            "title": "Choice"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "choice"
+        ],
+        "title": "ChoiceBlock"
       },
       "CompletenessCounts": {
         "properties": {
@@ -6230,6 +8177,1264 @@
           "duration_ms"
         ],
         "title": "ComponentCheck"
+      },
+      "ConformanceActivity": {
+        "properties": {
+          "number": {
+            "type": "integer",
+            "title": "Number"
+          },
+          "activity": {
+            "type": "string",
+            "title": "Activity"
+          },
+          "in_model": {
+            "type": "boolean",
+            "title": "In Model"
+          },
+          "steps": {
+            "type": "integer",
+            "title": "Steps",
+            "description": "Its steps in the log. 0: only the model names it."
+          },
+          "extra": {
+            "type": "integer",
+            "title": "Extra"
+          },
+          "extra_cases": {
+            "type": "integer",
+            "title": "Extra Cases"
+          },
+          "missing": {
+            "type": "integer",
+            "title": "Missing"
+          },
+          "missing_cases": {
+            "type": "integer",
+            "title": "Missing Cases"
+          }
+        },
+        "type": "object",
+        "required": [
+          "number",
+          "activity",
+          "in_model",
+          "steps",
+          "extra",
+          "extra_cases",
+          "missing",
+          "missing_cases"
+        ],
+        "title": "ConformanceActivity",
+        "description": "An activity of the log or the model. The deviations are those of the deviating cases\nwhose alignment was computed."
+      },
+      "ConformanceActivityPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ConformanceActivity"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "ConformanceActivityPage"
+      },
+      "ConformanceAlignmentConfig": {
+        "properties": {
+          "cost": {
+            "type": "string",
+            "title": "Cost"
+          },
+          "order": {
+            "type": "string",
+            "title": "Order"
+          },
+          "per_form": {
+            "type": "integer",
+            "title": "Per Form",
+            "description": "Budget: the size of the alignment search of one form."
+          },
+          "per_result": {
+            "type": "integer",
+            "title": "Per Result",
+            "description": "Budget: the size of all the searches of one result."
+          }
+        },
+        "type": "object",
+        "required": [
+          "cost",
+          "order",
+          "per_form",
+          "per_result"
+        ],
+        "title": "ConformanceAlignmentConfig"
+      },
+      "ConformanceBudgetUse": {
+        "properties": {
+          "per_form": {
+            "type": "integer",
+            "title": "Per Form"
+          },
+          "per_result": {
+            "type": "integer",
+            "title": "Per Result"
+          },
+          "used": {
+            "type": "integer",
+            "title": "Used"
+          },
+          "left_out_form": {
+            "$ref": "#/components/schemas/Count",
+            "description": "Left out by the budget of one form."
+          },
+          "left_out_result": {
+            "$ref": "#/components/schemas/Count",
+            "description": "Left out by the budget of the result."
+          }
+        },
+        "type": "object",
+        "required": [
+          "per_form",
+          "per_result",
+          "used",
+          "left_out_form",
+          "left_out_result"
+        ],
+        "title": "ConformanceBudgetUse"
+      },
+      "ConformanceBudgets": {
+        "properties": {
+          "check": {
+            "$ref": "#/components/schemas/ConformanceBudgetUse",
+            "description": "Left out: no verdict."
+          },
+          "alignment": {
+            "$ref": "#/components/schemas/ConformanceBudgetUse",
+            "description": "Left out: deviating, changes not listed."
+          }
+        },
+        "type": "object",
+        "required": [
+          "check",
+          "alignment"
+        ],
+        "title": "ConformanceBudgets"
+      },
+      "ConformanceCase": {
+        "properties": {
+          "case_id": {
+            "type": "string",
+            "title": "Case Id"
+          },
+          "form": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FormRef"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null for a case without a completed activity."
+          },
+          "verdict": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "conforming",
+                  "deviating",
+                  "undetermined"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verdict"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "order",
+                  "limit"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "limit_scope": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "form",
+                  "result"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limit Scope"
+          },
+          "may_be_incomplete": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "May Be Incomplete"
+          },
+          "cost": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost",
+            "description": "The number of the case's deviations, when listed."
+          },
+          "not_listed": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "form",
+                  "result"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Not Listed"
+          },
+          "other_events": {
+            "type": "integer",
+            "title": "Other Events",
+            "description": "The case's events that are not steps."
+          }
+        },
+        "type": "object",
+        "required": [
+          "case_id",
+          "form",
+          "verdict",
+          "reason",
+          "limit_scope",
+          "may_be_incomplete",
+          "cost",
+          "not_listed",
+          "other_events"
+        ],
+        "title": "ConformanceCase"
+      },
+      "ConformanceCasePage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ConformanceCase"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "ConformanceCasePage"
+      },
+      "ConformanceCheckConfig": {
+        "properties": {
+          "per_form": {
+            "type": "integer",
+            "title": "Per Form",
+            "description": "Budget: pairs of the check of one form."
+          },
+          "per_result": {
+            "type": "integer",
+            "title": "Per Result",
+            "description": "Budget: pairs of all the checks of one result."
+          }
+        },
+        "type": "object",
+        "required": [
+          "per_form",
+          "per_result"
+        ],
+        "title": "ConformanceCheckConfig"
+      },
+      "ConformanceConfig": {
+        "properties": {
+          "steps": {
+            "type": "string",
+            "title": "Steps"
+          },
+          "orders": {
+            "type": "string",
+            "title": "Orders"
+          },
+          "check": {
+            "$ref": "#/components/schemas/ConformanceCheckConfig"
+          },
+          "alignment": {
+            "$ref": "#/components/schemas/ConformanceAlignmentConfig"
+          }
+        },
+        "type": "object",
+        "required": [
+          "steps",
+          "orders",
+          "check",
+          "alignment"
+        ],
+        "title": "ConformanceConfig",
+        "description": "What was asked for. It is part of a result's identity (ADR-0046)."
+      },
+      "ConformanceDeviating": {
+        "properties": {
+          "cases": {
+            "type": "integer",
+            "title": "Cases"
+          },
+          "forms": {
+            "type": "integer",
+            "title": "Forms"
+          },
+          "may_be_incomplete": {
+            "$ref": "#/components/schemas/Count",
+            "description": "Deviating, and may only be incomplete."
+          },
+          "cannot_be_completed": {
+            "$ref": "#/components/schemas/Count",
+            "description": "Deviating, and no steps can complete it."
+          }
+        },
+        "type": "object",
+        "required": [
+          "cases",
+          "forms",
+          "may_be_incomplete",
+          "cannot_be_completed"
+        ],
+        "title": "ConformanceDeviating"
+      },
+      "ConformanceForm": {
+        "properties": {
+          "number": {
+            "type": "integer",
+            "title": "Number",
+            "description": "The form's place in form order, from 1."
+          },
+          "step_count": {
+            "type": "integer",
+            "title": "Step Count"
+          },
+          "instants": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Instants",
+            "description": "The number of steps of each instant, in order."
+          },
+          "first_steps": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "First Steps",
+            "description": "The names of the first steps, at most 30."
+          },
+          "cases": {
+            "type": "integer",
+            "title": "Cases"
+          },
+          "order_dependent": {
+            "type": "boolean",
+            "title": "Order Dependent",
+            "description": "The log allows more than one order of the steps."
+          },
+          "verdict": {
+            "type": "string",
+            "enum": [
+              "conforming",
+              "deviating",
+              "undetermined"
+            ],
+            "title": "Verdict"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "order",
+                  "limit"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason",
+            "description": "Why the form is undetermined."
+          },
+          "limit_scope": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "form",
+                  "result"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limit Scope",
+            "description": "Which budget stopped the check."
+          },
+          "may_be_incomplete": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "May Be Incomplete",
+            "description": "The mark of a deviating form."
+          },
+          "pairs": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pairs",
+            "description": "The reachable pairs of a completed check of orders."
+          },
+          "cost": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost",
+            "description": "The changes of a deviating form. Null when its alignment was not computed."
+          },
+          "not_listed": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "form",
+                  "result"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Not Listed",
+            "description": "Which budget left a deviating form without an alignment."
+          }
+        },
+        "type": "object",
+        "required": [
+          "number",
+          "step_count",
+          "instants",
+          "first_steps",
+          "cases",
+          "order_dependent",
+          "verdict",
+          "reason",
+          "limit_scope",
+          "may_be_incomplete",
+          "pairs",
+          "cost",
+          "not_listed"
+        ],
+        "title": "ConformanceForm"
+      },
+      "ConformanceFormPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ConformanceForm"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "ConformanceFormPage"
+      },
+      "ConformanceJob": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ConformanceStatus"
+          },
+          "dataset_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Dataset Id"
+          },
+          "model_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Model Id"
+          },
+          "outcome_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outcome Id",
+            "description": "The result, once the job is completed."
+          },
+          "config": {
+            "$ref": "#/components/schemas/ConformanceConfig"
+          },
+          "algorithm": {
+            "type": "string",
+            "title": "Algorithm"
+          },
+          "algorithm_version": {
+            "type": "string",
+            "title": "Algorithm Version"
+          },
+          "attempts": {
+            "type": "integer",
+            "title": "Attempts"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ConformanceJobError"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "timings": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ConformanceJobTimings"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "status",
+          "dataset_id",
+          "model_id",
+          "outcome_id",
+          "config",
+          "algorithm",
+          "algorithm_version",
+          "attempts",
+          "error",
+          "timings",
+          "created_at",
+          "started_at",
+          "finished_at"
+        ],
+        "title": "ConformanceJob"
+      },
+      "ConformanceJobError": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail",
+            "description": "The fixed text of the code."
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "detail"
+        ],
+        "title": "ConformanceJobError"
+      },
+      "ConformanceJobTimings": {
+        "properties": {
+          "retrieval_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retrieval Ms"
+          },
+          "model_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Ms"
+          },
+          "forms_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Forms Ms"
+          },
+          "checks_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checks Ms"
+          },
+          "alignments_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alignments Ms"
+          },
+          "verification_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verification Ms"
+          },
+          "serialization_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Serialization Ms"
+          },
+          "persistence_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Persistence Ms"
+          },
+          "end_to_end_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End To End Ms"
+          }
+        },
+        "type": "object",
+        "title": "ConformanceJobTimings",
+        "description": "Milliseconds per stage of the attempt that completed the job."
+      },
+      "ConformanceLibraryVersions": {
+        "properties": {
+          "pulse": {
+            "type": "string",
+            "title": "Pulse"
+          },
+          "python": {
+            "type": "string",
+            "title": "Python"
+          },
+          "polars": {
+            "type": "string",
+            "title": "Polars"
+          }
+        },
+        "type": "object",
+        "required": [
+          "pulse",
+          "python",
+          "polars"
+        ],
+        "title": "ConformanceLibraryVersions"
+      },
+      "ConformanceModelLabel": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "ConformanceModelLabel"
+      },
+      "ConformanceOtherEvents": {
+        "properties": {
+          "lifecycle": {
+            "type": "string",
+            "title": "Lifecycle"
+          },
+          "events": {
+            "type": "integer",
+            "title": "Events"
+          }
+        },
+        "type": "object",
+        "required": [
+          "lifecycle",
+          "events"
+        ],
+        "title": "ConformanceOtherEvents"
+      },
+      "ConformanceResult": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "dataset_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Dataset Id"
+          },
+          "model": {
+            "$ref": "#/components/schemas/ConformanceModelLabel"
+          },
+          "algorithm": {
+            "type": "string",
+            "title": "Algorithm"
+          },
+          "algorithm_version": {
+            "type": "string",
+            "title": "Algorithm Version"
+          },
+          "current": {
+            "type": "boolean",
+            "title": "Current",
+            "description": "The result comes from the version this code computes."
+          },
+          "cases": {
+            "type": "integer",
+            "title": "Cases"
+          },
+          "cases_with_steps": {
+            "type": "integer",
+            "title": "Cases With Steps",
+            "description": "Cases with a completed activity."
+          },
+          "conforming": {
+            "type": "integer",
+            "title": "Conforming"
+          },
+          "deviating": {
+            "type": "integer",
+            "title": "Deviating"
+          },
+          "deviating_may_be_incomplete": {
+            "type": "integer",
+            "title": "Deviating May Be Incomplete",
+            "description": "Deviating cases that may only be incomplete. The other deviating cases cannot be completed."
+          },
+          "undetermined": {
+            "type": "integer",
+            "title": "Undetermined"
+          },
+          "undetermined_order": {
+            "type": "integer",
+            "title": "Undetermined Order",
+            "description": "Undetermined cases whose verdict depends on an order that the log does not say."
+          },
+          "undetermined_limit": {
+            "type": "integer",
+            "title": "Undetermined Limit",
+            "description": "Undetermined cases that were not checked, by the limit for one form or for the whole result."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "schema_version": {
+            "type": "integer",
+            "title": "Schema Version"
+          },
+          "config": {
+            "$ref": "#/components/schemas/ConformanceConfig"
+          },
+          "model_checksum": {
+            "type": "string",
+            "title": "Model Checksum"
+          },
+          "events": {
+            "type": "integer",
+            "title": "Events"
+          },
+          "steps": {
+            "type": "integer",
+            "title": "Steps",
+            "description": "Events that are completed activities."
+          },
+          "other_events": {
+            "items": {
+              "$ref": "#/components/schemas/ConformanceOtherEvents"
+            },
+            "type": "array",
+            "title": "Other Events",
+            "description": "The other events, by lifecycle value."
+          },
+          "cases_without_steps": {
+            "type": "integer",
+            "title": "Cases Without Steps"
+          },
+          "cases_with_other_events": {
+            "type": "integer",
+            "title": "Cases With Other Events"
+          },
+          "activities": {
+            "type": "integer",
+            "title": "Activities"
+          },
+          "activities_not_in_model": {
+            "type": "integer",
+            "title": "Activities Not In Model"
+          },
+          "activities_not_in_log": {
+            "type": "integer",
+            "title": "Activities Not In Log"
+          },
+          "forms": {
+            "type": "integer",
+            "title": "Forms",
+            "description": "Distinct forms among the cases."
+          },
+          "model_states": {
+            "type": "integer",
+            "title": "Model States"
+          },
+          "shortest_run": {
+            "type": "integer",
+            "title": "Shortest Run"
+          },
+          "verdicts": {
+            "$ref": "#/components/schemas/ConformanceVerdicts"
+          },
+          "case_fitness": {
+            "$ref": "#/components/schemas/CaseFitness"
+          },
+          "alignment_fitness": {
+            "$ref": "#/components/schemas/AlignmentFitness"
+          },
+          "budgets": {
+            "$ref": "#/components/schemas/ConformanceBudgets"
+          },
+          "dataset_fingerprint": {
+            "type": "string",
+            "title": "Dataset Fingerprint"
+          },
+          "checksum": {
+            "type": "string",
+            "title": "Checksum",
+            "description": "SHA-256 of the canonical result."
+          },
+          "library_versions": {
+            "$ref": "#/components/schemas/ConformanceLibraryVersions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "dataset_id",
+          "model",
+          "algorithm",
+          "algorithm_version",
+          "current",
+          "cases",
+          "cases_with_steps",
+          "conforming",
+          "deviating",
+          "deviating_may_be_incomplete",
+          "undetermined",
+          "undetermined_order",
+          "undetermined_limit",
+          "created_at",
+          "schema_version",
+          "config",
+          "model_checksum",
+          "events",
+          "steps",
+          "other_events",
+          "cases_without_steps",
+          "cases_with_other_events",
+          "activities",
+          "activities_not_in_model",
+          "activities_not_in_log",
+          "forms",
+          "model_states",
+          "shortest_run",
+          "verdicts",
+          "case_fitness",
+          "alignment_fitness",
+          "budgets",
+          "dataset_fingerprint",
+          "checksum",
+          "library_versions"
+        ],
+        "title": "ConformanceResult"
+      },
+      "ConformanceResultPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ConformanceResultSummary"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "ConformanceResultPage"
+      },
+      "ConformanceResultSummary": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "dataset_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Dataset Id"
+          },
+          "model": {
+            "$ref": "#/components/schemas/ConformanceModelLabel"
+          },
+          "algorithm": {
+            "type": "string",
+            "title": "Algorithm"
+          },
+          "algorithm_version": {
+            "type": "string",
+            "title": "Algorithm Version"
+          },
+          "current": {
+            "type": "boolean",
+            "title": "Current",
+            "description": "The result comes from the version this code computes."
+          },
+          "cases": {
+            "type": "integer",
+            "title": "Cases"
+          },
+          "cases_with_steps": {
+            "type": "integer",
+            "title": "Cases With Steps",
+            "description": "Cases with a completed activity."
+          },
+          "conforming": {
+            "type": "integer",
+            "title": "Conforming"
+          },
+          "deviating": {
+            "type": "integer",
+            "title": "Deviating"
+          },
+          "deviating_may_be_incomplete": {
+            "type": "integer",
+            "title": "Deviating May Be Incomplete",
+            "description": "Deviating cases that may only be incomplete. The other deviating cases cannot be completed."
+          },
+          "undetermined": {
+            "type": "integer",
+            "title": "Undetermined"
+          },
+          "undetermined_order": {
+            "type": "integer",
+            "title": "Undetermined Order",
+            "description": "Undetermined cases whose verdict depends on an order that the log does not say."
+          },
+          "undetermined_limit": {
+            "type": "integer",
+            "title": "Undetermined Limit",
+            "description": "Undetermined cases that were not checked, by the limit for one form or for the whole result."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "dataset_id",
+          "model",
+          "algorithm",
+          "algorithm_version",
+          "current",
+          "cases",
+          "cases_with_steps",
+          "conforming",
+          "deviating",
+          "deviating_may_be_incomplete",
+          "undetermined",
+          "undetermined_order",
+          "undetermined_limit",
+          "created_at"
+        ],
+        "title": "ConformanceResultSummary"
+      },
+      "ConformanceStatus": {
+        "type": "string",
+        "enum": [
+          "pending",
+          "running",
+          "completed",
+          "failed"
+        ],
+        "title": "ConformanceStatus"
+      },
+      "ConformanceUndetermined": {
+        "properties": {
+          "cases": {
+            "type": "integer",
+            "title": "Cases"
+          },
+          "forms": {
+            "type": "integer",
+            "title": "Forms"
+          },
+          "order": {
+            "$ref": "#/components/schemas/Count",
+            "description": "The verdict depends on an order that the log does not say."
+          },
+          "limit_form": {
+            "$ref": "#/components/schemas/Count",
+            "description": "The check of the form reached its budget."
+          },
+          "limit_result": {
+            "$ref": "#/components/schemas/Count",
+            "description": "The budget of the whole result was used up."
+          }
+        },
+        "type": "object",
+        "required": [
+          "cases",
+          "forms",
+          "order",
+          "limit_form",
+          "limit_result"
+        ],
+        "title": "ConformanceUndetermined"
+      },
+      "ConformanceVerdicts": {
+        "properties": {
+          "conforming": {
+            "$ref": "#/components/schemas/Count"
+          },
+          "deviating": {
+            "$ref": "#/components/schemas/ConformanceDeviating"
+          },
+          "undetermined": {
+            "$ref": "#/components/schemas/ConformanceUndetermined"
+          }
+        },
+        "type": "object",
+        "required": [
+          "conforming",
+          "deviating",
+          "undetermined"
+        ],
+        "title": "ConformanceVerdicts",
+        "description": "The three verdicts of the cases with a completed activity. No case has two of them, and\nan undetermined case is never counted as conforming."
+      },
+      "Count": {
+        "properties": {
+          "cases": {
+            "type": "integer",
+            "title": "Cases"
+          },
+          "forms": {
+            "type": "integer",
+            "title": "Forms"
+          }
+        },
+        "type": "object",
+        "required": [
+          "cases",
+          "forms"
+        ],
+        "title": "Count",
+        "description": "One stored number of cases and one of forms."
       },
       "DatasetDetail": {
         "properties": {
@@ -6420,6 +9625,102 @@
           "published_at"
         ],
         "title": "DatasetSummary"
+      },
+      "Deviation": {
+        "properties": {
+          "place": {
+            "type": "integer",
+            "title": "Place",
+            "description": "The place of the move in the form's alignment."
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "extra",
+              "missing"
+            ],
+            "title": "Kind"
+          },
+          "activity": {
+            "type": "string",
+            "title": "Activity"
+          },
+          "record": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Record",
+            "description": "The record of an extra step."
+          },
+          "before_record": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Before Record",
+            "description": "For a missing step: the record of the nearest step before it."
+          },
+          "after_record": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "After Record",
+            "description": "For a missing step: the record of the nearest step after it."
+          }
+        },
+        "type": "object",
+        "required": [
+          "place",
+          "kind",
+          "activity",
+          "record",
+          "before_record",
+          "after_record"
+        ],
+        "title": "Deviation",
+        "description": "One change that separates a case from the model. A record is an event's position in the\nsource file, as the events of a case show it."
+      },
+      "DeviationPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Deviation"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "DeviationPage"
       },
       "DiscoveryError": {
         "properties": {
@@ -7143,6 +10444,102 @@
         "title": "FieldViolation",
         "description": "One invalid input. The submitted value is never echoed back."
       },
+      "FormRef": {
+        "properties": {
+          "number": {
+            "type": "integer",
+            "title": "Number",
+            "description": "The form's place in form order, from 1."
+          },
+          "step_count": {
+            "type": "integer",
+            "title": "Step Count"
+          },
+          "instants": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Instants",
+            "description": "The number of steps of each instant, in order."
+          },
+          "first_steps": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "First Steps",
+            "description": "The names of the first steps, at most 30."
+          },
+          "cases": {
+            "type": "integer",
+            "title": "Cases"
+          }
+        },
+        "type": "object",
+        "required": [
+          "number",
+          "step_count",
+          "instants",
+          "first_steps",
+          "cases"
+        ],
+        "title": "FormRef",
+        "description": "A form of a result: its instants, each with its steps in name order. The names of the\nfirst steps are sent; ``step_count`` says how many steps there are."
+      },
+      "FormStep": {
+        "properties": {
+          "place": {
+            "type": "integer",
+            "title": "Place",
+            "description": "The place in the form's steps, from 1."
+          },
+          "instant": {
+            "type": "integer",
+            "title": "Instant",
+            "description": "The number of the instant in the form, from 1."
+          },
+          "activity": {
+            "type": "string",
+            "title": "Activity"
+          }
+        },
+        "type": "object",
+        "required": [
+          "place",
+          "instant",
+          "activity"
+        ],
+        "title": "FormStep"
+      },
+      "FormStepPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/FormStep"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "FormStepPage"
+      },
       "GraphViewResponse": {
         "properties": {
           "view_id": {
@@ -7817,6 +11214,19 @@
         ],
         "title": "NodeRefView"
       },
+      "OptionalBlock": {
+        "properties": {
+          "optional": {
+            "$ref": "#/components/schemas/Block"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "optional"
+        ],
+        "title": "OptionalBlock"
+      },
       "OtherEvents": {
         "properties": {
           "lifecycle": {
@@ -7989,6 +11399,23 @@
           "resource"
         ],
         "title": "PairEventView"
+      },
+      "ParallelBlock": {
+        "properties": {
+          "parallel": {
+            "items": {
+              "$ref": "#/components/schemas/Block"
+            },
+            "type": "array",
+            "title": "Parallel"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "parallel"
+        ],
+        "title": "ParallelBlock"
       },
       "PeriodInput": {
         "properties": {
@@ -8712,6 +12139,333 @@
         ],
         "title": "ReadinessStatus"
       },
+      "ReferenceModel": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "description": "A label, given by the first import of this content."
+          },
+          "format_version": {
+            "type": "integer",
+            "title": "Format Version"
+          },
+          "blocks": {
+            "type": "integer",
+            "title": "Blocks",
+            "description": "The blocks of the model, activities included."
+          },
+          "activities": {
+            "type": "integer",
+            "title": "Activities",
+            "description": "Distinct activity names."
+          },
+          "states": {
+            "type": "integer",
+            "title": "States",
+            "description": "The states of the model's runs (ADR-0044)."
+          },
+          "shortest_run": {
+            "type": "integer",
+            "title": "Shortest Run",
+            "description": "The fewest steps of any run."
+          },
+          "checksum": {
+            "type": "string",
+            "title": "Checksum",
+            "description": "SHA-256 of the canonical document."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "model": {
+            "$ref": "#/components/schemas/Block",
+            "description": "The block of the canonical document, as it was written."
+          },
+          "submitted_sha256": {
+            "type": "string",
+            "title": "Submitted Sha256",
+            "description": "SHA-256 of the body of the first import, as it was sent."
+          },
+          "results": {
+            "type": "integer",
+            "title": "Results",
+            "description": "Stored results that name the model."
+          },
+          "live_jobs": {
+            "type": "integer",
+            "title": "Live Jobs",
+            "description": "Pending or running jobs that name the model."
+          },
+          "deletable": {
+            "type": "boolean",
+            "title": "Deletable",
+            "description": "Nothing names the model, so it can be deleted."
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "format_version",
+          "blocks",
+          "activities",
+          "states",
+          "shortest_run",
+          "checksum",
+          "created_at",
+          "model",
+          "submitted_sha256",
+          "results",
+          "live_jobs",
+          "deletable"
+        ],
+        "title": "ReferenceModel"
+      },
+      "ReferenceModelPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ReferenceModelSummary"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "ReferenceModelPage"
+      },
+      "ReferenceModelProblem": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "title": "Type",
+            "description": "URI identifying the problem type; 'about:blank' for plain HTTP errors.",
+            "default": "about:blank"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "status": {
+            "type": "integer",
+            "title": "Status"
+          },
+          "detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detail"
+          },
+          "instance": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Instance",
+            "description": "The request path."
+          },
+          "request_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Request Id",
+            "description": "Correlates this response with server logs."
+          },
+          "errors": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/FieldViolation"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Errors"
+          },
+          "rule": {
+            "type": "string",
+            "enum": [
+              "not_json",
+              "duplicate_member",
+              "wrong_shape",
+              "unsupported_format",
+              "invalid_name",
+              "too_many_blocks",
+              "too_deep",
+              "empty_block",
+              "empty_repetition",
+              "too_many_states"
+            ],
+            "title": "Rule"
+          },
+          "limit": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limit",
+            "description": "The limit that was passed. Null for a rule without one."
+          },
+          "exceeded": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "built_states",
+                  "transitions",
+                  "state_size"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exceeded",
+            "description": "For `too_many_states`: which limit `limit` is. Null for every other rule."
+          },
+          "count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Count",
+            "description": "For `too_many_blocks`: the number of blocks."
+          },
+          "position": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Position",
+            "description": "A JSON Pointer (RFC 6901) to the value that breaks the rule, cut back to the format's own members; `\"\"` is the whole document. Null for a rule without one."
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "status",
+          "rule",
+          "limit",
+          "exceeded",
+          "count",
+          "position"
+        ],
+        "title": "ReferenceModelProblem",
+        "description": "Why a document is refused (ADR-0044, rules 2 to 11). No member holds a submitted value."
+      },
+      "ReferenceModelSummary": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "description": "A label, given by the first import of this content."
+          },
+          "format_version": {
+            "type": "integer",
+            "title": "Format Version"
+          },
+          "blocks": {
+            "type": "integer",
+            "title": "Blocks",
+            "description": "The blocks of the model, activities included."
+          },
+          "activities": {
+            "type": "integer",
+            "title": "Activities",
+            "description": "Distinct activity names."
+          },
+          "states": {
+            "type": "integer",
+            "title": "States",
+            "description": "The states of the model's runs (ADR-0044)."
+          },
+          "shortest_run": {
+            "type": "integer",
+            "title": "Shortest Run",
+            "description": "The fewest steps of any run."
+          },
+          "checksum": {
+            "type": "string",
+            "title": "Checksum",
+            "description": "SHA-256 of the canonical document."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "format_version",
+          "blocks",
+          "activities",
+          "states",
+          "shortest_run",
+          "checksum",
+          "created_at"
+        ],
+        "title": "ReferenceModelSummary"
+      },
       "RejectionPage": {
         "properties": {
           "items": {
@@ -8786,6 +12540,19 @@
           "field"
         ],
         "title": "RejectionView"
+      },
+      "RepeatBlock": {
+        "properties": {
+          "repeat": {
+            "$ref": "#/components/schemas/Block"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "repeat"
+        ],
+        "title": "RepeatBlock"
       },
       "RepeatedActivity": {
         "properties": {
@@ -8949,6 +12716,23 @@
           "extra_executions"
         ],
         "title": "ReworkCounts"
+      },
+      "SequenceBlock": {
+        "properties": {
+          "sequence": {
+            "items": {
+              "$ref": "#/components/schemas/Block"
+            },
+            "type": "array",
+            "title": "Sequence"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "sequence"
+        ],
+        "title": "SequenceBlock"
       },
       "SideTotals": {
         "properties": {

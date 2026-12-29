@@ -1,0 +1,58 @@
+{
+  "id": "00e8bce9-7dde-5286-8453-53b211da7721",
+  "name": "Incident management",
+  "format_version": 1,
+  "blocks": 15,
+  "activities": 8,
+  "states": 9,
+  "shortest_run": 5,
+  "checksum": "186ca2aa3c43e0a11677fdd7850b31e398cdb02d343e53fbea52ea2df6bc27e1",
+  "created_at": "2026-01-01T00:00:00Z",
+  "model": {
+    "sequence": [
+      {
+        "activity": "Register incident"
+      },
+      {
+        "activity": "Categorise"
+      },
+      {
+        "activity": "Assign to group"
+      },
+      {
+        "optional": {
+          "repeat": {
+            "activity": "Reassign"
+          }
+        }
+      },
+      {
+        "optional": {
+          "activity": "Escalate"
+        }
+      },
+      {
+        "activity": "Resolve"
+      },
+      {
+        "optional": {
+          "sequence": [
+            {
+              "activity": "Reopen"
+            },
+            {
+              "activity": "Resolve"
+            }
+          ]
+        }
+      },
+      {
+        "activity": "Close"
+      }
+    ]
+  },
+  "submitted_sha256": "4ea71691938d06a9158577e2149a6bf970a7da96bb9fb2a90a87b916b99c38ac",
+  "results": 0,
+  "live_jobs": 0,
+  "deletable": true
+}

@@ -1,0 +1,2 @@
+{"format": "pulse-process-model", "version": 1, "name": "A, B and C in parallel",
+ "model": {"parallel": [{"activity": "A"}, {"activity": "B"}, {"activity": "C"}]}}

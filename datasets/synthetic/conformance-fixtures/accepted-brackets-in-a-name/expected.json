@@ -1,0 +1,16 @@
+{
+ "description": "Brackets inside strings do not count as nesting.",
+ "limits": {"max_bytes": 262144, "max_blocks": 1000, "max_depth": 2, "max_states": 10000, "max_field_length": 4096},
+ "model": {
+  "name": "a\"[[[[[[[[", "format_version": 1,
+  "document": "{\"format\":\"pulse-process-model\",\"model\":{\"activity\":\"{{{{{{\"},\"version\":1}",
+  "blocks": 1, "activities": 1, "states": 2, "shortest_run": 1,
+  "built_states": ["{{{{{{", "ε"],
+  "transitions": [[0, "{{{{{{", 1]],
+  "state_list": [
+   {"beginning": [], "built_states": [0], "may_end": false},
+   {"beginning": ["{{{{{{"], "built_states": [1], "may_end": true}
+  ],
+  "a_shortest_run": ["{{{{{{"]
+ }
+}

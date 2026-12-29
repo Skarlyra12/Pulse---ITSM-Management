@@ -1,0 +1,8 @@
+{"format": "pulse-process-model", "version": 1, "name": "Employee onboarding",
+ "model": {"sequence": [
+   {"activity": "Sign contract"}, {"activity": "Create employee record"},
+   {"parallel": [
+     {"sequence": [{"activity": "Create accounts"}, {"repeat": {"activity": "Grant access rights"}}]},
+     {"activity": "Prepare workplace"},
+     {"sequence": [{"activity": "Order equipment"}, {"activity": "Deliver equipment"}]}]},
+   {"activity": "First working day"}]}}

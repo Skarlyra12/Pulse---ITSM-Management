@@ -1,0 +1,10 @@
+{
+  "type": "urn:pulse:problem:reference-model-in-use",
+  "title": "Reference model in use",
+  "status": 409,
+  "detail": "The model is named by 1 results and 0 jobs that are pending or running.",
+  "instance": "/api/v1/reference-models/00e8bce9-7dde-5286-8453-53b211da7721",
+  "request_id": "request",
+  "results": 1,
+  "live_jobs": 0
+}

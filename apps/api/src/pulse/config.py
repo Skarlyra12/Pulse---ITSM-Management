@@ -104,6 +104,50 @@ class Settings(BaseSettings):
     # the square of the steps.
     variants_cluster_max_variants: int = Field(default=1_000, ge=1, le=10_000)
     variants_cluster_max_steps: int = Field(default=200, ge=1, le=1_000)
+    # --- Reference models (ADR-0044): what an import accepts. They refuse only, so they are not
+    # part of an identity. The bytes are the body limit of the import. The states are the built
+    # states of the record's construction; transitions get twenty times as many.
+    reference_model_max_bytes: int = Field(default=256 * 1024, ge=1, le=1024 * 1024)
+    reference_model_max_blocks: int = Field(default=1_000, ge=1, le=10_000)
+    reference_model_max_depth: int = Field(default=32, ge=1, le=64)
+    reference_model_max_states: int = Field(default=10_000, ge=1, le=100_000)
+    # --- Conformance checking (ADR-0046). Like the analytics limit, the event limit only
+    # refuses: it is not part of a result's identity.
+    conformance_max_events: int = Field(default=1_000_000, ge=1)
+    # The rows of the deviation table of one result, counted before one is built. Also a limit
+    # that only refuses: the job fails, nothing is cut, and no result within it changes.
+    conformance_max_deviation_rows: int = Field(default=500_000, ge=1, le=10_000_000)
+    conformance_lease_seconds: int = Field(default=600, ge=5)
+    conformance_max_attempts: int = Field(default=3, ge=1, le=10)
+    # The budgets of a check (ADR-0045): the pairs of one form and of one result, then the
+    # size of one alignment search and of all of one result. They can change a result (a form
+    # over a budget stays undetermined or unaligned), so all four are part of its identity.
+    conformance_check_pairs_per_form: int = Field(default=100_000, ge=1, le=10_000_000)
+    conformance_check_pairs_per_result: int = Field(default=10_000_000, ge=1, le=100_000_000)
+    conformance_alignment_size_per_form: int = Field(default=1_000_000, ge=1, le=100_000_000)
+    conformance_alignment_size_per_result: int = Field(default=20_000_000, ge=1, le=1_000_000_000)
+
+    @model_validator(mode="after")
+    def _enforce_conformance_budgets(self) -> Self:
+        for per_form, per_result, name in (
+            (
+                self.conformance_check_pairs_per_form,
+                self.conformance_check_pairs_per_result,
+                "CONFORMANCE_CHECK_PAIRS",
+            ),
+            (
+                self.conformance_alignment_size_per_form,
+                self.conformance_alignment_size_per_result,
+                "CONFORMANCE_ALIGNMENT_SIZE",
+            ),
+        ):
+            if per_form > per_result:
+                msg = (
+                    f"{ENV_PREFIX}{name}_PER_FORM must not be greater than "
+                    f"{ENV_PREFIX}{name}_PER_RESULT"
+                )
+                raise ValueError(msg)
+        return self
 
     @field_validator("database_url", mode="before")
     @classmethod

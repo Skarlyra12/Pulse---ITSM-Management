@@ -1,0 +1,96 @@
+{
+ "description": "The ITSM model of ADR-0044: its states, and worked examples 1 and 2 of ADR-0045.",
+ "model": {
+  "name": "Incident management",
+  "format_version": 1,
+  "document": "{\"format\":\"pulse-process-model\",\"model\":{\"sequence\":[{\"activity\":\"Register incident\"},{\"activity\":\"Categorise\"},{\"activity\":\"Assign to group\"},{\"optional\":{\"repeat\":{\"activity\":\"Reassign\"}}},{\"optional\":{\"activity\":\"Escalate\"}},{\"activity\":\"Resolve\"},{\"optional\":{\"sequence\":[{\"activity\":\"Reopen\"},{\"activity\":\"Resolve\"}]}},{\"activity\":\"Close\"}]},\"version\":1}",
+  "blocks": 15,
+  "activities": 8,
+  "states": 9,
+  "shortest_run": 5,
+  "letters": {"G": "Register incident", "C": "Categorise", "A": "Assign to group", "R": "Reassign", "E": "Escalate", "V": "Resolve", "O": "Reopen", "K": "Close"},
+  "built_states": [
+   "G·C·A·{ε | R·R*}·{ε | E}·V·{ε | O·V}·K",
+   "C·A·{ε | R·R*}·{ε | E}·V·{ε | O·V}·K",
+   "A·{ε | R·R*}·{ε | E}·V·{ε | O·V}·K",
+   "{ε | R·R*}·{ε | E}·V·{ε | O·V}·K",
+   "R*·{ε | E}·V·{ε | O·V}·K",
+   "V·{ε | O·V}·K",
+   "{ε | O·V}·K",
+   "V·K",
+   "K",
+   "ε"
+  ],
+  "transitions": [
+   [0, "G", 1], [1, "C", 2], [2, "A", 3],
+   [3, "R", 4], [3, "E", 5], [3, "V", 6],
+   [4, "R", 4], [4, "E", 5], [4, "V", 6],
+   [5, "V", 6], [6, "O", 7], [6, "K", 9], [7, "V", 8], [8, "K", 9]
+  ],
+  "state_list": [
+   {"beginning": [], "built_states": [0], "may_end": false},
+   {"beginning": ["G"], "built_states": [1], "may_end": false},
+   {"beginning": ["G", "C"], "built_states": [2], "may_end": false},
+   {"beginning": ["G", "C", "A"], "built_states": [3, 4], "may_end": false},
+   {"beginning": ["G", "C", "A", "E"], "built_states": [5], "may_end": false},
+   {"beginning": ["G", "C", "A", "V"], "built_states": [6], "may_end": false},
+   {"beginning": ["G", "C", "A", "V", "O"], "built_states": [7], "may_end": false},
+   {"beginning": ["G", "C", "A", "V", "O", "V"], "built_states": [8], "may_end": false},
+   {"beginning": ["G", "C", "A", "V", "K"], "built_states": [9], "may_end": true}
+  ],
+  "a_shortest_run": ["G", "C", "A", "V", "K"]
+ },
+ "runs": [
+  {
+   "events_file": "events.csv",
+   "budgets": {"check": {"per_form": 100000, "per_result": 10000000}, "alignment": {"per_form": 1000000, "per_result": 20000000}},
+   "result": {
+    "events": 29, "steps": 29, "other_events": {}, "cases": 5, "cases_without_steps": 0, "cases_with_other_events": 0,
+    "activities": 8, "activities_not_in_model": 0, "activities_not_in_log": 0, "forms": 4, "model_states": 9, "shortest_run": 5,
+    "conforming": 1, "deviating": 3, "deviating_may_be_incomplete": 2,
+    "undetermined_order": 1, "undetermined_limit_form": 0, "undetermined_limit_result": 0,
+    "forms_conforming": 1, "forms_deviating": 2, "forms_deviating_may_be_incomplete": 1,
+    "forms_undetermined_order": 1, "forms_undetermined_limit_form": 0, "forms_undetermined_limit_result": 0,
+    "check_pairs_used": 11,
+    "not_listed_form": 0, "not_listed_result": 0, "forms_not_listed_form": 0, "forms_not_listed_result": 0,
+    "alignment_size_used": 117, "aligned_cases": 4, "alignment_cost": 3, "alignment_worst": 44
+   },
+   "activities": [
+    {"number": 1, "activity": "Assign to group", "in_model": true, "steps": 5, "extra": 0, "missing": 0, "extra_cases": 0, "missing_cases": 0},
+    {"number": 2, "activity": "Categorise", "in_model": true, "steps": 5, "extra": 0, "missing": 0, "extra_cases": 0, "missing_cases": 0},
+    {"number": 3, "activity": "Close", "in_model": true, "steps": 3, "extra": 0, "missing": 2, "extra_cases": 0, "missing_cases": 2},
+    {"number": 4, "activity": "Escalate", "in_model": true, "steps": 1, "extra": 0, "missing": 0, "extra_cases": 0, "missing_cases": 0},
+    {"number": 5, "activity": "Reassign", "in_model": true, "steps": 2, "extra": 0, "missing": 0, "extra_cases": 0, "missing_cases": 0},
+    {"number": 6, "activity": "Register incident", "in_model": true, "steps": 5, "extra": 0, "missing": 0, "extra_cases": 0, "missing_cases": 0},
+    {"number": 7, "activity": "Reopen", "in_model": true, "steps": 1, "extra": 0, "missing": 0, "extra_cases": 0, "missing_cases": 0},
+    {"number": 8, "activity": "Resolve", "in_model": true, "steps": 7, "extra": 1, "missing": 0, "extra_cases": 1, "missing_cases": 0}
+   ],
+   "forms": [
+    {"number": 1, "steps": [2, 6, 1, 8], "instants": [2, 1, 1], "step_count": 4, "cases": 2, "order_dependent": true,
+     "verdict": "deviating", "reason": null, "limit_scope": null, "may_be_incomplete": true, "pairs": 5,
+     "cost": 1, "move_kinds": [0, 0, 0, 0, 2], "move_activities": [6, 2, 1, 8, 3], "not_listed": null, "points": 6, "size": 54},
+    {"number": 2, "steps": [2, 6, 1, 8, 3], "instants": [2, 1, 1, 1], "step_count": 5, "cases": 1, "order_dependent": true,
+     "verdict": "undetermined", "reason": "order", "limit_scope": null, "may_be_incomplete": null, "pairs": 6,
+     "cost": null, "move_kinds": null, "move_activities": null, "not_listed": null},
+    {"number": 3, "steps": [6, 2, 1, 5, 5, 4, 8, 7, 8, 3], "instants": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1], "step_count": 10, "cases": 1, "order_dependent": false,
+     "verdict": "conforming", "reason": null, "limit_scope": null, "may_be_incomplete": null, "pairs": null,
+     "cost": null, "move_kinds": null, "move_activities": null, "not_listed": null},
+    {"number": 4, "steps": [6, 2, 1, 8, 8, 3], "instants": [1, 1, 1, 1, 1, 1], "step_count": 6, "cases": 1, "order_dependent": false,
+     "verdict": "deviating", "reason": null, "limit_scope": null, "may_be_incomplete": false, "pairs": null,
+     "cost": 1, "move_kinds": [0, 0, 0, 0, 1, 0], "move_activities": [6, 2, 1, 8, 8, 3], "not_listed": null, "points": 7, "size": 63}
+   ],
+   "cases": [
+    {"case_id": "I1", "form_number": 4, "verdict": "deviating", "reason": null, "limit_scope": null, "may_be_incomplete": false, "other_events": 0},
+    {"case_id": "I2", "form_number": 1, "verdict": "deviating", "reason": null, "limit_scope": null, "may_be_incomplete": true, "other_events": 0},
+    {"case_id": "I3", "form_number": 1, "verdict": "deviating", "reason": null, "limit_scope": null, "may_be_incomplete": true, "other_events": 0},
+    {"case_id": "I4", "form_number": 3, "verdict": "conforming", "reason": null, "limit_scope": null, "may_be_incomplete": null, "other_events": 0},
+    {"case_id": "I5", "form_number": 2, "verdict": "undetermined", "reason": "order", "limit_scope": null, "may_be_incomplete": null, "other_events": 0}
+   ],
+   "deviations": [
+    {"case_id": "I1", "place": 5, "kind": "extra", "activity_number": 8, "event": 5, "before_event": null, "after_event": null},
+    {"case_id": "I2", "place": 5, "kind": "missing", "activity_number": 3, "event": null, "before_event": 10, "after_event": null},
+    {"case_id": "I3", "place": 5, "kind": "missing", "activity_number": 3, "event": null, "before_event": 14, "after_event": null}
+   ]
+  }
+ ]
+}

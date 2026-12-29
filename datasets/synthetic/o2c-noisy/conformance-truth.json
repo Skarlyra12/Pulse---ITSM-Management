@@ -1,0 +1,222 @@
+{
+ "model": "o2c.json",
+ "cases": [
+  {
+   "case_id": "SO-000001",
+   "verdict": "deviating",
+   "reason": null,
+   "may_be_incomplete": false,
+   "why": "One order of completed steps: Approve order, Pick goods, Ship goods, Send invoice, Receive payment. Every run begins with Create order, so Approve order cannot be read first."
+  },
+  {
+   "case_id": "SO-000002",
+   "verdict": "deviating",
+   "reason": null,
+   "may_be_incomplete": false,
+   "why": "One order: Create order, Approve order, Pick goods, Send invoice, Receive payment. After Pick goods the model allows only Ship goods, so Send invoice cannot be read."
+  },
+  {
+   "case_id": "SO-000003",
+   "verdict": "deviating",
+   "reason": null,
+   "may_be_incomplete": false,
+   "why": "One order: Create order, Approve order, Pick goods, Send invoice, Ship goods, Send invoice, Receive payment. After Pick goods the model allows only Ship goods, so the first Send invoice cannot be read."
+  },
+  {
+   "case_id": "SO-000004",
+   "verdict": "deviating",
+   "reason": null,
+   "may_be_incomplete": true,
+   "why": "One order: Create order, Approve order, Pick goods, Ship goods, Send invoice. It is not a run because Receive payment is missing, and it is the beginning of a run."
+  },
+  {
+   "case_id": "SO-000005",
+   "verdict": "conforming",
+   "reason": null,
+   "may_be_incomplete": null,
+   "why": "One order: Create order, Approve order, Pick goods, Ship goods, Send invoice, Send payment reminder twice, Receive payment. Send payment reminder may repeat, so this order is a run."
+  },
+  {
+   "case_id": "SO-000006",
+   "verdict": "deviating",
+   "reason": null,
+   "may_be_incomplete": false,
+   "why": "One order: Create order, Approve order, Pick goods, Send invoice, Ship goods, Receive payment, Receive payment. After Pick goods the model allows only Ship goods, so Send invoice cannot be read, and no continuation repairs that."
+  },
+  {
+   "case_id": "SO-000010",
+   "verdict": "deviating",
+   "reason": null,
+   "may_be_incomplete": false,
+   "why": "One order of completed steps: Create order, Pick goods (14:12), Approve order (16:35), Ship goods, Send invoice, Receive payment. After Create order the model allows only Check credit or Approve order, so Pick goods cannot be read."
+  },
+  {
+   "case_id": "SO-000011",
+   "verdict": "deviating",
+   "reason": null,
+   "may_be_incomplete": false,
+   "why": "One order: Create order, Approve order, Pick goods, Send invoice, Receive payment. After Pick goods the model allows only Ship goods, so Send invoice cannot be read."
+  },
+  {
+   "case_id": "SO-000013",
+   "verdict": "deviating",
+   "reason": null,
+   "may_be_incomplete": false,
+   "why": "One order: Create order, Approve order, Pick goods, Ship goods, Receive payment. After Ship goods the model allows only Send invoice, so Receive payment cannot be read."
+  },
+  {
+   "case_id": "SO-000018",
+   "verdict": "deviating",
+   "reason": null,
+   "may_be_incomplete": false,
+   "why": "One order of completed steps: Create order, Approve order, Ship goods (17:49), Pick goods (21:04), Send invoice, Send payment reminder, Receive payment. After Approve order the model allows only Pick goods, so Ship goods cannot be read."
+  },
+  {
+   "case_id": "SO-000020",
+   "verdict": "deviating",
+   "reason": null,
+   "may_be_incomplete": false,
+   "why": "One order: Create order, Approve order, Pick goods, Ship goods, Send invoice, Receive payment, Receive payment. A run ends at its one Receive payment, so the second one cannot be read."
+  },
+  {
+   "case_id": "SO-000021",
+   "verdict": "deviating",
+   "reason": null,
+   "may_be_incomplete": false,
+   "why": "One order: Create order, Approve order, Pick goods, Ship goods, Ship goods, Send invoice, Receive payment. After Ship goods the model allows only Send invoice, so the second Ship goods cannot be read."
+  },
+  {
+   "case_id": "SO-000024",
+   "verdict": "deviating",
+   "reason": null,
+   "may_be_incomplete": false,
+   "why": "One order of completed steps: Create order, Pick goods (19:59), Approve order (23:04), Ship goods, Send invoice, Send payment reminder, Receive payment. After Create order the model allows only Check credit or Approve order, so Pick goods cannot be read."
+  },
+  {
+   "case_id": "SO-000030",
+   "verdict": "deviating",
+   "reason": null,
+   "may_be_incomplete": true,
+   "why": "One order: Create order, Approve order, Pick goods, Ship goods, Send invoice. It is not a run because Receive payment is missing, and it is the beginning of a run."
+  },
+  {
+   "case_id": "SO-000032",
+   "verdict": "deviating",
+   "reason": null,
+   "may_be_incomplete": false,
+   "why": "One order by time: Approve order (23:38), Create order (23:59), Pick goods, Ship goods, Send invoice, Receive payment. Every run begins with Create order, so Approve order cannot be read first."
+  },
+  {
+   "case_id": "SO-000035",
+   "verdict": "deviating",
+   "reason": null,
+   "may_be_incomplete": false,
+   "why": "One order: Create order, Approve order, Pick goods, Ship goods, Receive payment. After Ship goods the model allows only Send invoice, so Receive payment cannot be read."
+  },
+  {
+   "case_id": "SO-000037",
+   "verdict": "deviating",
+   "reason": null,
+   "may_be_incomplete": false,
+   "why": "One order of completed steps: Create order, Approve order, Pick goods, Pick goods, Ship goods, Send invoice, Receive payment. After Pick goods the model allows only Ship goods, so the second Pick goods cannot be read."
+  },
+  {
+   "case_id": "SO-000045",
+   "verdict": "conforming",
+   "reason": null,
+   "may_be_incomplete": null,
+   "why": "One order: Create order, Approve order, Pick goods, Ship goods, Send invoice, Receive payment. Check credit is optional before Approve order, so this order is a run."
+  },
+  {
+   "case_id": "SO-000046",
+   "verdict": "deviating",
+   "reason": null,
+   "may_be_incomplete": false,
+   "why": "One order: Create order, Approve order, Pick goods, Ship goods, Send invoice, Receive payment, Check credit. A run ends at Receive payment, so Check credit cannot be read after it."
+  },
+  {
+   "case_id": "SO-000049",
+   "verdict": "deviating",
+   "reason": null,
+   "may_be_incomplete": false,
+   "why": "One order of completed steps: Create order, Pick goods (14:03), Approve order (16:22), Ship goods, Send invoice, Receive payment. After Create order the model allows only Check credit or Approve order, so Pick goods cannot be read."
+  },
+  {
+   "case_id": "SO-000053",
+   "verdict": "conforming",
+   "reason": null,
+   "may_be_incomplete": null,
+   "why": "One order: Create order, Approve order, Pick goods, Ship goods, Send invoice, Send payment reminder twice, Receive payment. Send payment reminder may repeat, so this order is a run."
+  },
+  {
+   "case_id": "SO-000054",
+   "verdict": "deviating",
+   "reason": null,
+   "may_be_incomplete": false,
+   "why": "One order: Create order, Approve order, Pick goods, Ship goods, Send invoice, Receive payment, Receive payment. A run ends at its one Receive payment, so the second one cannot be read."
+  },
+  {
+   "case_id": "SO-000055",
+   "verdict": "deviating",
+   "reason": null,
+   "may_be_incomplete": false,
+   "why": "One order: Create order, Approve order, Pick goods, Create order, Ship goods, Send invoice, Receive payment. The model holds Create order only at the start, so the second one cannot be read."
+  },
+  {
+   "case_id": "SO-000058",
+   "verdict": "deviating",
+   "reason": null,
+   "may_be_incomplete": false,
+   "why": "One order: Create order, Check credit, Approve order, Pick goods, Send invoice, Receive payment. After Pick goods the model allows only Ship goods, so Send invoice cannot be read."
+  },
+  {
+   "case_id": "SO-000063",
+   "verdict": "deviating",
+   "reason": null,
+   "may_be_incomplete": true,
+   "why": "One order: Create order, Approve order, Pick goods, Ship goods, Send invoice. It is not a run because Receive payment is missing, and it is the beginning of a run."
+  },
+  {
+   "case_id": "SO-000067",
+   "verdict": "deviating",
+   "reason": null,
+   "may_be_incomplete": false,
+   "why": "One order: Create order, Approve order, Pick goods, Check credit, Ship goods, Send invoice, Receive payment. The model allows Check credit only right after Create order, so it cannot be read after Pick goods."
+  },
+  {
+   "case_id": "SO-000076",
+   "verdict": "deviating",
+   "reason": null,
+   "may_be_incomplete": false,
+   "why": "One order: Create order, Approve order, Pick goods, Send invoice, Send payment reminder, Receive payment. After Pick goods the model allows only Ship goods, so Send invoice cannot be read."
+  },
+  {
+   "case_id": "SO-000085",
+   "verdict": "deviating",
+   "reason": null,
+   "may_be_incomplete": false,
+   "why": "One order: Create order, Approve order, Pick goods, Ship goods, Send invoice, Send invoice, Receive payment. After Send invoice the model allows only Send payment reminder or Receive payment, so the second Send invoice cannot be read."
+  },
+  {
+   "case_id": "SO-000088",
+   "verdict": "deviating",
+   "reason": null,
+   "may_be_incomplete": false,
+   "why": "One order: Create order, Approve order, Pick goods, Ship goods, Send invoice, Send payment reminder, Create order, Receive payment. The model holds Create order only at the start, so the second one cannot be read."
+  },
+  {
+   "case_id": "SO-000092",
+   "verdict": "deviating",
+   "reason": null,
+   "may_be_incomplete": false,
+   "why": "One order of completed steps: Create order, Approve order, Ship goods, Pick goods, Ship goods, Send invoice, Receive payment. After Approve order the model allows only Pick goods, so the first Ship goods cannot be read."
+  },
+  {
+   "case_id": "SO-000093",
+   "verdict": "deviating",
+   "reason": null,
+   "may_be_incomplete": false,
+   "why": "One order: Create order, Approve order, Pick goods, Reject order, Ship goods, Send invoice, Receive payment. The model allows Reject order only right after the Check credit that follows Create order, so it cannot be read after Pick goods."
+  }
+ ]
+}

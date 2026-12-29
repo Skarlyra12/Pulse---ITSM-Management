@@ -1,0 +1,287 @@
+{
+  "items": [
+    {
+      "case_id": "INC-000013",
+      "form": {
+        "number": 6,
+        "step_count": 8,
+        "instants": [
+          2,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "first_steps": [
+          "Categorise",
+          "Register incident",
+          "Assign to group",
+          "Escalate",
+          "Resolve",
+          "Reopen",
+          "Resolve",
+          "Close"
+        ],
+        "cases": 1
+      },
+      "verdict": "undetermined",
+      "reason": "limit",
+      "limit_scope": "form",
+      "may_be_incomplete": null,
+      "cost": null,
+      "not_listed": null,
+      "other_events": 0
+    },
+    {
+      "case_id": "INC-000016",
+      "form": {
+        "number": 5,
+        "step_count": 6,
+        "instants": [
+          2,
+          1,
+          1,
+          1,
+          1
+        ],
+        "first_steps": [
+          "Categorise",
+          "Register incident",
+          "Assign to group",
+          "Escalate",
+          "Resolve",
+          "Close"
+        ],
+        "cases": 1
+      },
+      "verdict": "undetermined",
+      "reason": "limit",
+      "limit_scope": "form",
+      "may_be_incomplete": null,
+      "cost": null,
+      "not_listed": null,
+      "other_events": 0
+    },
+    {
+      "case_id": "INC-000032",
+      "form": {
+        "number": 16,
+        "step_count": 7,
+        "instants": [
+          2,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "first_steps": [
+          "Categorise",
+          "Register incident",
+          "Assign to group",
+          "Resolve",
+          "Reopen",
+          "Resolve",
+          "Close"
+        ],
+        "cases": 4
+      },
+      "verdict": "undetermined",
+      "reason": "limit",
+      "limit_scope": "form",
+      "may_be_incomplete": null,
+      "cost": null,
+      "not_listed": null,
+      "other_events": 0
+    },
+    {
+      "case_id": "INC-000040",
+      "form": {
+        "number": 16,
+        "step_count": 7,
+        "instants": [
+          2,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "first_steps": [
+          "Categorise",
+          "Register incident",
+          "Assign to group",
+          "Resolve",
+          "Reopen",
+          "Resolve",
+          "Close"
+        ],
+        "cases": 4
+      },
+      "verdict": "undetermined",
+      "reason": "limit",
+      "limit_scope": "form",
+      "may_be_incomplete": null,
+      "cost": null,
+      "not_listed": null,
+      "other_events": 0
+    },
+    {
+      "case_id": "INC-000051",
+      "form": {
+        "number": 16,
+        "step_count": 7,
+        "instants": [
+          2,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "first_steps": [
+          "Categorise",
+          "Register incident",
+          "Assign to group",
+          "Resolve",
+          "Reopen",
+          "Resolve",
+          "Close"
+        ],
+        "cases": 4
+      },
+      "verdict": "undetermined",
+      "reason": "limit",
+      "limit_scope": "form",
+      "may_be_incomplete": null,
+      "cost": null,
+      "not_listed": null,
+      "other_events": 0
+    },
+    {
+      "case_id": "INC-000079",
+      "form": {
+        "number": 9,
+        "step_count": 6,
+        "instants": [
+          2,
+          1,
+          1,
+          1,
+          1
+        ],
+        "first_steps": [
+          "Categorise",
+          "Register incident",
+          "Assign to group",
+          "Reassign",
+          "Resolve",
+          "Close"
+        ],
+        "cases": 3
+      },
+      "verdict": "undetermined",
+      "reason": "limit",
+      "limit_scope": "form",
+      "may_be_incomplete": null,
+      "cost": null,
+      "not_listed": null,
+      "other_events": 0
+    },
+    {
+      "case_id": "INC-000086",
+      "form": {
+        "number": 9,
+        "step_count": 6,
+        "instants": [
+          2,
+          1,
+          1,
+          1,
+          1
+        ],
+        "first_steps": [
+          "Categorise",
+          "Register incident",
+          "Assign to group",
+          "Reassign",
+          "Resolve",
+          "Close"
+        ],
+        "cases": 3
+      },
+      "verdict": "undetermined",
+      "reason": "limit",
+      "limit_scope": "form",
+      "may_be_incomplete": null,
+      "cost": null,
+      "not_listed": null,
+      "other_events": 0
+    },
+    {
+      "case_id": "INC-000097",
+      "form": {
+        "number": 16,
+        "step_count": 7,
+        "instants": [
+          2,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "first_steps": [
+          "Categorise",
+          "Register incident",
+          "Assign to group",
+          "Resolve",
+          "Reopen",
+          "Resolve",
+          "Close"
+        ],
+        "cases": 4
+      },
+      "verdict": "undetermined",
+      "reason": "limit",
+      "limit_scope": "form",
+      "may_be_incomplete": null,
+      "cost": null,
+      "not_listed": null,
+      "other_events": 0
+    },
+    {
+      "case_id": "INC-000100",
+      "form": {
+        "number": 9,
+        "step_count": 6,
+        "instants": [
+          2,
+          1,
+          1,
+          1,
+          1
+        ],
+        "first_steps": [
+          "Categorise",
+          "Register incident",
+          "Assign to group",
+          "Reassign",
+          "Resolve",
+          "Close"
+        ],
+        "cases": 3
+      },
+      "verdict": "undetermined",
+      "reason": "limit",
+      "limit_scope": "form",
+      "may_be_incomplete": null,
+      "cost": null,
+      "not_listed": null,
+      "other_events": 0
+    }
+  ],
+  "next_cursor": null
+}

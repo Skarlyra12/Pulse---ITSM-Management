@@ -1,0 +1,23 @@
+{
+  "items": [
+    {
+      "place": 501,
+      "kind": "synchronous",
+      "activity": "Close",
+      "instant": 499
+    },
+    {
+      "place": 502,
+      "kind": "synchronous",
+      "activity": "Comment",
+      "instant": 500
+    },
+    {
+      "place": 503,
+      "kind": "synchronous",
+      "activity": "Comment",
+      "instant": 501
+    }
+  ],
+  "next_cursor": null
+}

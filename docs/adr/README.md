@@ -52,6 +52,9 @@ start a new record.
 | [0041](0041-case-filters-and-stored-variant-comparisons.md) | Case filters are versioned definitions, and a comparison calls nothing new that an unrecorded order could explain | Accepted (Phase 05, G2) |
 | [0042](0042-variant-clusters-around-representatives.md) | Near-identical variants are grouped around a representative, by edit distance | Accepted (Phase 05, G2) |
 | [0043](0043-one-runner-for-leased-jobs.md) | The leased job pipelines share one runner in `pulse.leasing`; replaces one consequence of ADR-0021 | Accepted (owner, 2026-12-23) |
+| [0044](0044-reference-models-are-declared-block-models.md) | A reference model is a declared block model, imported as Pulse's own JSON document | Accepted (owner, 2026-12-28) |
+| [0045](0045-conformance-verdicts-over-admissible-orders.md) | A case conforms when every admissible order of its steps is a run of the model, and deviates when none is | Accepted (owner, 2026-12-28) |
+| [0046](0046-conformance-results-per-form-with-budgets.md) | A conformance result is stored per form, and its budgets are part of its identity | Accepted (owner, 2026-12-28) |
 
 ADRs 0001–0013 were reviewed at the Phase 00 architectural review (2026-12-14). All were
 accepted; 0011 with a restriction on rolling deployments; 0004 after revision to

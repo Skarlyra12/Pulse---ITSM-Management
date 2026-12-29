@@ -1,0 +1,198 @@
+/* Conformance pages (Phase 06): the ledger of Phase 05. Sentences, ruled rows, nested lists. */
+
+.lines {
+  display: grid;
+  gap: var(--space-2);
+  max-width: 72ch;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+
+/* The answer of a page, as sentences. */
+.answer {
+  display: grid;
+  gap: var(--space-2);
+  max-width: 72ch;
+  font-size: 17px;
+  overflow-wrap: anywhere;
+}
+
+.answer,
+.lines,
+.figures,
+.trace {
+  font-variant-numeric: tabular-nums;
+}
+
+.answer a,
+.lines a {
+  color: var(--ink);
+}
+
+.head {
+  flex-wrap: wrap;
+}
+
+/* The outline: one line for each block, indented by its depth. No lines and no boxes. */
+.outline,
+.outline ul,
+.outline ol {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0 0 0 var(--space-4);
+  overflow-wrap: anywhere;
+}
+
+.outline {
+  padding-left: var(--space-6);
+}
+
+.kind {
+  color: var(--ink-muted);
+  font-size: 14px;
+}
+
+.textarea {
+  width: 100%;
+  min-height: 240px;
+  padding: var(--space-2);
+  border: 1px solid var(--rule-input);
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-data);
+  font-size: 14px;
+  resize: vertical;
+}
+
+.textarea:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 0;
+}
+
+.file {
+  max-width: 100%;
+  font: inherit;
+  font-size: 14px;
+}
+
+.name {
+  overflow-wrap: anywhere;
+}
+
+/* The trace line of the variant pages: a sequence as a line of text. */
+.trace {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.trace li {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* The thin arrow is drawn, not written: its alternative text is empty. */
+.trace li + li::before {
+  content: "→" / "";
+  display: inline-block;
+  padding: 0 var(--space-2);
+  color: var(--ink-muted);
+}
+
+/* The steps of one instant: a thin rule under the item. */
+.instant {
+  border-bottom: 1px solid var(--ink-muted);
+}
+
+.times {
+  color: var(--ink-muted);
+  font-family: var(--font-data);
+  font-size: 13px;
+}
+
+.narrow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-6);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+
+.narrow a {
+  display: inline-block;
+  min-width: var(--space-6);
+  min-height: var(--space-6);
+  color: var(--ink);
+}
+
+/* The chosen narrowing is heavier and ruled, not coloured. */
+.narrow a[aria-current="page"] {
+  font-weight: 600;
+  text-decoration-thickness: 2px;
+}
+
+.formColumn {
+  min-width: 28ch;
+}
+
+/* At narrow widths a row's line takes the full width and its figures follow. */
+.label {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .rows,
+  .rows tbody {
+    display: block;
+  }
+
+  .rows thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .rows tbody tr {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-4);
+    padding: var(--space-3) 0;
+  }
+
+  .rows tbody tr > * {
+    min-width: 0;
+    padding: 0;
+    text-align: left !important;
+    white-space: normal;
+  }
+
+  .rows .formColumn {
+    flex: 1 0 100%;
+  }
+
+  .label {
+    display: inline;
+    margin-right: var(--space-1);
+    color: var(--ink-muted);
+    font-family: var(--font-text);
+    font-size: 13px;
+  }
+}
+
+/* A long identifier breaks before it pushes the page sideways. */
+.wrap {
+  overflow-wrap: anywhere;
+}

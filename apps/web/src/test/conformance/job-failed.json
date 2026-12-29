@@ -1,0 +1,32 @@
+{
+  "id": "00000000-0000-4000-8000-000000000004",
+  "status": "failed",
+  "dataset_id": "00000000-0000-4000-8000-000000000001",
+  "model_id": "00e8bce9-7dde-5286-8453-53b211da7721",
+  "outcome_id": null,
+  "config": {
+    "steps": "completed_activities",
+    "orders": "all_admissible_orders",
+    "check": {
+      "per_form": 5,
+      "per_result": 40
+    },
+    "alignment": {
+      "cost": "unit",
+      "order": "synchronous_extra_missing_then_bytes",
+      "per_form": 120,
+      "per_result": 600
+    }
+  },
+  "algorithm": "conformance",
+  "algorithm_version": "1.0.0",
+  "attempts": 1,
+  "error": {
+    "code": "too_many_events",
+    "detail": "the dataset has more events than the limit of a check"
+  },
+  "timings": null,
+  "created_at": "2026-01-01T00:00:00Z",
+  "started_at": "2026-01-01T00:00:01Z",
+  "finished_at": "2026-01-01T00:00:02Z"
+}

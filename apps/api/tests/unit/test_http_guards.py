@@ -87,6 +87,7 @@ def test_the_model_registry_finds_every_module_table() -> None:
 
     assert loaded == {
         "pulse.modules.analytics.models",
+        "pulse.modules.conformance.models",
         "pulse.modules.discovery.models",
         "pulse.modules.event_logs.models",
         "pulse.modules.ingestion.models",
@@ -98,6 +99,8 @@ def test_the_model_registry_finds_every_module_table() -> None:
         "analytics_job", "analytics_result", "analytics_transition", "analytics_activity",
         "analytics_case", "analytics_execution", "analytics_rework",
         "variant_job", "variant_grouping", "variant_activity", "variant", "variant_case",
+        "reference_model", "conformance_job", "conformance_result", "conformance_activity",
+        "conformance_form", "conformance_case", "conformance_deviation",
     } <= set(Base.metadata.tables)  # fmt: skip
 
 

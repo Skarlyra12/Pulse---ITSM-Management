@@ -1,4 +1,4 @@
-"""What one attempt at a leased job logs and stores, for all four pipelines (TB-13).
+"""What one attempt at a leased job logs and stores, for all five pipelines (TB-13).
 
 The other test files assert outcomes and failure codes. These pin what they leave open: the
 log events of an attempt with their fields and their order, the stored texts of
@@ -8,7 +8,8 @@ the runner each, so that the shared runner can be shown to change none of them.
 
 Two differences between ingestion and the other three are pinned as they are (TB-13, D-2 and
 D-3): what is logged after an unexpected error, and what happens when the release after a
-transient error fails too.
+transient error fails too. The fifth pipeline, conformance checking, came after the shared runner
+(ADR-0046) and behaves as the three do.
 """
 
 import asyncio
@@ -42,6 +43,11 @@ from pulse.modules.analytics import tasks as analytics_tasks
 from pulse.modules.analytics.engine import AnalyticsConfig
 from pulse.modules.analytics.models import AnalyticsJob
 from pulse.modules.analytics.pipeline import AnalyticsFailedError, AnalyticsPipeline
+from pulse.modules.conformance import jobs as conformance_jobs
+from pulse.modules.conformance import service as conformance_service
+from pulse.modules.conformance import tasks as conformance_tasks
+from pulse.modules.conformance.models import ConformanceJob
+from pulse.modules.conformance.pipeline import ConformanceFailedError, ConformancePipeline
 from pulse.modules.discovery import jobs as discovery_jobs
 from pulse.modules.discovery import service as discovery_service
 from pulse.modules.discovery import tasks as discovery_tasks
@@ -64,6 +70,7 @@ pytestmark = pytest.mark.integration
 TINY = SYNTHETIC / "itsm-tiny" / "events.csv"
 LIFECYCLE_PAIRS = SYNTHETIC / "analytics-fixtures" / "lifecycle-pairs" / "events.csv"
 LIFECYCLE_MAPPING = {**MAPPING, "resource": "resource"}
+REFERENCE_MODEL = SYNTHETIC / "reference-models" / "itsm.json"
 
 Entry = list[tuple[str, Any]]
 
@@ -105,7 +112,7 @@ def _requested(
     return asyncio.run(run())
 
 
-@pytest.fixture(params=["ingestion", "discovery", "analytics", "variants"])
+@pytest.fixture(params=["ingestion", "discovery", "analytics", "variants", "conformance"])
 def subject(
     request: pytest.FixtureRequest,
     sync_engine: Engine,
@@ -152,6 +159,19 @@ def subject(
         async def request(session: AsyncSession) -> tuple[Any, bool]:
             return await variants_service.request_grouping(
                 session, settings, RecordingQueue(), dataset
+            )
+
+        return _requested(settings, request)
+
+    def pending_check() -> uuid.UUID:
+        dataset = import_dataset(TINY, "parity", MAPPING)
+
+        async def request(session: AsyncSession) -> tuple[Any, bool]:
+            detail, _ = await conformance_service.import_model(
+                session, settings, REFERENCE_MODEL.read_bytes()
+            )
+            return await conformance_service.request_check(
+                session, settings, RecordingQueue(), dataset, detail.model.id
             )
 
         return _requested(settings, request)
@@ -216,6 +236,21 @@ def subject(
             logs_the_outcome_of_an_unexpected_error=True,
             logs_a_failed_release=False,
             pending=pending_grouping,
+        ),
+        "conformance": Subject(
+            name="conformance",
+            pipeline=ConformancePipeline,
+            row=ConformanceJob,
+            failure=ConformanceFailedError,
+            claim=conformance_jobs.claim,
+            max_attempts=settings.conformance_max_attempts,
+            exhausted="the check was attempted 3 times without finishing",
+            unexpected_event="unexpected_error",
+            internal_detail="an unexpected error occurred; quote the job ID",
+            context=(),
+            logs_the_outcome_of_an_unexpected_error=True,
+            logs_a_failed_release=False,
+            pending=pending_check,
         ),
     }
     return subjects[request.param]
@@ -528,6 +563,20 @@ def test_a_release_that_fails_too_ends_as_it_does_today(
                 "end_to_end_ms",
             },
         ),
+        (
+            "conformance",
+            {
+                "retrieval_ms",
+                "model_ms",
+                "forms_ms",
+                "checks_ms",
+                "alignments_ms",
+                "verification_ms",
+                "serialization_ms",
+                "persistence_ms",
+                "end_to_end_ms",
+            },
+        ),
     ],
     indirect=["subject"],
 )
@@ -550,6 +599,7 @@ def test_a_completed_job_stores_exactly_these_stage_names(
         (discovery_tasks, "run_discovery", "pulse.discovery.run"),
         (analytics_tasks, "run_analytics", "pulse.analytics.run"),
         (variants_tasks, "run_variants", "pulse.variants.run"),
+        (conformance_tasks, "run_conformance", "pulse.conformance.run"),
     ],
 )
 def test_every_run_task_retries_transient_errors_with_these_options(

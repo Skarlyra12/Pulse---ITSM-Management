@@ -239,6 +239,45 @@ forbidden_modules = [
 ]
 
 [[tool.importlinter.contracts]]
+name = "The conformance engine is pure computation: no database, HTTP, queue or other module"
+type = "forbidden"
+source_modules = ["pulse.modules.conformance.engine"]
+forbidden_modules = [
+    "sqlalchemy", "fastapi", "starlette", "celery", "psycopg", "redis", "pydantic",
+    "structlog", "httpx", "numpy",
+    "pulse.config", "pulse.database", "pulse.leasing", "pulse.errors", "pulse.pagination",
+    "pulse.observability", "pulse.http_limits", "pulse.write_guard", "pulse.dependencies",
+    "pulse.health", "pulse.main", "pulse.worker", "pulse.synthetic",
+    "pulse.modules.event_logs", "pulse.modules.ingestion", "pulse.modules.discovery",
+    "pulse.modules.analytics", "pulse.modules.variants",
+    "pulse.modules.conformance.models", "pulse.modules.conformance.service",
+    "pulse.modules.conformance.schemas", "pulse.modules.conformance.api",
+    "pulse.modules.conformance.identity", "pulse.modules.conformance.jobs",
+    "pulse.modules.conformance.pipeline", "pulse.modules.conformance.tasks",
+]
+
+[[tool.importlinter.contracts]]
+name = "Conformance Checking reaches Event Log Management only through its public interface, and no other module"
+type = "forbidden"
+source_modules = ["pulse.modules.conformance"]
+forbidden_modules = [
+    "pulse.modules.ingestion", "pulse.modules.discovery", "pulse.modules.analytics",
+    "pulse.modules.variants",
+    "pulse.modules.event_logs.models", "pulse.modules.event_logs.api",
+    "pulse.modules.event_logs.schemas",
+]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "No other domain module depends on Conformance Checking"
+type = "forbidden"
+source_modules = [
+    "pulse.modules.event_logs", "pulse.modules.ingestion", "pulse.modules.discovery",
+    "pulse.modules.analytics", "pulse.modules.variants",
+]
+forbidden_modules = ["pulse.modules.conformance"]
+
+[[tool.importlinter.contracts]]
 name = "No other domain module depends on the variant explorer"
 type = "forbidden"
 source_modules = [

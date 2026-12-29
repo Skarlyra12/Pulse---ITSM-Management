@@ -19,6 +19,7 @@ from pulse.database import create_engine, create_sessionmaker
 from pulse.errors import PROBLEM_RESPONSES, document_problem_responses, install_error_handlers
 from pulse.http_limits import BodySizeLimitMiddleware
 from pulse.modules.analytics.api import router as analytics_router
+from pulse.modules.conformance.api import router as conformance_router
 from pulse.modules.discovery.api import router as discovery_router
 from pulse.modules.event_logs.api import router as datasets_router
 from pulse.modules.ingestion.api import router as ingestion_router
@@ -38,6 +39,8 @@ def body_limit(settings: Settings, method: str, path: str) -> int:
         return settings.max_upload_bytes + MULTIPART_OVERHEAD
     if path == "/api/v1/ingestions/preview":
         return PREVIEW_MAX_BYTES + MULTIPART_OVERHEAD
+    if path == "/api/v1/reference-models":
+        return settings.reference_model_max_bytes  # rule 1 of ADR-0044
     return DEFAULT_BODY_LIMIT
 
 
@@ -98,5 +101,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(discovery_router)
     app.include_router(analytics_router)
     app.include_router(variants_router)
+    app.include_router(conformance_router)
     document_problem_responses(app)
     return app

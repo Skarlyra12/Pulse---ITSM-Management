@@ -1,0 +1,25 @@
+limits: 10000 built states, 200000 transitions
+13 single activities in parallel, then a sequence of 980 others: 995 blocks, 993 activities
+  trying every activity: accepted; 9172 built states, 54228 transitions, 9107796 readings, 12.34 s
+  reading only what a state can begin with: accepted; 9172 built states, 54228 transitions, 54228 readings, 0.13 s
+13 single activities in parallel: 14 blocks, 13 activities
+  trying every activity: accepted; 8192 built states, 53248 transitions, 106496 readings, 0.13 s
+  reading only what a state can begin with: accepted; 8192 built states, 53248 transitions, 53248 readings, 0.10 s
+10 parallel branches that begin with the same activity: 31 blocks, 11 activities
+  trying every activity: accepted; 6144 built states, 33280 transitions, 67584 readings, 0.96 s
+  reading only what a state can begin with: accepted; 6144 built states, 33280 transitions, 33280 readings, 0.85 s
+a choice of 999 activities: 1000 blocks, 999 activities
+  trying every activity: accepted; 2 built states, 999 transitions, 1998 readings, 0.17 s
+  reading only what a state can begin with: accepted; 2 built states, 999 transitions, 999 readings, 0.17 s
+8 parallel choices of 120 activities each: 969 blocks, 960 activities
+  trying every activity: accepted; 256 built states, 122880 transitions, 245760 readings, 0.44 s
+  reading only what a state can begin with: accepted; 256 built states, 122880 transitions, 122880 readings, 0.38 s
+10 parallel choices of 98 activities each: 991 blocks, 980 activities
+  trying every activity: refused for its transitions; 491 built states, 200001 transitions, 459701 readings, 0.76 s
+  reading only what a state can begin with: refused for its transitions; 491 built states, 200001 transitions, 200001 readings, 0.53 s
+13 parallel choices of 75 activities each: 989 blocks, 975 activities
+  trying every activity: refused for its transitions; 654 built states, 200001 transitions, 577476 readings, 0.85 s
+  reading only what a state can begin with: refused for its transitions; 654 built states, 200001 transitions, 200001 readings, 0.56 s
+14 single activities in parallel: 15 blocks, 14 activities
+  trying every activity: refused for its built states; 10001 built states, 64311 transitions, 139414 readings, 0.17 s
+  reading only what a state can begin with: refused for its built states; 10001 built states, 64311 transitions, 64311 readings, 0.13 s

@@ -1,0 +1,145 @@
+{
+  "id": "00000000-0000-4000-8000-000000000031",
+  "dataset_id": "00000000-0000-4000-8000-000000000032",
+  "model": {
+    "id": "0df7f692-094d-5751-84f2-5bf10bc7ff90",
+    "name": "Open, work, close"
+  },
+  "algorithm": "conformance",
+  "algorithm_version": "1.0.0",
+  "current": true,
+  "cases": 1,
+  "cases_with_steps": 1,
+  "conforming": 1,
+  "deviating": 0,
+  "deviating_may_be_incomplete": 0,
+  "undetermined": 0,
+  "undetermined_order": 0,
+  "undetermined_limit": 0,
+  "created_at": "2026-01-01T00:00:00Z",
+  "schema_version": 1,
+  "config": {
+    "steps": "completed_activities",
+    "orders": "all_admissible_orders",
+    "check": {
+      "per_form": 100000,
+      "per_result": 10000000
+    },
+    "alignment": {
+      "cost": "unit",
+      "order": "synchronous_extra_missing_then_bytes",
+      "per_form": 1000000,
+      "per_result": 20000000
+    }
+  },
+  "model_checksum": "12d0beb6c897b9a72e17fd34afc10f5b957024ec799f53ca18e86cac2690fda5",
+  "events": 6,
+  "steps": 3,
+  "other_events": [
+    {
+      "lifecycle": "resume",
+      "events": 1
+    },
+    {
+      "lifecycle": "start",
+      "events": 1
+    },
+    {
+      "lifecycle": "suspend",
+      "events": 1
+    }
+  ],
+  "cases_without_steps": 0,
+  "cases_with_other_events": 1,
+  "activities": 3,
+  "activities_not_in_model": 0,
+  "activities_not_in_log": 0,
+  "forms": 1,
+  "model_states": 4,
+  "shortest_run": 3,
+  "verdicts": {
+    "conforming": {
+      "cases": 1,
+      "forms": 1
+    },
+    "deviating": {
+      "cases": 0,
+      "forms": 0,
+      "may_be_incomplete": {
+        "cases": 0,
+        "forms": 0
+      },
+      "cannot_be_completed": {
+        "cases": 0,
+        "forms": 0
+      }
+    },
+    "undetermined": {
+      "cases": 0,
+      "forms": 0,
+      "order": {
+        "cases": 0,
+        "forms": 0
+      },
+      "limit_form": {
+        "cases": 0,
+        "forms": 0
+      },
+      "limit_result": {
+        "cases": 0,
+        "forms": 0
+      }
+    }
+  },
+  "case_fitness": {
+    "conforming": 1,
+    "decided": 1,
+    "with_steps": 1,
+    "at_least": 1,
+    "at_most": 1
+  },
+  "alignment_fitness": {
+    "cost": 0,
+    "worst": 6,
+    "cases": 1,
+    "left_out": {
+      "undetermined": 0,
+      "not_listed": 0
+    }
+  },
+  "budgets": {
+    "check": {
+      "per_form": 100000,
+      "per_result": 10000000,
+      "used": 0,
+      "left_out_form": {
+        "cases": 0,
+        "forms": 0
+      },
+      "left_out_result": {
+        "cases": 0,
+        "forms": 0
+      }
+    },
+    "alignment": {
+      "per_form": 1000000,
+      "per_result": 20000000,
+      "used": 0,
+      "left_out_form": {
+        "cases": 0,
+        "forms": 0
+      },
+      "left_out_result": {
+        "cases": 0,
+        "forms": 0
+      }
+    }
+  },
+  "dataset_fingerprint": "0000000000000000000000000000000000000000000000000000000000000000",
+  "checksum": "b65c60bf2d55df396c4cd78ddf7d7a3ff9ea8f286a5ea4f3d55069613e32318b",
+  "library_versions": {
+    "pulse": "0.0.0",
+    "python": "3.12.0",
+    "polars": "1.0.0"
+  }
+}

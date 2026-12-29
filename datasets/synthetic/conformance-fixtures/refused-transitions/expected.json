@@ -1,0 +1,5 @@
+{
+ "description": "One transition more than twenty times the state limit.",
+ "limits": {"max_bytes": 262144, "max_blocks": 1000, "max_depth": 32, "max_states": 2, "max_field_length": 4096},
+ "refused": {"rule": "too_many_states", "limit": 40, "exceeded": "transitions", "count": null, "position": null}
+}

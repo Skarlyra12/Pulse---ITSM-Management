@@ -174,8 +174,9 @@ above.
 
 **Petri net / workflow net**
 : Places, transitions and arcs with token semantics. A workflow net has one source and
-  one sink place. Pulse exports Petri nets as PNML. A **marking** is a distribution of
-  tokens over places.
+  one sink place. A **marking** is a distribution of tokens over places. Pulse does not
+  build Petri nets or PNML: a *reference model* is a block model, and nets need their own
+  architectural approval.
 
 **Process tree**
 : A block-structured model (sequence, exclusive choice, parallel, loop) that the
@@ -191,26 +192,75 @@ above.
 
 ## Conformance
 
+Built in Phase 06. The definitions follow
+[ADR-0044](../adr/0044-reference-models-are-declared-block-models.md) to
+[ADR-0046](../adr/0046-conformance-results-per-form-with-budgets.md), which are proposed
+until the owner accepts them. They use *step* and *form* as defined under
+[Variants](#variants); an *instant* is a timestamp at which a case has a step.
+*Undetermined* has three meanings in Pulse, and here it is the third: a status of case
+completeness in Process Analytics (ADR-0028), a class of a variant comparison (above), and
+the verdict of a case.
+
 **Conformance checking**
-: Comparing observed behaviour (a log) with modelled behaviour (a model).
+: Comparing the cases of a log with a reference model.
 
-**Token-based replay** *(planned)*
+**Reference model**
+: A model that a person declares and imports as a document: one block, built from
+  activities, sequences, choices, parallel blocks, repetitions and optional blocks. It is
+  not discovered from a log. Activity names are compared exactly: a name with outer
+  whitespace never matches a step, because the import of a log trims names
+  ([TB-35](../engineering/technical-backlog.md)).
+
+**Run**
+: A sequence of activity names that a reference model allows from its start to its end. A
+  *beginning* of a run is a sequence that some continuation completes to a run.
+
+**Admissible order**
+: A sequence of all the steps of a case that keeps the time order of its instants and
+  puts the steps inside each instant in any order. The order in which the source wrote the
+  events is one of them. It decides no verdict, cost or alignment; only the source
+  positions of the events that a deviation names belong to it.
+
+**Verdict**
+: Of a case with at least one step: *conforming* when every admissible order is a run,
+  *deviating* when none is, *undetermined* otherwise, with its reason: `order` when some
+  orders are runs and others are not, `limit` when the check was not completed. A
+  deviating case *may be incomplete* when some admissible order is the beginning of a run.
+  A case without a step is not assessed. The pages write "Conforming"; "Deviating, may be
+  incomplete" or "Deviating, cannot be completed" (no admissible order is the beginning of
+  a run); "Undetermined, order not recorded"; "Undetermined, not checked: limit for one
+  form" or "limit for all checks"; and "Not assessed". Deviations that are not listed are
+  written "not listed: limit for one explanation" or "limit for all explanations".
+
+**Alignment**
+: A list of moves that pairs the steps of a case with a run: *synchronous* (both agree),
+  *extra* (a recorded step the run has no place for) or *missing* (a step the run requires
+  that was not recorded). Its cost is the number of extra and missing moves. For a
+  deviating case Pulse keeps the canonical alignment of least cost over every admissible
+  order; its extra and missing moves are the case's *deviations*. A form too large for the
+  alignment budget keeps its verdict and has no alignment: its deviations are *not listed*.
+  An alignment is one explanation with the fewest changes; another can be equally short. A
+  deviation shows a difference between the record and the model, not that the work went
+  wrong: a step can happen without being recorded.
+
+**Fitness**
+: *Case fitness* is the conforming cases divided by the conforming and deviating cases.
+  *Alignment fitness* is one minus the sum of the costs divided by the sum of the worst
+  costs, a case's worst cost being its steps plus the shortest run of the model.
+  Undetermined cases are in neither figure and are counted beside both. The possible range
+  of conforming cases, counting every undetermined case either way, is C to C plus U of S
+  cases with a step (C conforming, U undetermined). It is a second statement beside the
+  case fitness, never one number with it (owner, G1).
+
+**Token-based replay**
 : Replaying each trace on a Petri net, counting produced, consumed, missing and
-  remaining tokens.
+  remaining tokens. Not built and not planned: outside Phase 06 by the owner's decision
+  (2026-12-24), and in no roadmap phase.
 
-**Alignment** *(planned)*
-: An optimal pairing of a trace with a model run. Its moves are *synchronous* (both
-  agree), *log-only* (the event is not allowed by the model) or *model-only* (the model
-  requires a step that did not happen). Cost function: 1 per non-synchronous move unless
-  stated otherwise.
-
-**Fitness** *(planned)*
-: How much of the observed behaviour the model can replay, from 0 to 1. Token-based:
-  `½·(1 − missing/consumed) + ½·(1 − remaining/produced)`. Alignment-based: one minus the
-  alignment cost normalised by the worst-case cost.
-
-**Precision** *(planned)*
-: How little behaviour the model allows beyond what was observed, from 0 to 1.
+**Precision** *(not built)*
+: How little behaviour the model allows beyond what was observed, from 0 to 1. Its
+  definition under the verdicts above is open; the owner deferred it beyond v1.0 at the
+  G1 of Phase 06 (2026-12-24, TB-30).
 
 ## Performance (Process Analytics)
 
@@ -277,13 +327,16 @@ and what it left out, and why.
 ## Synthetic data
 
 **Ground truth**
-: For a synthetic log, the model that generated it and the exact list of deviations
-  injected into each case. It lets tests assert exact expected results. See the
+: For a synthetic log, what is known about it independently of the code under test: the
+  model that generated it, the simulation's own record and, for the noisy logs of Phase 06,
+  the generator's label of every change it injected and a hand-written verdict on the
+  cases that need one (every other case with a step is conforming). It lets tests assert
+  exact expected results. See the
   [synthetic dataset strategy](synthetic-dataset-strategy.md).
 
 **Noise**
-: Deviations injected at a known rate: skipped, swapped, repeated or inserted
-  activities.
+: Changes injected at a known rate: skipped, swapped, repeated or inserted steps. A
+  change is not always a deviation: it can leave a case that the model allows.
 
 ## Scenario vocabulary (for the reference datasets)
 

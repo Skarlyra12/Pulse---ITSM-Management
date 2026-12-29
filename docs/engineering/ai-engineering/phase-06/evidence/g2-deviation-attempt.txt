@@ -1,0 +1,41 @@
+Output of g2_deviation_attempt.py, run by the coordinator on 2026-12-25 on the development machine, once
+each, with no other load recorded, with the engine of commit bbf9e5b (the limit on deviation rows exists;
+the script sets none). The interpreter is not the worker's: Python 3.15 of the machine with the packages
+of the API's virtual environment (Polars as locked). Run after the reviewer's check of the fix, which
+found that the earlier two measurements leave out the invariants and hold no log with as many forms as
+cases.
+
+many 500
+{"shape": "many", "events": 1000, "cases": 500, "forms": 500, "rows": 499500, "not_listed": 0, "problems": 0, "peak_log_mib": 75, "peak_forms_mib": 97, "peak_checks_mib": 98, "peak_aligned_mib": 204, "peak_built_mib": 328, "peak_verified_mib": 437, "peak_digested_mib": 437, "peak_csv_mib": 437, "align_s": 0.9, "violations_s": 0.4, "total_s": 2.2}
+one 501
+{"shape": "one", "events": 501, "cases": 501, "forms": 1, "rows": 499998, "not_listed": 0, "problems": 0, "peak_log_mib": 75, "peak_forms_mib": 87, "peak_checks_mib": 88, "peak_aligned_mib": 88, "peak_built_mib": 174, "peak_verified_mib": 268, "peak_digested_mib": 268, "peak_csv_mib": 303, "align_s": 0.0, "violations_s": 0.1, "total_s": 1.0}
+combined 500
+{"shape": "combined", "events": 1000000, "cases": 1500, "forms": 501, "rows": 499500, "not_listed": 0, "problems": 0, "peak_log_mib": 344, "peak_forms_mib": 382, "peak_checks_mib": 382, "peak_aligned_mib": 399, "peak_built_mib": 416, "peak_verified_mib": 548, "peak_digested_mib": 548, "peak_csv_mib": 548, "align_s": 1.1, "violations_s": 0.7, "total_s": 3.2}
+combined 1001
+{"shape": "combined", "events": 999004, "cases": 1999, "forms": 1002, "rows": 999999, "not_listed": 0, "problems": 0, "peak_log_mib": 347, "peak_forms_mib": 388, "peak_checks_mib": 388, "peak_aligned_mib": 426, "peak_built_mib": 547, "peak_verified_mib": 721, "peak_digested_mib": 721, "peak_csv_mib": 721, "align_s": 2.0, "violations_s": 1.1, "total_s": 5.4}
+distinct 500000
+{"shape": "distinct", "events": 1000000, "cases": 500000, "forms": 500000, "rows": 500000, "not_listed": 0, "problems": 0, "peak_log_mib": 366, "peak_forms_mib": 525, "peak_checks_mib": 525, "peak_aligned_mib": 636, "peak_built_mib": 636, "peak_verified_mib": 656, "peak_digested_mib": 656, "peak_csv_mib": 656, "align_s": 5.1, "violations_s": 6.2, "total_s": 16.3}
+
+Read by the coordinator:
+
+- The reviewer is right about the invariants. For about 500,000 rows in many forms they raise the peak
+  from 328 to 437 MiB, so that shape adds about 339 MiB over its baseline of 98, not the 283 of
+  g2-deviation-forms.txt. Added to 727.0 MiB that is about 1,066 MiB, above the target. So the sum by
+  which the value was derived is not an upper estimate of an attempt, and by that sum alone 500,000 would
+  not stand.
+- The sum is the wrong instrument, in the other direction. In one process that holds a log of a million
+  events and those rows ("combined 500": 1,000 conforming cases of 999 steps and 500 forms of one case),
+  the peak is 548 MiB with everything in it, 344 of which is the log before the forms are built. The
+  stages reuse memory that earlier ones have released; their peaks do not add.
+- At about 1,000,000 rows the same log peaks at 721 MiB. So on this machine a limit of 1,000,000 would
+  also stay under 1.0 GiB in a whole process; the value was not raised again, because the worker reads
+  its events from PostgreSQL, which peaked at 631 to 727 MiB for a million events in the Phase 05
+  benchmark against the 344 MiB of a log built here, and only the benchmark measures that together with
+  the rows.
+- The reviewer's shape, 500,000 forms of one case and one deviation row each, peaks at 656 MiB and takes
+  16 s here, 5 s of it for the alignments and 6 s for the invariants. Its cost is in the forms, which the
+  event limit bounds, and not in the deviation rows; it is under the memory target on this machine and
+  was not added to the benchmark.
+- What stands on this: 500,000 holds with a wide margin in a whole process on the bare machine. What
+  does not: an attempt of the worker in the container, with the events read from the database. That is
+  the benchmark's section on the limit.

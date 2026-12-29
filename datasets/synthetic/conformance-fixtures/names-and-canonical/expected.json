@@ -1,0 +1,81 @@
+{
+ "description": "Canonical strings, names compared exactly, and alignments of the greatest possible cost.",
+ "model": {
+  "name": "Q \" B \\ C \u0001",
+  "format_version": 1,
+  "document": "{\"format\":\"pulse-process-model\",\"model\":{\"sequence\":[{\"activity\":\"Say \\\"yes\\\"\\\\\\t\\u0001\\u001f\"},{\"activity\":\"\\b\\f\\n\\r\"},{\"activity\":\"Caf\u00e9\"},{\"activity\":\"Cafe\u0301\"},{\"choice\":[{\"activity\":\"Zeta\"},{\"activity\":\"A/B\"},{\"activity\":\"Zeta\"}]}]},\"version\":1}",
+  "blocks": 9, "activities": 6, "states": 6, "shortest_run": 5,
+  "letters": {"S": "Say \"yes\"\\\t\u0001\u001f", "X": "\b\f\n\r", "P": "Caf\u00e9", "Q": "Cafe\u0301", "Z": "Zeta", "B": "A/B"},
+  "built_states": ["S·X·P·Q·{Z | B}", "X·P·Q·{Z | B}", "P·Q·{Z | B}", "Q·{Z | B}", "{Z | B}", "ε"],
+  "transitions": [[0, "S", 1], [1, "X", 2], [2, "P", 3], [3, "Q", 4], [4, "Z", 5], [4, "B", 5]],
+  "state_list": [
+   {"beginning": [], "built_states": [0], "may_end": false},
+   {"beginning": ["S"], "built_states": [1], "may_end": false},
+   {"beginning": ["S", "X"], "built_states": [2], "may_end": false},
+   {"beginning": ["S", "X", "P"], "built_states": [3], "may_end": false},
+   {"beginning": ["S", "X", "P", "Q"], "built_states": [4], "may_end": false},
+   {"beginning": ["S", "X", "P", "Q", "Z"], "built_states": [5], "may_end": true}
+  ],
+  "a_shortest_run": ["S", "X", "P", "Q", "B"]
+ },
+ "runs": [
+  {
+   "events_file": "events.csv",
+   "budgets": {"check": {"per_form": 100000, "per_result": 10000000}, "alignment": {"per_form": 1000000, "per_result": 20000000}},
+   "result": {
+    "events": 7, "steps": 7, "other_events": {}, "cases": 3, "cases_without_steps": 0, "cases_with_other_events": 0,
+    "activities": 9, "activities_not_in_model": 3, "activities_not_in_log": 3, "forms": 3, "model_states": 6, "shortest_run": 5,
+    "conforming": 0, "deviating": 3, "deviating_may_be_incomplete": 0,
+    "undetermined_order": 0, "undetermined_limit_form": 0, "undetermined_limit_result": 0,
+    "forms_conforming": 0, "forms_deviating": 3, "forms_deviating_may_be_incomplete": 0,
+    "forms_undetermined_order": 0, "forms_undetermined_limit_form": 0, "forms_undetermined_limit_result": 0,
+    "check_pairs_used": 0,
+    "not_listed_form": 0, "not_listed_result": 0, "forms_not_listed_form": 0, "forms_not_listed_result": 0,
+    "alignment_size_used": 60, "aligned_cases": 3, "alignment_cost": 14, "alignment_worst": 22
+   },
+   "activities": [
+    {"number": 1, "activity": "\b\f\n\r", "in_model": true, "steps": 0, "extra": 0, "missing": 3, "extra_cases": 0, "missing_cases": 3},
+    {"number": 2, "activity": "A/B", "in_model": true, "steps": 1, "extra": 0, "missing": 1, "extra_cases": 0, "missing_cases": 1},
+    {"number": 3, "activity": "Cafe\u0301", "in_model": true, "steps": 0, "extra": 0, "missing": 3, "extra_cases": 0, "missing_cases": 3},
+    {"number": 4, "activity": "Caf\u00e9", "in_model": true, "steps": 2, "extra": 0, "missing": 1, "extra_cases": 0, "missing_cases": 1},
+    {"number": 5, "activity": "Say \"yes\"\\\t\u0001\u001f", "in_model": true, "steps": 0, "extra": 0, "missing": 3, "extra_cases": 0, "missing_cases": 3},
+    {"number": 6, "activity": "Zeta", "in_model": true, "steps": 1, "extra": 0, "missing": 0, "extra_cases": 0, "missing_cases": 0},
+    {"number": 7, "activity": "Zeta ", "in_model": false, "steps": 1, "extra": 1, "missing": 0, "extra_cases": 1, "missing_cases": 0},
+    {"number": 8, "activity": "caf\u00e9", "in_model": false, "steps": 1, "extra": 1, "missing": 0, "extra_cases": 1, "missing_cases": 0},
+    {"number": 9, "activity": "zeta", "in_model": false, "steps": 1, "extra": 1, "missing": 0, "extra_cases": 1, "missing_cases": 0}
+   ],
+   "forms": [
+    {"number": 1, "steps": [4, 2], "instants": [1, 1], "step_count": 2, "cases": 1, "order_dependent": false,
+     "verdict": "deviating", "reason": null, "limit_scope": null, "may_be_incomplete": false, "pairs": null,
+     "cost": 3, "move_kinds": [2, 2, 0, 2, 0], "move_activities": [5, 1, 4, 3, 2], "not_listed": null, "points": 3, "size": 18},
+    {"number": 2, "steps": [4, 6], "instants": [1, 1], "step_count": 2, "cases": 1, "order_dependent": false,
+     "verdict": "deviating", "reason": null, "limit_scope": null, "may_be_incomplete": false, "pairs": null,
+     "cost": 3, "move_kinds": [2, 2, 0, 2, 0], "move_activities": [5, 1, 4, 3, 6], "not_listed": null, "points": 3, "size": 18},
+    {"number": 3, "steps": [8, 9, 7], "instants": [1, 1, 1], "step_count": 3, "cases": 1, "order_dependent": false,
+     "verdict": "deviating", "reason": null, "limit_scope": null, "may_be_incomplete": false, "pairs": null,
+     "cost": 8, "move_kinds": [1, 1, 1, 2, 2, 2, 2, 2], "move_activities": [8, 9, 7, 5, 1, 4, 3, 2], "not_listed": null, "points": 4, "size": 24}
+   ],
+   "cases": [
+    {"case_id": "M1", "form_number": 2, "verdict": "deviating", "reason": null, "limit_scope": null, "may_be_incomplete": false, "other_events": 0},
+    {"case_id": "M2", "form_number": 3, "verdict": "deviating", "reason": null, "limit_scope": null, "may_be_incomplete": false, "other_events": 0},
+    {"case_id": "M3", "form_number": 1, "verdict": "deviating", "reason": null, "limit_scope": null, "may_be_incomplete": false, "other_events": 0}
+   ],
+   "deviations": [
+    {"case_id": "M1", "place": 1, "kind": "missing", "activity_number": 5, "event": null, "before_event": null, "after_event": 1},
+    {"case_id": "M1", "place": 2, "kind": "missing", "activity_number": 1, "event": null, "before_event": null, "after_event": 1},
+    {"case_id": "M1", "place": 4, "kind": "missing", "activity_number": 3, "event": null, "before_event": 1, "after_event": 2},
+    {"case_id": "M2", "place": 1, "kind": "extra", "activity_number": 8, "event": 3, "before_event": null, "after_event": null},
+    {"case_id": "M2", "place": 2, "kind": "extra", "activity_number": 9, "event": 4, "before_event": null, "after_event": null},
+    {"case_id": "M2", "place": 3, "kind": "extra", "activity_number": 7, "event": 5, "before_event": null, "after_event": null},
+    {"case_id": "M2", "place": 4, "kind": "missing", "activity_number": 5, "event": null, "before_event": 5, "after_event": null},
+    {"case_id": "M2", "place": 5, "kind": "missing", "activity_number": 1, "event": null, "before_event": 5, "after_event": null},
+    {"case_id": "M2", "place": 6, "kind": "missing", "activity_number": 4, "event": null, "before_event": 5, "after_event": null},
+    {"case_id": "M2", "place": 7, "kind": "missing", "activity_number": 3, "event": null, "before_event": 5, "after_event": null},
+    {"case_id": "M2", "place": 8, "kind": "missing", "activity_number": 2, "event": null, "before_event": 5, "after_event": null},
+    {"case_id": "M3", "place": 1, "kind": "missing", "activity_number": 5, "event": null, "before_event": null, "after_event": 6},
+    {"case_id": "M3", "place": 2, "kind": "missing", "activity_number": 1, "event": null, "before_event": null, "after_event": 6},
+    {"case_id": "M3", "place": 4, "kind": "missing", "activity_number": 3, "event": null, "before_event": 6, "after_event": 7}
+   ]
+  }
+ ]
+}

@@ -1,0 +1,60 @@
+model activities absent from the log: []
+== itsm (itsm-small)
+cases 100, events 571, steps 571, activities 8, distinct sequences 9, longest sequence 8
+cases written out of time order: 9
+model: states 9 | language DFG equals the declared one: True | declared pairs 12
+clean cases accepted: block model 100 | declared DFG 100
+pairs in the DFG of this log: 12 of 12 declared
+precision (observed next, allowed next): block model (1020, 1041) | declared DFG (1020, 1056) | DFG of this log (1020, 1056)
+DFG of the first 50 cases as the reference: flags 0 of the other 50 clean cases
+  skip: {'sites': 571, 'still allowed by the block model': 41}
+  swap: {'sites': 461}
+  repeat: {'sites': 571, 'still allowed by the block model': 35}
+  insert: {'sites': 4236, 'still allowed by the block model': 169}
+  alignments: 565 distinct deviating sequences, cost {1: 530, 2: 35}, at most 44 search states, 0.01 s in all
+  clock second: order-dependent cases 30, largest instant 2 steps; clean cases flagged in source order 0, by the rule 0; clean cases that fit in every order 70
+    skip and swap: {'true deviations': 991, 'deviating': 961, 'flagged in source order': 991, 'undetermined': 30}
+  clock hour: order-dependent cases 100, largest instant 4 steps; clean cases flagged in source order 3, by the rule 0; clean cases that fit in every order 0
+    skip and swap: {'true deviations': 991, 'deviating': 800, 'flagged in source order': 988, 'undetermined': 188, 'read as conforming': 3}
+  clock day: order-dependent cases 100, largest instant 7 steps; clean cases flagged in source order 8, by the rule 0; clean cases that fit in every order 0
+    skip and swap: {'true deviations': 991, 'deviating': 636, 'flagged in source order': 983, 'undetermined': 347, 'read as conforming': 8}
+model activities absent from the log: ['Reject order']
+== o2c (o2c-small)
+cases 100, events 736, steps 636, activities 9, distinct sequences 5, longest sequence 10
+cases written out of time order: 4
+model: states 8 | language DFG equals the declared one: True | declared pairs 11
+clean cases accepted: block model 100 | declared DFG 100
+pairs in the DFG of this log: 10 of 11 declared
+precision (observed next, allowed next): block model (958, 972) | declared DFG (958, 972) | DFG of this log (958, 966)
+DFG of the first 50 cases as the reference: flags 0 of the other 50 clean cases
+  skip: {'sites': 636, 'still allowed by the block model': 36}
+  swap: {'sites': 529}
+  repeat: {'sites': 636, 'still allowed by the block model': 30}
+  insert: {'sites': 5359, 'still allowed by the block model': 171}
+  alignments: 393 distinct deviating sequences, cost {1: 372, 2: 21}, at most 39 search states, 0.01 s in all
+  clock second: order-dependent cases 0, largest instant 1 steps; clean cases flagged in source order 0, by the rule 0; clean cases that fit in every order 100
+    skip and swap: {'true deviations': 1129, 'deviating': 1129, 'flagged in source order': 1129}
+  clock hour: order-dependent cases 82, largest instant 2 steps; clean cases flagged in source order 0, by the rule 0; clean cases that fit in every order 18
+    skip and swap: {'true deviations': 1129, 'deviating': 1015, 'flagged in source order': 1129, 'undetermined': 114}
+  clock day: order-dependent cases 100, largest instant 6 steps; clean cases flagged in source order 0, by the rule 0; clean cases that fit in every order 0
+    skip and swap: {'true deviations': 1129, 'deviating': 752, 'flagged in source order': 1129, 'undetermined': 377}
+model activities absent from the log: []
+== onboarding (onboarding-small)
+cases 100, events 812, steps 812, activities 8, distinct sequences 36, longest sequence 11
+cases written out of time order: 2
+model: states 21 | language DFG equals the declared one: True | declared pairs 26
+clean cases accepted: block model 100 | declared DFG 100
+pairs in the DFG of this log: 26 of 26 declared
+precision (observed next, allowed next): block model (1504, 1677) | declared DFG (1504, 2860) | DFG of this log (1504, 2860)
+DFG of the first 50 cases as the reference: flags 0 of the other 50 clean cases
+  skip: {'sites': 812, 'deviating, accepted by the declared DFG': 444, 'deviating, accepted by the DFG of this log': 444, 'still allowed by the block model': 21}
+  swap: {'sites': 703, 'still allowed by the block model': 311}
+  repeat: {'sites': 812, 'still allowed by the block model': 112}
+  insert: {'sites': 5681, 'deviating, accepted by the declared DFG': 1216, 'deviating, accepted by the DFG of this log': 1216, 'still allowed by the block model': 175}
+  alignments: 2457 distinct deviating sequences, cost {1: 2326, 2: 131}, at most 79 search states, 0.08 s in all
+  clock second: order-dependent cases 0, largest instant 1 steps; clean cases flagged in source order 0, by the rule 0; clean cases that fit in every order 100
+    skip and swap: {'true deviations': 1183, 'deviating': 1183, 'flagged in source order': 1183}
+  clock hour: order-dependent cases 21, largest instant 2 steps; clean cases flagged in source order 0, by the rule 0; clean cases that fit in every order 100
+    skip and swap: {'true deviations': 1183, 'deviating': 1183, 'flagged in source order': 1183}
+  clock day: order-dependent cases 100, largest instant 6 steps; clean cases flagged in source order 0, by the rule 0; clean cases that fit in every order 2
+    skip and swap: {'true deviations': 1183, 'deviating': 1016, 'flagged in source order': 1183, 'undetermined': 167}

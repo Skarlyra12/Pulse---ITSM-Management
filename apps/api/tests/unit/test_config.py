@@ -86,6 +86,147 @@ def test_variant_settings_are_read_from_prefixed_environment_variables(
     assert settings.variants_cluster_max_steps == 44
 
 
+def test_reference_model_settings_have_the_documented_defaults(
+    make_settings: SettingsFactory,
+) -> None:
+    settings = make_settings()
+
+    assert settings.reference_model_max_bytes == 262_144
+    assert settings.reference_model_max_blocks == 1_000
+    assert settings.reference_model_max_depth == 32
+    assert settings.reference_model_max_states == 10_000
+
+
+@pytest.mark.parametrize(
+    ("name", "ceiling"),
+    [
+        ("reference_model_max_bytes", 1_048_576),
+        ("reference_model_max_blocks", 10_000),
+        ("reference_model_max_depth", 64),
+        ("reference_model_max_states", 100_000),
+    ],
+)
+def test_reference_model_settings_are_bounded(
+    make_settings: SettingsFactory, name: str, ceiling: int
+) -> None:
+    assert getattr(make_settings(**{name: ceiling}), name) == ceiling
+    for refused in (0, ceiling + 1):
+        with pytest.raises(ValidationError, match=name):
+            make_settings(**{name: refused})
+
+
+def test_reference_model_settings_are_read_from_prefixed_environment_variables(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("PULSE_REFERENCE_MODEL_MAX_BYTES", "1024")
+    monkeypatch.setenv("PULSE_REFERENCE_MODEL_MAX_BLOCKS", "12")
+    monkeypatch.setenv("PULSE_REFERENCE_MODEL_MAX_DEPTH", "7")
+    monkeypatch.setenv("PULSE_REFERENCE_MODEL_MAX_STATES", "99")
+
+    settings = load_settings()
+
+    assert settings.reference_model_max_bytes == 1024
+    assert settings.reference_model_max_blocks == 12
+    assert settings.reference_model_max_depth == 7
+    assert settings.reference_model_max_states == 99
+
+
+def test_conformance_settings_have_the_documented_defaults(
+    make_settings: SettingsFactory,
+) -> None:
+    settings = make_settings()
+
+    assert settings.conformance_max_events == 1_000_000
+    assert settings.conformance_max_deviation_rows == 500_000
+    assert settings.conformance_lease_seconds == 600
+    assert settings.conformance_max_attempts == 3
+    assert settings.conformance_check_pairs_per_form == 100_000
+    assert settings.conformance_check_pairs_per_result == 10_000_000
+    assert settings.conformance_alignment_size_per_form == 1_000_000
+    assert settings.conformance_alignment_size_per_result == 20_000_000
+
+
+@pytest.mark.parametrize(
+    ("name", "value"),
+    [
+        ("conformance_max_events", 0),
+        ("conformance_max_deviation_rows", 0),
+        ("conformance_max_deviation_rows", 10_000_001),
+        ("conformance_lease_seconds", 4),
+        ("conformance_max_attempts", 0),
+        ("conformance_max_attempts", 11),
+        ("conformance_check_pairs_per_form", 0),
+        ("conformance_check_pairs_per_form", 10_000_001),
+        ("conformance_check_pairs_per_result", 0),
+        ("conformance_check_pairs_per_result", 100_000_001),
+        ("conformance_alignment_size_per_form", 0),
+        ("conformance_alignment_size_per_form", 100_000_001),
+        ("conformance_alignment_size_per_result", 0),
+        ("conformance_alignment_size_per_result", 1_000_000_001),
+    ],
+)
+def test_conformance_settings_are_bounded(
+    make_settings: SettingsFactory, name: str, value: int
+) -> None:
+    with pytest.raises(ValidationError, match=name):
+        make_settings(**{name: value})
+
+
+@pytest.mark.parametrize("value", [1, 10_000_000])
+def test_the_ends_of_the_deviation_row_limit_are_accepted(
+    make_settings: SettingsFactory, value: int
+) -> None:
+    settings = make_settings(conformance_max_deviation_rows=value)
+
+    assert settings.conformance_max_deviation_rows == value
+
+
+def test_the_largest_conformance_budgets_are_accepted(make_settings: SettingsFactory) -> None:
+    settings = make_settings(
+        conformance_check_pairs_per_form=10_000_000,
+        conformance_check_pairs_per_result=100_000_000,
+        conformance_alignment_size_per_form=100_000_000,
+        conformance_alignment_size_per_result=1_000_000_000,
+    )
+
+    assert settings.conformance_check_pairs_per_result == 100_000_000
+    assert settings.conformance_alignment_size_per_result == 1_000_000_000
+
+
+@pytest.mark.parametrize("kind", ["conformance_check_pairs", "conformance_alignment_size"])
+def test_a_budget_of_a_form_above_that_of_a_result_is_refused(
+    make_settings: SettingsFactory, kind: str
+) -> None:
+    equal = make_settings(**{f"{kind}_per_form": 50, f"{kind}_per_result": 50})
+    assert getattr(equal, f"{kind}_per_form") == 50
+
+    with pytest.raises(ValidationError, match=f"{kind.upper()}_PER_FORM must not be greater"):
+        make_settings(**{f"{kind}_per_form": 51, f"{kind}_per_result": 50})
+
+
+def test_conformance_settings_are_read_from_prefixed_environment_variables(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("PULSE_CONFORMANCE_MAX_EVENTS", "12345")
+    monkeypatch.setenv("PULSE_CONFORMANCE_MAX_DEVIATION_ROWS", "6789")
+    monkeypatch.setenv("PULSE_CONFORMANCE_LEASE_SECONDS", "30")
+    monkeypatch.setenv("PULSE_CONFORMANCE_MAX_ATTEMPTS", "2")
+    monkeypatch.setenv("PULSE_CONFORMANCE_CHECK_PAIRS_PER_FORM", "11")
+    monkeypatch.setenv("PULSE_CONFORMANCE_CHECK_PAIRS_PER_RESULT", "22")
+    monkeypatch.setenv("PULSE_CONFORMANCE_ALIGNMENT_SIZE_PER_FORM", "33")
+    monkeypatch.setenv("PULSE_CONFORMANCE_ALIGNMENT_SIZE_PER_RESULT", "44")
+
+    settings = load_settings()
+
+    assert (settings.conformance_max_events, settings.conformance_lease_seconds) == (12345, 30)
+    assert settings.conformance_max_deviation_rows == 6789
+    assert settings.conformance_max_attempts == 2
+    assert settings.conformance_check_pairs_per_form == 11
+    assert settings.conformance_check_pairs_per_result == 22
+    assert settings.conformance_alignment_size_per_form == 33
+    assert settings.conformance_alignment_size_per_result == 44
+
+
 def test_production_requires_json_logs(make_settings: SettingsFactory) -> None:
     with pytest.raises(ValidationError, match="LOG_FORMAT must be 'json'"):
         make_settings(

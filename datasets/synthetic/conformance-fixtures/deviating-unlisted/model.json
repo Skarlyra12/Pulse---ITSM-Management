@@ -1,0 +1,2 @@
+{"format": "pulse-process-model", "version": 1, "name": "A then B",
+ "model": {"sequence": [{"activity": "A"}, {"activity": "B"}]}}

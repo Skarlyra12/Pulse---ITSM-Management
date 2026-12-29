@@ -57,6 +57,22 @@ export type VariantClusterPage = Schemas["VariantClusterPage"];
 export type VariantClusterMember = Schemas["VariantClusterMember"];
 export type VariantDifference = Schemas["VariantDifference"];
 export type VariantChange = Schemas["VariantChange"];
+export type ReferenceModel = Schemas["ReferenceModel"];
+export type ReferenceModelSummary = Schemas["ReferenceModelSummary"];
+export type ReferenceModelPage = Schemas["ReferenceModelPage"];
+export type ReferenceModelProblem = Schemas["ReferenceModelProblem"];
+export type ModelBlock = Schemas["Block"];
+export type ConformanceJob = Schemas["ConformanceJob"];
+export type ConformanceResult = Schemas["ConformanceResult"];
+export type ConformanceResultSummary = Schemas["ConformanceResultSummary"];
+export type ConformanceResultPage = Schemas["ConformanceResultPage"];
+export type ConformanceBudgetUse = Schemas["ConformanceBudgetUse"];
+export type ConformanceForm = Schemas["ConformanceForm"];
+export type FormStep = Schemas["FormStep"];
+export type AlignmentMove = Schemas["AlignmentMove"];
+export type ConformanceActivity = Schemas["ConformanceActivity"];
+export type ConformanceCase = Schemas["ConformanceCase"];
+export type Deviation = Schemas["Deviation"];
 
 export type ApiResult<T> =
   | { kind: "ok"; data: T }

@@ -1,0 +1,8 @@
+{
+  "type": "urn:pulse:problem:alignment-not-available",
+  "title": "Alignment not available",
+  "status": 404,
+  "detail": "Form 28 of result 00000000-0000-4000-8000-000000000020 has no alignment; the form says why.",
+  "instance": "/api/v1/conformance-results/00000000-0000-4000-8000-000000000020/forms/28/alignment",
+  "request_id": "request"
+}

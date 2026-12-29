@@ -1,0 +1,5 @@
+{
+ "description": "A fifth member at the top level.",
+ "limits": {"max_bytes": 262144, "max_blocks": 1000, "max_depth": 32, "max_states": 10000, "max_field_length": 4096},
+ "refused": {"rule": "wrong_shape", "limit": null, "exceeded": null, "count": null, "position": ""}
+}

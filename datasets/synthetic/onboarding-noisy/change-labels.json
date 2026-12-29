@@ -1,0 +1,292 @@
+{
+ "generator": "pulse-synth/1+changes/1",
+ "seed": 20261214,
+ "rate": 0.2,
+ "changes": [
+  {
+   "case_id": "EMP-000001",
+   "operator": "skip",
+   "position": 1,
+   "activities": [
+    "Sign contract"
+   ],
+   "new_time": null,
+   "planted": false
+  },
+  {
+   "case_id": "EMP-000002",
+   "operator": "skip",
+   "position": 2,
+   "activities": [
+    "Create employee record"
+   ],
+   "new_time": null,
+   "planted": true
+  },
+  {
+   "case_id": "EMP-000003",
+   "operator": "insert",
+   "position": 6,
+   "activities": [
+    "Order equipment"
+   ],
+   "new_time": true,
+   "planted": false
+  },
+  {
+   "case_id": "EMP-000004",
+   "operator": "skip",
+   "position": 8,
+   "activities": [
+    "First working day"
+   ],
+   "new_time": null,
+   "planted": true
+  },
+  {
+   "case_id": "EMP-000005",
+   "operator": "swap",
+   "position": 4,
+   "activities": [
+    "Prepare workplace",
+    "Order equipment"
+   ],
+   "new_time": null,
+   "planted": true
+  },
+  {
+   "case_id": "EMP-000006",
+   "operator": "repeat",
+   "position": 6,
+   "activities": [
+    "Grant access rights"
+   ],
+   "new_time": true,
+   "planted": true
+  },
+  {
+   "case_id": "EMP-000007",
+   "operator": "skip",
+   "position": 4,
+   "activities": [
+    "Prepare workplace"
+   ],
+   "new_time": null,
+   "planted": true
+  },
+  {
+   "case_id": "EMP-000007",
+   "operator": "repeat",
+   "position": 1,
+   "activities": [
+    "Sign contract"
+   ],
+   "new_time": true,
+   "planted": true
+  },
+  {
+   "case_id": "EMP-000013",
+   "operator": "skip",
+   "position": 8,
+   "activities": [
+    "First working day"
+   ],
+   "new_time": null,
+   "planted": false
+  },
+  {
+   "case_id": "EMP-000015",
+   "operator": "skip",
+   "position": 2,
+   "activities": [
+    "Create employee record"
+   ],
+   "new_time": null,
+   "planted": false
+  },
+  {
+   "case_id": "EMP-000019",
+   "operator": "swap",
+   "position": 3,
+   "activities": [
+    "Order equipment",
+    "Deliver equipment"
+   ],
+   "new_time": null,
+   "planted": false
+  },
+  {
+   "case_id": "EMP-000021",
+   "operator": "repeat",
+   "position": 1,
+   "activities": [
+    "Sign contract"
+   ],
+   "new_time": true,
+   "planted": false
+  },
+  {
+   "case_id": "EMP-000026",
+   "operator": "swap",
+   "position": 7,
+   "activities": [
+    "Deliver equipment",
+    "First working day"
+   ],
+   "new_time": null,
+   "planted": false
+  },
+  {
+   "case_id": "EMP-000027",
+   "operator": "insert",
+   "position": 8,
+   "activities": [
+    "Prepare workplace"
+   ],
+   "new_time": true,
+   "planted": false
+  },
+  {
+   "case_id": "EMP-000030",
+   "operator": "skip",
+   "position": 8,
+   "activities": [
+    "First working day"
+   ],
+   "new_time": null,
+   "planted": false
+  },
+  {
+   "case_id": "EMP-000031",
+   "operator": "swap",
+   "position": 7,
+   "activities": [
+    "Deliver equipment",
+    "First working day"
+   ],
+   "new_time": null,
+   "planted": false
+  },
+  {
+   "case_id": "EMP-000032",
+   "operator": "insert",
+   "position": 3,
+   "activities": [
+    "Create employee record"
+   ],
+   "new_time": true,
+   "planted": false
+  },
+  {
+   "case_id": "EMP-000046",
+   "operator": "insert",
+   "position": 2,
+   "activities": [
+    "Order equipment"
+   ],
+   "new_time": true,
+   "planted": false
+  },
+  {
+   "case_id": "EMP-000048",
+   "operator": "swap",
+   "position": 2,
+   "activities": [
+    "Create employee record",
+    "Order equipment"
+   ],
+   "new_time": null,
+   "planted": false
+  },
+  {
+   "case_id": "EMP-000052",
+   "operator": "repeat",
+   "position": 1,
+   "activities": [
+    "Sign contract"
+   ],
+   "new_time": true,
+   "planted": false
+  },
+  {
+   "case_id": "EMP-000054",
+   "operator": "insert",
+   "position": 5,
+   "activities": [
+    "Sign contract"
+   ],
+   "new_time": true,
+   "planted": false
+  },
+  {
+   "case_id": "EMP-000057",
+   "operator": "skip",
+   "position": 6,
+   "activities": [
+    "Grant access rights"
+   ],
+   "new_time": null,
+   "planted": false
+  },
+  {
+   "case_id": "EMP-000064",
+   "operator": "insert",
+   "position": 5,
+   "activities": [
+    "Create employee record"
+   ],
+   "new_time": true,
+   "planted": false
+  },
+  {
+   "case_id": "EMP-000074",
+   "operator": "skip",
+   "position": 7,
+   "activities": [
+    "Grant access rights"
+   ],
+   "new_time": null,
+   "planted": false
+  },
+  {
+   "case_id": "EMP-000083",
+   "operator": "repeat",
+   "position": 7,
+   "activities": [
+    "Deliver equipment"
+   ],
+   "new_time": true,
+   "planted": false
+  },
+  {
+   "case_id": "EMP-000085",
+   "operator": "insert",
+   "position": 1,
+   "activities": [
+    "Grant access rights"
+   ],
+   "new_time": true,
+   "planted": false
+  },
+  {
+   "case_id": "EMP-000087",
+   "operator": "skip",
+   "position": 7,
+   "activities": [
+    "Deliver equipment"
+   ],
+   "new_time": null,
+   "planted": false
+  },
+  {
+   "case_id": "EMP-000090",
+   "operator": "insert",
+   "position": 5,
+   "activities": [
+    "Create accounts"
+   ],
+   "new_time": true,
+   "planted": false
+  }
+ ]
+}

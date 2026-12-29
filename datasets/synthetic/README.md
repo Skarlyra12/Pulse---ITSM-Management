@@ -9,6 +9,10 @@ Only **generated or hand-written, documented, license-clean** event logs belong 
 | `itsm-small/` | IT Service Management, 100 cases | `python -m pulse.synthetic --scenario itsm --cases 100 --seed 20261214` |
 | `o2c-small/` | Order-to-Cash, 100 cases | same, `--scenario o2c` |
 | `onboarding-small/` | Employee Onboarding, 100 cases | same, `--scenario onboarding` |
+| `itsm-noisy/` | `itsm-small` with labelled changes of order (Phase 06) | same, `--scenario itsm` with `--noisy` |
+| `o2c-noisy/` | `o2c-small` with labelled changes of order | same, `--scenario o2c` with `--noisy` |
+| `onboarding-noisy/` | `onboarding-small` with labelled changes of order | same, `--scenario onboarding` with `--noisy` |
+| `reference-models/` | The reference model of each scenario, with a note of the code behind it | Written by hand |
 
 Each generated directory holds `events.csv`, `events.json`, `events.xes` (the same
 events in the same order) and `manifest.json`: generator version, seed, file checksums,
@@ -28,6 +32,15 @@ extraction horizon, giving right-censored cases whose truth is known.
 | [`dfg-fixtures/`](dfg-fixtures/README.md) | Directly-follows graphs calculated by hand (Phase 02) | Written by hand |
 | [`analytics-fixtures/`](analytics-fixtures/README.md) | Temporal metrics calculated by hand (Phase 04) | Written by hand |
 | [`variant-fixtures/`](variant-fixtures/README.md) | Variant groupings, comparisons and clusters calculated by hand (Phase 05) | Written by hand |
+| [`conformance-fixtures/`](conformance-fixtures/README.md) | Reference models, event logs and refused documents for conformance, calculated by hand (Phase 06) | Written by hand |
+
+A noisy folder holds the same 100 cases as its clean folder, some of them changed: each case
+with probability 0.2 (`skip`, `swap`, `repeat` or `insert` of a whole execution), and a few
+planted changes so that every kind of case occurs. `change-labels.json` says what was done:
+`position` is the number of the execution in the unchanged case, from 1; for a swap it is the
+first of the two, and for an insert the one the new step follows. A label is not a verdict. A
+noisy folder has no `temporal-truth.json`; its verdicts, `conformance-truth.json`, are written
+by hand and never generated (`pulse.synthetic.noise`).
 
 Larger tiers (benchmarks) are generated on demand into the git-ignored
 `datasets/generated/`; see `scripts/benchmark_ingestion.py`.

@@ -11,12 +11,14 @@ Every figure Pulse reports is computed deterministically from source events and 
 traced back to them. There are no generative models in the engine and no placeholder
 metrics ([ADR-0012](docs/adr/0012-deterministic-traceable-analytics.md)).
 
-> **Status: Phases 00 to 05 are accepted.** Pulse imports CSV, JSON and XES
+> **Status: Phases 00 to 06 are accepted.** Pulse imports CSV, JSON and XES
 > event logs with a traceable quality report, discovers directly-follows graphs natively,
 > and draws them in an interactive explorer. It now measures time: elapsed time between
 > events, case throughput under a declared completion policy, processing and waiting time
 > where start events support them, rework, and transitions ranked by where cases waited. It also
-> groups cases into variants, compares two periods, and brings similar variants together.
+> groups cases into variants, compares two periods, and brings similar variants together. It
+> checks a dataset against a reference model that a person declares: each case is conforming,
+> deviating or undetermined, with the reason, and a deviating case shows its extra and missing steps.
 > Durations, transitions, bottleneck rankings and case spans open onto the cases,
 > executions or event pairs they were computed from; some data-quality and lifecycle
 > counts on a result page do not drill down yet

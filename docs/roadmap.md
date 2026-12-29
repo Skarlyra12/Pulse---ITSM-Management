@@ -13,11 +13,17 @@ when its criteria are demonstrably met.
 | 04 | Performance and bottleneck analysis | Process Analytics, web: analytics and the explorer's time measure | Done (merged 2026-12-18; accepted at review 04 with qualifications) |
 | 04.1 | Hardening | Process Analytics | Done (merged and accepted 2026-12-21 at G3) |
 | 05 | Process variant explorer | Process Variants, web: variant pages | Done (merged and accepted 2026-12-22 at G2) |
-| 06 | Conformance checking | Conformance Checking | Planned |
+| 06 | Conformance checking | Conformance Checking, web: conformance pages | Accepted (owner, G2, 2026-12-28); the merge is the owner's |
 | 07 | Organizational and SLA intelligence | Organizational Intelligence | Planned |
-| 08 | Scenario simulation | Simulation | Planned |
+| 08 | Scenario simulation | Simulation | Deferred to v1.1 (owner, 2026-12-24) |
 | 09 | UX, performance and accessibility | Cross-cutting | Planned |
 | 10 | Public release and portfolio case study | Demo mode, deployment | Planned |
+
+**Release scope (owner, 2026-12-24).** Pulse v1.0 is phases 06, 07, 09 and 10. Phase 08 follows in
+v1.1: no exit criterion of phases 09 and 10, no release blocker and no demo scenario depends on it
+([record](engineering/ai-engineering/phase-06/g0-decision.md)). Every
+[release blocker](engineering/exceptions-and-release-blockers.md) and TB-22 stay mandatory for
+v1.0, passing remote CI among them.
 
 **The demo scenarios.** By the public release, Pulse ships three complete scenarios
 built from synthetic data: **IT Service Management** (incidents, escalations,
@@ -211,11 +217,55 @@ question (FM-01, pull request #17). What Phase 06 meets:
 
 ## Phase 06: Conformance checking
 
-Conformance against discovered or imported models: token-based replay, alignments,
-fitness, precision, and deviations per case.
+Scope as decided by the owner at G0 (2026-12-24,
+[record](engineering/ai-engineering/phase-06/g0-decision.md)) and approved at G1 (2026-12-24,
+[record](engineering/ai-engineering/phase-06/g1-decision.md)); the records were accepted with
+the phase on 2026-12-28
+([ADR-0044](adr/0044-reference-models-are-declared-block-models.md),
+[ADR-0045](adr/0045-conformance-verdicts-over-admissible-orders.md),
+[ADR-0046](adr/0046-conformance-results-per-form-with-budgets.md)):
 
-**Exit criteria:** on noisy synthetic logs, the flagged cases equal the injected-deviation
-ground truth exactly, in all three scenarios.
+- **Reference models** that a person declares and imports as a document: sequence, choice,
+  parallel work, repetition and optional parts.
+- **A verdict per case** over every admissible order of the steps that share an instant:
+  conforming when all orders fit the model, deviating when none does, undetermined
+  otherwise, with the reason (an unrecorded order, or a computational limit). A deviating
+  case that may only be unfinished is told apart.
+- **Alignments** that explain each deviating case step by step, **fitness**, and
+  **deviations per case**, each opening onto its cases and events.
+
+Models discovered from a log and token-based replay are not part of this phase (owner, G0),
+and are in no later phase of this roadmap. Precision was named in the first scope; the owner
+deferred it beyond v1.0 at G1 (TB-30 in the
+[technical backlog](engineering/technical-backlog.md)), without naming a release for it.
+
+**Exit criteria:** in each of the three noisy synthetic logs, the cases the check calls
+deviating are exactly those the independent ground truth calls deviating, and among them
+the cases marked "may be incomplete" are exactly those it marks so; the undetermined cases
+are exactly those it calls undetermined, each with the same reason; and every other case
+with a completed activity is conforming. The ground truth is a verdict per case, written by
+hand before the engine: for every case the generator changed, and for every unchanged case
+in which two activities share an instant. Not every injected change is a violation, and not
+every unchanged case is conforming. The ground truth never gives a computational limit as a
+reason, so no case of these logs may be undetermined for that reason.
+
+**Accepted (owner, G2, 2026-12-28: a conditional go, with one wording fix and the final gates
+before the merge). Not merged yet.** The tests of the exit criterion passed in `make check`, on
+the three noisy logs of 100 cases each
+([gate table](engineering/ai-engineering/phase-06/evidence/gate-table.md)); the gates on the
+final commit are in the acceptance report. Delivered: reference models imported as documents, a verdict per
+case over every admissible order with its reason, and alignments, fitness and deviations that
+open onto their cases and events. ADR-0044 to ADR-0046 are accepted, with the amendments made to
+ADR-0044 and ADR-0046 after G1. The rest of TB-39 (database error texts in the log) is release
+blocker RB-10, for Phase 09. The
+[benchmark](benchmarks/phase-06-conformance.md) ran on 2026-12-28 with no failure of execution
+and missed three of its targets, one of them material: another request during the import of a
+model (207.7 ms at most against 100 ms), the import of the slowest accepted model (2.177 s
+against 2 s) and the stored result of the ITSM log (65.3 MB against 60 MB). The owner accepted
+the three as exceptions the same day, with the targets unchanged
+([EX-2](engineering/exceptions-and-release-blockers.md)); RB-8 stays open, and building a model
+outside the API process is TB-47. Evidence and open points: the
+[acceptance report](engineering/ai-engineering/phase-06/acceptance-report.md).
 
 ## Phase 07: Organizational and SLA intelligence
 
@@ -227,7 +277,9 @@ events, so each breach is derived and traceable, never an imported flag.
 **Exit criteria:** handover counts and SLA breaches on the `tiny` tier match hand-written
 expectations; resource names can be pseudonymised in every view.
 
-## Phase 08: Scenario simulation
+## Phase 08: Scenario simulation (v1.1)
+
+Deferred by the owner on 2026-12-24: not part of Pulse v1.0.
 
 Simulation: scenarios parameterised from observed data, seeded runs, comparison against
 the observed baseline, always labelled as simulated.
@@ -241,6 +293,9 @@ distributions within stated tolerances; the same seed gives identical results.
   discovery time, page responsiveness), with profiling-driven fixes.
 - WCAG 2.2 AA audit and fixes.
 - A content security policy with nonces, and self-hosted API documentation assets.
+- Assigned by the owner at G2 of Phase 06 (2026-12-28): database error texts in the log no
+  longer quote row data (release blocker RB-10, the rest of TB-39), and the tests that failed
+  once and passed when run again are investigated (TB-28), without a weaker assertion.
 
 **Exit criteria:** budgets met and recorded in the repository; automated accessibility
 checks pass in e2e; the CSP is enforced without violations in e2e.

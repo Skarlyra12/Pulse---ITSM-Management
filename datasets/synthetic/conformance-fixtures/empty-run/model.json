@@ -1,0 +1,6 @@
+{"format": "pulse-process-model", "version": 1, "name": "Everything optional",
+ "model": {"sequence": [
+   {"optional": {"optional": {"activity": "A"}}},
+   {"choice": [
+     {"optional": {"parallel": [{"activity": "B"}, {"activity": "C"}]}},
+     {"optional": {"parallel": [{"activity": "C"}, {"activity": "B"}]}}]}]}}

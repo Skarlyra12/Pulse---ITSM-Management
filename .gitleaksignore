@@ -1,11 +1,12 @@
 # Verified false positives of gitleaks, one exact fingerprint each: commit:file:rule:line.
-# Approved by the repository owner on 2026-12-21, for these six findings only.
+# Approved by the repository owner: six findings on 2026-12-21 and two on 2026-12-25, for
+# these eight findings only.
 #
-# Do not add wildcards, directories or a general cache_key exception. A new finding needs its
-# own check and the owner's approval. No rule is changed: the same value in another commit,
-# file or line is still reported.
+# Do not add wildcards, directories or a general exception. A new finding needs its own check
+# and the owner's approval. No rule is changed: the same value in another commit, file or line
+# is still reported.
 #
-# Origin. All six are in a test fixture recorded from the 1.0.0 code on synthetic events
+# The first six. Origin: all six are in a test fixture recorded from the 1.0.0 code on synthetic events
 # (apps/api/tests/fixtures/analytics-1.0.0/README.md). No real or personal data.
 #
 # Why they are not secrets. Each is a cache_key: the SHA-256 of a model's or a result's inputs
@@ -27,3 +28,17 @@ f1ee165f6281317cef389a96c31c7bf24dbfba2f:apps/api/tests/fixtures/analytics-1.0.0
 f1ee165f6281317cef389a96c31c7bf24dbfba2f:apps/api/tests/fixtures/analytics-1.0.0/rows.json:generic-api-key:2559
 # analytics_job row: the job that computed the result at line 675 (same value)
 f1ee165f6281317cef389a96c31c7bf24dbfba2f:apps/api/tests/fixtures/analytics-1.0.0/rows.json:generic-api-key:2626
+
+# The last two (2026-12-25). Origin: one line of the self-test of the benchmark script's
+# redaction, `_self_test` in scripts/benchmark_conformance.py, which feeds the redaction with
+# invented addresses and passwords to check that it removes them. The reported value is the
+# stand-in token of that test, written by hand as "tok-" and the characters abcdef123456. It
+# was issued by no service and gives access to nothing. Checked before this entry: the line is
+# the same in both commits, the file does not differ between them, and the value is in no other
+# file. The self-test now builds its invented values at run time, so the current file holds no
+# such literal; these two entries cover the two older commits only.
+#
+# The commit of the benchmark task that first held the self-test
+3160c8b8d95b3ff540ca51703e058581d147ce4b:scripts/benchmark_conformance.py:generic-api-key:241
+# A local checkpoint commit of the same file, made by the orchestration tool and never pushed
+f493dcca11d8ea76642de1d826a0a633f88991f6:scripts/benchmark_conformance.py:generic-api-key:241

@@ -1,0 +1,5 @@
+{
+ "description": "Two rules broken: the earlier one answers.",
+ "limits": {"max_bytes": 20, "max_blocks": 1000, "max_depth": 32, "max_states": 10000, "max_field_length": 4096},
+ "refused": {"rule": "too_large", "limit": 20, "exceeded": null, "count": null, "position": null}
+}

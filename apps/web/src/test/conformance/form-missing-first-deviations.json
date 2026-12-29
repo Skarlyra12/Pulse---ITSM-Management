@@ -1,0 +1,13 @@
+{
+  "items": [
+    {
+      "place": 1,
+      "kind": "missing",
+      "activity": "Register incident",
+      "record": null,
+      "before_record": null,
+      "after_record": 1
+    }
+  ],
+  "next_cursor": null
+}

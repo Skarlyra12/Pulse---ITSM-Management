@@ -1,0 +1,39 @@
+{
+  "items": [
+    {
+      "case_id": "INC-000013",
+      "form": {
+        "number": 6,
+        "step_count": 8,
+        "instants": [
+          2,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "first_steps": [
+          "Categorise",
+          "Register incident",
+          "Assign to group",
+          "Escalate",
+          "Resolve",
+          "Reopen",
+          "Resolve",
+          "Close"
+        ],
+        "cases": 1
+      },
+      "verdict": "undetermined",
+      "reason": "order",
+      "limit_scope": null,
+      "may_be_incomplete": null,
+      "cost": null,
+      "not_listed": null,
+      "other_events": 0
+    }
+  ],
+  "next_cursor": null
+}

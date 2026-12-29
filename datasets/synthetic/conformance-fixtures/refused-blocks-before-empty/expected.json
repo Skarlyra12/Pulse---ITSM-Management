@@ -1,0 +1,5 @@
+{
+ "description": "Rules 7 and 9 broken: rule 7 answers with the count of all blocks.",
+ "limits": {"max_bytes": 262144, "max_blocks": 3, "max_depth": 32, "max_states": 10000, "max_field_length": 4096},
+ "refused": {"rule": "too_many_blocks", "limit": 3, "exceeded": null, "count": 7, "position": null}
+}

@@ -1,0 +1,5 @@
+{
+ "description": "A repeat of a block that has the empty run.",
+ "limits": {"max_bytes": 262144, "max_blocks": 1000, "max_depth": 32, "max_states": 10000, "max_field_length": 4096},
+ "refused": {"rule": "empty_repetition", "limit": null, "exceeded": null, "count": null, "position": "/model"}
+}

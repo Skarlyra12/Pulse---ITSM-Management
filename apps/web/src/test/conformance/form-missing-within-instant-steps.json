@@ -1,0 +1,15 @@
+{
+  "items": [
+    {
+      "place": 1,
+      "instant": 1,
+      "activity": "Close"
+    },
+    {
+      "place": 2,
+      "instant": 1,
+      "activity": "Open"
+    }
+  ],
+  "next_cursor": null
+}

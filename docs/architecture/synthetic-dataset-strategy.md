@@ -11,8 +11,8 @@ committed `*-small` datasets; see [`datasets/synthetic/`](../../datasets/synthet
 Phase 02 added the first ground truth for discovery: hand-calculated directly-follows
 graphs (`datasets/synthetic/dfg-fixtures`), each scenario's generating model declared
 as the transitions its code permits (`pulse.synthetic.generating_models`), and a
-high-cardinality stress scenario. Per-case deviation labels come with conformance
-checking (phase 06).
+high-cardinality stress scenario. Phase 06 added change labels, hand verdicts and reference
+models for conformance checking.
 
 ## Goals
 
@@ -45,12 +45,28 @@ rules.
 Additional textbook models (sequence-only, pure parallelism, nested loops) are generated
 as minimal fixtures for algorithm unit tests.
 
+**What Phase 06 takes from this table (owner, G0, 2026-12-24).** The table is the Phase 00
+plan, and the scenarios built since are narrower: incident management, order through
+payment, and hire to first working day; change enablement is not built. Conformance
+checking in Phase 06 looks at the order of completed activities only
+([ADR-0045](../adr/0045-conformance-verdicts-over-admissible-orders.md), proposed). So the
+examples that depend on time or on data (an SLA breach by delay, a credit check skipped
+for a large amount) are not deviations for it, a reassignment loop is allowed by the
+scenario's model, and an example that names a step the scenario does not have (an approval
+before access) cannot be injected. The noisy logs of Phase 06 inject changes of order:
+a skipped, swapped, repeated or inserted step.
+
 ## Generation method
 
-1. **Control flow:** play out the process tree with a seeded PRNG (NumPy `Generator` with
-   `PCG64`, seed stored in the manifest) to produce clean traces.
-2. **Deviations:** apply deviation operators (skip, swap, repeat, insert) at configured
-   per-case rates. Record each one as a ground-truth label (case, operator, position).
+1. **Control flow:** play out the process with a seeded PRNG (Python's `random.Random`;
+   the seed is stored in the manifest) to produce clean traces.
+2. **Changes** (the noisy datasets, `--noisy`): apply operators (skip, swap, repeat, insert)
+   to a case with probability 0.2, from a random stream of their own, so that the clean
+   datasets stay byte-identical, and add a few planted changes so that every kind of case
+   occurs. Each one is recorded in `change-labels.json`: case, operator, position,
+   activities and whether it was planted. A label says what the generator did. It is not a
+   verdict: a change can leave a case that the model allows, or one that an unrecorded order
+   could explain.
 3. **Time:** arrivals follow a non-homogeneous Poisson process shaped by a weekly
    calendar. Activity durations are drawn from log-normal distributions per activity.
    Waiting times arise from resource capacity, not from a random gap.
@@ -75,8 +91,30 @@ Every dataset ships with `manifest.json`:
 }
 ```
 
-`deviations.csv` lists every injected deviation by case, which makes conformance results
-exactly checkable.
+No committed manifest has a `ground_truth` member; the example shows the Phase 00 plan. The
+manifests of the three noisy datasets of Phase 06 name their ground truth in three members
+of their own: `model`, the scenario's reference model as a document
+([ADR-0044](../adr/0044-reference-models-are-declared-block-models.md), proposed);
+`change_labels`, the generator's labels with their checksum; and `verdicts`,
+`conformance-truth.json`, **written by hand** from the model's text before the engine
+existed: conforming, deviating (and whether the case may be incomplete), or undetermined with
+its reason. The verdicts, not the labels, are what a conformance result is checked against.
+A case that the file does not list is conforming.
+
+The noisy datasets have 100 cases each and no `temporal-truth.json`. Under their scenario's
+model, by the hand verdicts:
+
+| Dataset | Changes labelled (of them planted) | Verdicts written | Conforming | Deviating | Undetermined |
+| --- | --- | --- | --- | --- | --- |
+| `itsm-noisy` | 32 (7) | 48 | 53 | 27 | 20 |
+| `o2c-noisy` | 32 (6) | 31 | 72 | 28 | 0 |
+| `onboarding-noisy` | 28 (6) | 27 | 75 | 25 | 0 |
+
+Only the ITSM log has steps of different activities that share an instant, so the class
+"undetermined because of the order" is shown on ITSM only. The reference models are in
+`datasets/synthetic/reference-models/`. Beside the noisy logs, 92 hand fixtures
+(`conformance-fixtures/`: 15 logs and 77 model documents) hold expected values worked out by
+hand.
 
 ## Size tiers and what is committed
 
@@ -97,10 +135,14 @@ the generator deterministic.
   generated log must be permitted by the scenario's generating model. Containment, never
   equality: a finite sample need not show every permitted pair.
 - **Rediscovery (with a future miner):** discovering a model from a *noise-free* log must
-  yield the generating model (process tree equivalence), with token-based fitness of
-  exactly 1.0.
-- **Deviation detection:** conformance on a noisy log must flag exactly the cases in
-  `deviations.csv`; any extra or missing case fails the test.
+  yield the generating model (process tree equivalence), with a fitness of exactly 1.
+- **Deviation detection (Phase 06):** on each noisy log, conformance must call deviating
+  exactly the cases that the hand verdicts call deviating, mark as "may be incomplete"
+  exactly those they mark so, and call undetermined exactly those they call undetermined,
+  each with the same reason; every other case with a completed activity must be conforming.
+  A hand verdict never gives a computational limit as a reason, so none may occur. Any extra or missing case fails the test. A case is not
+  expected to be flagged because the generator changed it: not every change is a violation
+  (owner, G0, 2026-12-24).
 - **Metric checks:** throughput and waiting times are recomputed independently, in plain
   Python over the `tiny` tier, and compared with the Polars implementation.
 - **Statistical checks:** generated distributions are compared with their parameters
