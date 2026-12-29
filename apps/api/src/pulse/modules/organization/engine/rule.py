@@ -280,9 +280,8 @@ def _wrong_shape(pointer: str) -> RuleRefused:
 
 def _members_of(value: Any, place: int, pointer: str) -> _Members:
     """The members of an object that has exactly those of its place in the format."""
-    if not isinstance(value, _Object) or {name for name, _ in value.members} != set(
-        _OWN_MEMBERS[place]
-    ):
+    own = set(_OWN_MEMBERS[place])
+    if not isinstance(value, _Object) or {name for name, _ in value.members} != own:
         raise _wrong_shape(pointer)
     return value.members
 

@@ -337,9 +337,8 @@ def _common_cases(
         raise TooManyResourcePairs(summed, limits.max_pairs_over_cases, over_cases=True)
     rows = (
         held.filter(size > 1)
-        .group_by("number")
+        .group_by("number", maintain_order=True)  # in the order of the case IDs
         .agg(pl.len().cast(pl.Int64).alias("cases"))
-        .sort("number")
         .with_row_index("set")
         .explode("number")
         .with_row_index("row")
