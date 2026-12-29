@@ -1,8 +1,8 @@
 """How every read of the API shows a resource, against real PostgreSQL (ADR-0048).
 
-One synthetic log is imported twice, discovered, analysed, grouped into variants and checked
-against a model of one step. The stored results are then read with resource names recorded and
-with them pseudonymised.
+One synthetic log is imported, discovered, analysed, grouped into variants and checked against
+a model of one step, and imported again with one record that is rejected. The stored results are
+then read with resource names recorded and with them pseudonymised.
 """
 
 import csv
@@ -11,6 +11,7 @@ import uuid
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -34,6 +35,7 @@ from pulse.modules.analytics.api import get_analytics_queue
 from pulse.modules.conformance.api import get_conformance_queue
 from pulse.modules.conformance.pipeline import ConformancePipeline
 from pulse.modules.discovery.api import get_discovery_queue
+from pulse.modules.ingestion.pipeline import IngestionPipeline
 from pulse.modules.variants.api import get_variants_queue
 
 pytestmark = pytest.mark.integration
@@ -65,10 +67,11 @@ ONE_STEP_MODEL = {
 class Seeded:
     settings: Settings
     dataset: str
-    twin: str  # the same file, imported as a second dataset
+    twin: str  # the same events, imported as a second dataset
     model: str
     started_node: str  # "Pick goods", start
     completed_node: str  # "Pick goods", complete
+    repeated_node: str  # "Send payment reminder": some cases run it more than once
     edge: str  # "Create order" to "Check credit"
     discovery: str
     analytics_job: str
@@ -81,7 +84,7 @@ class Seeded:
     reference_model: str
     conformance_job: str
     conformance: str
-    ingestion: str
+    ingestion: str  # of the twin, so that it has a rejected record to list
     case: str
 
     def pseudonymised(self) -> Settings:
@@ -123,16 +126,27 @@ def seeded(
     ingestion_settings: Settings,
     sync_engine: Engine,
     import_dataset: Import,  # noqa: F811
+    submit_job: Import,
+    tmp_path: Path,
 ) -> Iterator[Seeded]:
     mapping = json.loads((LOG / "manifest.json").read_text())["mapping"]["csv_json"]
     dataset = str(import_dataset(LOG / "events.csv", "o2c", mapping))
-    twin = str(import_dataset(LOG / "events.csv", "o2c-twin", mapping))
+
+    # The same log with one record more, which names no activity and is therefore rejected.
+    lines = (LOG / "events.csv").read_text(encoding="utf-8").splitlines()
+    lines.append(",".join("X" if column == "case_id" else "" for column in lines[0].split(",")))
+    longer = tmp_path / "events.csv"
+    longer.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    options = {"dataset_name": "o2c-twin", "mapping": mapping, "policy": "permissive"}
+    twin_job = str(submit_job(longer, options))
+    IngestionPipeline(sync_engine, ingestion_settings).run(uuid.UUID(twin_job))
 
     discovery_queue = InlineDiscoveryQueue(ingestion_settings)
     analytics_queue = InlineAnalyticsQueue(ingestion_settings)
     variant_queue = InlineVariantQueue(ingestion_settings)
     conformance_queue = RecordingQueue()
-    app = create_app(ingestion_settings)
+    # With room for two variants only, the clustering has a cluster and leaves variants out.
+    app = create_app(ingestion_settings.model_copy(update={"variants_cluster_max_variants": 2}))
     app.dependency_overrides[get_discovery_queue] = lambda: discovery_queue
     app.dependency_overrides[get_analytics_queue] = lambda: analytics_queue
     app.dependency_overrides[get_variants_queue] = lambda: variant_queue
@@ -195,7 +209,7 @@ def seeded(
         assert worker.run(uuid.UUID(requested)) is Outcome.COMPLETED
         conformance = get(api, "/api/v1/conformance-jobs/{job_id}", {}, job_id=requested)
 
-        ingestion = get(api, "/api/v1/ingestions", {})[0]["id"]
+        twin = get(api, "/api/v1/ingestions/{job_id}", {}, job_id=twin_job)["dataset_id"]
         case = get(api, EVENTS, {"limit": 1}, dataset_id=dataset)["items"][0]["case_id"]
 
     yield Seeded(
@@ -205,6 +219,7 @@ def seeded(
         model=model,
         started_node=node["Pick goods", "start"],
         completed_node=node["Pick goods", "complete"],
+        repeated_node=node["Send payment reminder", "complete"],
         edge=edge,
         discovery=discovery["id"],
         analytics_job=analytics["id"],
@@ -217,7 +232,7 @@ def seeded(
         reference_model=reference,
         conformance_job=requested,
         conformance=conformance["outcome_id"],
-        ingestion=ingestion,
+        ingestion=twin_job,
         case=case,
     )
     discovery_queue.engine.dispose()
@@ -235,6 +250,7 @@ def walk_table(s: Seeded) -> dict[str, tuple[dict[str, Any], dict[str, Any]]]:
     edge = {**model, "edge_id": s.edge}
     result = {"result_id": s.analytics}
     result_node = {**result, "node_id": s.completed_node}
+    repeated = {**result, "node_id": s.repeated_node}
     result_edge = {**result, "edge_id": s.edge}
     grouping = {"grouping_id": s.grouping}
     variant: dict[str, Any] = {**grouping, "number": 1}
@@ -279,7 +295,7 @@ def walk_table(s: Seeded) -> dict[str, tuple[dict[str, Any], dict[str, Any]]]:
         "/api/v1/analytics/{result_id}/overlay": (result, {}),
         "/api/v1/analytics/{result_id}/cases": (result, every),
         EXECUTIONS: (result_node, every),
-        "/api/v1/analytics/{result_id}/activities/{node_id}/rework": (result_node, every),
+        "/api/v1/analytics/{result_id}/activities/{node_id}/rework": (repeated, every),
         ELAPSED_PAIRS: (result_edge, every),
         "/api/v1/datasets/{dataset_id}/variants": ({"dataset_id": s.dataset}, {}),
         "/api/v1/variant-jobs/{job_id}": ({"job_id": s.variant_job}, {}),
@@ -333,9 +349,16 @@ def texts(value: Any) -> Iterator[str]:
             yield from texts(item)
 
 
+def has_content(answer: Any) -> bool:
+    """A page or a list has rows, and any other answer has members."""
+    if isinstance(answer, dict) and "items" in answer:
+        return bool(answer["items"])
+    return bool(answer)
+
+
 def walk(api: ContractClient, seeded: Seeded) -> set[str]:
-    """Every ``GET`` operation of the contract under ``/api/v1``, read once; those whose
-    answer holds a recorded resource name as a whole text value."""
+    """Every ``GET`` operation of the contract under ``/api/v1``, read once and answered with
+    content; those whose answer holds a recorded resource name as a whole text value."""
     operations = {
         path
         for path, methods in api.document["paths"].items()
@@ -348,7 +371,9 @@ def walk(api: ContractClient, seeded: Seeded) -> set[str]:
     assert names
     found = set()
     for template, (path, params) in table.items():
-        if names & set(texts(get(api, template, params, **path))):
+        answer = get(api, template, params, **path)
+        assert has_content(answer), f"{template} answered with nothing to look through"
+        if names & set(texts(answer)):
             found.add(template)
     return found
 
@@ -441,7 +466,7 @@ def test_one_resource_has_one_code_in_a_dataset_and_another_in_the_next(seeded: 
         for event_id, code in labels:
             assert code == label_of[event_id], operation
 
-    # The same file again: the same names at the same records, under other codes.
+    # The same events again: the same names at the same records, under other codes.
     name_at = {event["source_sequence"]: event["resource"] for event in recorded}
     twin_code_of = {
         name_at[event["source_sequence"]]: event["resource"]
