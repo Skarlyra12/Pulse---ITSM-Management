@@ -79,5 +79,6 @@ Three handoffs: stage A; the benchmark script; the end of stage B. Each with sma
 - The benchmark cannot measure a row of the budgets without a new make target, a stack script or a permission.
 
 ## Route
+Obtained with `scripts/agent_routing.py` on 2026-12-29: tier critical (declared critical; product code in the platform; governed by architecture decisions); no skill; retrieval off (this spec names its ADRs). The router names a review per task and Codex as due; by the plan that the owner approved at the design gate, the coordinator reads the diff at each merge, the runs of this task count for gates A and C, and the review of the branch is T7's. Codex is not used (owner, design gate). Stage A started on 2026-12-29 from the commit that records this route, one documentation commit after `84b54bd`, the merge of T3, which also holds T1 and T2.
 
 Placement: this machine (local), set up on this machine.
