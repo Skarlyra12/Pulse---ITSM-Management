@@ -1,0 +1,25 @@
+{
+ "description": "Cases without a recorded end: a breach only on the case's own later events, open otherwise; an end before the start is not an end.",
+ "events_file": "events.csv",
+ "evaluations": [{
+  "rule_file": "rule.json",
+  "totals": {"events": 15, "steps": 14, "cases": 6, "no_start": 0, "not_applicable_other_value": 0, "not_applicable_not_recorded": 0, "met": 0, "breached_end_recorded": 0, "breached_end_not_recorded": 2, "open": 4, "undetermined_order": 0, "undetermined_attribute": 0, "changed_applicable": 0, "changed_not_applicable": 0,
+   "why": {"events": "15 data rows.", "steps": "All but record 3, a start event.", "cases": "N1 to N6.", "no_start": "Each has a completed registration.", "not_applicable_other_value": "No condition.", "not_applicable_not_recorded": "No condition.", "met": "No case has a Resolve after its start.", "breached_end_recorded": "None.", "breached_end_not_recorded": "N1, N5.", "open": "N2, N3, N4, N6.", "undetermined_order": "No Resolve at a start instant.", "undetermined_attribute": "No condition.", "changed_applicable": "No condition.", "changed_not_applicable": "No condition."}},
+  "groups": {"no_start": 0, "does_not_apply": 0, "applicability_not_recorded": 0, "applies": 6, "why": {"no_start": "None.", "does_not_apply": "None.", "applicability_not_recorded": "None.", "applies": "All six."}},
+  "compliance": {"met": 0, "decided": 2, "applicable": 6, "at_least": 0, "at_most": 4, "may_belong": 0, "why": {"met": "None.", "decided": "0 + 2.", "applicable": "2 breached and 4 open.", "at_least": "0.", "at_most": "0 + 4 open + 0.", "may_belong": "None."}},
+  "cases": [
+   {"case_id": "N1", "verdict": "breached", "detail": "end_not_recorded", "start_record": 1, "end_record": null, "elapsed_us": null, "last_record": 3, "end_at_start_instant": false, "attribute_changed": false,
+    "why": {"verdict": "No Resolve, and the last event (10:30) is 90 minutes after the start, later than 60.", "detail": "No end.", "start_record": "Record 1.", "end_record": "None recorded.", "elapsed_us": "No end.", "last_record": "Records 3 and 4 share the latest timestamp; the lowest source position is 3, a start event: the last event is any event.", "end_at_start_instant": "No.", "attribute_changed": "No condition."}},
+   {"case_id": "N2", "verdict": "open", "detail": null, "start_record": 5, "end_record": null, "elapsed_us": null, "last_record": null, "end_at_start_instant": false, "attribute_changed": false,
+    "why": {"verdict": "The last event is 20 minutes after the start.", "detail": "None.", "start_record": "Record 5.", "end_record": "None.", "elapsed_us": "None.", "last_record": "Only for a breach without an end.", "end_at_start_instant": "No.", "attribute_changed": "No condition."}},
+   {"case_id": "N3", "verdict": "open", "detail": null, "start_record": 7, "end_record": null, "elapsed_us": null, "last_record": null, "end_at_start_instant": false, "attribute_changed": false,
+    "why": {"verdict": "The last event is exactly 60 minutes after the start, not later than the limit.", "detail": "None.", "start_record": "Record 7.", "end_record": "None.", "elapsed_us": "None.", "last_record": "Not a breach.", "end_at_start_instant": "No.", "attribute_changed": "No condition."}},
+   {"case_id": "N4", "verdict": "open", "detail": null, "start_record": 10, "end_record": null, "elapsed_us": null, "last_record": null, "end_at_start_instant": false, "attribute_changed": false,
+    "why": {"verdict": "The Resolve at 07:00 is before the start at 08:00 and is no end; the last event is 30 minutes after the start.", "detail": "None.", "start_record": "Record 10.", "end_record": "None.", "elapsed_us": "None.", "last_record": "Not a breach.", "end_at_start_instant": "No.", "attribute_changed": "No condition."}},
+   {"case_id": "N5", "verdict": "breached", "detail": "end_not_recorded", "start_record": 13, "end_record": null, "elapsed_us": null, "last_record": 14, "end_at_start_instant": false, "attribute_changed": false,
+    "why": {"verdict": "The only Resolve is before the start; record 14 is one microsecond past the limit.", "detail": "No end.", "start_record": "Record 13.", "end_record": "None.", "elapsed_us": "None.", "last_record": "Record 14, the latest event.", "end_at_start_instant": "No.", "attribute_changed": "No condition."}},
+   {"case_id": "N6", "verdict": "open", "detail": null, "start_record": 15, "end_record": null, "elapsed_us": null, "last_record": null, "end_at_start_instant": false, "attribute_changed": false,
+    "why": {"verdict": "The only event is the start; no event is later than the limit.", "detail": "None.", "start_record": "Record 15.", "end_record": "None.", "elapsed_us": "None.", "last_record": "Not a breach.", "end_at_start_instant": "No.", "attribute_changed": "No condition."}}
+  ]
+ }]
+}

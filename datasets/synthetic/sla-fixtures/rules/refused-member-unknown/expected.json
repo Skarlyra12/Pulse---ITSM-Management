@@ -1,0 +1,6 @@
+{
+ "description": "Rule 4: an eighth member.",
+ "limits": {"max_bytes": 16384, "max_field_length": 4096},
+ "refused": {"rule": "wrong_shape", "limit": null, "count": null, "position": "",
+  "why": {"rule": "An unknown member.", "limit": "None.", "count": "None.", "position": "The object that holds it; the member's name is submitted and is never repeated."}}
+}

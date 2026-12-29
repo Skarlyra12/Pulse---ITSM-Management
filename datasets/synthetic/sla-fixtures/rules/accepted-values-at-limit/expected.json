@@ -1,0 +1,6 @@
+{
+ "description": "A condition with 50 different values, v01 to v50.",
+ "limits": {"max_bytes": 16384, "max_field_length": 4096},
+ "accepted": {"format_version": 1, "conditions": 1, "within_seconds": 60,
+  "why": {"format_version": "1.", "conditions": "One condition.", "within_seconds": "As written."}}
+}

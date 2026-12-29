@@ -1,0 +1,18 @@
+[
+ {"case_id": "T1", "activity": "Register incident", "timestamp": "2026-04-06T09:00:00+00:00", "resource": null, "lifecycle": "complete", "priority": 1},
+ {"case_id": "T1", "activity": "Resolve", "timestamp": "2026-04-06T09:10:00+00:00", "resource": null, "lifecycle": "complete"},
+ {"case_id": "T2", "activity": "Register incident", "timestamp": "2026-04-06T10:00:00+00:00", "resource": null, "lifecycle": "complete", "priority": 1.5},
+ {"case_id": "T2", "activity": "Resolve", "timestamp": "2026-04-06T10:10:00+00:00", "resource": null, "lifecycle": "complete"},
+ {"case_id": "T3", "activity": "Register incident", "timestamp": "2026-04-06T11:00:00+00:00", "resource": null, "lifecycle": "complete", "priority": 1.0},
+ {"case_id": "T3", "activity": "Resolve", "timestamp": "2026-04-06T11:10:00+00:00", "resource": null, "lifecycle": "complete"},
+ {"case_id": "T4", "activity": "Register incident", "timestamp": "2026-04-06T12:00:00+00:00", "resource": null, "lifecycle": "complete", "priority": "1"},
+ {"case_id": "T4", "activity": "Resolve", "timestamp": "2026-04-06T12:10:00+00:00", "resource": null, "lifecycle": "complete"},
+ {"case_id": "T5", "activity": "Register incident", "timestamp": "2026-04-06T13:00:00+00:00", "resource": null, "lifecycle": "complete"},
+ {"case_id": "T5", "activity": "Resolve", "timestamp": "2026-04-06T13:10:00+00:00", "resource": null, "lifecycle": "complete"},
+ {"case_id": "T6", "activity": "Register incident", "timestamp": "2026-04-06T14:00:00+00:00", "resource": null, "lifecycle": "complete", "priority": null},
+ {"case_id": "T6", "activity": "Resolve", "timestamp": "2026-04-06T14:10:00+00:00", "resource": null, "lifecycle": "complete"},
+ {"case_id": "T7", "activity": "Register incident", "timestamp": "2026-04-06T15:00:00+00:00", "resource": null, "lifecycle": "complete", "priority": 1},
+ {"case_id": "T7", "activity": "Resolve", "timestamp": "2026-04-06T15:10:00+00:00", "resource": null, "lifecycle": "complete", "priority": "1"},
+ {"case_id": "T8", "activity": "Register incident", "timestamp": "2026-04-06T16:00:00+00:00", "resource": null, "lifecycle": "complete", "priority": 1},
+ {"case_id": "T8", "activity": "Resolve", "timestamp": "2026-04-06T16:10:00+00:00", "resource": null, "lifecycle": "complete", "priority": 1.0}
+]

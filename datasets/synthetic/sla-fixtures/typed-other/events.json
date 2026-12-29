@@ -1,0 +1,16 @@
+[
+ {"case_id": "V1", "activity": "Register incident", "timestamp": "2026-04-06T09:00:00+00:00", "resource": null, "lifecycle": "complete", "priority": true},
+ {"case_id": "V1", "activity": "Resolve", "timestamp": "2026-04-06T09:10:00+00:00", "resource": null, "lifecycle": "complete"},
+ {"case_id": "V2", "activity": "Register incident", "timestamp": "2026-04-06T10:00:00+00:00", "resource": null, "lifecycle": "complete", "priority": false},
+ {"case_id": "V2", "activity": "Resolve", "timestamp": "2026-04-06T10:10:00+00:00", "resource": null, "lifecycle": "complete"},
+ {"case_id": "V3", "activity": "Register incident", "timestamp": "2026-04-06T11:00:00+00:00", "resource": null, "lifecycle": "complete", "priority": "True"},
+ {"case_id": "V3", "activity": "Resolve", "timestamp": "2026-04-06T11:10:00+00:00", "resource": null, "lifecycle": "complete"},
+ {"case_id": "V4", "activity": "Register incident", "timestamp": "2026-04-06T12:00:00+00:00", "resource": null, "lifecycle": "complete", "priority": "true"},
+ {"case_id": "V4", "activity": "Resolve", "timestamp": "2026-04-06T12:10:00+00:00", "resource": null, "lifecycle": "complete"},
+ {"case_id": "V5", "activity": "Register incident", "timestamp": "2026-04-06T13:00:00+00:00", "resource": null, "lifecycle": "complete", "priority": ["1"]},
+ {"case_id": "V5", "activity": "Resolve", "timestamp": "2026-04-06T13:10:00+00:00", "resource": null, "lifecycle": "complete"},
+ {"case_id": "V6", "activity": "Register incident", "timestamp": "2026-04-06T14:00:00+00:00", "resource": null, "lifecycle": "complete", "priority": {"level": 1}},
+ {"case_id": "V6", "activity": "Resolve", "timestamp": "2026-04-06T14:10:00+00:00", "resource": null, "lifecycle": "complete"},
+ {"case_id": "V7", "activity": "Register incident", "timestamp": "2026-04-06T15:00:00+00:00", "resource": null, "lifecycle": "complete", "priority": 1},
+ {"case_id": "V7", "activity": "Resolve", "timestamp": "2026-04-06T15:10:00+00:00", "resource": null, "lifecycle": "complete"}
+]

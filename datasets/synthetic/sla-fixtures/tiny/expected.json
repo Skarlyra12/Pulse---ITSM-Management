@@ -1,0 +1,57 @@
+{
+ "description": "The three rules that ADR-0049 names, on the committed log datasets/synthetic/itsm-tiny, which is not changed. Two of the three give a breach.",
+ "events_file": "../../itsm-tiny/events.csv",
+ "evaluations": [
+  {
+   "rule_file": "rule-all-within-3h.json",
+   "totals": {"events": 24, "steps": 24, "cases": 4, "no_start": 0, "not_applicable_other_value": 0, "not_applicable_not_recorded": 0, "met": 3, "breached_end_recorded": 1, "breached_end_not_recorded": 0, "open": 0, "undetermined_order": 0, "undetermined_attribute": 0, "changed_applicable": 0, "changed_not_applicable": 0,
+    "why": {"events": "24 data rows.", "steps": "Every lifecycle is complete.", "cases": "INC-1 to INC-4.", "no_start": "Each case registers.", "not_applicable_other_value": "No condition.", "not_applicable_not_recorded": "No condition.", "met": "INC-1, INC-3, INC-4.", "breached_end_recorded": "INC-2.", "breached_end_not_recorded": "Every case has a Resolve.", "open": "None.", "undetermined_order": "No Resolve shares the instant of a registration.", "undetermined_attribute": "No condition.", "changed_applicable": "No condition, so no attribute can change.", "changed_not_applicable": "No condition."}},
+   "groups": {"no_start": 0, "does_not_apply": 0, "applicability_not_recorded": 0, "applies": 4, "why": {"no_start": "None.", "does_not_apply": "An empty applies_to means every case.", "applicability_not_recorded": "None.", "applies": "All four: 0 + 0 + 0 + 4 = 4 cases."}},
+   "compliance": {"met": 3, "decided": 4, "applicable": 4, "at_least": 3, "at_most": 3, "may_belong": 0, "why": {"met": "INC-1, 3, 4.", "decided": "3 met + 1 breached.", "applicable": "3 met, 1 breached, 0 open, 0 undetermined for order.", "at_least": "The met ones.", "at_most": "3 + 0 open + 0 undetermined_order.", "may_belong": "No case is undetermined for the attribute."}},
+   "cases": [
+    {"case_id": "INC-1", "verdict": "met", "detail": null, "start_record": 1, "end_record": 4, "elapsed_us": 7200000000, "last_record": null, "end_at_start_instant": false, "attribute_changed": false,
+     "why": {"verdict": "09:00 to 11:00 is 7,200 s, within 10,800.", "detail": "A met case has none.", "start_record": "Register incident, record 1.", "end_record": "First Resolve after the start, record 4.", "elapsed_us": "11:00 less 09:00.", "last_record": "Only for a breach without an end.", "end_at_start_instant": "Resolve is at 11:00, not 09:00.", "attribute_changed": "No condition."}},
+    {"case_id": "INC-2", "verdict": "breached", "detail": "end_recorded", "start_record": 6, "end_record": 11, "elapsed_us": 12600000000, "last_record": null, "end_at_start_instant": false, "attribute_changed": false,
+     "why": {"verdict": "09:30 to 13:00 is 12,600 s, later than 10,800.", "detail": "A later Resolve exists.", "start_record": "Record 6.", "end_record": "Record 11.", "elapsed_us": "3 h 30 min.", "last_record": "The breach has a recorded end.", "end_at_start_instant": "No.", "attribute_changed": "No condition."}},
+    {"case_id": "INC-3", "verdict": "met", "detail": null, "start_record": 13, "end_record": 16, "elapsed_us": 7200000000, "last_record": null, "end_at_start_instant": false, "attribute_changed": false,
+     "why": {"verdict": "10:00 to the first Resolve 12:00 is 7,200 s; the Reopen and second Resolve change nothing.", "detail": "None.", "start_record": "Record 13.", "end_record": "The first Resolve, record 16, not record 18.", "elapsed_us": "2 h.", "last_record": "Not a breach.", "end_at_start_instant": "No.", "attribute_changed": "No condition."}},
+    {"case_id": "INC-4", "verdict": "met", "detail": null, "start_record": 20, "end_record": 23, "elapsed_us": 7200000000, "last_record": null, "end_at_start_instant": false, "attribute_changed": false,
+     "why": {"verdict": "10:30 to 12:30 is 7,200 s.", "detail": "None.", "start_record": "Record 20.", "end_record": "Record 23.", "elapsed_us": "2 h.", "last_record": "Not a breach.", "end_at_start_instant": "No.", "attribute_changed": "No condition."}}
+   ]
+  },
+  {
+   "rule_file": "rule-p1-within-4h.json",
+   "totals": {"events": 24, "steps": 24, "cases": 4, "no_start": 0, "not_applicable_other_value": 2, "not_applicable_not_recorded": 1, "met": 1, "breached_end_recorded": 0, "breached_end_not_recorded": 0, "open": 0, "undetermined_order": 0, "undetermined_attribute": 0, "changed_applicable": 0, "changed_not_applicable": 0,
+    "why": {"events": "24 data rows.", "steps": "All complete.", "cases": "INC-1 to INC-4.", "no_start": "Each case registers.", "not_applicable_other_value": "INC-1 (P2), INC-3 (P3).", "not_applicable_not_recorded": "INC-2 records no priority.", "met": "INC-4.", "breached_end_recorded": "None.", "breached_end_not_recorded": "None.", "open": "None.", "undetermined_order": "No shared instant of start and end.", "undetermined_attribute": "Each case has one registration.", "changed_applicable": "INC-4 records P1 on every event.", "changed_not_applicable": "INC-1 and INC-3 keep their priority; INC-2 records none anywhere."}},
+   "groups": {"no_start": 0, "does_not_apply": 3, "applicability_not_recorded": 0, "applies": 1, "why": {"no_start": "None.", "does_not_apply": "INC-1, INC-2, INC-3.", "applicability_not_recorded": "None.", "applies": "INC-4: 0 + 3 + 0 + 1 = 4."}},
+   "compliance": {"met": 1, "decided": 1, "applicable": 1, "at_least": 1, "at_most": 1, "may_belong": 0, "why": {"met": "INC-4.", "decided": "1 + 0.", "applicable": "INC-4.", "at_least": "Met.", "at_most": "1 + 0 + 0.", "may_belong": "None."}},
+   "cases": [
+    {"case_id": "INC-1", "verdict": "not_applicable", "detail": "other_value", "start_record": 1, "end_record": null, "elapsed_us": null, "last_record": null, "end_at_start_instant": false, "attribute_changed": false,
+     "why": {"verdict": "Record 1 records P2, not P1.", "detail": "Another value is recorded.", "start_record": "Record 1 (the start exists even where the rule does not apply).", "end_record": "No verdict about an end.", "elapsed_us": "No end named.", "last_record": "Not a breach.", "end_at_start_instant": "Resolve is later.", "attribute_changed": "P2 on every event."}},
+    {"case_id": "INC-2", "verdict": "not_applicable", "detail": "attribute_not_recorded", "start_record": 6, "end_record": null, "elapsed_us": null, "last_record": null, "end_at_start_instant": false, "attribute_changed": false,
+     "why": {"verdict": "Record 6 records no priority.", "detail": "No step records another value.", "start_record": "Record 6.", "end_record": "Not applicable.", "elapsed_us": "Not applicable.", "last_record": "Not a breach.", "end_at_start_instant": "No.", "attribute_changed": "No event of INC-2 records a priority."}},
+    {"case_id": "INC-3", "verdict": "not_applicable", "detail": "other_value", "start_record": 13, "end_record": null, "elapsed_us": null, "last_record": null, "end_at_start_instant": false, "attribute_changed": false,
+     "why": {"verdict": "P3.", "detail": "Another value.", "start_record": "Record 13.", "end_record": "Not applicable.", "elapsed_us": "Not applicable.", "last_record": "Not a breach.", "end_at_start_instant": "No.", "attribute_changed": "P3 on every event."}},
+    {"case_id": "INC-4", "verdict": "met", "detail": null, "start_record": 20, "end_record": 23, "elapsed_us": 7200000000, "last_record": null, "end_at_start_instant": false, "attribute_changed": false,
+     "why": {"verdict": "7,200 s within 14,400.", "detail": "None.", "start_record": "Record 20.", "end_record": "Record 23.", "elapsed_us": "10:30 to 12:30.", "last_record": "Not a breach.", "end_at_start_instant": "No.", "attribute_changed": "P1 throughout."}}
+   ]
+  },
+  {
+   "rule_file": "rule-p2-within-90m.json",
+   "totals": {"events": 24, "steps": 24, "cases": 4, "no_start": 0, "not_applicable_other_value": 2, "not_applicable_not_recorded": 1, "met": 0, "breached_end_recorded": 1, "breached_end_not_recorded": 0, "open": 0, "undetermined_order": 0, "undetermined_attribute": 0, "changed_applicable": 0, "changed_not_applicable": 0,
+    "why": {"events": "24 data rows.", "steps": "All complete.", "cases": "INC-1 to INC-4.", "no_start": "None.", "not_applicable_other_value": "INC-3 (P3), INC-4 (P1).", "not_applicable_not_recorded": "INC-2.", "met": "None.", "breached_end_recorded": "INC-1.", "breached_end_not_recorded": "None.", "open": "None.", "undetermined_order": "None.", "undetermined_attribute": "None.", "changed_applicable": "INC-1 records P2 throughout.", "changed_not_applicable": "No priority changes."}},
+   "groups": {"no_start": 0, "does_not_apply": 3, "applicability_not_recorded": 0, "applies": 1, "why": {"no_start": "None.", "does_not_apply": "INC-2, 3, 4.", "applicability_not_recorded": "None.", "applies": "INC-1: 0 + 3 + 0 + 1 = 4."}},
+   "compliance": {"met": 0, "decided": 1, "applicable": 1, "at_least": 0, "at_most": 0, "may_belong": 0, "why": {"met": "None.", "decided": "0 met + 1 breached.", "applicable": "INC-1.", "at_least": "0.", "at_most": "0 + 0 + 0.", "may_belong": "None."}},
+   "cases": [
+    {"case_id": "INC-1", "verdict": "breached", "detail": "end_recorded", "start_record": 1, "end_record": 4, "elapsed_us": 7200000000, "last_record": null, "end_at_start_instant": false, "attribute_changed": false,
+     "why": {"verdict": "7,200 s against 5,400.", "detail": "A later Resolve.", "start_record": "Record 1.", "end_record": "Record 4.", "elapsed_us": "09:00 to 11:00.", "last_record": "The breach has an end.", "end_at_start_instant": "No.", "attribute_changed": "P2 throughout."}},
+    {"case_id": "INC-2", "verdict": "not_applicable", "detail": "attribute_not_recorded", "start_record": 6, "end_record": null, "elapsed_us": null, "last_record": null, "end_at_start_instant": false, "attribute_changed": false,
+     "why": {"verdict": "No priority on record 6.", "detail": "No other value recorded.", "start_record": "Record 6.", "end_record": "Not applicable.", "elapsed_us": "Not applicable.", "last_record": "Not a breach.", "end_at_start_instant": "No.", "attribute_changed": "No priority anywhere."}},
+    {"case_id": "INC-3", "verdict": "not_applicable", "detail": "other_value", "start_record": 13, "end_record": null, "elapsed_us": null, "last_record": null, "end_at_start_instant": false, "attribute_changed": false,
+     "why": {"verdict": "P3.", "detail": "Another value.", "start_record": "Record 13.", "end_record": "Not applicable.", "elapsed_us": "Not applicable.", "last_record": "Not a breach.", "end_at_start_instant": "No.", "attribute_changed": "P3 throughout."}},
+    {"case_id": "INC-4", "verdict": "not_applicable", "detail": "other_value", "start_record": 20, "end_record": null, "elapsed_us": null, "last_record": null, "end_at_start_instant": false, "attribute_changed": false,
+     "why": {"verdict": "P1 is not P2.", "detail": "Another value.", "start_record": "Record 20.", "end_record": "Not applicable.", "elapsed_us": "Not applicable.", "last_record": "Not a breach.", "end_at_start_instant": "No.", "attribute_changed": "P1 throughout."}}
+   ]
+  }
+ ]
+}

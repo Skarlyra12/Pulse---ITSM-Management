@@ -1,0 +1,13 @@
+{
+  "within_seconds": 14400,
+  "end": {"activity": "Resolve"},
+  "start": {"activity": "Register incident"},
+  "applies_to": [
+    {"values": ["p1", "P1", " P1"], "attribute": "priority"},
+    {"attribute": "category", "values": ["network"]},
+    {"attribute": "Zone", "values": ["north"]}
+  ],
+  "name": "P1 in the north network",
+  "version": 1,
+  "format": "pulse-sla-rule"
+}

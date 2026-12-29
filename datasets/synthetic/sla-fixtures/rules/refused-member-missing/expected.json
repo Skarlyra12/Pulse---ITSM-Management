@@ -1,0 +1,6 @@
+{
+ "description": "Rule 4: within_seconds is missing.",
+ "limits": {"max_bytes": 16384, "max_field_length": 4096},
+ "refused": {"rule": "wrong_shape", "limit": null, "count": null, "position": "",
+  "why": {"rule": "A missing member.", "limit": "None.", "count": "None.", "position": "The object that lacks it is the whole document."}}
+}

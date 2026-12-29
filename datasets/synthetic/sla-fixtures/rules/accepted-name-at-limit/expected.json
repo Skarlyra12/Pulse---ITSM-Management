@@ -1,0 +1,7 @@
+{
+ "description": "A name of 200 characters (the letter n), the limit of the rule's name.",
+ "limits": {"max_bytes": 16384, "max_field_length": 4096},
+ "accepted": {"format_version": 1, "conditions": 0, "within_seconds": 60,
+  "document": "{\"applies_to\":[],\"end\":{\"activity\":\"B\"},\"format\":\"pulse-sla-rule\",\"start\":{\"activity\":\"A\"},\"version\":1,\"within_seconds\":60}",
+  "why": {"format_version": "1.", "conditions": "None.", "within_seconds": "As written.", "document": "The name is not part of the rule."}}
+}

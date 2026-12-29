@@ -1,0 +1,1 @@
+{"format":"pulse-sla-rule","version":1,"name":"P1 or P2 network incidents within 1 hour","applies_to":[{"attribute":"priority","values":["P2","P1"]},{"attribute":"category","values":["network"]}],"start":{"activity":"Register incident"},"end":{"activity":"Resolve"},"within_seconds":3600}

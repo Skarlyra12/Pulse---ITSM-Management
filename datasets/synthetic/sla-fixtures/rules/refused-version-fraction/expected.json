@@ -1,0 +1,6 @@
+{
+ "description": "Rule 5: 1 written with a fraction, 1.0.",
+ "limits": {"max_bytes": 16384, "max_field_length": 4096},
+ "refused": {"rule": "unsupported_format", "limit": null, "count": null, "position": "/version",
+  "why": {"rule": "ADR-0049, rule 5.", "limit": "None.", "count": "None.", "position": "The member."}}
+}

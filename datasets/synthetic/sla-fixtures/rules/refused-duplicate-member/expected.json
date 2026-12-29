@@ -1,0 +1,6 @@
+{
+ "description": "Rule 3: a condition names attribute twice.",
+ "limits": {"max_bytes": 16384, "max_field_length": 4096},
+ "refused": {"rule": "duplicate_member", "limit": null, "count": null, "position": "/applies_to/0",
+  "why": {"rule": "Two members of one name.", "limit": "None.", "count": "None.", "position": "The object that holds the repeated member (ADR-0044, which ADR-0049 follows for positions)."}}
+}

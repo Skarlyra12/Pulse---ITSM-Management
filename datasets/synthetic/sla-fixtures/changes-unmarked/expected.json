@@ -1,0 +1,25 @@
+{
+ "description": "What is and is not a change: an absent value, a later event that is not a step, a later second start, and the cases that carry no mark (no start; applicability not recorded).",
+ "events_file": "events.csv",
+ "evaluations": [{
+  "rule_file": "rule.json",
+  "totals": {"events": 15, "steps": 14, "cases": 6, "no_start": 1, "not_applicable_other_value": 1, "not_applicable_not_recorded": 0, "met": 3, "breached_end_recorded": 0, "breached_end_not_recorded": 0, "open": 0, "undetermined_order": 0, "undetermined_attribute": 1, "changed_applicable": 2, "changed_not_applicable": 0,
+   "why": {"events": "15 data rows.", "steps": "All but record 4, a start event.", "cases": "H1 to H6.", "no_start": "H3.", "not_applicable_other_value": "H6.", "not_applicable_not_recorded": "None.", "met": "H1, H2, H5.", "breached_end_recorded": "None.", "breached_end_not_recorded": "None.", "open": "None.", "undetermined_order": "None.", "undetermined_attribute": "H4.", "changed_applicable": "H2, H5.", "changed_not_applicable": "H6 has no later value."}},
+  "groups": {"no_start": 1, "does_not_apply": 1, "applicability_not_recorded": 1, "applies": 3, "why": {"no_start": "H3.", "does_not_apply": "H6.", "applicability_not_recorded": "H4.", "applies": "H1, H2, H5: 1 + 1 + 1 + 3 = 6."}},
+  "compliance": {"met": 3, "decided": 3, "applicable": 3, "at_least": 3, "at_most": 3, "may_belong": 1, "why": {"met": "H1, H2, H5.", "decided": "3 + 0.", "applicable": "Three.", "at_least": "3.", "at_most": "3 + 0 + 0.", "may_belong": "H4."}},
+  "cases": [
+   {"case_id": "H1", "verdict": "met", "detail": null, "start_record": 1, "end_record": 2, "elapsed_us": 1200000000, "last_record": null, "end_at_start_instant": false, "attribute_changed": false,
+    "why": {"verdict": "20 minutes.", "detail": "None.", "start_record": "Record 1.", "end_record": "Record 2.", "elapsed_us": "09:00 to 09:20.", "last_record": "Not a breach.", "end_at_start_instant": "No.", "attribute_changed": "Record 2 records no priority, which is no text form."}},
+   {"case_id": "H2", "verdict": "met", "detail": null, "start_record": 3, "end_record": 5, "elapsed_us": 1200000000, "last_record": null, "end_at_start_instant": false, "attribute_changed": true,
+    "why": {"verdict": "20 minutes.", "detail": "None.", "start_record": "Record 3.", "end_record": "Record 5.", "elapsed_us": "10:00 to 10:20.", "last_record": "Not a breach.", "end_at_start_instant": "No.", "attribute_changed": "Record 4 records P2; it is a start event, and a change is read from any later event, a step or not."}},
+   {"case_id": "H3", "verdict": "no_start", "detail": null, "start_record": null, "end_record": null, "elapsed_us": null, "last_record": null, "end_at_start_instant": false, "attribute_changed": false,
+    "why": {"verdict": "No Register incident.", "detail": "None.", "start_record": "No start.", "end_record": "None.", "elapsed_us": "None.", "last_record": "Not a breach.", "end_at_start_instant": "No start instant.", "attribute_changed": "No mark, although records 6 and 7 differ."}},
+   {"case_id": "H4", "verdict": "undetermined", "detail": "attribute", "start_record": 8, "end_record": null, "elapsed_us": null, "last_record": null, "end_at_start_instant": false, "attribute_changed": false,
+    "why": {"verdict": "Records 8 (P1) and 9 (P2) differ on the condition.", "detail": "Attribute.", "start_record": "Record 8.", "end_record": "None.", "elapsed_us": "None.", "last_record": "Not a breach.", "end_at_start_instant": "No.", "attribute_changed": "No mark, although record 10 records P3."}},
+   {"case_id": "H5", "verdict": "met", "detail": null, "start_record": 11, "end_record": 13, "elapsed_us": 2400000000, "last_record": null, "end_at_start_instant": false, "attribute_changed": true,
+    "why": {"verdict": "The earliest registration (13:00, P1) is the start; 40 minutes.", "detail": "None.", "start_record": "Record 11.", "end_record": "Record 13.", "elapsed_us": "13:00 to 13:40.", "last_record": "Not a breach.", "end_at_start_instant": "No.", "attribute_changed": "The later registration (record 12) records P2; it is not at the start's instant."}},
+   {"case_id": "H6", "verdict": "not_applicable", "detail": "other_value", "start_record": 14, "end_record": null, "elapsed_us": null, "last_record": null, "end_at_start_instant": false, "attribute_changed": false,
+    "why": {"verdict": "P2.", "detail": "Another value.", "start_record": "Record 14.", "end_record": "None.", "elapsed_us": "None.", "last_record": "Not a breach.", "end_at_start_instant": "No.", "attribute_changed": "Record 15 records no priority."}}
+  ]
+ }]
+}
