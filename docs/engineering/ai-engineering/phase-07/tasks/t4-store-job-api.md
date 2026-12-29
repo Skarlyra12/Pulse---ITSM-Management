@@ -94,5 +94,6 @@ Small local commits on the task branch, the regenerated contracts in a commit of
 - The task will not fit one session: say so at "the store, the job, the requests and the two results", which is the agreed place to split.
 
 ## Route
+Obtained with `scripts/agent_routing.py` on 2026-12-29: tier critical (a migration, the contracts and `apps/api/pyproject.toml`; five product areas; declared critical; governed by architecture decisions); no skill; retrieval off (this spec names its ADRs). The router names a review per task and Codex as due; by the plan that the owner approved at the design gate, the coordinator reads the diff at the merge and rehearses the migration at gate B, stage B of T6 reconciles every figure, and the review and the security audit of the branch are T7's. Codex is not used (owner, design gate). Started on 2026-12-29 from the commit that records this route, one documentation commit after `d7ed82a`, which passed gate A: the run of `make check` of T6 stage A on `e307d0f` ended 0 (3,125 API tests, 571 web tests) on a tree equal to it outside `docs/`, and the coordinator's `make app-refresh` and `make e2e` (57 passed) ran on `d7ed82a`.
 
 Placement: this machine (local), set up on this machine.
