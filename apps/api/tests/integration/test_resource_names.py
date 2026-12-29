@@ -1,8 +1,9 @@
 """How every read of the API shows a resource, against real PostgreSQL (ADR-0048).
 
-One synthetic log is imported, discovered, analysed, grouped into variants and checked against
-a model of one step, and imported again with one record that is rejected. The stored results are
-then read with resource names recorded and with them pseudonymised.
+One synthetic log is imported, discovered, analysed, grouped into variants, checked against
+a model of one step, analysed for its handovers and evaluated under an SLA rule, and imported
+again with one record that is rejected. The stored results are then read with resource names
+recorded and with them pseudonymised.
 """
 
 import csv
@@ -36,6 +37,8 @@ from pulse.modules.conformance.api import get_conformance_queue
 from pulse.modules.conformance.pipeline import ConformancePipeline
 from pulse.modules.discovery.api import get_discovery_queue
 from pulse.modules.ingestion.pipeline import IngestionPipeline
+from pulse.modules.organization.api import get_organization_queue
+from pulse.modules.organization.pipeline import OrganizationPipeline
 from pulse.modules.variants.api import get_variants_queue
 
 pytestmark = pytest.mark.integration
@@ -62,6 +65,17 @@ ONE_STEP_MODEL = {
     "model": {"activity": "Create order"},
 }
 
+# A rule that applies to every case, between the first and the last activity of the process.
+PAID_IN_THIRTY_DAYS = {
+    "format": "pulse-sla-rule",
+    "version": 1,
+    "name": "Paid within thirty days",
+    "applies_to": [],
+    "start": {"activity": "Create order"},
+    "end": {"activity": "Receive payment"},
+    "within_seconds": 2_592_000,
+}
+
 
 @dataclass(frozen=True)
 class Seeded:
@@ -84,6 +98,10 @@ class Seeded:
     reference_model: str
     conformance_job: str
     conformance: str
+    organization_job: str
+    organization: str
+    sla_rule: str
+    evaluation: str
     ingestion: str  # of the twin, so that it has a rejected record to list
     case: str
 
@@ -145,12 +163,14 @@ def seeded(
     analytics_queue = InlineAnalyticsQueue(ingestion_settings)
     variant_queue = InlineVariantQueue(ingestion_settings)
     conformance_queue = RecordingQueue()
+    organization_queue = RecordingQueue()
     # With room for two variants only, the clustering has a cluster and leaves variants out.
     app = create_app(ingestion_settings.model_copy(update={"variants_cluster_max_variants": 2}))
     app.dependency_overrides[get_discovery_queue] = lambda: discovery_queue
     app.dependency_overrides[get_analytics_queue] = lambda: analytics_queue
     app.dependency_overrides[get_variants_queue] = lambda: variant_queue
     app.dependency_overrides[get_conformance_queue] = lambda: conformance_queue
+    app.dependency_overrides[get_organization_queue] = lambda: organization_queue
 
     with TestClient(app) as client:
         api = ContractClient(client)
@@ -209,6 +229,25 @@ def seeded(
         assert worker.run(uuid.UUID(requested)) is Outcome.COMPLETED
         conformance = get(api, "/api/v1/conformance-jobs/{job_id}", {}, job_id=requested)
 
+        analyses = OrganizationPipeline(sync_engine, ingestion_settings)
+        analysis_job = api.call(
+            "POST",
+            "/api/v1/datasets/{dataset_id}/organization",
+            f"/api/v1/datasets/{dataset}/organization",
+        ).json()["id"]
+        assert analyses.run(uuid.UUID(analysis_job)) is Outcome.COMPLETED
+        analysed = get(api, "/api/v1/organization-jobs/{job_id}", {}, job_id=analysis_job)
+        rule = api.call("POST", "/api/v1/sla-rules", content=json.dumps(PAID_IN_THIRTY_DAYS))
+        rule_id = rule.json()["id"]
+        evaluation_job = api.call(
+            "POST",
+            "/api/v1/datasets/{dataset_id}/sla",
+            f"/api/v1/datasets/{dataset}/sla",
+            content=json.dumps({"rule_id": rule_id}),
+        ).json()["id"]
+        assert analyses.run(uuid.UUID(evaluation_job)) is Outcome.COMPLETED
+        evaluated = get(api, "/api/v1/organization-jobs/{job_id}", {}, job_id=evaluation_job)
+
         twin = get(api, "/api/v1/ingestions/{job_id}", {}, job_id=twin_job)["dataset_id"]
         case = get(api, EVENTS, {"limit": 1}, dataset_id=dataset)["items"][0]["case_id"]
 
@@ -232,6 +271,10 @@ def seeded(
         reference_model=reference,
         conformance_job=requested,
         conformance=conformance["outcome_id"],
+        organization_job=analysis_job,
+        organization=analysed["outcome_id"],
+        sla_rule=rule_id,
+        evaluation=evaluated["outcome_id"],
         ingestion=twin_job,
         case=case,
     )
@@ -258,7 +301,10 @@ def walk_table(s: Seeded) -> dict[str, tuple[dict[str, Any], dict[str, Any]]]:
     clustering = {"clustering_id": s.clustering}
     checked = {"result_id": s.conformance}
     form: dict[str, Any] = {**checked, "number": 1}
+    handled = {"result_id": s.organization}
+    evaluated = {"result_id": s.evaluation}
     every = {"limit": 500}
+    analysis = "/api/v1/organization-results/{result_id}"
     groupings = "/api/v1/variant-groupings/{grouping_id}"
     compared = "/api/v1/variant-comparisons/{comparison_id}"
     clustered = "/api/v1/variant-clusterings/{clustering_id}"
@@ -328,6 +374,18 @@ def walk_table(s: Seeded) -> dict[str, tuple[dict[str, Any], dict[str, Any]]]:
         f"{conformance}/forms/{{number}}/alignment": (form, {}),
         f"{conformance}/cases": (checked, every),
         f"{conformance}/deviations": (checked, {"case_id": s.case}),
+        "/api/v1/datasets/{dataset_id}/organization": ({"dataset_id": s.dataset}, {}),
+        "/api/v1/organization-jobs/{job_id}": ({"job_id": s.organization_job}, {}),
+        analysis: (handled, {}),
+        f"{analysis}/resources": (handled, every),
+        f"{analysis}/pairs": (handled, {}),
+        f"{analysis}/cases": (handled, every),
+        f"{analysis}/handovers": (handled, {"case_id": s.case}),
+        "/api/v1/sla-rules": ({}, {}),
+        "/api/v1/sla-rules/{rule_id}": ({"rule_id": s.sla_rule}, {}),
+        "/api/v1/datasets/{dataset_id}/sla": ({"dataset_id": s.dataset}, {}),
+        "/api/v1/sla-results/{result_id}": (evaluated, {}),
+        "/api/v1/sla-results/{result_id}/cases": (evaluated, every),
     }
 
 
