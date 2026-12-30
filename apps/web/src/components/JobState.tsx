@@ -1,4 +1,11 @@
-import type { AnalyticsJob, ConformanceJob, DiscoveryJob, IngestionJob, VariantJob } from "@/lib/api";
+import type {
+  AnalyticsJob,
+  ConformanceJob,
+  DiscoveryJob,
+  IngestionJob,
+  OrganizationJob,
+  VariantJob,
+} from "@/lib/api";
 
 import ui from "../app/ui.module.css";
 
@@ -75,6 +82,18 @@ export function ConformanceState({ status }: { status: ConformanceJob["status"] 
     <span className={tone} data-status={status}>
       <span className={ui.marker} aria-hidden="true" />
       {CONFORMANCE_LABELS[status]}
+    </span>
+  );
+}
+
+/** A job of the organisational analysis or of an SLA evaluation. */
+export function OrganizationState({ status, kind }: { status: OrganizationJob["status"]; kind: OrganizationJob["kind"] }) {
+  const tone = status === "completed" ? ui.pass : status === "failed" ? ui.fail : ui.active;
+  const running = kind === "sla" ? "Evaluating" : "Analysing";
+  return (
+    <span className={tone} data-status={status}>
+      <span className={ui.marker} aria-hidden="true" />
+      {status === "running" ? running : ANALYTICS_LABELS[status]}
     </span>
   );
 }

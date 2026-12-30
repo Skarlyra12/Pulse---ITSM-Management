@@ -120,7 +120,8 @@ label and no position that compares this resource with another.
 
 One page for its four narrowings, with the title as a sentence: "Handovers from *A* to *B*", "Handovers from *A*",
 "Handovers to *A*", "Handovers of case *c*". Columns: Case, From (label and record), To (label and record). The case
-opens its page. Under the table, always, the sentence on handovers of section 3.
+opens its page. Above the table, always, the sentence on handovers of section 3 (made exact on 2026-12-30, as T5
+built it: this line said "under", section 3 says "above every list of handovers", and section 3 is the contract).
 
 ### Cases, and one case
 
@@ -148,7 +149,8 @@ result does not have gives "This result has no such case", without repeating the
 One rule, in words: "Applies to every case." or "Applies to cases whose first *Register incident* records *priority*
 as *P1*." (with several values: "as one of *P3*, *P4*"; with several conditions joined by "and"); "The clock starts
 at the first completed *Register incident* and stops at the first completed *Resolve* after it."; "The limit
-is 4 hours (14,400 seconds), counted around the clock."; the checksum; "*n* evaluations use it"; and "Delete rule",
+is 4 h (14,400 seconds), counted around the clock." (made exact on 2026-12-30: the duration is written by `duration`
+of `lib/format.ts`, as section 5 says of every limit; this line said "4 hours"); the checksum; "*n* evaluations use it"; and "Delete rule",
 or the sentence why it cannot be deleted.
 
 ### Evaluation, and its cases
@@ -377,7 +379,7 @@ are never cut. In addition:
 | A resource | Its label is text as the API sends it. The page never transforms, sorts by or shortens it, and never builds an address from it |
 | The matrix | One `<table>` with `scope` on every header cell and a caption; an empty cell is empty, with the accessible text "no handover" |
 | Numbers | A figure is its two whole numbers. Zero counts are shown in the verdict paragraph, so that the verdicts are always seen together |
-| Links | Every figure of a result is a link to cases or events, in one of the two ways that the [data model](data-and-api.md), section 4, names: a list of that length, or the cases whose own counts add up to it. **One exception, as that section names it: the steps of one resource.** The link opens the cases of that resource, whose rows do not add up to its steps, and the list says so in the sentence of section 3. Only sums, differences and bounds of such figures are text: the cases with a completed activity, all events of the dataset, the cases with a step that names a resource, all pairs together, the two bounds of the handovers, the decided cases and the ends of the range |
+| Links | Every figure of a result is a link to cases or events, in one of the two ways that the [data model](data-and-api.md), section 4, names: a list of that length, or the cases whose own counts add up to it. **One exception, as that section names it: the steps of one resource.** The link opens the cases of that resource, whose rows do not add up to its steps, and the list says so in the sentence of section 3. Only sums, differences and bounds of such figures are text: the cases with a completed activity, all events of the dataset, the cases with a step that names a resource, all pairs together, the two bounds of the handovers, the decided cases and the ends of the range, and on the evaluation page the cases with a completed start (made exact on 2026-12-30: the cases less those with no start, see the data model) |
 | Durations and limits | `duration` of `lib/format.ts`; a limit is written as a duration with its seconds in parentheses |
 | Records | Written as the events table writes them, without a separator |
 
