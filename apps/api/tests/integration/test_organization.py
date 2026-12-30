@@ -462,7 +462,7 @@ def recount(engine: Engine, result_id: str) -> None:
         assert result[column] == scalar(engine, statement, **of), column
     others = rows(
         engine,
-        f"SELECT lifecycle, count(*) AS events {_EVENTS} AND NOT {_STEP} GROUP BY lifecycle",  # noqa: S608
+        f"SELECT lifecycle, count(*) AS events {_EVENTS} AND NOT {_STEP} GROUP BY lifecycle",
         dataset=result["dataset_id"],
     )
     assert result["other_events"] == {row["lifecycle"]: row["events"] for row in others}
