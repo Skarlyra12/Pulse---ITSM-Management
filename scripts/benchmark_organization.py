@@ -1756,7 +1756,11 @@ def _import_once(server: _Server, body: bytes) -> dict[str, Any]:
         if deleted != 204:
             msg = f"the deletion of an imported rule answered {deleted}"
             raise RuntimeError(msg)
-    reason = found.get("rule") if status == 422 else found.get("code") if status >= 400 else None
+    reason = None
+    if status == 422:
+        reason = found.get("rule")
+    elif status >= 400:  # a problem names its code in its type: urn:pulse:problem:<code>
+        reason = str(found.get("type", "")).rpartition(":")[2] or None
     return {
         "status": status,
         "reason": reason,
