@@ -534,11 +534,11 @@ def lists_agree(env: Env, result: dict[str, Any]) -> None:
         assert pages(env, RESOURCES, {"number": number}, result_id=of) == [row]
     for row in pairs:
         a, b = row["a"]["number"], row["b"]["number"]
-        assert len(pages(env, HANDOVERS, {"from": a, "to": b}, result_id=of)) == (
-            row["handovers_ab"]
+        assert (
+            len(pages(env, HANDOVERS, {"from": a, "to": b}, result_id=of)) == (row["handovers_ab"])
         )
-        assert len(pages(env, HANDOVERS, {"from": b, "to": a}, result_id=of)) == (
-            row["handovers_ba"]
+        assert (
+            len(pages(env, HANDOVERS, {"from": b, "to": a}, result_id=of)) == (row["handovers_ba"])
         )
         assert len(cases(resource=a, **{"with": b})) == row["cases"]
 
