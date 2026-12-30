@@ -65,7 +65,7 @@ from pulse.config import Mode, Settings
 from pulse.leasing import Outcome
 from pulse.modules.organization import identity, pipeline, service
 from pulse.modules.organization import jobs as organization_jobs
-from pulse.modules.organization.engine import SLA_CONFIG, Evaluation
+from pulse.modules.organization.engine import SLA_CONFIG, Evaluation, evaluate
 from pulse.modules.organization.models import OrganizationJob, SlaCase, SlaResult
 from pulse.modules.organization.pipeline import FAILURE_TEXTS
 
@@ -550,7 +550,7 @@ def test_an_evaluation_longer_than_its_lease_keeps_it(
 ) -> None:
     _, job_id = _requested(env, tiny)
     short = env.settings.model_copy(update={"organization_lease_seconds": 1})
-    real = pipeline.evaluate
+    real = evaluate
     taken: list[bool] = []
 
     def slow(events: Any, rule: Any, progress: Callable[[], None]) -> Any:

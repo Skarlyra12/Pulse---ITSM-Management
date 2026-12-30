@@ -41,7 +41,7 @@ from pulse.main import create_app
 from pulse.modules.organization import identity, pipeline, service
 from pulse.modules.organization import jobs as organization_jobs
 from pulse.modules.organization.api import get_organization_queue
-from pulse.modules.organization.engine import NETWORK_CONFIG, Network
+from pulse.modules.organization.engine import NETWORK_CONFIG, Network, analyse
 from pulse.modules.organization.models import (
     OrganizationCase,
     OrganizationHandover,
@@ -748,8 +748,8 @@ def test_unknown_things_are_not_found(env: Env) -> None:
 
 def test_parameters_that_cannot_be_read_are_refused(env: Env, tiny: uuid.UUID) -> None:
     of = analysed(env, tiny)["id"]
-    refused = (
-        (PAIRS, {"resource": 99}, "unknown-resource"),
+    refused: tuple[tuple[str, dict[str, Any], str], ...] = (
+        (PAIRS,{"resource": 99}, "unknown-resource"),
         (CASES, {"resource": 99}, "unknown-resource"),
         (CASES, {"resource": 1, "with": 99}, "unknown-resource"),
         (CASES, {"returned_to": 99}, "unknown-resource"),
@@ -789,8 +789,8 @@ def test_a_read_that_takes_too_long_is_stopped(
     impatient = ingestion_settings.model_copy(update={"provenance_timeout_ms": 200})
     with environment(impatient, sync_engine) as env:
         of = analysed(env, tiny)["id"]
-        reads = (
-            (ANALYSES, ANALYSES.format(dataset_id=tiny), {}),
+        reads: tuple[tuple[str, str, dict[str, Any]], ...] = (
+            (ANALYSES,ANALYSES.format(dataset_id=tiny), {}),
             (RESULT, RESULT.format(result_id=of), {}),
             (RESOURCES, RESOURCES.format(result_id=of), {}),
             (PAIRS, PAIRS.format(result_id=of), {}),
@@ -863,7 +863,7 @@ def test_an_analysis_longer_than_its_lease_keeps_it(
 ) -> None:
     job_id = requested(env, tiny)
     short = env.settings.model_copy(update={"organization_lease_seconds": 1})
-    real = pipeline.analyse
+    real = analyse
     taken: list[bool] = []
 
     def slow(events: Any, limits: Any, progress: Callable[[], None]) -> Any:
