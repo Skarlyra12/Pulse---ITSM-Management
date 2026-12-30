@@ -1,0 +1,32 @@
+{
+  "items": [
+    {
+      "id": "5b1d1b6a-a95c-5f21-ac29-88cd19320376",
+      "name": "P2 resolved within 1 hour 30 minutes",
+      "format_version": 1,
+      "conditions": 1,
+      "within_seconds": 5400,
+      "checksum": "3cb3980233389846110d15e547cd2631c7859efcca6f68dc5cf0b8ba044ee902",
+      "created_at": "2026-01-01T00:00:00Z"
+    },
+    {
+      "id": "c53bdebd-7d60-5cd5-9fb4-270a39b8bca3",
+      "name": "P1 resolved within 4 hours",
+      "format_version": 1,
+      "conditions": 1,
+      "within_seconds": 14400,
+      "checksum": "7061f1307c755953ca1d9228725d5898295b04066f3a8e1e45ae33fa5f31f990",
+      "created_at": "2026-01-01T00:00:00Z"
+    },
+    {
+      "id": "e2498168-7025-59af-8573-03cf8b277196",
+      "name": "Every incident resolved within 3 hours",
+      "format_version": 1,
+      "conditions": 0,
+      "within_seconds": 10800,
+      "checksum": "e4a6c93f3865914975d083aa9818009518bed6f9b056a19583e4f9b2c18344a2",
+      "created_at": "2026-01-01T00:00:00Z"
+    }
+  ],
+  "next_cursor": null
+}

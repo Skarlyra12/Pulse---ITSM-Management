@@ -1,4 +1,4 @@
-"""What one attempt at a leased job logs and stores, for all five pipelines (TB-13).
+"""What one attempt at a leased job logs and stores, for all six pipelines (TB-13).
 
 The other test files assert outcomes and failure codes. These pin what they leave open: the
 log events of an attempt with their fields and their order, the stored texts of
@@ -9,7 +9,8 @@ the runner each, so that the shared runner can be shown to change none of them.
 Two differences between ingestion and the other three are pinned as they are (TB-13, D-2 and
 D-3): what is logged after an unexpected error, and what happens when the release after a
 transient error fails too. The fifth pipeline, conformance checking, came after the shared runner
-(ADR-0046) and behaves as the three do.
+(ADR-0046) and behaves as the three do. So does the sixth, of organisational analyses and SLA
+evaluations (ADR-0050), which has two kinds of job: each is a subject of its own.
 """
 
 import asyncio
@@ -58,6 +59,11 @@ from pulse.modules.ingestion import jobs as ingestion_jobs
 from pulse.modules.ingestion import tasks as ingestion_tasks
 from pulse.modules.ingestion.models import IngestionJob
 from pulse.modules.ingestion.pipeline import IngestionFailedError, IngestionPipeline
+from pulse.modules.organization import jobs as organization_jobs
+from pulse.modules.organization import service as organization_service
+from pulse.modules.organization import tasks as organization_tasks
+from pulse.modules.organization.models import OrganizationJob
+from pulse.modules.organization.pipeline import OrganizationFailedError, OrganizationPipeline
 from pulse.modules.variants import jobs as variants_jobs
 from pulse.modules.variants import service as variants_service
 from pulse.modules.variants import tasks as variants_tasks
@@ -71,6 +77,7 @@ TINY = SYNTHETIC / "itsm-tiny" / "events.csv"
 LIFECYCLE_PAIRS = SYNTHETIC / "analytics-fixtures" / "lifecycle-pairs" / "events.csv"
 LIFECYCLE_MAPPING = {**MAPPING, "resource": "resource"}
 REFERENCE_MODEL = SYNTHETIC / "reference-models" / "itsm.json"
+SLA_RULE = SYNTHETIC / "sla-fixtures" / "tiny" / "rule-all-within-3h.json"
 
 Entry = list[tuple[str, Any]]
 
@@ -112,7 +119,9 @@ def _requested(
     return asyncio.run(run())
 
 
-@pytest.fixture(params=["ingestion", "discovery", "analytics", "variants", "conformance"])
+@pytest.fixture(
+    params=["ingestion", "discovery", "analytics", "variants", "conformance", "organization", "sla"]
+)
 def subject(
     request: pytest.FixtureRequest,
     sync_engine: Engine,
@@ -176,7 +185,49 @@ def subject(
 
         return _requested(settings, request)
 
+    def pending_analysis() -> uuid.UUID:
+        dataset = import_dataset(TINY, "parity", LIFECYCLE_MAPPING)
+
+        async def request(session: AsyncSession) -> tuple[Any, bool]:
+            return await organization_service.request_analysis(
+                session, settings, RecordingQueue(), dataset
+            )
+
+        return _requested(settings, request)
+
+    def pending_evaluation() -> uuid.UUID:
+        dataset = import_dataset(TINY, "parity", LIFECYCLE_MAPPING)
+
+        async def request(session: AsyncSession) -> tuple[Any, bool]:
+            detail, _ = await organization_service.import_rule(
+                session, settings, SLA_RULE.read_bytes()
+            )
+            return await organization_service.request_evaluation(
+                session, settings, RecordingQueue(), dataset, detail.rule.id
+            )
+
+        return _requested(settings, request)
+
+    def organization_subject(kind: str, pending: Callable[[], uuid.UUID]) -> Subject:
+        return Subject(
+            name="organization",
+            pipeline=OrganizationPipeline,
+            row=OrganizationJob,
+            failure=OrganizationFailedError,
+            claim=organization_jobs.claim,
+            max_attempts=settings.organization_max_attempts,
+            exhausted="the computation was attempted 3 times without finishing",
+            unexpected_event="unexpected_error",
+            internal_detail="an unexpected error occurred; quote the job ID",
+            context=(("kind", kind),),
+            logs_the_outcome_of_an_unexpected_error=True,
+            logs_a_failed_release=False,
+            pending=pending,
+        )
+
     subjects = {
+        "organization": organization_subject("organization", pending_analysis),
+        "sla": organization_subject("sla", pending_evaluation),
         "ingestion": Subject(
             name="ingestion",
             pipeline=IngestionPipeline,
@@ -577,6 +628,29 @@ def test_a_release_that_fails_too_ends_as_it_does_today(
                 "end_to_end_ms",
             },
         ),
+        (
+            "organization",
+            {
+                "retrieval_ms",
+                "analysis_ms",
+                "verification_ms",
+                "serialization_ms",
+                "persistence_ms",
+                "end_to_end_ms",
+            },
+        ),
+        (
+            "sla",
+            {
+                "retrieval_ms",
+                "rule_ms",
+                "evaluation_ms",
+                "verification_ms",
+                "serialization_ms",
+                "persistence_ms",
+                "end_to_end_ms",
+            },
+        ),
     ],
     indirect=["subject"],
 )
@@ -600,6 +674,7 @@ def test_a_completed_job_stores_exactly_these_stage_names(
         (analytics_tasks, "run_analytics", "pulse.analytics.run"),
         (variants_tasks, "run_variants", "pulse.variants.run"),
         (conformance_tasks, "run_conformance", "pulse.conformance.run"),
+        (organization_tasks, "run_organization", "pulse.organization.run"),
     ],
 )
 def test_every_run_task_retries_transient_errors_with_these_options(

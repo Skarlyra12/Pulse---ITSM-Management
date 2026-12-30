@@ -1,0 +1,29 @@
+{
+  "id": "c53bdebd-7d60-5cd5-9fb4-270a39b8bca3",
+  "name": "P1 resolved within 4 hours",
+  "format_version": 1,
+  "conditions": 1,
+  "within_seconds": 14400,
+  "checksum": "7061f1307c755953ca1d9228725d5898295b04066f3a8e1e45ae33fa5f31f990",
+  "created_at": "2026-01-01T00:00:00Z",
+  "rule": {
+    "applies_to": [
+      {
+        "attribute": "priority",
+        "values": [
+          "P1"
+        ]
+      }
+    ],
+    "start": {
+      "activity": "Register incident"
+    },
+    "end": {
+      "activity": "Resolve"
+    }
+  },
+  "submitted_sha256": "5a7ea91a39511f331337d138ef9b09efa09a456ecacce263aba65e6d697e48e7",
+  "results": 1,
+  "live_jobs": 0,
+  "deletable": false
+}

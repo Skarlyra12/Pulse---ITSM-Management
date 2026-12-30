@@ -145,6 +145,15 @@ class Settings(BaseSettings):
     conformance_check_pairs_per_result: int = Field(default=10_000_000, ge=1, le=100_000_000)
     conformance_alignment_size_per_form: int = Field(default=1_000_000, ge=1, le=100_000_000)
     conformance_alignment_size_per_result: int = Field(default=20_000_000, ge=1, le=1_000_000_000)
+    # --- Organisational analyses and SLA evaluations (ADR-0050). Refusals only: none is part
+    # of a result's identity. The event limit, the lease and the attempts hold for both kinds
+    # of job; the resources and the pairs are those of one analysis.
+    organization_max_events: int = Field(default=1_000_000, ge=1)
+    organization_max_resources: int = Field(default=5_000, ge=1, le=50_000)
+    organization_max_pairs: int = Field(default=100_000, ge=1, le=1_000_000)
+    organization_lease_seconds: int = Field(default=600, ge=5)
+    organization_max_attempts: int = Field(default=3, ge=1, le=10)
+    sla_rule_max_bytes: int = Field(default=16 * 1024, ge=1, le=256 * 1024)
 
     @model_validator(mode="after")
     def _enforce_conformance_budgets(self) -> Self:

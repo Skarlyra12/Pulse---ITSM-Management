@@ -17,6 +17,7 @@ from http import HTTPStatus
 from typing import Any, Literal, cast
 
 import polars as pl
+from psycopg import sql
 from psycopg.errors import QueryCanceled
 from sqlalchemy import (
     Connection,
@@ -72,7 +73,9 @@ __all__ = [
     "list_events",
     "lock_published_dataset",
     "read_analysis_events",
+    "read_attribute_events",
     "read_dataset_identity",
+    "read_resource_events",
     "read_trace_events",
     "transition_cases",
     "transition_pairs",
@@ -446,6 +449,94 @@ def read_analysis_events(connection: Connection, dataset_id: uuid.UUID) -> pl.Da
         "source_sequence",
         "event_id",
         "resource",
+    )
+
+
+def read_resource_events(connection: Connection, dataset_id: uuid.UUID) -> pl.DataFrame:
+    """Every event of a dataset with its resource, for the organisational analysis, unordered.
+
+    The columns of ``read_trace_events``, plus the event's ``resource`` (text or null). Read
+    the same way: ``COPY`` into memory, in the caller's REPEATABLE READ snapshot.
+    """
+    statement = (
+        "COPY (SELECT case_id, activity, lifecycle,"
+        " (extract(epoch FROM timestamp) * 1000000)::bigint, source_sequence, resource"
+        " FROM event WHERE dataset_id = %s) TO STDOUT (FORMAT csv)"
+    )
+    schema = {**TRACE_EVENT_SCHEMA, "resource": pl.String()}
+    buffer = io.BytesIO()
+    raw = connection.connection.driver_connection
+    with raw.cursor() as cursor, cursor.copy(statement, (dataset_id,)) as copy:  # type: ignore[union-attr]
+        for chunk in copy:
+            buffer.write(chunk)
+    if buffer.tell() == 0:
+        frame = pl.DataFrame(schema=schema)
+    else:
+        buffer.seek(0)
+        frame = pl.read_csv(buffer, has_header=False, new_columns=list(schema), schema=schema)
+    return frame.select(
+        "case_id",
+        "activity",
+        "lifecycle",
+        pl.col("timestamp_us").cast(pl.Datetime("us", "UTC")).alias("timestamp"),
+        "source_sequence",
+        "resource",
+    )
+
+
+def read_attribute_events(
+    connection: Connection, dataset_id: uuid.UUID, attributes: Sequence[str]
+) -> pl.DataFrame:
+    """Every event of a dataset with up to four of its attributes, for the SLA evaluation.
+
+    The columns of ``read_trace_events``, plus for the attribute at index ``i`` of
+    ``attributes``, from 0, ``value_i`` and ``recorded_i``. ``value_i`` is the text of a text,
+    and the form that PostgreSQL writes of a number or a boolean. A list or an object is
+    recorded and has no text; an attribute that the event does not have is not recorded. The
+    names reach the query as parameters. Read like ``read_trace_events``, unordered.
+    """
+    # The two columns of one attribute. A JSON null is not stored by any import.
+    columns = sql.SQL(
+        ", CASE WHEN jsonb_typeof(attributes -> %s::text) IN ('string', 'number', 'boolean')"
+        " THEN attributes ->> %s::text END,"
+        " coalesce(jsonb_typeof(attributes -> %s::text) <> 'null', false)::int"
+    )
+    parameters: list[str | uuid.UUID] = []
+    schema: dict[str, pl.DataType] = dict(TRACE_EVENT_SCHEMA)
+    for index, name in enumerate(attributes):
+        parameters.extend([name, name, name])
+        schema[f"value_{index}"] = pl.String()
+        schema[f"recorded_{index}"] = pl.Int8()
+    parameters.append(dataset_id)
+    statement = sql.SQL(
+        "COPY (SELECT case_id, activity, lifecycle,"
+        " (extract(epoch FROM timestamp) * 1000000)::bigint, source_sequence{}"
+        " FROM event WHERE dataset_id = %s) TO STDOUT (FORMAT csv)"
+    ).format(sql.SQL("").join([columns] * len(attributes)))
+    buffer = io.BytesIO()
+    raw = connection.connection.driver_connection
+    with raw.cursor() as cursor, cursor.copy(statement, parameters) as copy:  # type: ignore[union-attr]
+        for chunk in copy:
+            buffer.write(chunk)
+    if buffer.tell() == 0:
+        frame = pl.DataFrame(schema=schema)
+    else:
+        buffer.seek(0)
+        frame = pl.read_csv(buffer, has_header=False, new_columns=list(schema), schema=schema)
+    return frame.select(
+        "case_id",
+        "activity",
+        "lifecycle",
+        pl.col("timestamp_us").cast(pl.Datetime("us", "UTC")).alias("timestamp"),
+        "source_sequence",
+        *(
+            expression
+            for index in range(len(attributes))
+            for expression in (
+                pl.col(f"value_{index}"),
+                pl.col(f"recorded_{index}").cast(pl.Boolean),
+            )
+        ),
     )
 
 

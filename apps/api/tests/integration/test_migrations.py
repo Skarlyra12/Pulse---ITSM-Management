@@ -540,3 +540,76 @@ def test_the_conformance_result_migration_leaves_existing_data_alone_and_reverse
         assert _current_revision(empty_database_url) == {CONFORMANCE_REVISION}
     finally:
         engine.dispose()
+
+
+ORGANIZATION_REVISION = "c9b4e2d7a1f5"
+ORGANIZATION_TABLES = {
+    "organization_job",
+    "organization_result",
+    "organization_resource",
+    "organization_pair",
+    "organization_case",
+    "organization_handover",
+    "sla_rule",
+    "sla_result",
+    "sla_case",
+}
+ORGANIZATION_FUNCTION = (
+    "SELECT count(*) FROM pg_proc WHERE proname = 'pulse_reject_organization_update'"
+)
+ORGANIZATION_TRIGGERS = (
+    "SELECT count(*) FROM pg_trigger JOIN pg_proc ON pg_proc.oid = pg_trigger.tgfoid "
+    "WHERE pg_proc.proname = 'pulse_reject_organization_update'"
+)
+
+
+def _organization_tables(engine: Engine) -> set[str]:
+    with engine.connect() as connection:
+        return set(inspect(connection).get_table_names()) & ORGANIZATION_TABLES
+
+
+def test_the_organization_migration_leaves_existing_data_alone_and_reverses(
+    empty_database_url: str,
+) -> None:
+    config = _alembic(empty_database_url)
+    command.upgrade(config, CONFORMANCE_REVISION)
+    engine = create_engine(empty_database_url)
+
+    def stored() -> tuple[Any, ...]:
+        everything = _existing_rows_and_columns(engine)
+        for table in ORGANIZATION_TABLES:
+            everything["columns"].pop(table, None)
+        return everything, _grouping_rows(engine), _reference_models(engine)
+
+    try:
+        _insert_a_dataset_a_model_and_an_analytics_result(engine)
+        _insert_a_grouping(engine)
+        _insert_a_reference_model(engine)
+        before = stored()
+        assert [len(rows) for rows in before[0]["rows"].values()] == [1, 1, 1]
+        assert _organization_tables(engine) == set()
+
+        command.upgrade(config, ORGANIZATION_REVISION)
+
+        assert _organization_tables(engine) == ORGANIZATION_TABLES
+        assert stored() == before  # additive: nothing else changed
+        assert _count(engine, ORGANIZATION_FUNCTION) == 1
+        assert _count(engine, ORGANIZATION_TRIGGERS) == 8  # every table but the job's
+        assert _count(engine, CONFORMANCE_TRIGGERS) == 6  # the earlier triggers are as they were
+        assert _count(engine, TRIGGERS) == 8
+
+        command.downgrade(config, CONFORMANCE_REVISION)
+
+        assert _organization_tables(engine) == set()  # exactly what the revision created is gone
+        assert stored() == before
+        assert _count(engine, ORGANIZATION_FUNCTION) == 0
+        assert _count(engine, ORGANIZATION_TRIGGERS) == 0
+        assert _current_revision(empty_database_url) == {CONFORMANCE_REVISION}
+
+        command.upgrade(config, ORGANIZATION_REVISION)
+
+        assert _organization_tables(engine) == ORGANIZATION_TABLES
+        assert stored() == before
+        assert _current_revision(empty_database_url) == {ORGANIZATION_REVISION}
+    finally:
+        engine.dispose()

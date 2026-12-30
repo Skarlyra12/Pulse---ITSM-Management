@@ -1,0 +1,35 @@
+{
+  "items": [
+    {
+      "case_id": "INC-000001",
+      "steps": 5,
+      "attributed_steps": 2,
+      "other_events": 0,
+      "resources": 2,
+      "first_resources": [
+        {
+          "number": 1,
+          "label": "Service Desk L1"
+        },
+        {
+          "number": 2,
+          "label": "Network Ops"
+        }
+      ],
+      "handovers": 1,
+      "same_resource": 0,
+      "resource_not_recorded": 3,
+      "order_not_recorded": 0,
+      "returns": "none",
+      "returned_to": {
+        "count": 0,
+        "first_resources": []
+      },
+      "may_return_to": {
+        "count": 0,
+        "first_resources": []
+      }
+    }
+  ],
+  "next_cursor": null
+}

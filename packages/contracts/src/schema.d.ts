@@ -1244,6 +1244,235 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/datasets/{dataset_id}/organization": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The organisational analyses of a dataset, newest first */
+        get: operations["list_dataset_organization_results_api_v1_datasets__dataset_id__organization_get"];
+        put?: never;
+        /**
+         * Request the organisational analysis of a dataset
+         * @description Returns the job that computes the analysis, shared by identical requests. When the result is stored already, the answer is 200 with the completed job that computed it.
+         */
+        post: operations["request_organization_analysis_api_v1_datasets__dataset_id__organization_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organization-jobs/{job_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A job of either computation: its status, and its result once completed */
+        get: operations["get_organization_job_api_v1_organization_jobs__job_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organization-results/{result_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** An organisational analysis: every total, with its identity */
+        get: operations["get_organization_result_api_v1_organization_results__result_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organization-results/{result_id}/resources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The resources of an analysis, most steps first
+         * @description Recorded steps and cases of each resource: no measure of productivity, utilisation or individual performance. `number` keeps exactly that resource: one row, or none. A page also ends before the row that would take it above 1,048,576 bytes.
+         */
+        get: operations["list_organization_resources_api_v1_organization_results__result_id__resources_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organization-results/{result_id}/pairs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The pairs of resources with a common case, most handovers first */
+        get: operations["list_organization_pairs_api_v1_organization_results__result_id__pairs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organization-results/{result_id}/cases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The cases behind a number of an analysis, by case ID
+         * @description The parameters combine with *and*. `returns=without_steps` lists the cases without a completed activity. Each count of cases of the result equals the list behind it. The events of a case come from `GET /datasets/{id}/events?case_id=`.
+         */
+        get: operations["list_organization_cases_api_v1_organization_results__result_id__cases_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organization-results/{result_id}/handovers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Handovers of a case, of a pair, or that a resource gives or receives
+         * @description Exactly one of `case_id` (by place), `from` with `to` (by case ID and place), `from` (by receiver, case ID and place) or `to` (by case ID and place).
+         */
+        get: operations["list_organization_handovers_api_v1_organization_results__result_id__handovers_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sla-rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The SLA rules, newest first */
+        get: operations["list_sla_rules_api_v1_sla_rules_get"];
+        put?: never;
+        /**
+         * Import an SLA rule
+         * @description Reads a rule document and stores its rule. The same content is the same rule: it is answered with 200 and the stored rule, under the name it was first given.
+         */
+        post: operations["import_sla_rule_api_v1_sla_rules_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sla-rules/{rule_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** An SLA rule: what it says, its identity and what names it */
+        get: operations["get_sla_rule_api_v1_sla_rules__rule_id__get"];
+        put?: never;
+        post?: never;
+        /** Delete an SLA rule that nothing names */
+        delete: operations["delete_sla_rule_api_v1_sla_rules__rule_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/datasets/{dataset_id}/sla": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The SLA evaluations of a dataset, newest first */
+        get: operations["list_dataset_sla_results_api_v1_datasets__dataset_id__sla_get"];
+        put?: never;
+        /**
+         * Request the evaluation of a dataset under an SLA rule
+         * @description Returns the job that computes the evaluation, shared by identical requests. When the result is stored already, the answer is 200 with the completed job that computed it.
+         */
+        post: operations["request_sla_evaluation_api_v1_datasets__dataset_id__sla_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sla-results/{result_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** An SLA evaluation: every total, with its identity */
+        get: operations["get_sla_result_api_v1_sla_results__result_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sla-results/{result_id}/cases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The cases behind a number of an SLA evaluation, by case ID
+         * @description The parameters combine with *and*. Each count of cases of the result equals the list behind it. The events of a case come from `GET /datasets/{id}/events?case_id=`.
+         */
+        get: operations["list_sla_result_cases_api_v1_sla_results__result_id__cases_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2962,6 +3191,33 @@ export interface components {
              */
             samples: number[][];
         };
+        /**
+         * Handover
+         * @description Two neighbouring steps of a case with two resources. A record is an event's position in
+         *     the source file, as the events of a case show it.
+         */
+        Handover: {
+            /** Case Id */
+            case_id: string;
+            /**
+             * Place
+             * @description The place in the case of the first of the two steps, from 1.
+             */
+            place: number;
+            from: components["schemas"]["ResourceRef"];
+            to: components["schemas"]["ResourceRef"];
+            /** From Record */
+            from_record: number;
+            /** To Record */
+            to_record: number;
+        };
+        /** HandoverPage */
+        HandoverPage: {
+            /** Items */
+            items: components["schemas"]["Handover"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
         /** IngestionJobView */
         IngestionJobView: {
             /**
@@ -3128,6 +3384,44 @@ export interface components {
             /** @description None when no value is eligible. */
             distribution: components["schemas"]["DistributionView"] | null;
         };
+        /**
+         * Neighbouring
+         * @description The neighbouring pairs of steps, in four classes (ADR-0047).
+         */
+        Neighbouring: {
+            /**
+             * Pairs
+             * @description The sum of the four classes.
+             */
+            pairs: number;
+            handovers: components["schemas"]["NeighbouringClass"];
+            same_resource: components["schemas"]["NeighbouringClass"];
+            resource_not_recorded: components["schemas"]["NeighbouringClass"];
+            order_not_recorded: components["schemas"]["NeighbouringClass"];
+            /**
+             * At Least
+             * @description The least the handovers can be: `handovers`.
+             */
+            at_least: number;
+            /**
+             * At Most
+             * @description A bound: `handovers` plus `order_not_recorded`. An order need not reach it.
+             */
+            at_most: number;
+        };
+        /** NeighbouringClass */
+        NeighbouringClass: {
+            /**
+             * Pairs
+             * @description The neighbouring pairs of steps of this class.
+             */
+            pairs: number;
+            /**
+             * Cases
+             * @description The cases that hold at least one of them.
+             */
+            cases: number;
+        };
         /** NodeMetricView */
         NodeMetricView: {
             /** Activity */
@@ -3177,6 +3471,382 @@ export interface components {
         OptionalBlock: {
             optional: components["schemas"]["Block"];
         };
+        /** OrganizationCase */
+        OrganizationCase: {
+            /** Case Id */
+            case_id: string;
+            /** Steps */
+            steps: number;
+            /** Attributed Steps */
+            attributed_steps: number;
+            /**
+             * Other Events
+             * @description The case's events that are not steps.
+             */
+            other_events: number;
+            /**
+             * Resources
+             * @description Resources with a step in the case.
+             */
+            resources: number;
+            /**
+             * First Resources
+             * @description At most 10, by number.
+             */
+            first_resources: components["schemas"]["ResourceRef"][];
+            /** Handovers */
+            handovers: number;
+            /** Same Resource */
+            same_resource: number;
+            /** Resource Not Recorded */
+            resource_not_recorded: number;
+            /** Order Not Recorded */
+            order_not_recorded: number;
+            /**
+             * Returns
+             * @description Null for a case without a completed activity.
+             */
+            returns: ("returns" | "order_not_recorded" | "none" | "no_resource") | null;
+            returned_to: components["schemas"]["ResourceList"];
+            may_return_to: components["schemas"]["ResourceList"];
+        };
+        /** OrganizationCasePage */
+        OrganizationCasePage: {
+            /** Items */
+            items: components["schemas"]["OrganizationCase"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /**
+         * OrganizationConfig
+         * @description The rules of ADR-0047 that an analysis follows. Part of its identity.
+         */
+        OrganizationConfig: {
+            /** Missing Resource */
+            missing_resource: string;
+            /** Numbering */
+            numbering: string;
+            /** Places */
+            places: string;
+            /** Returns */
+            returns: string;
+            /** Steps */
+            steps: string;
+        };
+        /** OrganizationJob */
+        OrganizationJob: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            kind: components["schemas"]["OrganizationKind"];
+            status: components["schemas"]["OrganizationStatus"];
+            /**
+             * Dataset Id
+             * Format: uuid
+             */
+            dataset_id: string;
+            /**
+             * Rule Id
+             * @description The rule of an evaluation; null otherwise.
+             */
+            rule_id: string | null;
+            /**
+             * Outcome Id
+             * @description The result, once the job is completed: of the kind of the job.
+             */
+            outcome_id: string | null;
+            /** Config */
+            config: components["schemas"]["OrganizationConfig"] | components["schemas"]["SlaConfig"];
+            /** Algorithm */
+            algorithm: string;
+            /** Algorithm Version */
+            algorithm_version: string;
+            /** Attempts */
+            attempts: number;
+            error: components["schemas"]["OrganizationJobError"] | null;
+            timings: components["schemas"]["OrganizationJobTimings"] | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Started At */
+            started_at: string | null;
+            /** Finished At */
+            finished_at: string | null;
+        };
+        /** OrganizationJobError */
+        OrganizationJobError: {
+            /** Code */
+            code: string;
+            /**
+             * Detail
+             * @description The fixed text of the code; it holds at most a limit.
+             */
+            detail: string;
+        };
+        /**
+         * OrganizationJobTimings
+         * @description Milliseconds per stage of the attempt that completed the job. A job of each kind has the
+         *     stages of its kind.
+         */
+        OrganizationJobTimings: {
+            /** Retrieval Ms */
+            retrieval_ms?: number | null;
+            /** Analysis Ms */
+            analysis_ms?: number | null;
+            /** Rule Ms */
+            rule_ms?: number | null;
+            /** Evaluation Ms */
+            evaluation_ms?: number | null;
+            /** Verification Ms */
+            verification_ms?: number | null;
+            /** Serialization Ms */
+            serialization_ms?: number | null;
+            /** Persistence Ms */
+            persistence_ms?: number | null;
+            /** End To End Ms */
+            end_to_end_ms?: number | null;
+        };
+        /**
+         * OrganizationKind
+         * @enum {string}
+         */
+        OrganizationKind: "organization" | "sla";
+        /** OrganizationLibraryVersions */
+        OrganizationLibraryVersions: {
+            /** Pulse */
+            pulse: string;
+            /** Python */
+            python: string;
+            /** Polars */
+            polars: string;
+        };
+        /** OrganizationOtherEvents */
+        OrganizationOtherEvents: {
+            /** Lifecycle */
+            lifecycle: string;
+            /** Events */
+            events: number;
+        };
+        /**
+         * OrganizationPair
+         * @description Two resources with a common case, the handovers between them in each direction, and the
+         *     cases in which both have a step.
+         */
+        OrganizationPair: {
+            a: components["schemas"]["ResourceRef"];
+            b: components["schemas"]["ResourceRef"];
+            /** Handovers Ab */
+            handovers_ab: number;
+            /** Handovers Ba */
+            handovers_ba: number;
+            /** Cases */
+            cases: number;
+        };
+        /** OrganizationPairPage */
+        OrganizationPairPage: {
+            /** Items */
+            items: components["schemas"]["OrganizationPair"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /**
+         * OrganizationResource
+         * @description The recorded steps and cases of one resource. No measure of productivity, utilisation or
+         *     individual performance.
+         */
+        OrganizationResource: {
+            resource: components["schemas"]["ResourceRef"];
+            /** Steps */
+            steps: number;
+            /** Cases */
+            cases: number;
+            /** Handovers Out */
+            handovers_out: number;
+            /** Handovers In */
+            handovers_in: number;
+            /**
+             * Partners
+             * @description Resources with a common case.
+             */
+            partners: number;
+            /** Cases Returned To */
+            cases_returned_to: number;
+            /**
+             * Cases May Return To
+             * @description Cases whose order does not say whether they return to it.
+             */
+            cases_may_return_to: number;
+        };
+        /** OrganizationResourcePage */
+        OrganizationResourcePage: {
+            /** Items */
+            items: components["schemas"]["OrganizationResource"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /** OrganizationResult */
+        OrganizationResult: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Dataset Id
+             * Format: uuid
+             */
+            dataset_id: string;
+            /** Algorithm */
+            algorithm: string;
+            /** Algorithm Version */
+            algorithm_version: string;
+            /**
+             * Current
+             * @description The result comes from the version this code computes.
+             */
+            current: boolean;
+            /** Cases */
+            cases: number;
+            /**
+             * Cases With Steps
+             * @description Cases with a completed activity.
+             */
+            cases_with_steps: number;
+            /** Resources */
+            resources: number;
+            /**
+             * Handovers
+             * @description The handovers that every admissible order holds.
+             */
+            handovers: number;
+            /**
+             * Order Not Recorded
+             * @description Neighbouring steps of which the log does not record the order.
+             */
+            order_not_recorded: number;
+            /** Cases Returning */
+            cases_returning: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Schema Version */
+            schema_version: number;
+            config: components["schemas"]["OrganizationConfig"];
+            /** Events */
+            events: number;
+            /**
+             * Steps
+             * @description Events that are completed activities.
+             */
+            steps: number;
+            /**
+             * Attributed Steps
+             * @description Steps that name a resource.
+             */
+            attributed_steps: number;
+            /**
+             * Other Events
+             * @description The other events, by lifecycle value.
+             */
+            other_events: components["schemas"]["OrganizationOtherEvents"][];
+            /** Cases With Other Events */
+            cases_with_other_events: number;
+            /** Cases Without Steps */
+            cases_without_steps: number;
+            /**
+             * Cases Without Resource
+             * @description Cases with a completed activity and none that names a resource.
+             */
+            cases_without_resource: number;
+            /** Cases With Unattributed Step */
+            cases_with_unattributed_step: number;
+            /**
+             * Pairs
+             * @description Pairs of resources with a common case.
+             */
+            pairs: number;
+            /**
+             * Handover Pairs
+             * @description Ordered pairs with at least one handover.
+             */
+            handover_pairs: number;
+            neighbouring: components["schemas"]["Neighbouring"];
+            returns: components["schemas"]["Returns"];
+            /** Dataset Fingerprint */
+            dataset_fingerprint: string;
+            /**
+             * Checksum
+             * @description SHA-256 of the canonical result.
+             */
+            checksum: string;
+            library_versions: components["schemas"]["OrganizationLibraryVersions"];
+        };
+        /** OrganizationResultPage */
+        OrganizationResultPage: {
+            /** Items */
+            items: components["schemas"]["OrganizationResultSummary"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /** OrganizationResultSummary */
+        OrganizationResultSummary: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Dataset Id
+             * Format: uuid
+             */
+            dataset_id: string;
+            /** Algorithm */
+            algorithm: string;
+            /** Algorithm Version */
+            algorithm_version: string;
+            /**
+             * Current
+             * @description The result comes from the version this code computes.
+             */
+            current: boolean;
+            /** Cases */
+            cases: number;
+            /**
+             * Cases With Steps
+             * @description Cases with a completed activity.
+             */
+            cases_with_steps: number;
+            /** Resources */
+            resources: number;
+            /**
+             * Handovers
+             * @description The handovers that every admissible order holds.
+             */
+            handovers: number;
+            /**
+             * Order Not Recorded
+             * @description Neighbouring steps of which the log does not record the order.
+             */
+            order_not_recorded: number;
+            /** Cases Returning */
+            cases_returning: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /**
+         * OrganizationStatus
+         * @enum {string}
+         */
+        OrganizationStatus: "pending" | "running" | "completed" | "failed";
         /** OtherEvents */
         OtherEvents: {
             /** Lifecycle */
@@ -3869,6 +4539,19 @@ export interface components {
             sample_sequences: number[];
         };
         /**
+         * ResourceList
+         * @description The length of a list of resources of a case, and its first resources by number.
+         */
+        ResourceList: {
+            /** Count */
+            count: number;
+            /**
+             * First Resources
+             * @description At most 10, by number.
+             */
+            first_resources: components["schemas"]["ResourceRef"][];
+        };
+        /**
          * ResourceNames
          * @description How a recorded resource is shown: by its name or by a pseudonym (ADR-0048).
          * @enum {string}
@@ -3880,6 +4563,33 @@ export interface components {
          * @enum {string}
          */
         ResourcePolicy: "disambiguate" | "ignore";
+        /** ResourceRef */
+        ResourceRef: {
+            /**
+             * Number
+             * @description The resource's number in this result, from 1.
+             */
+            number: number;
+            /**
+             * Label
+             * @description The recorded name, or its pseudonym. Pseudonyms are not anonymity.
+             */
+            label: string;
+        };
+        /**
+         * Returns
+         * @description The cases with a completed activity, by whether they return to a resource.
+         */
+        Returns: {
+            /** Returning */
+            returning: number;
+            /** Order Not Recorded */
+            order_not_recorded: number;
+            /** None */
+            none: number;
+            /** No Resource */
+            no_resource: number;
+        };
         /** ReworkCasePage */
         ReworkCasePage: {
             node: components["schemas"]["NodeRefView"];
@@ -3936,6 +4646,451 @@ export interface components {
              * @description Of the selected cases.
              */
             order_dependent: number;
+        };
+        /** SlaBreachedBy */
+        SlaBreachedBy: {
+            /** End Recorded */
+            end_recorded: number;
+            /** End Not Recorded */
+            end_not_recorded: number;
+        };
+        /**
+         * SlaCase
+         * @description The verdict of one case and the records it rests on.
+         */
+        SlaCase: {
+            /** Case Id */
+            case_id: string;
+            /**
+             * Verdict
+             * @enum {string}
+             */
+            verdict: "met" | "breached" | "open" | "undetermined" | "not_applicable" | "no_start";
+            /** Detail */
+            detail: ("end_recorded" | "end_not_recorded" | "order" | "attribute" | "other_value" | "attribute_not_recorded") | null;
+            /**
+             * Start Record
+             * @description The record of the first step of the start.
+             */
+            start_record: number | null;
+            /** Started At */
+            started_at: string | null;
+            /**
+             * End Record
+             * @description The record of the step that decided the verdict.
+             */
+            end_record: number | null;
+            /** Ended At */
+            ended_at: string | null;
+            /** Elapsed Us */
+            elapsed_us: number | null;
+            /**
+             * Last Record
+             * @description For a breach without a recorded end: the record of the case's latest event.
+             */
+            last_record: number | null;
+            /**
+             * End At Start Instant
+             * @description A step of the end activity shares the instant of the start.
+             */
+            end_at_start_instant: boolean;
+            /** Attribute Changed */
+            attribute_changed: boolean;
+        };
+        /** SlaCasePage */
+        SlaCasePage: {
+            /** Items */
+            items: components["schemas"]["SlaCase"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /**
+         * SlaChanged
+         * @description Cases in which an attribute of the rule changes after the start.
+         */
+        SlaChanged: {
+            /** Applicable */
+            applicable: number;
+            /** Not Applicable */
+            not_applicable: number;
+        };
+        /**
+         * SlaCompliance
+         * @description Whole numbers of cases; the API sends no share. ``decided`` 0 means there is no figure.
+         */
+        SlaCompliance: {
+            /** Met */
+            met: number;
+            /**
+             * Decided
+             * @description Met plus breached.
+             */
+            decided: number;
+            /** Applicable */
+            applicable: number;
+            /**
+             * At Least
+             * @description The least the met cases can be: met.
+             */
+            at_least: number;
+            /**
+             * At Most
+             * @description The most: met, open and undetermined for an order.
+             */
+            at_most: number;
+            /**
+             * May Belong
+             * @description Cases of which the log does not record whether the rule applies: in neither end and not in `applicable`.
+             */
+            may_belong: number;
+        };
+        /**
+         * SlaConfig
+         * @description The rules of ADR-0049 that an evaluation follows. Part of its identity.
+         */
+        SlaConfig: {
+            /** Applies */
+            applies: string;
+            /** Clock */
+            clock: string;
+            /** End */
+            end: string;
+            /** Open */
+            open: string;
+            /** Orders */
+            orders: string;
+            /** Start */
+            start: string;
+            /** Steps */
+            steps: string;
+        };
+        /** SlaNotApplicable */
+        SlaNotApplicable: {
+            /** Other Value */
+            other_value: number;
+            /** Attribute Not Recorded */
+            attribute_not_recorded: number;
+        };
+        /** SlaResult */
+        SlaResult: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Dataset Id
+             * Format: uuid
+             */
+            dataset_id: string;
+            rule: components["schemas"]["SlaRuleLabel"];
+            /** Algorithm */
+            algorithm: string;
+            /** Algorithm Version */
+            algorithm_version: string;
+            /**
+             * Current
+             * @description The result comes from the version this code computes.
+             */
+            current: boolean;
+            /** Cases */
+            cases: number;
+            /**
+             * Applicable
+             * @description Cases to which the rule applies: met, breached, open and undetermined for an order.
+             */
+            applicable: number;
+            /** Met */
+            met: number;
+            /** Breached */
+            breached: number;
+            /**
+             * Breached End Not Recorded
+             * @description The breaches without a recorded end.
+             */
+            breached_end_not_recorded: number;
+            /** Open */
+            open: number;
+            /**
+             * Undetermined Order
+             * @description Cases to which the rule applies and whose verdict depends on an order.
+             */
+            undetermined_order: number;
+            /**
+             * Undetermined Attribute
+             * @description Cases of which the log does not record whether the rule applies. They are not in `applicable`.
+             */
+            undetermined_attribute: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Schema Version */
+            schema_version: number;
+            config: components["schemas"]["SlaConfig"];
+            /** Rule Checksum */
+            rule_checksum: string;
+            /** Within Seconds */
+            within_seconds: number;
+            /** Events */
+            events: number;
+            /**
+             * Steps
+             * @description Events that are completed activities.
+             */
+            steps: number;
+            /** No Start */
+            no_start: number;
+            not_applicable: components["schemas"]["SlaNotApplicable"];
+            breached_by: components["schemas"]["SlaBreachedBy"];
+            compliance: components["schemas"]["SlaCompliance"];
+            changed: components["schemas"]["SlaChanged"];
+            /** Dataset Fingerprint */
+            dataset_fingerprint: string;
+            /**
+             * Checksum
+             * @description SHA-256 of the canonical result.
+             */
+            checksum: string;
+            library_versions: components["schemas"]["OrganizationLibraryVersions"];
+        };
+        /** SlaResultPage */
+        SlaResultPage: {
+            /** Items */
+            items: components["schemas"]["SlaResultSummary"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /** SlaResultSummary */
+        SlaResultSummary: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Dataset Id
+             * Format: uuid
+             */
+            dataset_id: string;
+            rule: components["schemas"]["SlaRuleLabel"];
+            /** Algorithm */
+            algorithm: string;
+            /** Algorithm Version */
+            algorithm_version: string;
+            /**
+             * Current
+             * @description The result comes from the version this code computes.
+             */
+            current: boolean;
+            /** Cases */
+            cases: number;
+            /**
+             * Applicable
+             * @description Cases to which the rule applies: met, breached, open and undetermined for an order.
+             */
+            applicable: number;
+            /** Met */
+            met: number;
+            /** Breached */
+            breached: number;
+            /**
+             * Breached End Not Recorded
+             * @description The breaches without a recorded end.
+             */
+            breached_end_not_recorded: number;
+            /** Open */
+            open: number;
+            /**
+             * Undetermined Order
+             * @description Cases to which the rule applies and whose verdict depends on an order.
+             */
+            undetermined_order: number;
+            /**
+             * Undetermined Attribute
+             * @description Cases of which the log does not record whether the rule applies. They are not in `applicable`.
+             */
+            undetermined_attribute: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** SlaRule */
+        SlaRule: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Name
+             * @description A label, given by the first import of this content.
+             */
+            name: string;
+            /** Format Version */
+            format_version: number;
+            /**
+             * Conditions
+             * @description How many conditions the rule has.
+             */
+            conditions: number;
+            /** Within Seconds */
+            within_seconds: number;
+            /**
+             * Checksum
+             * @description SHA-256 of the canonical document.
+             */
+            checksum: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            rule: components["schemas"]["SlaRuleDocument"];
+            /**
+             * Submitted Sha256
+             * @description SHA-256 of the body of the first import, as it was sent.
+             */
+            submitted_sha256: string;
+            /**
+             * Results
+             * @description Stored evaluations that name the rule.
+             */
+            results: number;
+            /**
+             * Live Jobs
+             * @description Pending or running jobs that name the rule.
+             */
+            live_jobs: number;
+            /**
+             * Deletable
+             * @description Nothing names the rule, so it can be deleted.
+             */
+            deletable: boolean;
+        };
+        /** SlaRuleCondition */
+        SlaRuleCondition: {
+            /** Attribute */
+            attribute: string;
+            /** Values */
+            values: string[];
+        };
+        /**
+         * SlaRuleDocument
+         * @description What the canonical document says, apart from its format.
+         */
+        SlaRuleDocument: {
+            /** Applies To */
+            applies_to: components["schemas"]["SlaRuleCondition"][];
+            start: components["schemas"]["SlaRuleStep"];
+            end: components["schemas"]["SlaRuleStep"];
+        };
+        /** SlaRuleLabel */
+        SlaRuleLabel: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+        };
+        /** SlaRulePage */
+        SlaRulePage: {
+            /** Items */
+            items: components["schemas"]["SlaRuleSummary"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /**
+         * SlaRuleProblem
+         * @description Why a document is refused (ADR-0049, rules 2 to 11). No member holds a submitted value.
+         */
+        SlaRuleProblem: {
+            /**
+             * Type
+             * @description URI identifying the problem type; 'about:blank' for plain HTTP errors.
+             * @default about:blank
+             */
+            type: string;
+            /** Title */
+            title: string;
+            /** Status */
+            status: number;
+            /** Detail */
+            detail?: string | null;
+            /**
+             * Instance
+             * @description The request path.
+             */
+            instance?: string | null;
+            /**
+             * Request Id
+             * @description Correlates this response with server logs.
+             */
+            request_id?: string | null;
+            /** Errors */
+            errors?: components["schemas"]["FieldViolation"][] | null;
+            /**
+             * Rule
+             * @enum {string}
+             */
+            rule: "not_json" | "duplicate_member" | "wrong_shape" | "unsupported_format" | "invalid_name" | "too_many_conditions" | "too_many_values" | "duplicate_condition" | "invalid_limit" | "same_activity";
+            /**
+             * Limit
+             * @description The limit that was passed. Null for a rule without one.
+             */
+            limit: number | null;
+            /**
+             * Count
+             * @description For the two `too_many` rules: what was counted.
+             */
+            count: number | null;
+            /**
+             * Position
+             * @description A JSON Pointer (RFC 6901) through the format's own members and indexes. Null for a rule without one; `""` is the whole document.
+             */
+            position: string | null;
+        };
+        /** SlaRuleStep */
+        SlaRuleStep: {
+            /** Activity */
+            activity: string;
+        };
+        /** SlaRuleSummary */
+        SlaRuleSummary: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Name
+             * @description A label, given by the first import of this content.
+             */
+            name: string;
+            /** Format Version */
+            format_version: number;
+            /**
+             * Conditions
+             * @description How many conditions the rule has.
+             */
+            conditions: number;
+            /** Within Seconds */
+            within_seconds: number;
+            /**
+             * Checksum
+             * @description SHA-256 of the canonical document.
+             */
+            checksum: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
         };
         /**
          * SourceFormat
@@ -8728,6 +9883,951 @@ export interface operations {
             };
             /** @description No such resource. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Client error, as RFC 9457 problem details */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Server error, as RFC 9457 problem details */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    list_dataset_organization_results_api_v1_datasets__dataset_id__organization_get: {
+        parameters: {
+            query?: {
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                dataset_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationResultPage"];
+                };
+            };
+            /** @description No such resource. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Client error, as RFC 9457 problem details */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Server error, as RFC 9457 problem details */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    request_organization_analysis_api_v1_datasets__dataset_id__organization_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dataset_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The result is stored. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationJob"];
+                };
+            };
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationJob"];
+                };
+            };
+            /** @description No such resource. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description A dataset over the event limit (`dataset-too-large`). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Client error, as RFC 9457 problem details */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Server error, as RFC 9457 problem details */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    get_organization_job_api_v1_organization_jobs__job_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationJob"];
+                };
+            };
+            /** @description No such resource. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Client error, as RFC 9457 problem details */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Server error, as RFC 9457 problem details */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    get_organization_result_api_v1_organization_results__result_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                result_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationResult"];
+                };
+            };
+            /** @description No such resource. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Client error, as RFC 9457 problem details */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Server error, as RFC 9457 problem details */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    list_organization_resources_api_v1_organization_results__result_id__resources_get: {
+        parameters: {
+            query?: {
+                /** @description The number of a resource of this result. */
+                number?: number | null;
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                result_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationResourcePage"];
+                };
+            };
+            /** @description No such resource. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Client error, as RFC 9457 problem details */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Server error, as RFC 9457 problem details */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    list_organization_pairs_api_v1_organization_results__result_id__pairs_get: {
+        parameters: {
+            query?: {
+                cursor?: string | null;
+                limit?: number;
+                /** @description The number of a resource of this result. */
+                resource?: number | null;
+                /** @description `true` keeps the pairs with a handover. */
+                handovers?: boolean | null;
+            };
+            header?: never;
+            path: {
+                result_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationPairPage"];
+                };
+            };
+            /** @description No such resource. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description A resource number that the result does not have (`unknown-resource`). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Client error, as RFC 9457 problem details */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Server error, as RFC 9457 problem details */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    list_organization_cases_api_v1_organization_results__result_id__cases_get: {
+        parameters: {
+            query?: {
+                cursor?: string | null;
+                limit?: number;
+                /** @description Exactly this case: one row, or none. */
+                case_id?: string | null;
+                returns?: ("returns" | "order_not_recorded" | "none" | "no_resource" | "without_steps") | null;
+                /** @description The number of a resource of this result. */
+                resource?: number | null;
+                /** @description A second resource of the case. Only with `resource`. */
+                with?: number | null;
+                /** @description The number of a resource of this result. */
+                returned_to?: number | null;
+                /** @description The number of a resource of this result. */
+                may_return_to?: number | null;
+                /** @description The cases with at least one neighbouring pair of this class. */
+                pair_class?: ("handover" | "same_resource" | "resource_not_recorded" | "order_not_recorded") | null;
+                /** @description `true` keeps the cases with a step without a resource. */
+                unattributed_step?: boolean | null;
+                /** @description `true` keeps the cases with an event that is not a step. */
+                other_events?: boolean | null;
+            };
+            header?: never;
+            path: {
+                result_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationCasePage"];
+                };
+            };
+            /** @description No such resource. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description `with` without `resource` (`invalid-organization-request`), or a resource number that the result does not have (`unknown-resource`). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Client error, as RFC 9457 problem details */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Server error, as RFC 9457 problem details */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    list_organization_handovers_api_v1_organization_results__result_id__handovers_get: {
+        parameters: {
+            query?: {
+                cursor?: string | null;
+                limit?: number;
+                case_id?: string | null;
+                /** @description The resource that gives. */
+                from?: number | null;
+                /** @description The resource that receives. */
+                to?: number | null;
+            };
+            header?: never;
+            path: {
+                result_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HandoverPage"];
+                };
+            };
+            /** @description No such resource. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Not exactly one narrowing (`invalid-organization-request`), or a resource number that the result does not have (`unknown-resource`). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Client error, as RFC 9457 problem details */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Server error, as RFC 9457 problem details */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    list_sla_rules_api_v1_sla_rules_get: {
+        parameters: {
+            query?: {
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SlaRulePage"];
+                };
+            };
+            /** @description Client error, as RFC 9457 problem details */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Server error, as RFC 9457 problem details */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    import_sla_rule_api_v1_sla_rules_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The rule document (ADR-0049): `format`, `version`, `name`, `applies_to`, `start`, `end` and `within_seconds`. */
+        requestBody: {
+            content: {
+                "application/json": {
+                    [key: string]: unknown;
+                };
+            };
+        };
+        responses: {
+            /** @description Already stored. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SlaRule"];
+                };
+            };
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SlaRule"];
+                };
+            };
+            /** @description A body over the byte limit (`body-too-large`), refused unread. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description A document that is refused (`sla-rule-not-valid`). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["SlaRuleProblem"];
+                };
+            };
+            /** @description Client error, as RFC 9457 problem details */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Server error, as RFC 9457 problem details */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    get_sla_rule_api_v1_sla_rules__rule_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rule_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SlaRule"];
+                };
+            };
+            /** @description No such resource. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Client error, as RFC 9457 problem details */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Server error, as RFC 9457 problem details */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    delete_sla_rule_api_v1_sla_rules__rule_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rule_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such resource. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description A result or a live job names the rule (`sla-rule-in-use`), with the counts `results` and `live_jobs`. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Client error, as RFC 9457 problem details */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Server error, as RFC 9457 problem details */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    list_dataset_sla_results_api_v1_datasets__dataset_id__sla_get: {
+        parameters: {
+            query?: {
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                dataset_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SlaResultPage"];
+                };
+            };
+            /** @description No such resource. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Client error, as RFC 9457 problem details */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Server error, as RFC 9457 problem details */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    request_sla_evaluation_api_v1_datasets__dataset_id__sla_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dataset_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * Rule Id
+                     * Format: uuid
+                     * @description The SLA rule to evaluate the dataset under.
+                     */
+                    rule_id: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The result is stored. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationJob"];
+                };
+            };
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationJob"];
+                };
+            };
+            /** @description No such resource. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description A body that is not the request (`invalid-sla-request`), or a dataset over the event limit (`dataset-too-large`). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Client error, as RFC 9457 problem details */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Server error, as RFC 9457 problem details */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    get_sla_result_api_v1_sla_results__result_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                result_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SlaResult"];
+                };
+            };
+            /** @description No such resource. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Client error, as RFC 9457 problem details */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Server error, as RFC 9457 problem details */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    list_sla_result_cases_api_v1_sla_results__result_id__cases_get: {
+        parameters: {
+            query?: {
+                cursor?: string | null;
+                limit?: number;
+                /** @description Exactly this case: one row, or none. */
+                case_id?: string | null;
+                verdict?: ("met" | "breached" | "open" | "undetermined" | "not_applicable" | "no_start") | null;
+                detail?: ("end_recorded" | "end_not_recorded" | "order" | "attribute" | "other_value" | "attribute_not_recorded") | null;
+                /** @description `yes`: met, breached, open or undetermined for an order. `no`: not applicable. `not_recorded`: undetermined for the attribute. */
+                applies?: ("yes" | "no" | "not_recorded") | null;
+                attribute_changed?: boolean | null;
+            };
+            header?: never;
+            path: {
+                result_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SlaCasePage"];
+                };
+            };
+            /** @description No such resource. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Parameters that cannot be combined (`invalid-sla-request`). */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

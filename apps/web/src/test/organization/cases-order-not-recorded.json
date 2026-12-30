@@ -1,0 +1,166 @@
+{
+  "items": [
+    {
+      "case_id": "C1",
+      "steps": 3,
+      "attributed_steps": 3,
+      "other_events": 0,
+      "resources": 2,
+      "first_resources": [
+        {
+          "number": 1,
+          "label": "Team Amber"
+        },
+        {
+          "number": 2,
+          "label": "Team Birch"
+        }
+      ],
+      "handovers": 2,
+      "same_resource": 0,
+      "resource_not_recorded": 0,
+      "order_not_recorded": 0,
+      "returns": "returns",
+      "returned_to": {
+        "count": 1,
+        "first_resources": [
+          {
+            "number": 1,
+            "label": "Team Amber"
+          }
+        ]
+      },
+      "may_return_to": {
+        "count": 0,
+        "first_resources": []
+      }
+    },
+    {
+      "case_id": "C2",
+      "steps": 4,
+      "attributed_steps": 4,
+      "other_events": 0,
+      "resources": 3,
+      "first_resources": [
+        {
+          "number": 1,
+          "label": "Team Amber"
+        },
+        {
+          "number": 2,
+          "label": "Team Birch"
+        },
+        {
+          "number": 3,
+          "label": "Team Cedar"
+        }
+      ],
+      "handovers": 3,
+      "same_resource": 0,
+      "resource_not_recorded": 0,
+      "order_not_recorded": 0,
+      "returns": "returns",
+      "returned_to": {
+        "count": 1,
+        "first_resources": [
+          {
+            "number": 1,
+            "label": "Team Amber"
+          }
+        ]
+      },
+      "may_return_to": {
+        "count": 0,
+        "first_resources": []
+      }
+    },
+    {
+      "case_id": "C3",
+      "steps": 4,
+      "attributed_steps": 4,
+      "other_events": 0,
+      "resources": 2,
+      "first_resources": [
+        {
+          "number": 1,
+          "label": "Team Amber"
+        },
+        {
+          "number": 2,
+          "label": "Team Birch"
+        }
+      ],
+      "handovers": 3,
+      "same_resource": 0,
+      "resource_not_recorded": 0,
+      "order_not_recorded": 0,
+      "returns": "returns",
+      "returned_to": {
+        "count": 2,
+        "first_resources": [
+          {
+            "number": 1,
+            "label": "Team Amber"
+          },
+          {
+            "number": 2,
+            "label": "Team Birch"
+          }
+        ]
+      },
+      "may_return_to": {
+        "count": 0,
+        "first_resources": []
+      }
+    },
+    {
+      "case_id": "C4",
+      "steps": 6,
+      "attributed_steps": 6,
+      "other_events": 0,
+      "resources": 4,
+      "first_resources": [
+        {
+          "number": 1,
+          "label": "Team Amber"
+        },
+        {
+          "number": 2,
+          "label": "Team Birch"
+        },
+        {
+          "number": 3,
+          "label": "Team Cedar"
+        },
+        {
+          "number": 4,
+          "label": "Team Dune"
+        }
+      ],
+      "handovers": 2,
+      "same_resource": 0,
+      "resource_not_recorded": 0,
+      "order_not_recorded": 3,
+      "returns": "returns",
+      "returned_to": {
+        "count": 1,
+        "first_resources": [
+          {
+            "number": 1,
+            "label": "Team Amber"
+          }
+        ]
+      },
+      "may_return_to": {
+        "count": 1,
+        "first_resources": [
+          {
+            "number": 3,
+            "label": "Team Cedar"
+          }
+        ]
+      }
+    }
+  ],
+  "next_cursor": null
+}

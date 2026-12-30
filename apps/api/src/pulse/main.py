@@ -24,6 +24,7 @@ from pulse.modules.discovery.api import router as discovery_router
 from pulse.modules.event_logs.api import router as datasets_router
 from pulse.modules.ingestion.api import router as ingestion_router
 from pulse.modules.ingestion.service import PREVIEW_MAX_BYTES
+from pulse.modules.organization.api import router as organization_router
 from pulse.modules.variants.api import router as variants_router
 from pulse.observability import RequestContextMiddleware, configure_logging
 from pulse.write_guard import WriteGuardMiddleware
@@ -41,6 +42,8 @@ def body_limit(settings: Settings, method: str, path: str) -> int:
         return PREVIEW_MAX_BYTES + MULTIPART_OVERHEAD
     if path == "/api/v1/reference-models":
         return settings.reference_model_max_bytes  # rule 1 of ADR-0044
+    if path == "/api/v1/sla-rules":
+        return settings.sla_rule_max_bytes  # rule 1 of ADR-0049
     return DEFAULT_BODY_LIMIT
 
 
@@ -122,5 +125,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(analytics_router)
     app.include_router(variants_router)
     app.include_router(conformance_router)
+    app.include_router(organization_router)
     document_problem_responses(app)
     return app

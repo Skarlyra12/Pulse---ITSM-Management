@@ -1,0 +1,62 @@
+{
+  "id": "00000000-0000-4000-8000-000000000002",
+  "dataset_id": "00000000-0000-4000-8000-000000000001",
+  "rule": {
+    "id": "ef5f24da-85b7-5e6c-815a-7ad5e5a96b90",
+    "name": "Resolved within 1 hour"
+  },
+  "algorithm": "sla",
+  "algorithm_version": "1.0.0",
+  "current": true,
+  "cases": 6,
+  "applicable": 6,
+  "met": 2,
+  "breached": 0,
+  "breached_end_not_recorded": 0,
+  "open": 0,
+  "undetermined_order": 4,
+  "undetermined_attribute": 0,
+  "created_at": "2026-01-01T00:00:00Z",
+  "schema_version": 1,
+  "config": {
+    "applies": "attributes_of_the_start",
+    "clock": "wall_clock_utc",
+    "end": "first_after_start",
+    "open": "events_of_the_case",
+    "orders": "all_admissible_orders",
+    "start": "first",
+    "steps": "completed_activities"
+  },
+  "rule_checksum": "f9a462247b0d98e2f178bcd426ce9bba843ba74410be6fd031c57c83edba21bb",
+  "within_seconds": 3600,
+  "events": 16,
+  "steps": 16,
+  "no_start": 0,
+  "not_applicable": {
+    "other_value": 0,
+    "attribute_not_recorded": 0
+  },
+  "breached_by": {
+    "end_recorded": 0,
+    "end_not_recorded": 0
+  },
+  "compliance": {
+    "met": 2,
+    "decided": 2,
+    "applicable": 6,
+    "at_least": 2,
+    "at_most": 6,
+    "may_belong": 0
+  },
+  "changed": {
+    "applicable": 0,
+    "not_applicable": 0
+  },
+  "dataset_fingerprint": "0000000000000000000000000000000000000000000000000000000000000000",
+  "checksum": "9fd6d28580bcbda9a748acf426a91284916cb203e744cd5101f67882fce20d7e",
+  "library_versions": {
+    "pulse": "0.0.0",
+    "python": "3.12.0",
+    "polars": "1.0.0"
+  }
+}

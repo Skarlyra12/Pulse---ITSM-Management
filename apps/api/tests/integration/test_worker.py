@@ -13,6 +13,8 @@ from pulse.modules.discovery.jobs import RECONCILE_TASK_NAME as DISCOVERY_RECONC
 from pulse.modules.discovery.jobs import TASK_NAME as DISCOVERY_TASK_NAME
 from pulse.modules.ingestion.queue import TASK_NAME
 from pulse.modules.ingestion.tasks import RECONCILE_TASK_NAME
+from pulse.modules.organization.jobs import RECONCILE_TASK_NAME as ORGANIZATION_RECONCILE_TASK_NAME
+from pulse.modules.organization.jobs import TASK_NAME as ORGANIZATION_TASK_NAME
 from pulse.modules.variants.jobs import RECONCILE_TASK_NAME as VARIANTS_RECONCILE_TASK_NAME
 from pulse.modules.variants.jobs import TASK_NAME as VARIANTS_TASK_NAME
 
@@ -45,6 +47,7 @@ def test_the_worker_registers_every_task_and_schedules_reconciliation() -> None:
         ANALYTICS_TASK_NAME, ANALYTICS_RECONCILE_TASK_NAME,
         VARIANTS_TASK_NAME, VARIANTS_RECONCILE_TASK_NAME,
         CONFORMANCE_TASK_NAME, CONFORMANCE_RECONCILE_TASK_NAME,
+        ORGANIZATION_TASK_NAME, ORGANIZATION_RECONCILE_TASK_NAME,
     } <= set(celery_app.tasks)  # fmt: skip
     interval = settings.reconcile_interval_seconds
     schedule = {
@@ -57,4 +60,5 @@ def test_the_worker_registers_every_task_and_schedules_reconciliation() -> None:
         ANALYTICS_RECONCILE_TASK_NAME: (interval, {"expires": interval}),
         VARIANTS_RECONCILE_TASK_NAME: (interval, {"expires": interval}),
         CONFORMANCE_RECONCILE_TASK_NAME: (interval, {"expires": interval}),
+        ORGANIZATION_RECONCILE_TASK_NAME: (interval, {"expires": interval}),
     }

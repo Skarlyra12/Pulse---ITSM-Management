@@ -91,6 +91,7 @@ def test_the_model_registry_finds_every_module_table() -> None:
         "pulse.modules.discovery.models",
         "pulse.modules.event_logs.models",
         "pulse.modules.ingestion.models",
+        "pulse.modules.organization.models",
         "pulse.modules.variants.models",
     }
     assert {
@@ -101,6 +102,8 @@ def test_the_model_registry_finds_every_module_table() -> None:
         "variant_job", "variant_grouping", "variant_activity", "variant", "variant_case",
         "reference_model", "conformance_job", "conformance_result", "conformance_activity",
         "conformance_form", "conformance_case", "conformance_deviation",
+        "organization_job", "organization_result", "organization_resource", "organization_pair",
+        "organization_case", "organization_handover", "sla_rule", "sla_result", "sla_case",
     } <= set(Base.metadata.tables)  # fmt: skip
 
 

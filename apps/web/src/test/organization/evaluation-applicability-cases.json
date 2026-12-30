@@ -1,0 +1,96 @@
+{
+  "items": [
+    {
+      "case_id": "A1",
+      "verdict": "undetermined",
+      "detail": "attribute",
+      "start_record": 1,
+      "started_at": "2026-04-06T09:00:00Z",
+      "end_record": null,
+      "ended_at": null,
+      "elapsed_us": null,
+      "last_record": null,
+      "end_at_start_instant": false,
+      "attribute_changed": false
+    },
+    {
+      "case_id": "A2",
+      "verdict": "undetermined",
+      "detail": "attribute",
+      "start_record": 4,
+      "started_at": "2026-04-06T10:00:00Z",
+      "end_record": null,
+      "ended_at": null,
+      "elapsed_us": null,
+      "last_record": null,
+      "end_at_start_instant": false,
+      "attribute_changed": false
+    },
+    {
+      "case_id": "A3",
+      "verdict": "not_applicable",
+      "detail": "other_value",
+      "start_record": 7,
+      "started_at": "2026-04-06T11:00:00Z",
+      "end_record": null,
+      "ended_at": null,
+      "elapsed_us": null,
+      "last_record": null,
+      "end_at_start_instant": false,
+      "attribute_changed": false
+    },
+    {
+      "case_id": "A4",
+      "verdict": "met",
+      "detail": null,
+      "start_record": 10,
+      "started_at": "2026-04-06T12:00:00Z",
+      "end_record": 12,
+      "ended_at": "2026-04-06T12:10:00Z",
+      "elapsed_us": 600000000,
+      "last_record": null,
+      "end_at_start_instant": false,
+      "attribute_changed": false
+    },
+    {
+      "case_id": "A5",
+      "verdict": "not_applicable",
+      "detail": "attribute_not_recorded",
+      "start_record": 13,
+      "started_at": "2026-04-06T13:00:00Z",
+      "end_record": null,
+      "ended_at": null,
+      "elapsed_us": null,
+      "last_record": null,
+      "end_at_start_instant": false,
+      "attribute_changed": false
+    },
+    {
+      "case_id": "A6",
+      "verdict": "not_applicable",
+      "detail": "other_value",
+      "start_record": 15,
+      "started_at": "2026-04-06T14:00:00Z",
+      "end_record": null,
+      "ended_at": null,
+      "elapsed_us": null,
+      "last_record": null,
+      "end_at_start_instant": true,
+      "attribute_changed": false
+    },
+    {
+      "case_id": "A7",
+      "verdict": "no_start",
+      "detail": null,
+      "start_record": null,
+      "started_at": null,
+      "end_record": null,
+      "ended_at": null,
+      "elapsed_us": null,
+      "last_record": null,
+      "end_at_start_instant": false,
+      "attribute_changed": false
+    }
+  ],
+  "next_cursor": null
+}

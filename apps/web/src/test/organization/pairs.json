@@ -1,0 +1,135 @@
+{
+  "items": [
+    {
+      "a": {
+        "number": 1,
+        "label": "Service Desk L1"
+      },
+      "b": {
+        "number": 4,
+        "label": "Workplace Support"
+      },
+      "handovers_ab": 34,
+      "handovers_ba": 0,
+      "cases": 34
+    },
+    {
+      "a": {
+        "number": 1,
+        "label": "Service Desk L1"
+      },
+      "b": {
+        "number": 3,
+        "label": "Identity & Access"
+      },
+      "handovers_ab": 22,
+      "handovers_ba": 0,
+      "cases": 26
+    },
+    {
+      "a": {
+        "number": 1,
+        "label": "Service Desk L1"
+      },
+      "b": {
+        "number": 5,
+        "label": "Database Team"
+      },
+      "handovers_ab": 22,
+      "handovers_ba": 0,
+      "cases": 25
+    },
+    {
+      "a": {
+        "number": 1,
+        "label": "Service Desk L1"
+      },
+      "b": {
+        "number": 2,
+        "label": "Network Ops"
+      },
+      "handovers_ab": 22,
+      "handovers_ba": 0,
+      "cases": 24
+    },
+    {
+      "a": {
+        "number": 3,
+        "label": "Identity & Access"
+      },
+      "b": {
+        "number": 4,
+        "label": "Workplace Support"
+      },
+      "handovers_ab": 0,
+      "handovers_ba": 3,
+      "cases": 3
+    },
+    {
+      "a": {
+        "number": 2,
+        "label": "Network Ops"
+      },
+      "b": {
+        "number": 4,
+        "label": "Workplace Support"
+      },
+      "handovers_ab": 1,
+      "handovers_ba": 1,
+      "cases": 2
+    },
+    {
+      "a": {
+        "number": 4,
+        "label": "Workplace Support"
+      },
+      "b": {
+        "number": 5,
+        "label": "Database Team"
+      },
+      "handovers_ab": 2,
+      "handovers_ba": 0,
+      "cases": 2
+    },
+    {
+      "a": {
+        "number": 2,
+        "label": "Network Ops"
+      },
+      "b": {
+        "number": 3,
+        "label": "Identity & Access"
+      },
+      "handovers_ab": 0,
+      "handovers_ba": 1,
+      "cases": 1
+    },
+    {
+      "a": {
+        "number": 2,
+        "label": "Network Ops"
+      },
+      "b": {
+        "number": 5,
+        "label": "Database Team"
+      },
+      "handovers_ab": 1,
+      "handovers_ba": 0,
+      "cases": 1
+    },
+    {
+      "a": {
+        "number": 3,
+        "label": "Identity & Access"
+      },
+      "b": {
+        "number": 5,
+        "label": "Database Team"
+      },
+      "handovers_ab": 0,
+      "handovers_ba": 1,
+      "cases": 1
+    }
+  ],
+  "next_cursor": null
+}

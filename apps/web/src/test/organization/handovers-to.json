@@ -1,0 +1,75 @@
+{
+  "items": [
+    {
+      "case_id": "INC-000003",
+      "place": 3,
+      "from": {
+        "number": 1,
+        "label": "Service Desk L1"
+      },
+      "to": {
+        "number": 4,
+        "label": "Workplace Support"
+      },
+      "from_record": 14,
+      "to_record": 15
+    },
+    {
+      "case_id": "INC-000007",
+      "place": 3,
+      "from": {
+        "number": 1,
+        "label": "Service Desk L1"
+      },
+      "to": {
+        "number": 4,
+        "label": "Workplace Support"
+      },
+      "from_record": 34,
+      "to_record": 35
+    },
+    {
+      "case_id": "INC-000008",
+      "place": 3,
+      "from": {
+        "number": 1,
+        "label": "Service Desk L1"
+      },
+      "to": {
+        "number": 4,
+        "label": "Workplace Support"
+      },
+      "from_record": 39,
+      "to_record": 40
+    },
+    {
+      "case_id": "INC-000012",
+      "place": 3,
+      "from": {
+        "number": 1,
+        "label": "Service Desk L1"
+      },
+      "to": {
+        "number": 4,
+        "label": "Workplace Support"
+      },
+      "from_record": 62,
+      "to_record": 63
+    },
+    {
+      "case_id": "INC-000018",
+      "place": 3,
+      "from": {
+        "number": 1,
+        "label": "Service Desk L1"
+      },
+      "to": {
+        "number": 4,
+        "label": "Workplace Support"
+      },
+      "from_record": 100,
+      "to_record": 101
+    }
+  ],
+  "next_cursor": "cursor"
+}

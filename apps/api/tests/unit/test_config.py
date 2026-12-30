@@ -234,6 +234,72 @@ def test_conformance_settings_are_read_from_prefixed_environment_variables(
     assert settings.conformance_alignment_size_per_result == 44
 
 
+def test_organization_settings_have_the_documented_defaults(
+    make_settings: SettingsFactory,
+) -> None:
+    settings = make_settings()
+
+    assert settings.organization_max_events == 1_000_000
+    assert settings.organization_max_resources == 5_000
+    assert settings.organization_max_pairs == 100_000
+    assert settings.organization_lease_seconds == 600
+    assert settings.organization_max_attempts == 3
+    assert settings.sla_rule_max_bytes == 16_384
+
+
+@pytest.mark.parametrize(
+    ("name", "value"),
+    [
+        ("organization_max_events", 0),
+        ("organization_max_resources", 0),
+        ("organization_max_resources", 50_001),
+        ("organization_max_pairs", 0),
+        ("organization_max_pairs", 1_000_001),
+        ("organization_lease_seconds", 4),
+        ("organization_max_attempts", 0),
+        ("organization_max_attempts", 11),
+        ("sla_rule_max_bytes", 0),
+        ("sla_rule_max_bytes", 262_145),
+    ],
+)
+def test_organization_settings_are_bounded(
+    make_settings: SettingsFactory, name: str, value: int
+) -> None:
+    with pytest.raises(ValidationError, match=name):
+        make_settings(**{name: value})
+
+
+def test_the_largest_organization_limits_are_accepted(make_settings: SettingsFactory) -> None:
+    settings = make_settings(
+        organization_max_resources=50_000,
+        organization_max_pairs=1_000_000,
+        sla_rule_max_bytes=262_144,
+    )
+
+    assert settings.organization_max_resources == 50_000
+    assert settings.organization_max_pairs == 1_000_000
+    assert settings.sla_rule_max_bytes == 262_144
+
+
+def test_organization_settings_are_read_from_prefixed_environment_variables(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("PULSE_ORGANIZATION_MAX_EVENTS", "12345")
+    monkeypatch.setenv("PULSE_ORGANIZATION_MAX_RESOURCES", "11")
+    monkeypatch.setenv("PULSE_ORGANIZATION_MAX_PAIRS", "22")
+    monkeypatch.setenv("PULSE_ORGANIZATION_LEASE_SECONDS", "30")
+    monkeypatch.setenv("PULSE_ORGANIZATION_MAX_ATTEMPTS", "2")
+    monkeypatch.setenv("PULSE_SLA_RULE_MAX_BYTES", "1024")
+
+    settings = load_settings()
+
+    assert (settings.organization_max_events, settings.organization_lease_seconds) == (12345, 30)
+    assert settings.organization_max_resources == 11
+    assert settings.organization_max_pairs == 22
+    assert settings.organization_max_attempts == 2
+    assert settings.sla_rule_max_bytes == 1024
+
+
 def test_resources_are_recorded_and_there_is_no_key_by_default(
     make_settings: SettingsFactory,
 ) -> None:
