@@ -749,7 +749,7 @@ def test_unknown_things_are_not_found(env: Env) -> None:
 def test_parameters_that_cannot_be_read_are_refused(env: Env, tiny: uuid.UUID) -> None:
     of = analysed(env, tiny)["id"]
     refused: tuple[tuple[str, dict[str, Any], str], ...] = (
-        (PAIRS,{"resource": 99}, "unknown-resource"),
+        (PAIRS, {"resource": 99}, "unknown-resource"),
         (CASES, {"resource": 99}, "unknown-resource"),
         (CASES, {"resource": 1, "with": 99}, "unknown-resource"),
         (CASES, {"returned_to": 99}, "unknown-resource"),
@@ -790,7 +790,7 @@ def test_a_read_that_takes_too_long_is_stopped(
     with environment(impatient, sync_engine) as env:
         of = analysed(env, tiny)["id"]
         reads: tuple[tuple[str, str, dict[str, Any]], ...] = (
-            (ANALYSES,ANALYSES.format(dataset_id=tiny), {}),
+            (ANALYSES, ANALYSES.format(dataset_id=tiny), {}),
             (RESULT, RESULT.format(result_id=of), {}),
             (RESOURCES, RESOURCES.format(result_id=of), {}),
             (PAIRS, PAIRS.format(result_id=of), {}),
