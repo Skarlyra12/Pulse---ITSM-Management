@@ -4,17 +4,22 @@
  * for a number of a log: those rest on unchanged recorded answers, in the other test files.
  */
 import { act, cleanup, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import DatasetPage from "@/app/datasets/[id]/page";
 import { RequestSla } from "@/app/datasets/[id]/RequestSla";
+import AnalysisCasesPage from "@/app/organization/[id]/cases/page";
 import HandoversPage from "@/app/organization/[id]/handovers/page";
 import AnalysisPage from "@/app/organization/[id]/page";
 import RulesPage from "@/app/sla-rules/page";
+import EvaluationPage from "@/app/sla/[id]/page";
 import {
   apiGet,
   getPresentation,
   type Handover,
+  type OrganizationCasePage,
+  type OrganizationJob,
   type OrganizationResult,
   type OrganizationResultPage,
   type SlaResult,
@@ -36,6 +41,10 @@ import {
 } from "@/lib/organization";
 import analyses from "@/test/organization/analyses-of-dataset.json";
 import analysis from "@/test/organization/analysis.json";
+import failedAnalysis from "@/test/organization/analysis-job-failed.json";
+import pendingAnalysis from "@/test/organization/analysis-job-pending.json";
+import cases from "@/test/organization/cases.json";
+import pendingEvaluation from "@/test/organization/evaluation-job-pending.json";
 import evaluation from "@/test/organization/evaluation.json";
 import evaluations from "@/test/organization/evaluations-of-dataset.json";
 import handovers from "@/test/organization/handovers-between.json";
@@ -46,12 +55,18 @@ import inUse from "@/test/organization/sla-rule-with-a-result.json";
 import rule from "@/test/organization/sla-rule.json";
 import rules from "@/test/organization/sla-rules.json";
 
+import { ImportRule } from "./ImportRule";
+import { OrganizationProgress } from "./OrganizationProgress";
+import { OrganizationSection } from "./OrganizationSection";
+import { SlaSection } from "./SlaSection";
+
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }), notFound: vi.fn() }));
 vi.mock("@/lib/api", () => ({ apiGet: vi.fn(), getPresentation: vi.fn() }));
 vi.mock("@/lib/client", async (original) => ({ ...(await original<object>()), callApi: vi.fn() }));
 
 afterEach(() => {
   cleanup();
+  vi.unstubAllGlobals();
   vi.resetAllMocks();
 });
 
@@ -223,8 +238,106 @@ describe("states of a rule that no recorded answer shows", () => {
   });
 });
 
+describe("states of a job, an evaluation and an import that no recorded answer shows", () => {
+  it.each([
+    ["an analysis", pendingAnalysis, "Analysing"],
+    ["an evaluation", pendingEvaluation, "Evaluating"],
+  ])("a job that is running (%s)", (_, pending, said) => {
+    // State: a job that a worker holds. No recorded answer shows it.
+    render(<OrganizationProgress initial={unrecorded(pending as OrganizationJob, { status: "running" })} />);
+    expect(screen.getByText(said)).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Open the result" })).toBeNull();
+  });
+
+  it("a job that failed on too many pairs of resources", () => {
+    // State: the second limit of an analysis. No recorded answer shows it.
+    const job = unrecorded(failedAnalysis as OrganizationJob, {
+      error: { code: "too_many_resource_pairs", detail: "the log has more pairs of resources than the limit of 1" },
+    });
+    render(<OrganizationProgress initial={job} />);
+    expect(screen.getByRole("alert").textContent).toContain("the log has more pairs of resources than the limit of 1");
+    expect(screen.getByRole("alert").textContent).toContain("Code too_many_resource_pairs");
+  });
+
+  it("an evaluation of an earlier version of the code", async () => {
+    // State: the stored evaluation is not of the current version. No recorded answer shows it.
+    const result = unrecorded(recordedResult, { current: false });
+    vi.mocked(apiGet).mockImplementation((async (path: string) => {
+      if (path.startsWith("/api/v1/datasets/")) return ok({ name: "Incidents", version: 1 });
+      return ok(path.startsWith("/api/v1/sla-rules/") ? rule : result);
+    }) as typeof apiGet);
+    await show(EvaluationPage({ params: Promise.resolve({ id: result.id }) }));
+    expect(document.body.textContent).toContain("from an earlier version of this code");
+  });
+
+  it("the demo refuses the import of a rule", async () => {
+    // State: the read-only demo answers an import. No recorded answer shows it.
+    type Refusal = Parameters<typeof refusalSentence>[0];
+    const refusal = unrecorded<Refusal>(notValid, { type: "urn:pulse:problem:demo-read-only" });
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false, json: async () => refusal }));
+    render(<ImportRule />);
+    await userEvent.click(screen.getByRole("button", { name: "Import rule" }));
+    expect(screen.getByRole("alert").textContent).toBe("This demo shows prepared results only");
+  });
+});
+
+describe("lists of more than one page, which no recorded answer shows", () => {
+  const all = (rules as SlaRulePage).items;
+  // The rows of the recorded list, unchanged, in two pages.
+  const first = unrecorded(rules as SlaRulePage, { items: all.slice(0, 1), next_cursor: "next" });
+  const second = unrecorded(rules as SlaRulePage, { items: all.slice(1) });
+
+  it("the newest 100 of a dataset are listed", () => {
+    // State: more than 100 analyses and evaluations of one dataset.
+    render(
+      <>
+        <OrganizationSection results={unrecorded(analyses as OrganizationResultPage, { next_cursor: "next" })}>
+          {null}
+        </OrganizationSection>
+        <SlaSection results={unrecorded(evaluations as SlaResultPage, { next_cursor: "next" })}>{null}</SlaSection>
+      </>,
+    );
+    expect(screen.getAllByText("The newest 100 are listed")).toHaveLength(2);
+  });
+
+  it("loads more rules beside the request of an evaluation", async () => {
+    // State: more rules than one page holds.
+    vi.mocked(callApi).mockResolvedValue(second);
+    render(<RequestSla datasetId="d" rules={first} />);
+    expect(screen.getAllByRole("option")).toHaveLength(1);
+    await userEvent.click(screen.getByRole("button", { name: "Load more rules" }));
+    expect(screen.getAllByRole("option")).toHaveLength(all.length);
+    expect(screen.queryByRole("button", { name: "Load more rules" })).toBeNull();
+    expect(vi.mocked(callApi).mock.calls[0]![0]).toContain("cursor=next");
+  });
+
+  it("appends the second page of a list", async () => {
+    // State: a list with a second page.
+    vi.mocked(callApi).mockResolvedValueOnce(first).mockResolvedValueOnce(second);
+    render(<RulesPage />);
+    await act(async () => {});
+    expect(screen.getAllByRole("row")).toHaveLength(2);
+    await userEvent.click(screen.getByRole("button", { name: "Load 50 more" }));
+    expect(screen.getAllByRole("row")).toHaveLength(all.length + 1);
+    expect(screen.getByText(`${all.length} shown · end of list`)).toBeTruthy();
+    expect(vi.mocked(callApi).mock.calls[1]![0]).toContain("cursor=next");
+  });
+});
+
 describe("empty lists, which no recorded answer shows", () => {
   const noRules = unrecorded(rules as SlaRulePage, { items: [], next_cursor: null });
+
+  it("a narrowing of the cases without a case", async () => {
+    // State: an empty page of cases.
+    answer(recordedAnalysis, unrecorded(cases as OrganizationCasePage, { items: [], next_cursor: null }));
+    await show(
+      AnalysisCasesPage({
+        params: Promise.resolve({ id: recordedAnalysis.id }),
+        searchParams: Promise.resolve({ returns: "returns" }),
+      }),
+    );
+    expect(screen.getByText("No cases")).toBeTruthy();
+  });
 
   it("no SLA rule", async () => {
     // State: no rule is imported.

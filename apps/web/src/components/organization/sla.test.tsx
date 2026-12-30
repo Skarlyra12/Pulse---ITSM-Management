@@ -213,6 +213,13 @@ describe("requesting an analysis or an evaluation", () => {
     expect(screen.getByRole("alert").textContent).toContain(said);
   });
 
+  it("says the demo refusal beside the button of an evaluation", async () => {
+    vi.mocked(callApi).mockRejectedValue(demo);
+    render(<RequestSla datasetId="d" rules={rules} />);
+    await press("Evaluate this rule");
+    expect(screen.getByRole("alert").textContent).toBe(DEMO);
+  });
+
   it("sends the chosen rule and opens its job or result", async () => {
     vi.mocked(callApi).mockResolvedValueOnce(pendingEvaluation).mockResolvedValueOnce(completedEvaluation);
     render(<RequestSla datasetId="d" rules={rules} />);
@@ -260,6 +267,16 @@ describe("a job", () => {
     render(<OrganizationProgress initial={job(failedEvaluation)} />);
     expect(screen.getByRole("alert").textContent).toContain("The rule of this evaluation no longer exists");
     expect(screen.queryByRole("link", { name: "The rule of this evaluation" })).toBeNull();
+  });
+
+  it("says that contact with the API is lost while it asks again", async () => {
+    vi.useFakeTimers();
+    vi.mocked(callApi).mockRejectedValue(new ApiProblem(503, "Unavailable", undefined, "about:blank", "r"));
+    render(<OrganizationProgress initial={job(pendingAnalysis)} />);
+    expect(screen.queryByText("Lost contact with the API; retrying")).toBeNull();
+    await act(() => vi.advanceTimersByTimeAsync(1000));
+    expect(screen.getByText("Lost contact with the API; retrying")).toBeTruthy();
+    expect(screen.getByText("Waiting for a worker")).toBeTruthy();
   });
 
   it("says that the job went with its dataset", async () => {
