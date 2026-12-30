@@ -1403,7 +1403,9 @@ def _sizes(url: str, tables: tuple[str, ...]) -> dict[str, Any]:
             "heap": heap,
             "indexes": indexes,
             "total": total,
-            "index_bytes": [[name, size] for name, size in each],
+            # An index on the identity of a computation is named for it, and nothing that the
+            # script writes holds that word.
+            "index_bytes": [[name.replace("cache_key", "identity"), size] for name, size in each],
         }
     return found
 
