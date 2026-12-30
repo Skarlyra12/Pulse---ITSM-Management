@@ -118,13 +118,6 @@ describe("the sections Resources and handovers and Service levels", () => {
     ).toBeTruthy();
   });
 
-  it("says that nothing is stored only when the list loaded empty, and asks for a rule first", async () => {
-    await renderPage(ok(groupings));
-    expect(region("Resources and handovers").getByText("No analysis yet")).toBeTruthy();
-    expect(region("Service levels").getByText("No evaluation yet")).toBeTruthy();
-    expect(region("Service levels").getByRole("link", { name: "Import an SLA rule first" })).toBeTruthy();
-  });
-
   it("reports lists that did not load", async () => {
     const down = { kind: "unreachable" };
     await renderPage(ok(groupings), {}, "recorded", { analyses: down, evaluations: down, rules: down });

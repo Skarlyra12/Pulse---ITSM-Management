@@ -302,34 +302,4 @@ describe("the states", () => {
     expect(screen.queryByText("No resources")).toBeNull();
   });
 
-  it("says that a narrowing has no row", async () => {
-    answer(ITSM);
-    vi.mocked(callApi).mockResolvedValue({ items: [], next_cursor: null });
-    await show(PAGES[2]![1]());
-    expect(screen.getByText("No handovers")).toBeTruthy();
-  });
-
-  it("says that nothing is to count between resources when no step names one", async () => {
-    answer({ ...ITSM, analysis: { ...analysisOrdered, resources: 0 } });
-    await show(PAGES[0]![1]());
-    expect(
-      screen.getByText("No completed activity of this dataset names a resource, so there is nothing to count between resources"),
-    ).toBeTruthy();
-    expect(screen.queryByRole("table")).toBeNull();
-  });
-
-  it("marks a result of an earlier version", async () => {
-    answer({ ...ITSM, analysis: { ...analysisOrdered, current: false } });
-    await show(PAGES[0]![1]());
-    expect(document.body.textContent).toContain("from an earlier version of this code");
-  });
-
-  it("shows no matrix above 12 resources and says why", async () => {
-    answer({ ...ITSM, analysis: { ...analysisOrdered, resources: 13 } });
-    await show(PAGES[0]![1]());
-    expect(
-      screen.getByText("The matrix is shown for at most 12 resources. This result has 13; the list below is complete."),
-    ).toBeTruthy();
-    expect(screen.queryByRole("table", { name: /Handovers from the resource/ })).toBeNull();
-  });
 });

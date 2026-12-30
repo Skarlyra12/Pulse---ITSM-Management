@@ -151,13 +151,6 @@ describe("the SLA rules", () => {
     expect(screen.getByText(RULE_HELP)).toBeTruthy();
   });
 
-  it("says when there is no rule", async () => {
-    vi.mocked(callApi).mockResolvedValue({ items: [], next_cursor: null });
-    render(<RulesPage />);
-    await act(async () => {});
-    expect(screen.getByText("No SLA rules")).toBeTruthy();
-  });
-
   it("shows a refusal at the form, and opens the stored rule", async () => {
     const fetch = vi.fn().mockResolvedValueOnce({ ok: false, json: async () => notValid });
     vi.stubGlobal("fetch", fetch);
@@ -233,10 +226,7 @@ describe("requesting an analysis or an evaluation", () => {
     expect(push).toHaveBeenLastCalledWith(`/sla/${completedEvaluation.outcome_id}`);
   });
 
-  it("asks for a rule first, and says when the rules cannot be listed", () => {
-    render(<RequestSla datasetId="d" rules={{ items: [], next_cursor: null }} />);
-    expect(screen.getByRole("link", { name: "Import an SLA rule first" }).getAttribute("href")).toBe("/sla-rules");
-    cleanup();
+  it("says when the rules cannot be listed", () => {
     render(<RequestSla datasetId="d" rules={null} />);
     expect(screen.getByText("SLA rules cannot be listed while the API is unavailable")).toBeTruthy();
   });

@@ -1,7 +1,6 @@
 /**
- * The sentences of the interface specification, section 3, over the recorded answers. Where a
- * state has no recorded answer (a refusal rule, a result without a decided case), the pure
- * function is given an argument of its own here; no component test does that.
+ * The sentences of the interface specification, section 3, over unchanged recorded answers. The
+ * states that no recorded answer shows are in components/organization/changed-answers.test.tsx.
  */
 import { describe, expect, it } from "vitest";
 
@@ -72,16 +71,6 @@ describe("what was counted, and neighbouring steps", () => {
     );
   });
 
-  it("states events that are not completed activities with each lifecycle value", () => {
-    const other = { ...analysis, events: 736, steps: 636, attributed_steps: 506, cases_with_other_events: 100 };
-    other.other_events = [{ lifecycle: "start", events: 100 }];
-    other.cases_with_unattributed_step = 100;
-    expect(textOf(countedParts("r", other))).toContain(
-      "Of 736 events, 636 are completed activities. 100 are not (start: 100), in 100 cases; they and their " +
-        "resources take no part. Of the 636, 506 name a resource and 130 do not, in 100 cases.",
-    );
-  });
-
   it("links every figure to the cases that hold it", () => {
     const hrefs = neighbouringParts("r", analysis).flatMap((p) => (typeof p === "string" ? [] : [p.href]));
     expect(hrefs).toEqual(
@@ -95,14 +84,10 @@ describe("what was counted, and neighbouring steps", () => {
 });
 
 describe("returns, and the words on workload and handovers", () => {
-  it("adds the three classes up and names the fourth only when it has cases", () => {
+  it("adds the three classes up", () => {
     expect(textOf(returnsParts("r", analysis))).toBe(
       "Of the 100 cases with a step that names a resource, 1 returns to a resource, 0 may return (the order of " +
         "their steps is not recorded) and 99 do not.",
-    );
-    const nameless = { ...analysis, returns: { ...analysis.returns, none: 97, no_resource: 2 } };
-    expect(textOf(returnsParts("r", nameless))).toContain(
-      "2 more cases have completed activities and none names a resource.",
     );
   });
 
@@ -145,13 +130,9 @@ describe("the lines of the dataset page", () => {
     );
   });
 
-  it("says the four counts of an evaluation and the unrecorded applicability", () => {
-    const summary = evaluations.items[0] as SlaResultSummary;
-    const line =
-      "3 met, 3 breached (0 without a recorded end), 0 open, 0 undetermined for an order, of 6 cases the rule applies to";
-    expect(evaluationLine(summary)).toBe(line);
-    expect(evaluationLine({ ...summary, undetermined_attribute: 2 })).toBe(
-      `${line}; for 2 more it is not recorded whether the rule applies`,
+  it("says the four counts of an evaluation", () => {
+    expect(evaluationLine(evaluations.items[0] as SlaResultSummary)).toBe(
+      "3 met, 3 breached (0 without a recorded end), 0 open, 0 undetermined for an order, of 6 cases the rule applies to",
     );
   });
 });
@@ -185,13 +166,6 @@ describe("an evaluation", () => {
       "0 of 2 decided cases are met.",
       "Counting the 4 open cases and the 0 undetermined for an order either way, between 0 and 4 of the 6 cases " +
         "the rule applies to are met.",
-    ]);
-  });
-
-  it("has no figure when no case is decided", () => {
-    const none = { ...result, compliance: { ...result.compliance, decided: 0 } };
-    expect(complianceParts("s", none).map(textOf)).toEqual([
-      "No case could be decided, so there is no compliance figure.",
     ]);
   });
 
@@ -247,15 +221,6 @@ describe("rules", () => {
       "The clock starts at the first completed Register incident and stops at the first completed Resolve after it.",
       "The limit is 4 h (14,400 seconds), counted around the clock.",
     ]);
-    const open = { ...rule, rule: { ...rule.rule, applies_to: [] } } as SlaRule;
-    expect(ruleSentences(open)[0]).toBe("Applies to every case.");
-    const two = {
-      ...rule,
-      rule: { ...rule.rule, applies_to: [{ attribute: "priority", values: ["P3", "P4"] }, { attribute: "category", values: ["network"] }] },
-    } as SlaRule;
-    expect(ruleSentences(two)[0]).toBe(
-      "Applies to cases whose first Register incident records priority as one of P3, P4 and category as network.",
-    );
   });
 
   it("says why a rule cannot be deleted", () => {
@@ -264,29 +229,10 @@ describe("rules", () => {
     expect(ruleInUse(inUse as SlaRule)).toEqual([
       "This rule has 1 evaluation. An evaluation leaves only with its dataset, so the rule cannot be deleted before them.",
     ]);
-    expect(ruleInUse({ results: 0, live_jobs: 1 })).toEqual([
-      "An evaluation with this rule is waiting or running, so the rule cannot be deleted yet.",
-    ]);
   });
 
-  it("says one sentence for each refusal, with the limit, count and position and no value", () => {
+  it("says a refusal with the limit, count and position and no value", () => {
     expect(refusalSentence(notValid)).toBe("The condition at /applies_to/0 has 51 values; the limit is 50.");
-    const of = (rule: string, more: object = {}) =>
-      refusalSentence({ type: notValid.type, rule, limit: 4, count: 5, position: "/p", ...more });
-    expect(of("not_json")).toBe("This is not a JSON document.");
-    expect(of("duplicate_member")).toBe("An object at /p has the same member twice.");
-    expect(of("wrong_shape", { position: "" })).toBe("The value at the top of the document is not what the format has there.");
-    expect(of("unsupported_format")).toBe("This is not a Pulse SLA rule of format version 1.");
-    expect(of("invalid_name")).toBe(
-      "A name at /p is empty, too long (limit 4 characters), begins or ends with a space, or holds a character that cannot be stored.",
-    );
-    expect(of("too_many_conditions")).toBe("The rule has 5 conditions; the limit is 4.");
-    expect(of("duplicate_condition")).toBe("The rule at /p names the same attribute, or the same value, twice.");
-    expect(of("invalid_limit")).toBe("The limit must be a whole number of seconds from 1 to 4.");
-    expect(of("same_activity")).toBe("The clock cannot start and stop at the same activity.");
-    expect(
-      refusalSentence({ type: "urn:pulse:problem:body-too-large", detail: "The limit is 16384 bytes." }),
-    ).toBe("The document is too large to import. The limit is 16384 bytes.");
   });
 });
 
