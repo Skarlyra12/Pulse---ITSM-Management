@@ -1,0 +1,33 @@
+{
+  "items": [
+    {
+      "case_id": "C4",
+      "place": 1,
+      "from": {
+        "number": 1,
+        "label": "Team Amber"
+      },
+      "to": {
+        "number": 2,
+        "label": "Team Birch"
+      },
+      "from_record": 12,
+      "to_record": 13
+    },
+    {
+      "case_id": "C4",
+      "place": 2,
+      "from": {
+        "number": 2,
+        "label": "Team Birch"
+      },
+      "to": {
+        "number": 1,
+        "label": "Team Amber"
+      },
+      "from_record": 13,
+      "to_record": 14
+    }
+  ],
+  "next_cursor": null
+}

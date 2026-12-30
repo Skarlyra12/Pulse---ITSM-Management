@@ -1,0 +1,8 @@
+{
+  "type": "urn:pulse:problem:dataset-too-large",
+  "title": "Dataset exceeds the event limit",
+  "status": 422,
+  "detail": "The dataset has 571 events; the limit is 1.",
+  "instance": "/api/v1/datasets/00000000-0000-4000-8000-000000000001/organization",
+  "request_id": "request"
+}

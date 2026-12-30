@@ -1,0 +1,70 @@
+{
+  "items": [
+    {
+      "resource": {
+        "number": 1,
+        "label": "Service Desk L1"
+      },
+      "steps": 240,
+      "cases": 100,
+      "handovers_out": 100,
+      "handovers_in": 0,
+      "partners": 4,
+      "cases_returned_to": 0,
+      "cases_may_return_to": 0
+    },
+    {
+      "resource": {
+        "number": 4,
+        "label": "Workplace Support"
+      },
+      "steps": 50,
+      "cases": 34,
+      "handovers_out": 6,
+      "handovers_in": 35,
+      "partners": 4,
+      "cases_returned_to": 1,
+      "cases_may_return_to": 0
+    },
+    {
+      "resource": {
+        "number": 3,
+        "label": "Identity & Access"
+      },
+      "steps": 38,
+      "cases": 26,
+      "handovers_out": 1,
+      "handovers_in": 26,
+      "partners": 4,
+      "cases_returned_to": 0,
+      "cases_may_return_to": 0
+    },
+    {
+      "resource": {
+        "number": 2,
+        "label": "Network Ops"
+      },
+      "steps": 34,
+      "cases": 24,
+      "handovers_out": 2,
+      "handovers_in": 24,
+      "partners": 4,
+      "cases_returned_to": 0,
+      "cases_may_return_to": 0
+    },
+    {
+      "resource": {
+        "number": 5,
+        "label": "Database Team"
+      },
+      "steps": 34,
+      "cases": 25,
+      "handovers_out": 1,
+      "handovers_in": 25,
+      "partners": 4,
+      "cases_returned_to": 0,
+      "cases_may_return_to": 0
+    }
+  ],
+  "next_cursor": null
+}

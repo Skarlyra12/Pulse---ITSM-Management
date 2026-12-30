@@ -1,0 +1,57 @@
+{
+  "items": [
+    {
+      "resource": {
+        "number": 1,
+        "label": "Team Amber"
+      },
+      "steps": 8,
+      "cases": 4,
+      "handovers_out": 5,
+      "handovers_in": 4,
+      "partners": 3,
+      "cases_returned_to": 4,
+      "cases_may_return_to": 0
+    },
+    {
+      "resource": {
+        "number": 2,
+        "label": "Team Birch"
+      },
+      "steps": 5,
+      "cases": 4,
+      "handovers_out": 4,
+      "handovers_in": 5,
+      "partners": 3,
+      "cases_returned_to": 1,
+      "cases_may_return_to": 0
+    },
+    {
+      "resource": {
+        "number": 3,
+        "label": "Team Cedar"
+      },
+      "steps": 3,
+      "cases": 2,
+      "handovers_out": 1,
+      "handovers_in": 1,
+      "partners": 3,
+      "cases_returned_to": 0,
+      "cases_may_return_to": 1
+    },
+    {
+      "resource": {
+        "number": 4,
+        "label": "Team Dune"
+      },
+      "steps": 1,
+      "cases": 1,
+      "handovers_out": 0,
+      "handovers_in": 0,
+      "partners": 3,
+      "cases_returned_to": 0,
+      "cases_may_return_to": 0
+    }
+  ],
+  "next_cursor": null
+}

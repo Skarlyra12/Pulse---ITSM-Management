@@ -1,0 +1,28 @@
+{
+  "id": "00000000-0000-4000-8000-000000000003",
+  "kind": "sla",
+  "status": "failed",
+  "dataset_id": "00000000-0000-4000-8000-000000000001",
+  "rule_id": "5b1d1b6a-a95c-5f21-ac29-88cd19320376",
+  "outcome_id": null,
+  "config": {
+    "applies": "attributes_of_the_start",
+    "clock": "wall_clock_utc",
+    "end": "first_after_start",
+    "open": "events_of_the_case",
+    "orders": "all_admissible_orders",
+    "start": "first",
+    "steps": "completed_activities"
+  },
+  "algorithm": "sla",
+  "algorithm_version": "1.0.0",
+  "attempts": 1,
+  "error": {
+    "code": "rule_not_found",
+    "detail": "the SLA rule no longer exists"
+  },
+  "timings": null,
+  "created_at": "2026-01-01T00:00:00Z",
+  "started_at": "2026-01-01T00:00:01Z",
+  "finished_at": "2026-01-01T00:00:02Z"
+}

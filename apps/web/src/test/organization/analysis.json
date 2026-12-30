@@ -1,0 +1,66 @@
+{
+  "id": "00000000-0000-4000-8000-000000000005",
+  "dataset_id": "00000000-0000-4000-8000-000000000001",
+  "algorithm": "organization",
+  "algorithm_version": "1.0.0",
+  "current": true,
+  "cases": 100,
+  "cases_with_steps": 100,
+  "resources": 5,
+  "handovers": 110,
+  "order_not_recorded": 0,
+  "cases_returning": 1,
+  "created_at": "2026-01-01T00:00:00Z",
+  "schema_version": 1,
+  "config": {
+    "missing_resource": "counted",
+    "numbering": "first_appearance",
+    "places": "recorded_in_every_order",
+    "returns": "three_instants",
+    "steps": "completed_activities"
+  },
+  "events": 571,
+  "steps": 571,
+  "attributed_steps": 396,
+  "other_events": [],
+  "cases_with_other_events": 0,
+  "cases_without_steps": 0,
+  "cases_without_resource": 0,
+  "cases_with_unattributed_step": 100,
+  "pairs": 10,
+  "handover_pairs": 11,
+  "neighbouring": {
+    "pairs": 471,
+    "handovers": {
+      "pairs": 110,
+      "cases": 100
+    },
+    "same_resource": {
+      "pairs": 171,
+      "cases": 79
+    },
+    "resource_not_recorded": {
+      "pairs": 190,
+      "cases": 100
+    },
+    "order_not_recorded": {
+      "pairs": 0,
+      "cases": 0
+    },
+    "at_least": 110,
+    "at_most": 110
+  },
+  "returns": {
+    "returning": 1,
+    "order_not_recorded": 0,
+    "none": 99,
+    "no_resource": 0
+  },
+  "dataset_fingerprint": "0000000000000000000000000000000000000000000000000000000000000000",
+  "checksum": "0a06a36aaba6313423d41ffdf2cbca5c764c883dbcacdeafee2f9eac696582c6",
+  "library_versions": {
+    "pulse": "0.0.0",
+    "python": "3.12.0",
+    "polars": "1.0.0"
+  }
+}
