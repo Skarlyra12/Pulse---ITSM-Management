@@ -1,0 +1,71 @@
+/* Organisation and SLA pages (Phase 07): the ledger of the variant and conformance pages. */
+
+.answer {
+  display: grid;
+  gap: var(--space-2);
+  max-width: 72ch;
+  font-size: 17px;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.lines {
+  display: grid;
+  gap: var(--space-2);
+  max-width: 72ch;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.answer a,
+.lines a {
+  color: var(--ink);
+}
+
+/* A long name breaks before it pushes the page sideways; it is never cut. */
+.name {
+  min-width: 12ch;
+  overflow-wrap: anywhere;
+}
+
+.wrap {
+  overflow-wrap: anywhere;
+}
+
+.head {
+  flex-wrap: wrap;
+}
+
+/* A header of the matrix wraps rather than widening the table without limit. */
+.matrix thead th {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  min-width: 8ch;
+}
+
+.textarea {
+  width: 100%;
+  min-height: 240px;
+  padding: var(--space-2);
+  border: 1px solid var(--rule-input);
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-data);
+  font-size: 14px;
+  resize: vertical;
+}
+
+.textarea:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 0;
+}
+
+.file {
+  max-width: 100%;
+  font: inherit;
+  font-size: 14px;
+}

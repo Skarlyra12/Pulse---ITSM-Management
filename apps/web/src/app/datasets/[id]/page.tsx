@@ -5,13 +5,18 @@ import Link from "next/link";
 
 import { projectionLabel } from "@/components/ActivityName";
 import { ConformanceSection } from "@/components/conformance/ConformanceSection";
+import { OrganizationSection } from "@/components/organization/OrganizationSection";
+import { SlaSection } from "@/components/organization/SlaSection";
 import { ScrollTable } from "@/components/ScrollTable";
 import {
   apiGet,
   type ConformanceResultPage,
   type DatasetDetail,
+  type OrganizationResultPage,
   type ProcessModelSummary,
   type ReferenceModelPage,
+  type SlaResultPage,
+  type SlaRulePage,
   type VariantGroupingPage,
 } from "@/lib/api";
 import { bytes, count, counted, instant, shortHash } from "@/lib/format";
@@ -22,6 +27,8 @@ import { DeleteDataset } from "./DeleteDataset";
 import { EventsTable } from "./EventsTable";
 import { RequestConformance } from "./RequestConformance";
 import { RequestDiscovery } from "./RequestDiscovery";
+import { RequestOrganization } from "./RequestOrganization";
+import { RequestSla } from "./RequestSla";
 import { RequestVariants } from "./RequestVariants";
 
 export const dynamic = "force-dynamic";
@@ -56,6 +63,13 @@ export default async function DatasetPage({
   );
   if (checks.kind === "not_found") notFound();
   const references = await apiGet<ReferenceModelPage>("/api/v1/reference-models?limit=100");
+  const analyses = await apiGet<OrganizationResultPage>(
+    `/api/v1/datasets/${encodeURIComponent(id)}/organization?limit=100`,
+  );
+  if (analyses.kind === "not_found") notFound();
+  const evaluations = await apiGet<SlaResultPage>(`/api/v1/datasets/${encodeURIComponent(id)}/sla?limit=100`);
+  if (evaluations.kind === "not_found") notFound();
+  const rules = await apiGet<SlaRulePage>("/api/v1/sla-rules?limit=100");
   // Anything but a list counts as not loaded, never as "none yet".
   const listed = <T extends { items: unknown[] }>(answer: { kind: string; data?: T }) =>
     answer.kind === "ok" && Array.isArray(answer.data?.items) ? answer.data : null;
@@ -184,6 +198,14 @@ export default async function DatasetPage({
       <ConformanceSection results={listed<ConformanceResultPage>(checks)}>
         <RequestConformance datasetId={dataset.id} models={listed<ReferenceModelPage>(references)} />
       </ConformanceSection>
+
+      <OrganizationSection results={listed<OrganizationResultPage>(analyses)}>
+        <RequestOrganization datasetId={dataset.id} />
+      </OrganizationSection>
+
+      <SlaSection results={listed<SlaResultPage>(evaluations)}>
+        <RequestSla datasetId={dataset.id} rules={listed<SlaRulePage>(rules)} />
+      </SlaSection>
 
       {typeof caseId === "string" ? (
         <EventsTable key={caseId} datasetId={dataset.id} initialCase={caseId} />
