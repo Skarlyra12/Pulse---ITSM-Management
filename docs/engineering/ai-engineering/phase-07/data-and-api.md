@@ -320,7 +320,11 @@ number opens. There are two kinds, and the page says which:
   less `cases_without_resource`. It is the one number of this list that the page adds up itself; every other is
   sent;
 - all neighbouring pairs together; the two bounds of the handovers;
-- the decided cases; the two ends of the compliance range.
+- the decided cases; the two ends of the compliance range;
+- **the cases with a completed start of an evaluation,** in "Counts and denominators" (made exact on 2026-12-30,
+  as T5 built it; the list had left it out): no member of its own, the cases of the evaluation less those with no
+  start, each of which opens its list. It is the second number that the page works out itself, a difference of
+  two numbers that are sent.
 
 - **Paging** is by cursor, scoped to the list and all its parameters (`pulse.pagination`), with the range and
   surrogate checks of the conformance lists. Resources, cases and handovers return 100 rows by default and at most
