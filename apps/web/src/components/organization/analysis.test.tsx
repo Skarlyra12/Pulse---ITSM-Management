@@ -218,7 +218,7 @@ describe("the figures of the analysis", () => {
   });
 
   it("writes a handover of a case with its records, and links its events", async () => {
-    answer({ ...ITSM, cases: oneCase as typeof ordered, handovers: handoversOfCase as typeof handoversBetween });
+    answer({ ...ITSM, cases: oneCase, handovers: handoversOfCase } as unknown as World);
     await show(PAGES[4]![1]());
     expect(screen.getByText("record 3, Service Desk L1, to record 4, Network Ops")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Events of this case" }).getAttribute("href")).toContain("case=INC-000001");

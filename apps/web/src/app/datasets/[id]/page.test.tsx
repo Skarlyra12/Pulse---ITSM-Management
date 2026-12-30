@@ -3,6 +3,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { apiGet, getPresentation, type Presentation } from "@/lib/api";
 import { callApi } from "@/lib/client";
+import analyses from "@/test/organization/analyses-of-dataset.json";
+import unorderedAnalyses from "@/test/organization/analyses-of-dataset-order-not-recorded.json";
+import evaluations from "@/test/organization/evaluations-of-dataset.json";
+import rules from "@/test/organization/sla-rules.json";
 import groupings from "@/test/variants/grouping-list.json";
 
 import DatasetPage from "./page";
@@ -22,10 +26,17 @@ async function renderPage(
   variants: unknown,
   query: Record<string, string | string[]> = {},
   resourceNames: Presentation["resource_names"] = "recorded",
+  organisation: Record<string, unknown> = {},
 ) {
   vi.mocked(getPresentation).mockResolvedValue({ resource_names: resourceNames });
   vi.mocked(apiGet).mockImplementation((async (path: string) => {
     if (path.includes("/variants")) return variants;
+    const lists: Record<string, unknown> = {
+      "/organization?": organisation.analyses ?? ok({ items: [], next_cursor: null }),
+      "/sla?": organisation.evaluations ?? ok({ items: [], next_cursor: null }),
+      "/sla-rules?": organisation.rules ?? ok({ items: [], next_cursor: null }),
+    };
+    for (const [part, list] of Object.entries(lists)) if (path.includes(part)) return list;
     if (path.endsWith("/models")) return ok([]);
     return ok({
       id: "d",
@@ -72,6 +83,55 @@ describe("the section Variants of a dataset", () => {
     await renderPage(ok(groupings), { case: ["a", "b"] });
     expect(screen.getByRole("alert").textContent).toBe("This address cannot be read. Correct case");
     expect(callApi).not.toHaveBeenCalled();
+  });
+});
+
+describe("the sections Resources and handovers and Service levels", () => {
+  const region = (name: string) => within(screen.getByRole("region", { name }));
+  const recorded = { analyses: ok(analyses), evaluations: ok(evaluations), rules: ok(rules) };
+
+  it("lists each analysis and evaluation with its line, linked to its result", async () => {
+    await renderPage(ok(groupings), {}, "recorded", recorded);
+    const analysed = region("Resources and handovers");
+    const line = analysed.getByRole("link", {
+      name: "5 resources, 110 handovers in 100 cases with a completed activity",
+    });
+    expect(line.getAttribute("href")).toBe(`/organization/${analyses.items[0]!.id}`);
+    expect(analysed.getByRole("button", { name: "Analyse resources" })).toBeTruthy();
+    const levels = region("Service levels");
+    const verdicts = levels.getByRole("link", {
+      name: "3 met, 3 breached (0 without a recorded end), 0 open, 0 undetermined for an order, of 6 cases the rule applies to",
+    });
+    expect(verdicts.getAttribute("href")).toBe(`/sla/${evaluations.items[0]!.id}`);
+    expect(levels.getByRole("button", { name: "Evaluate this rule" })).toBeTruthy();
+    expect(levels.getByRole("link", { name: "SLA rules" }).getAttribute("href")).toBe("/sla-rules");
+  });
+
+  it("says at least when the order of some pairs is not recorded", async () => {
+    await renderPage(ok(groupings), {}, "recorded", { analyses: ok(unorderedAnalyses) });
+    expect(
+      region("Resources and handovers").getByRole("link", {
+        name:
+          "4 resources, at least 10 handovers in 4 cases with a completed activity; " +
+          "the order of 3 neighbouring pairs is not recorded",
+      }),
+    ).toBeTruthy();
+  });
+
+  it("says that nothing is stored only when the list loaded empty, and asks for a rule first", async () => {
+    await renderPage(ok(groupings));
+    expect(region("Resources and handovers").getByText("No analysis yet")).toBeTruthy();
+    expect(region("Service levels").getByText("No evaluation yet")).toBeTruthy();
+    expect(region("Service levels").getByRole("link", { name: "Import an SLA rule first" })).toBeTruthy();
+  });
+
+  it("reports lists that did not load", async () => {
+    const down = { kind: "unreachable" };
+    await renderPage(ok(groupings), {}, "recorded", { analyses: down, evaluations: down, rules: down });
+    expect(screen.getByText("Analyses cannot be listed while the API is unavailable")).toBeTruthy();
+    expect(screen.getByText("Evaluations cannot be listed while the API is unavailable")).toBeTruthy();
+    expect(screen.getByText("SLA rules cannot be listed while the API is unavailable")).toBeTruthy();
+    expect(screen.queryByText("No analysis yet")).toBeNull();
   });
 });
 
