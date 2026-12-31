@@ -167,7 +167,10 @@ or the sentence why it cannot be deleted.
 The cases: Case, Verdict, Start, End, Elapsed. "Start" is "record 20, 2026-03-02 10:30:00"; "End" the same for the
 end, or "none recorded; last record 31" for a breach without an end, or empty. "Elapsed" is a duration beside the
 limit, "2 h of 4 h", and empty where no end decided the verdict. A case with an end at the start's instant, or with
-a changed value, has its sentence in the verdict cell. The case opens its events.
+a changed value, has its sentence in the verdict cell (made exact on 2026-12-31, after the final review, R-11: the
+sentence of a changed value in the verdict cell is followed by "A value that is a list or an object is not compared
+and is counted as a change.", as section 3 says of the two sentences of the evaluation page). The case opens its
+events.
 
 ## 3. The words
 
@@ -380,7 +383,7 @@ are never cut. In addition:
 | The matrix | One `<table>` with `scope` on every header cell and a caption; an empty cell is empty, with the accessible text "no handover" |
 | Numbers | A figure is its two whole numbers. Zero counts are shown in the verdict paragraph, so that the verdicts are always seen together |
 | Links | Every figure of a result is a link to cases or events, in one of the two ways that the [data model](data-and-api.md), section 4, names: a list of that length, or the cases whose own counts add up to it. **One exception, as that section names it: the steps of one resource.** The link opens the cases of that resource, whose rows do not add up to its steps, and the list says so in the sentence of section 3. Only sums, differences and bounds of such figures are text: the cases with a completed activity, all events of the dataset, the cases with a step that names a resource, all pairs together, the two bounds of the handovers, the decided cases and the ends of the range, and on the evaluation page the cases with a completed start (made exact on 2026-12-30: the cases less those with no start, see the data model) |
-| Durations and limits | `duration` of `lib/format.ts`; a limit is written as a duration with its seconds in parentheses |
+| Durations and limits | `duration` of `lib/format.ts`; a limit is written as a duration with its seconds in parentheses (made exact on 2026-12-31, after the final review, R-1: in the Elapsed cell of a case, when `duration` writes the elapsed time and the limit as the same text, both are written exactly, by `exactDuration` of `lib/format.ts`: every unit of d, h, min, s, ms and µs that is not zero, largest first, as in "1 h 1 µs of 1 h" and "3 d 29 min of 3 d". `duration` rounds to its smaller unit, so a breached case could read "4 h of 4 h". The two sides now read the same only when the elapsed time equals the limit, which is within it (ADR-0049). In that cell the limit stands without its seconds, as the example of section 2 writes it.) |
 | Records | Written as the events table writes them, without a separator |
 
 **An end-to-end spec never asserts a resource by a literal name.** The whole suite also runs against a
