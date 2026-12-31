@@ -12,7 +12,7 @@ Criteria are those of [the plan](../plan.md), section 2. API tests are in `apps/
 | A | Run 3, T6 stage A | `e307d0f` | exit 0; 3,125 API tests, 571 web tests | `make app-refresh` and `make e2e` on `d7ed82a`: 57 passed |
 | B | Run 6, T4 | `0928c75` | exit 0; 3,302 API tests, 571 web tests, 21 import contracts | `make migration-rehearsal` from `a3d8f1c6b2e9` to `c9b4e2d7a1f5`: PASS. Merge `54f0bf8` |
 | C | Run 8, T6 stage B | `c204a4f` | exit 0; 3,316 API tests, 668 web tests, 21 import contracts | `make e2e` on `6698f8e`: 73 passed. `c204a4f` differs from it in this file only |
-| D | Run 8, or the last run of a fix round | *pending* | *pending* | *pending* |
+| D | The run of the fix round, fix task A (line of the coordinator, 2026-12-31) | `74ea838` | exit 0, 00:15 to 00:46, no sleep of the machine; 3,318 API tests, 704 web tests, 21 import contracts, lint, format and types clean, contracts and notices unchanged. Result lines read by the coordinator from the saved output | The head differs from `74ea838` only under `docs/`. `make app-refresh` and `make e2e` on `74ea838`: 73 passed (recorded names). `npm run build`: compiled. `actionlint`: no finding. `gitleaks` over the whole history: 578 commits, no leak. Codebase map: current at `74ea838`. Search for the word family of AC-21 in code, tests, data and contracts: negations only, and two older lines on the demo's visitors. *Pending,* the owner's second sitting: the full benchmark and the end-to-end run on a pseudonymised deployment |
 
 The rows of gates A and B repeat what the routes of the specifications of T4 and T5 record.
 
