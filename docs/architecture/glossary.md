@@ -197,9 +197,10 @@ Built in Phase 06. The definitions follow
 [ADR-0046](../adr/0046-conformance-results-per-form-with-budgets.md), which are proposed
 until the owner accepts them. They use *step* and *form* as defined under
 [Variants](#variants); an *instant* is a timestamp at which a case has a step.
-*Undetermined* has three meanings in Pulse, and here it is the third: a status of case
-completeness in Process Analytics (ADR-0028), a class of a variant comparison (above), and
-the verdict of a case.
+*Undetermined* has four meanings in Pulse, and here it is the third: a status of case
+completeness in Process Analytics (ADR-0028), a class of a variant comparison (above), the
+verdict of a case against a reference model, and the verdict of a case under an SLA rule
+([Service levels](#service-levels-sla-rules), below).
 
 **Conformance checking**
 : Comparing the cases of a log with a reference model.
@@ -310,12 +311,158 @@ and what it left out, and why.
 
 ## Organisation (Organizational Intelligence)
 
-**Handover of work** *(planned)*
-: Resource `R₁` hands over to `R₂` when an event by `R₂` directly follows an event by `R₁`
-  in the same case and `R₁ ≠ R₂`. The handover network weights each edge by its count.
+Built in Phase 07. The definitions follow
+[ADR-0047](../adr/0047-organisational-measures-over-steps-and-recorded-places.md) and
+[ADR-0048](../adr/0048-resource-names-pseudonymised-by-the-api.md), which are proposed until
+the owner accepts the phase. They use *step* as defined under [Variants](#variants), and
+*instant* and *admissible order* as defined under [Conformance](#conformance). The *resource*
+of a step is the `resource` field of its event as imported, compared exactly; a step whose
+event has none has the value "not recorded", and a step with a resource is an *attributed
+step*.
 
-**Reassignment ("ping-pong")** *(planned, ITSM)*
-: A case passing back to an assignment group it already left, for example `A → B → A`.
+**Place**
+: The position of a step in its case. The steps of a case with *n* steps stand at places 1
+  to *n* in every admissible order: the steps of the first instant fill the first places, and
+  so on. A place is *recorded* when every admissible order puts a step with the same resource
+  value there, which is so exactly when its instant holds one resource value, "not recorded"
+  being a value. An instant with one resource twice is recorded; an instant with two
+  resources, or with one resource and a step without one, is not.
+
+**Neighbouring pair**
+: Two places of a case that follow each other; a case with *n* steps has *n* − 1. Each pair
+  has exactly one class: `handover` (both places are recorded, both have a resource, and the
+  two resources differ), `same_resource` (both are recorded and have the same resource),
+  `resource_not_recorded` (both are recorded and at least one has no resource) or
+  `order_not_recorded` (at least one of the two places is not recorded). The four counts of a
+  result add up to its steps less its cases with a step.
+
+**Handover of work**
+: A neighbouring pair of the class `handover`: from resource A to resource B when the earlier
+  place has A and the later place has B. It is counted over steps, so a start and a complete
+  of one activity are one step; a step without a resource is counted and never skipped, so
+  with A, then a step without a resource, then B, no handover from A to B is counted; and the
+  order in which the source wrote same-instant events decides nothing. The count *H* is a
+  least number: every admissible order holds at least *H* handovers and at most *H* + *T*,
+  where *T* is the number of pairs whose order is not recorded. Both are bounds, not values
+  that an order need reach. The handovers of one pair of resources, and those that one
+  resource gives or receives, are least numbers in the same way whenever *T* is not 0, and no
+  upper bound is stated for them. The *handover network* gives the handovers of every ordered
+  pair of resources. A handover names its two events by their source sequence. It is two
+  neighbouring steps of a case that different resources recorded, not proof that work was
+  passed from one to the other, and work done in parallel produces handovers too.
+
+**Working together**
+: Two resources work together in a case when each has at least one step in it. The network
+  gives, for every pair of resources, the number of such cases, whether or not a handover
+  connects the pair. It needs no order. It does not say that two resources worked at the same
+  time, or with each other.
+
+**Workload**
+: For each resource, its steps and the cases in which it has a step, as totals; nothing is
+  counted per period or per activity. Its share is its steps over all attributed steps, sent
+  as two whole numbers. Workload counts recorded steps and cases. It is not a measure of
+  productivity, of utilisation or of individual performance, and it does not measure effort,
+  time spent, capacity or the quality of work. A list of resources may be ordered by a count
+  and then says so; no result ranks resources. A resource can be a person, a team or a
+  system.
+
+**Return**
+: A case *returns* to a resource R when it has a step by R, at a later instant a step by
+  another recorded resource, and at a later instant again a step by R: every admissible order
+  then holds R, another resource, R. It *may return* to R, with the order not recorded, when
+  that holds only with instants that are not all different: some admissible order holds the
+  sequence and another does not. A step without a resource between two steps of R is no
+  return. A case with an attributed step has one class: `returns` when it returns to at least
+  one resource, `order_not_recorded` when it only may return, `none` otherwise; a case whose
+  steps name no resource is `no_resource`, and a case without a step has no class. A return
+  is a recorded sequence of steps, and by itself neither rework nor inefficiency: the steps
+  of two teams that work on a case at the same time alternate and produce returns. It is not
+  the *rework* of Process Analytics, which is an activity executed more than once in a case.
+
+**Reassignment ("ping-pong")**
+: The roadmap's name for the analysis of returns. Pulse counts *returns* as defined above; no
+  result and no page calls a return a ping-pong, rework or a bounce. Counting
+  returns over chosen activities only, such as one that reassigns, is not built
+  ([TB-50](../engineering/technical-backlog.md)).
+
+**Pseudonym**
+: The label that the API sends in place of a recorded resource name when the deployment sets
+  `PULSE_RESOURCE_NAMES=pseudonymised`: a code such as `R-7K2M-9QXA-4TDP`, the first 60 bits
+  of a keyed hash (HMAC-SHA-256) over a fixed text, the dataset's ID and the name. One
+  resource of one dataset has one code in every answer of every module for as long as the key
+  stays; the same name in two datasets, also in two versions of one log, has two codes; a
+  missing resource stays missing. A code is computed when an answer is built and is never
+  stored. In a result, a resource is also addressed by its *number*, from 1 by first
+  appearance, in either mode. **Pseudonymisation is not anonymisation:** only the `resource`
+  field is replaced, other fields of a log can still hold names, a resource can still be
+  recognised by what it did, and pseudonymised personal data are still personal data. The
+  full list of what it does not protect against is in the
+  [threat model](../security/threat-model.md#b13-organisational-analysis-sla-rules-and-pseudonymised-resource-views-phase-07).
+
+## Service levels (SLA rules)
+
+Built in Phase 07. The definitions follow
+[ADR-0049](../adr/0049-sla-rules-are-declared-documents-and-breaches-are-derived.md), which is
+proposed until the owner accepts the phase. *Undetermined* has its fourth meaning here, the
+verdict of a case under a rule, beside a status of case completeness, a class of a variant
+comparison and the verdict of a case against a reference model. *Open* has its second: in
+Process Analytics it is a status of case completeness under a completion policy (ADR-0028,
+*Completion policy* above); here it is a verdict of a case under a rule, and it says only that
+the log does not decide yet.
+
+**SLA rule**
+: A document that a person declares and imports (format `pulse-sla-rule`, version 1): at most
+  four *conditions*, each an attribute and 1 to 50 values that it may have, compared as text;
+  a *start* activity; an *end* activity, which differs from the start; and a *limit*, a whole
+  number of seconds from 1 to 315,360,000. A rule without a condition applies to every case.
+  Its name is a label and no part of the rule: the same content imported twice is one rule,
+  under the name it was first given. A rule is immutable and belongs to no dataset. A breach
+  is always derived from events; a flag of a log is an attribute like any other and is never
+  read as a breach.
+
+**Start, end and elapsed time** (of a case under an SLA rule)
+: Only steps count. The *start* is the earliest instant of the case with a step of the start
+  activity. Whether the rule *applies* is read from the attributes that the steps of the start
+  activity at that instant record; a later change of such an attribute is counted and listed
+  and changes no verdict. The *end* is the first step of the end activity after the start; a
+  step of the end activity before the start is no end. The *elapsed time* is the end's
+  timestamp less the start's, in whole microseconds of wall-clock time in UTC: no business
+  calendar, no working hours, no holiday, no time zone and no pause of the clock
+  ([TB-51](../engineering/technical-backlog.md)). "Within" includes the limit.
+
+**SLA verdict**
+: What a rule says of one case, the same in every admissible order of its steps. Exactly one
+  of six. `no_start`: the case has no step of the start activity. `not_applicable`: no step of
+  the start meets the conditions, with the detail `other_value` when one records another
+  value and `attribute_not_recorded` otherwise. `met`: the first end after the start lies
+  within the limit. `breached`: it does not, with the detail `end_recorded` when the first end
+  is later than the limit, and `end_not_recorded` when no end is recorded and the case's own
+  events reach beyond the limit; the end of the log as a whole is never used. `open`: no end
+  is recorded after the start and no event of the case lies beyond the limit, so the log does
+  not decide yet; it is not a verdict on the case. `undetermined`, with its reason: `order`
+  when a step of the end activity shares the instant of the start and the next end is late or
+  absent, so that one order meets the limit and another does not; `attribute` when the steps
+  of the start at the first instant differ on the conditions, so that the log does not record
+  whether the rule applies. A breach says that the record holds no end within the limit. It
+  does not say why, a step can happen without being recorded, and no verdict is attributed to
+  a resource.
+
+**Applicable cases**
+: The cases to which a rule applies: the met, the breached, the open and those undetermined
+  for an order. Every case is in exactly one of four groups, which add up to the cases:
+  without a start; the rule does not apply; the log does not record whether it applies
+  (undetermined for the attribute); the rule applies. A case of the third group is counted on
+  its own, in no denominator of the rule. The two reasons of `undetermined` are never added
+  into one number, and wherever breached cases are counted, those without a recorded end are
+  counted beside them.
+
+**Compliance** (of an SLA rule)
+: The met cases over the *decided* ones, met plus breached. Beside it stands the range over
+  the applicable cases: at least the met ones, at most those plus the open ones and those
+  undetermined for an order. The cases of which the log does not record whether the rule
+  applies are in neither end of the range and in no denominator; they are stated beside it as
+  cases that may belong to the rule. When no case is decided there is no figure. The API sends
+  whole numbers of cases and no ratio.
 
 ## Simulation
 

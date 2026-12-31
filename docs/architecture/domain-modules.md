@@ -4,7 +4,8 @@ Nine modules make up the Pulse backend. Each one is created under
 `apps/api/src/pulse/modules/<module>/` in the phase that implements it
 ([roadmap](../roadmap.md)). Built so far: Event Log Management and Data Ingestion
 (Phase 01), Process Discovery (Phase 02), Process Analytics (Phase 04), Process Variants
-(Phase 05) and Conformance Checking (Phase 06). The others are designed here and built in later phases, following
+(Phase 05), Conformance Checking (Phase 06) and Organizational Intelligence (Phase 07, implemented and
+awaiting the owner's acceptance). The others are designed here and built in later phases, following
 [ADR-0002](../adr/0002-modular-monolith.md).
 
 ## Dependency graph
@@ -37,8 +38,16 @@ flowchart BT
 
 Platform code (`pulse.config`, `pulse.database`, `pulse.errors`, `pulse.observability`,
 `pulse.pagination`, `pulse.http_limits`, `pulse.write_guard`, `pulse.dependencies`,
-`pulse.celery_app`) sits beneath every module and depends on none of them; import-linter
-enforces it.
+`pulse.celery_app`, `pulse.pseudonyms`) sits beneath every module and depends on none of them;
+import-linter enforces it.
+
+`pulse.pseudonyms` (Phase 07, [ADR-0048](../adr/0048-resource-names-pseudonymised-by-the-api.md),
+proposed) decides how a recorded resource is shown: by its name, or by a keyed code per dataset
+when the deployment sets `PULSE_RESOURCE_NAMES=pseudonymised`. Every schema of every module that
+sends a resource takes its label from it (`resource_label`, and `resource_labels` for the rows of
+one dataset), and it serves `GET /api/v1/presentation`, which says which of the two is in force.
+It is pseudonymisation, not anonymisation; what it does not cover is listed in the
+[threat model](../security/threat-model.md#b13-organisational-analysis-sla-rules-and-pseudonymised-resource-views-phase-07).
 
 ## Modules
 
@@ -65,6 +74,13 @@ enforces it.
 - **Public interface (`service.py`):** list and read published datasets; page through
   events in canonical trace order; delete a dataset; `DatasetWriter` to stage, bulk-load
   (COPY), publish and discard. From Phase 02: read events as a Polars frame for analysis.
+  Phase 07 adds two such reads and changes nothing else: `read_resource_events`, the
+  columns of `read_trace_events` and each event's `resource` (text or null); and
+  `read_attribute_events`, the same columns and, for each of at most four named attributes,
+  its text and whether the event records it. A number or a boolean is read in the text form
+  that PostgreSQL writes; a list or an object is recorded and has no text; an attribute that
+  the event does not have is not recorded. The attribute names reach SQL as parameters. Both
+  are synchronous reads in the caller's `REPEATABLE READ` snapshot, like `read_trace_events`.
 - **Rules:** published datasets and events are immutable (database triggers). A
   correction is a new version, so every past result stays reproducible.
 
@@ -177,15 +193,100 @@ enforces it.
   engine (`conformance.engine`) uses Polars and the standard library only; import-linter
   enforces these boundaries.
 
-### 8. Organizational Intelligence
+### 8. Organizational Intelligence (built in Phase 07)
 
-- **Responsibility:** the resource perspective: handover-of-work and working-together
-  networks (NetworkX), workload over time, and resource-activity profiles. For ITSM,
-  reassignment ("ping-pong") between assignment groups.
-- **Owns:** organisational analysis results with provenance.
-- **Depends on:** Event Log Management.
-- **Privacy:** resource identifiers are personal data in many logs. This module must
-  support pseudonymised views; see the threat model.
+Implemented, and awaiting the owner's acceptance of the phase. The definitions are in
+[ADR-0047](../adr/0047-organisational-measures-over-steps-and-recorded-places.md) to
+[ADR-0050](../adr/0050-organisation-and-sla-results-are-two-stored-computations.md), which the
+owner approved as the basis of the phase on 2026-12-29 and which stay proposed until the phase
+is accepted.
+
+- **Responsibility:** the resource perspective of an event log version, and SLA rules that a
+  person declares and imports. Two stored computations:
+  - The *organisational analysis* counts over the completed activities (steps) of a dataset:
+    the neighbouring pairs of steps in four classes (handover, same resource, resource not
+    recorded, order not recorded); the handovers of every ordered pair of resources, each
+    with its two records; the cases in which two resources both have a step (working
+    together); the steps and the cases of each resource, as totals; and the cases that return
+    to a resource, apart from those that may. A handover is counted only between places whose
+    resource is the same in every admissible order, so the result states a least number and a
+    bound: at least *H* handovers and at most *H* plus the pairs whose order is not recorded.
+    A step without a resource is counted and never skipped.
+  - The *SLA evaluation* gives every case one verdict under one rule: met, breached, open,
+    undetermined, not applicable or without a start. The clock runs in wall-clock time in UTC
+    from the first completed start to the first completed end after it. A case of which the
+    log does not record whether the rule applies is outside the applicable cases, in no
+    denominator, and counted on its own.
+- **What the figures are not.** The steps and cases of a resource are counts of what was
+  recorded: not a measure of productivity, of utilisation or of individual performance, and
+  no result ranks resources. A return is a recorded sequence of steps, by itself neither
+  rework nor inefficiency; work done in parallel produces handovers and returns. A handover is
+  two neighbouring steps that different resources recorded, not proof that work was passed on.
+  A breach says that the record holds no end within the limit, not why. No verdict is
+  attributed to a resource.
+- **Not built:** NetworkX and the graph measures it would serve (centrality, communities,
+  similarity of profiles); the two networks are counts per pair of resources, which Polars
+  groups (ADR-0050). Workload over time and resource-activity profiles (TB-48), a drawing of a
+  network (TB-49), returns over chosen activities (TB-50), business calendars, working hours
+  and pauses of an SLA clock (TB-51), editing a rule in the browser, and a breach per resource.
+- **Owns:** nine tables in one additive migration (`c9b4e2d7a1f5`): `organization_job`, one
+  request of either kind; the immutable analysis, `organization_result` with
+  `organization_resource` (the number and the name of each resource, and its counts),
+  `organization_pair` (each pair with a common case: the handovers each way and the common
+  cases), `organization_case` (the classes of its neighbouring pairs, its resources as
+  numbers, its return class) and `organization_handover` (the two records behind every
+  handover); the rules, `sla_rule`, which belong to no dataset; and the immutable evaluation,
+  `sla_result` with `sla_case` (the verdict of every case and the records it rests on).
+  Triggers refuse every update of the eight tables that are not the job. A result is
+  identified by the dataset's fingerprint, the algorithm and its version, the schema version,
+  the configuration and, for an evaluation, the rule's checksum; it carries a checksum and
+  leaves only with its dataset. A rule is identified by the checksum of its canonical
+  document, is immutable, and is deleted only while no result and no live job names it. Every
+  total that a page shows is a stored column, or a sum or difference of stored columns;
+  nothing is counted per request. The name of a resource has no index and no constraint, and
+  leaves the API only through `pulse.pseudonyms`.
+- **API:** sixteen operations under `/api/v1`: `datasets/{id}/organization` (request an
+  analysis, analyses of a dataset); `organization-jobs/{id}`, the job of either kind;
+  `organization-results/{id}` with four lists behind it (resources, pairs, cases, handovers);
+  `sla-rules` (import, list, one, delete); `datasets/{id}/sla` (request an evaluation,
+  evaluations of a dataset); and `sla-results/{id}` with its cases. Four are writes: the two
+  requests, the import and the deletion; demo mode refuses them and serves the twelve reads.
+  The seventeenth operation of the phase, `GET /presentation`, belongs to `pulse.pseudonyms`.
+  A resource is addressed by its number in a result, never by its name, and is sent as that
+  number and a label. Every list is a keyset page under `PULSE_PROVENANCE_TIMEOUT_MS`, and a
+  page ends before the row that would take its answer above 1,048,576 bytes. The API sends
+  whole numbers and no share, ratio or percentage.
+- **Pages:** ten, and the sections "Resources and handovers" and "Service levels" on the
+  dataset page: an analysis, one resource, the handovers, the cases and one case of an
+  analysis; the job of either computation; the list of SLA rules and one rule; an evaluation
+  and its cases. The networks are shown as a list of pairs and, for at most 12 resources, a
+  matrix; nothing is drawn. Every page that shows a resource says so when the deployment
+  shows pseudonyms.
+- **Runs in:** the worker, as the sixth job on the shared lease protocol (`pulse.leasing`),
+  with one job table and one pipeline for both kinds. The lease is renewed at every stage
+  boundary and while the engine works. The API reads a rule document itself, off the event
+  loop, in one pass over at most 16,384 bytes at the default limit.
+- **Limits:** eight settings, none of them part of an identity, because each one only
+  refuses. Six for the module: the events of a dataset (`PULSE_ORGANIZATION_MAX_EVENTS`,
+  1,000,000, refused at the request and in the worker), the resources of an analysis
+  (`PULSE_ORGANIZATION_MAX_RESOURCES`, 5,000, at most 50,000), the pairs of resources with a
+  common case (`PULSE_ORGANIZATION_MAX_PAIRS`, 100,000, at most 1,000,000), the lease and the
+  attempts of a job (`PULSE_ORGANIZATION_LEASE_SECONDS`, 600, and
+  `PULSE_ORGANIZATION_MAX_ATTEMPTS`, 3, at most 10) and the bytes of a rule document
+  (`PULSE_SLA_RULE_MAX_BYTES`, 16,384, at most 262,144). Two for the presentation of
+  resources: `PULSE_RESOURCE_NAMES` (`recorded` by default, or `pseudonymised`) and
+  `PULSE_RESOURCE_PSEUDONYM_KEY`, a secret that only the API process reads. Without a setting
+  of their own: the pairs of resources summed over the cases may not pass 100 times the pairs
+  limit; a rule has at most 4 conditions of at most 50 values and a limit of 1 to 315,360,000
+  seconds. A limit refuses the whole analysis and nothing is stored: the job fails with
+  `too_many_resources` or `too_many_resource_pairs`, never with a smaller network.
+- **Depends on:** Event Log Management's public service only (the two reads above, dataset
+  identity and lock), and no other module; no module imports it. A pure engine
+  (`organization.engine`) uses Polars and the standard library only, and its analysis and its
+  evaluation do not import each other; import-linter enforces these boundaries.
+- **Privacy:** resource identifiers are personal data in many logs. The stored tables hold
+  the names; pseudonymised views replace them in what the API sends and are not
+  anonymisation. See the threat model, boundary B13.
 
 ### 9. Simulation
 

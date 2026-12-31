@@ -58,7 +58,7 @@ Python 3.12.16:
 | --- | --- | --- | --- | --- |
 | PM4Py | 2.7.23.16 | **AGPL-3.0-or-later** | Not a dependency; optional external reference only | Findings 1, 6, 7 |
 | Polars | 2.2.0 | MIT | Event Log Management | Columnar, lazy, multi-threaded; event data layer |
-| NetworkX | 3.7 | BSD-3-Clause | Organizational Intelligence | Handover and social networks; finding 5 |
+| NetworkX | 3.7 | BSD-3-Clause | Not a dependency: Organizational Intelligence (Phase 07) does not use it | Planned in Phase 00 for handover and social networks; finding 5. See [NetworkX and Organizational Intelligence](#networkx-and-organizational-intelligence-phase-07) |
 | @xyflow/react (React Flow) | 13.1.0 | MIT | Process Discovery (UI) | Peer `react >= 18`, compatible with React 19.3 |
 
 ### Web (Node 24)
@@ -95,7 +95,28 @@ off and the image build removes sharp
 | jsonschema (+ types) | 4.26.0 | MIT | Contract tests against the OpenAPI document | Development |
 | types-defusedxml | 0.7.0 | Apache-2.0 | Type stubs | Development |
 
-NetworkX stays planned (Organizational Intelligence and graph algorithms).
+NetworkX stays planned (Organizational Intelligence and graph algorithms). That was the
+state at Phase 01; Phase 07 decided otherwise, below.
+
+### NetworkX and Organizational Intelligence (Phase 07)
+
+**NetworkX is not used by Organizational Intelligence, and Phase 07 adds no dependency**
+([ADR-0050](../adr/0050-organisation-and-sla-results-are-two-stored-computations.md), proposed
+until the owner accepts the phase). The handover network and the working-together network are
+counts per pair of resources, which Polars groups in the module's pure engine
+(`pulse.modules.organization.engine`); a graph library would store what two group-by
+operations already give. The measures that NetworkX would serve (centrality, communities,
+similarity of profiles) are outside the phase
+([ADR-0047](../adr/0047-organisational-measures-over-steps-and-recorded-places.md), "Alternatives
+considered"). NetworkX is in neither lockfile, and the engine imports Polars and the standard
+library only.
+
+The text of [ADR-0012](../adr/0012-deterministic-traceable-analytics.md), rule 3, still names
+NetworkX among the library versions that a result records. An accepted record is not edited;
+ADR-0050 says that the library is not used, and a stored result of the module records the
+versions of Pulse, Python and Polars. Finding 5 above keeps its effect: Python 3.12 is the
+baseline whether or not NetworkX is ever added. Adding it later, for any module, is a new
+dependency and needs its own decision.
 
 ## Development and quality tooling
 

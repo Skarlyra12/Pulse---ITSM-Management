@@ -12,7 +12,9 @@ Phase 02 added the first ground truth for discovery: hand-calculated directly-fo
 graphs (`datasets/synthetic/dfg-fixtures`), each scenario's generating model declared
 as the transitions its code permits (`pulse.synthetic.generating_models`), and a
 high-cardinality stress scenario. Phase 06 added change labels, hand verdicts and reference
-models for conformance checking.
+models for conformance checking. Phase 07 added hand-written fixtures for the organisational
+analysis and for SLA rules (`datasets/synthetic/organization-fixtures`,
+`datasets/synthetic/sla-fixtures`).
 
 ## Goals
 
@@ -55,6 +57,45 @@ for a large amount) are not deviations for it, a reassignment loop is allowed by
 scenario's model, and an example that names a step the scenario does not have (an approval
 before access) cannot be injected. The noisy logs of Phase 06 inject changes of order:
 a skipped, swapped, repeated or inserted step.
+
+**What Phase 07 takes from this table.** For incident management the table names
+"reassignment between groups", and among the injected deviations "ping-pong reassignment" and
+"SLA breach by delay"; for onboarding it names parallel provisioning across teams. Phase 07
+reads all of these from the three scenarios as they are built, and injects and labels nothing
+for them: in the committed logs a change of group and a late resolution arise from the
+scenario's own loop and waits. So neither is a deviation with a label, and the organisational
+analysis and the SLA evaluation are checked against values written by hand, not against labels
+([ADR-0047](../adr/0047-organisational-measures-over-steps-and-recorded-places.md),
+[ADR-0049](../adr/0049-sla-rules-are-declared-documents-and-breaches-are-derived.md), both
+proposed). What the committed logs of 100 cases show, measured for those records and held by
+the unit tests of the engines and of the independent reference:
+
+| | `itsm-small` | `o2c-small` | `onboarding-small` |
+| --- | --- | --- | --- |
+| Resources | 5 | 6 | 5 |
+| Steps; of them without a resource | 571; 175 | 636; 130 | 812; 0 |
+| Neighbouring pairs: handovers, same resource, resource not recorded, order not recorded | 110, 171, 190, 0 | 306, 0, 230, 0 | 511, 201, 0, 0 |
+| Cases that return to a resource; that may; that do not | 1; 0; 99 | 0; 0; 100 | 75; 0; 25 |
+
+- **A return is not the table's "ping-pong".** 75 of 100 onboarding cases return to a
+  resource although nobody sent anything back: three teams work on a case at the same time,
+  and their steps alternate. A return is a recorded sequence of steps, by itself neither
+  rework nor inefficiency, and a handover is not proof that work was passed on.
+- **An SLA breach is derived, never injected.** Under "P1 resolved within 4 hours" the rule
+  applies to 6 of the 100 ITSM cases, of which 3 are met and 3 breached; 93 cases record
+  another priority and 1 records none. With dates only, all 6 are undetermined, because the
+  start and an end then share an instant.
+- **What the clean logs do not show at their recorded precision:** a neighbouring pair whose
+  order is not recorded, a case that may return, an SLA verdict that depends on an order, a
+  start whose steps differ on a rule's conditions, and an attribute that changes inside a
+  case. These rules are proved on the hand-written fixtures only.
+- **Resource names.** The resources of the three scenarios are invented team names, five or
+  six in each log and fixed in the scenario's code (`pulse.synthetic.scenarios`); no committed
+  log names a person. Pseudonymised resource views are therefore tested and shown on team
+  names. Pseudonymisation is no ground for putting other data into the repository or into the
+  public demonstration: both hold synthetic data only
+  ([ADR-0048](../adr/0048-resource-names-pseudonymised-by-the-api.md), proposed;
+  [ADR-0013](../adr/0013-public-demo-without-accounts.md)).
 
 ## Generation method
 
@@ -116,6 +157,22 @@ Only the ITSM log has steps of different activities that share an instant, so th
 (`conformance-fixtures/`: 15 logs and 77 model documents) hold expected values worked out by
 hand.
 
+**The fixtures of Phase 07** are written by hand from the two records, before any engine
+existed. No program computed an expected value, and no manifest names them: each folder holds
+its `expected.json`, in which a member `why` says in words how a value follows.
+
+| Folder | Holds | Proves |
+| --- | --- | --- |
+| `organization-fixtures/` | 10 fixtures: `tiny`, which names the committed `itsm-tiny` and leaves it unchanged, and 9 small logs of their own | The totals, the two bounds of the handovers, the rows of resources, pairs, cases and handovers, and the class of every neighbouring pair: two resources at one instant, a step without a resource, lifecycle values, returns and possible returns, common cases, the numbering of resources, and a file written out of time order |
+| `sla-fixtures/` | 11 log fixtures: `tiny`, with the three rules that ADR-0049 names on `itsm-tiny`, and 10 logs of their own, two of them JSON for typed values; and 40 rule documents under `rules/`, 10 accepted at a limit or for the canonical form and 30 refused | Every verdict and detail with its records, the four groups and the compliance figures; the limit met exactly and passed by one microsecond; a breach without a recorded end; an end at the start's instant; applicability that is not recorded; a changed attribute; the text form of numbers and booleans; and each of the eleven refusals of the format with its answer |
+
+On `itsm-tiny` (24 steps in 4 cases, 20 neighbouring pairs) the hand-written values are 5
+handovers, 7 pairs with the same resource, 8 with a resource not recorded and 0 with an order
+not recorded; under "every incident resolved within 3 hours" three cases are met and one is
+breached. They are among the hand-written expectations that the exit criteria of Phase 07 are
+checked against ([roadmap](../roadmap.md)). No committed log of an earlier phase changed: the
+fixtures are additions, and `tiny` reads `itsm-tiny` as it is.
+
 ## Size tiers and what is committed
 
 | Tier | Size | Purpose | Committed? |
@@ -143,6 +200,15 @@ the generator deterministic.
   A hand verdict never gives a computational limit as a reason, so none may occur. Any extra or missing case fails the test. A case is not
   expected to be flagged because the generator changed it: not every change is a violation
   (owner, G0, 2026-12-24).
+- **Organisational counts and SLA verdicts (Phase 07):** on `itsm-tiny` and on every
+  hand-written fixture, the analysis must give the written totals, bounds, resources, pairs,
+  cases and handovers with their records, and the evaluation the written verdict, detail and
+  records of every case; a refused rule document must be refused with the written rule,
+  limit, count and position. The engines are also compared with an independent reference
+  that tries every admissible order of a case one by one
+  (`tests/unit/organization_reference.py`), on the fixtures, on the committed logs at three
+  clocks and on random logs with fixed seeds. A reading of the records that the fixtures, the
+  reference and the engines shared by mistake would be caught by none of them.
 - **Metric checks:** throughput and waiting times are recomputed independently, in plain
   Python over the `tiny` tier, and compared with the Polars implementation.
 - **Statistical checks:** generated distributions are compared with their parameters
