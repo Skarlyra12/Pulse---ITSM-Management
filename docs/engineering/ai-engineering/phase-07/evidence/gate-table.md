@@ -1,0 +1,95 @@
+# Phase 07: gate table
+
+**Draft.** Written by T6, stage B, on 2026-12-30. It is not the evidence of gate C: the rows marked *pending* or *not
+run* have no result yet. The last part of stage B completes it, after the run that counts for gate C.
+
+Criteria are those of [the plan](../plan.md), section 2. API tests are in `apps/api/tests/`, web tests in
+`apps/web/src/`, end-to-end specs in `tests/e2e/specs/`.
+
+Two complete runs stand behind the rows:
+
+- **Run 7** is `make check` of T6 on `6d2fd37`, which holds the pages of T5: exit 0, `3312 passed in 2145.24s`,
+  `Tests 654 passed (654)`, `Contracts: 21 kept, 0 broken.` It is not a run that counts for a gate.
+- **Run 8** is the run that counts for gate C. *Pending.*
+
+## Gates
+
+| Gate | Run of `make check` that counts | Commit of the run | Result lines | Beside it (coordinator) |
+| --- | --- | --- | --- | --- |
+| A | Run 3, T6 stage A | `e307d0f` | exit 0; 3,125 API tests, 571 web tests | `make app-refresh` and `make e2e` on `d7ed82a`: 57 passed |
+| B | Run 6, T4 | `0928c75` | exit 0; 3,302 API tests, 571 web tests, 21 import contracts | `make migration-rehearsal` from `a3d8f1c6b2e9` to `c9b4e2d7a1f5`: PASS. Merge `54f0bf8` |
+| C | Run 8, T6 stage B | *pending* | *pending* | `make app-refresh` and `make e2e`: *pending* |
+| D | Run 8, or the last run of a fix round | *pending* | *pending* | *pending* |
+
+The rows of gates A and B repeat what the routes of the specifications of T4 and T5 record.
+
+## Acceptance criteria
+
+"Run 7" means passed in the run on `6d2fd37`. "Run 8" means not run yet: the test was added after run 7.
+
+| Criterion | Test | Result |
+| --- | --- | --- |
+| AC-1 Handovers | `unit/test_organization_network.py::test_a_fixture_has_its_totals_and_bounds`, `::test_a_fixture_has_its_resources_pairs_and_handovers`, `::test_itsm_tiny_has_the_counts_of_the_record`; `integration/test_organization.py::test_a_fixture_is_stored_and_answered_as_it_was_written_by_hand` | run 7 |
+| AC-2 SLA | `unit/test_sla_evaluation.py::test_a_fixture_has_its_expected_evaluation`; `integration/test_sla.py::test_a_fixture_is_stored_and_answered_as_it_was_written_by_hand`, `::test_a_case_of_unknown_applicability_is_in_no_count_of_the_rule`; `integration/test_organization_reconciliation.py::test_every_figure_opens_its_list_and_every_list_the_events_it_names` | run 7 |
+| AC-3 Pseudonyms | `integration/test_resource_names.py::test_no_read_holds_a_resource_name_when_names_are_pseudonymised` (both settings); `components/PseudonymNotice.test.tsx`, `components/organization/analysis.test.tsx` | run 7 |
+| AC-3, end to end | `resource-names.spec.ts`, once in each mode | *not run*: gate C and the owner's second sitting |
+| AC-4 Every order | `unit/test_organization_reference.py`, `unit/test_organization_reference_engine.py` | run 7 |
+| AC-5 Clean logs | `unit/test_organization_reference.py::test_the_classes_of_the_clean_logs`; `unit/test_organization_reference_engine.py::test_a_clean_log_at_a_clock`, `::test_the_figures_of_a_clean_log`; `integration/test_organization.py::test_the_committed_logs_add_up_and_have_the_counts_of_the_record` | run 7 |
+| AC-6 One checksum | `integration/test_organization.py::test_one_log_in_three_formats_gives_one_checksum`; `integration/test_sla.py::test_the_three_files_of_one_log_give_one_checksum`; `integration/test_organization_reconciliation.py::test_another_order_of_the_events_of_one_instant_changes_records_only` | run 7 |
+| AC-7 Every figure opens | `integration/test_organization.py::test_each_figure_of_a_fixture_opens_onto_its_rows`; `integration/test_organization_reconciliation.py::test_every_figure_opens_its_list_and_every_list_the_events_it_names` | run 7 |
+| AC-7, on the pages | `organization.spec.ts`, `sla.spec.ts` | *not run*: gate C |
+| AC-8 Limits | `unit/test_organization_network.py::test_pairs_at_the_limit_and_one_above` and the two tests beside it; `integration/test_organization.py::test_a_limit_is_accepted_at_its_value_and_refused_one_above`; `integration/test_sla_rules.py::test_a_refused_document_is_answered_with_its_rule_and_nothing_is_stored` | run 7 |
+| AC-8, summed pairs through the job | `integration/test_organization_reconciliation.py::test_the_job_bounds_the_pairs_summed_over_the_cases` | run 8 |
+| AC-9 Sixth leased job | `integration/test_job_runner_parity.py`, `test_job_runner_limits.py`; the lease and publication tests of `test_organization.py` and `test_sla.py` | run 7 |
+| AC-10 Immutable results | `integration/test_organization.py::test_a_result_and_its_tables_cannot_be_changed`, `::test_a_result_of_an_older_version_stays_beside_the_new_one`; `integration/test_sla_rules.py::test_a_rule_is_not_deleted_while_a_job_or_a_result_names_it`, `::test_a_deletion_that_meets_a_held_rule_is_refused_at_once` | run 7 |
+| AC-11 Demo mode | `unit/test_http_guards.py::test_every_state_changing_route_is_refused_in_demo_mode`; `integration/test_sla.py::test_demo_mode_refuses_the_four_writes_and_serves_what_is_stored`; `unit/test_pseudonyms.py::test_the_presentation_operation_says_which_is_in_force` | run 7 |
+| AC-11, the twelve reads of the module | `integration/test_organization_reconciliation.py::test_demo_mode_serves_every_read_of_the_module_as_the_local_mode_does` | run 8 |
+| AC-12 Migration | `integration/test_migrations.py::test_the_organization_migration_leaves_existing_data_alone_and_reverses`; `make migration-rehearsal` at gate B | run 7; rehearsal PASS |
+| AC-12, the shared database | `make db-report` before and after `make up` (owner's first sitting) | *pending*: line of the coordinator |
+| AC-13 Bounded lists | `integration/test_organization.py::test_a_page_ends_before_the_row_that_would_pass_its_bytes`, `::test_the_largest_row_fits_a_page_and_the_limit_is_a_mebibyte`, `::test_a_cursor_holds_only_for_its_list_and_parameters`, `::test_a_read_that_takes_too_long_is_stopped`; the last also in `integration/test_sla.py` | run 7 |
+| AC-13, reads of the SLA rules | `integration/test_organization_reconciliation.py::test_a_read_of_the_sla_rules_that_takes_too_long_is_stopped` | run 8 |
+| AC-14 Codes | `unit/test_pseudonyms.py`; `integration/test_resource_names.py::test_one_resource_has_one_code_in_a_dataset_and_another_in_the_next`; `integration/test_organization.py::test_a_resource_has_one_label_in_every_list_of_a_pseudonymised_deployment`, `::test_a_failure_text_and_a_log_line_hold_nothing_of_the_log` | run 7 |
+| AC-15 The words of the pages | `components/organization/analysis.test.tsx`, `components/organization/sla.test.tsx`, `lib/organization.test.ts` | run 7; end to end *not run* |
+| AC-16 Accessibility and widths | `organization.spec.ts`, `sla.spec.ts` | *not run*: gate C |
+| AC-17 Targets measured | the report of `scripts/benchmark_organization.py`; the script itself: `integration/test_benchmark_organization.py` | script: run 7. Trial: first sitting, *pending*. Measurement: second sitting, *pending* |
+| AC-18 No test weakened | the diff of the test files of earlier phases from `81bfa9b` to `6d2fd37` | checked: no assertion removed (below) |
+| AC-19 Typed values | `integration/test_sla.py::test_a_number_and_a_boolean_are_compared_as_text_and_a_list_or_object_is_another_value` | run 7 |
+| AC-20 Workload and returns | `components/organization/analysis.test.tsx`, "uses no word about merit or rework but in the two sentences" (both modes), "the analysis has the two sentences and the two orders" | run 7 |
+| AC-21 Not called anonymisation | `components/PseudonymNotice.test.tsx`; the line of each handoff | notice and `.env.example`: say it. Threat model: *pending*, the closing |
+| AC-22 The key | (a) reading of `.env.example`: the variable is empty; (b) `unit/test_pseudonyms.py::test_the_api_does_not_start_without_a_long_enough_key`; (c) the walk of AC-3; (d) the tests of the recorded answers; (e) `integration/test_benchmark_organization.py::test_the_trial_passes_prints_no_secret_and_leaves_no_database` | run 7 for (b) to (e). (g), (h): lines of the coordinator, *pending* |
+| AC-23 Synthetic data | added `.csv`, `.json`, `.xes`, `.jsonl` and `.parquet` files outside `datasets/synthetic/` and `apps/web/src/test/`, from `81bfa9b` to `6d2fd37` | checked: none |
+
+## Suites of the earlier phases
+
+The test files of earlier phases that the phase changes hold additions, and these changed lines: two docstrings of the
+leased jobs now say six pipelines, the parameters of the parity test gain two subjects, and imports, mocks and two
+helpers' signatures are widened. No assertion was removed or weakened. No end-to-end spec of an earlier
+phase changed.
+
+## Deliberate breaks
+
+One edit by hand, one suite alone, undone before the next, `git status --short` empty after each. None was committed.
+
+**The four breaks in the engines and the labels are targeted runs** of one unit test file each, from the virtual
+environment of `apps/api`, not `make test`: the departure recorded in the route of [T6](../tasks/t6-verification.md).
+On `482b8f8`. The report of each run is in the worker's worktree under `dist/p07-t6/break-runs/` (not committed).
+
+| Break | Edit | With the break | Without it | Test of its own part that caught it |
+| --- | --- | --- | --- | --- |
+| "Recorded place" read as "any place" | `engine/network.py`: `== 1` becomes `>= 1` | 27 of 190 failed | 190 passed | `unit/test_organization_network.py::test_a_fixture_has_its_totals_and_bounds[one-instant]` |
+| "Within" read as "less than" | `engine/sla.py`: `<= limit_us` becomes `< limit_us` | 5 of 117 failed | 117 passed | `unit/test_sla_evaluation.py::test_a_fixture_has_its_expected_evaluation[limit-boundary-rule.json]` |
+| The label taken from the name with the setting on | `pseudonyms.py` returns the name | 4 of 18 failed | 18 passed | `unit/test_pseudonyms.py::test_a_code_is_the_first_60_bits_of_a_keyed_hash` |
+| A step without a resource skipped | `engine/network.py`: the steps are filtered by a recorded resource | 106 of 190 failed | 190 passed | `unit/test_organization_network.py::test_a_fixture_has_its_totals_and_bounds[missing-resource]` |
+
+No break of these four needs an integration test to be caught.
+
+| Break in the pages (`make test-web`) | Result |
+| --- | --- |
+| The notice left out on a pseudonymised deployment | *not run* |
+| The sentence on least numbers left out when pairs have no recorded order | *not run* |
+
+## Limits of this evidence
+
+- The barred words of AC-20 are searched in the pages as rendered from the recorded answers of `itsm-tiny`.
+- The walk of AC-3 compares whole text values, one request for each operation, on synthetic data (its own docstring).
+- A targeted run is no evidence for a gate.
