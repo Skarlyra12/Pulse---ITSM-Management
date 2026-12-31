@@ -447,7 +447,7 @@ def test_no_read_holds_a_resource_name_when_names_are_pseudonymised(
     seeded: Seeded, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """Every ``GET`` operation, with the setting off and on; and no line logged while the API
-    starts and answers with it on holds the key.
+    starts and answers with it on holds the key or a recorded name.
 
     What this does not show (ADR-0048): it compares whole text values, so a name inside a
     longer text, such as an attribute or an activity that quotes it, passes. It does not read
@@ -466,6 +466,7 @@ def test_no_read_holds_a_resource_name_when_names_are_pseudonymised(
 
     assert logged.count("http.request") >= len(walk_table(seeded))
     assert KEY not in logged
+    assert {name for name in recorded_names() if name in logged} == set()
 
 
 def events_of(api: ContractClient, dataset: str) -> list[dict[str, Any]]:
