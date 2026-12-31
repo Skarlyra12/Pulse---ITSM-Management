@@ -72,4 +72,5 @@ Recorded by the coordinator on 2026-12-31.
 
 ## The merge
 
-The owner pushes the branch, opens the pull request and merges it with a merge commit. No agent does.
+The owner pushed the branch, opened pull request #22 and merged it on 2026-12-31 with a merge commit (`193dbd1`).
+The check of the merge and the state after the phase are in the [closure report](closure-report.md).
