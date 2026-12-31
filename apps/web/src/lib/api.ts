@@ -127,19 +127,23 @@ async function request(path: string): Promise<{ response: Response; requestId: s
   return { response, requestId };
 }
 
-/** GET a JSON resource. 404 is a normal outcome; anything unexpected is "unreachable". */
+/**
+ * GET a JSON resource. 404 is a normal outcome; anything unexpected is "unreachable". A log line
+ * holds the path without its query, which can hold a case ID.
+ */
 export async function apiGet<T>(path: string): Promise<ApiResult<T>> {
+  const [logged] = path.split("?", 1);
   try {
     const { response, requestId } = await request(path);
     // 422: the identifier in the path is malformed, so the resource cannot exist.
     if (response.status === 404 || response.status === 422) return { kind: "not_found" };
     if (!response.ok) {
-      console.error(`pulse-api GET ${path} returned HTTP ${response.status}`, { requestId });
+      console.error(`pulse-api GET ${logged} returned HTTP ${response.status}`, { requestId });
       return { kind: "unreachable" };
     }
     return { kind: "ok", data: (await response.json()) as T };
   } catch (error) {
-    console.error(`pulse-api GET ${path} failed`, { error });
+    console.error(`pulse-api GET ${logged} failed`, { error });
     return { kind: "unreachable" };
   }
 }
