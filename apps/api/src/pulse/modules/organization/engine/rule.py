@@ -243,24 +243,44 @@ def _holds_repetition(value: Any) -> bool:
     return False
 
 
+@dataclass(slots=True)
+class _Waiting:
+    """A value that rule 3 has still to look at. Its position is not held as a text, which grows
+    with the depth: it follows from the entries above it, and is written only for the answer."""
+
+    value: Any
+    place: int
+    parent: "_Waiting | None" = None
+    step: int | str = ""  # the index or the member name of the value within its parent
+
+    def pointer(self) -> str:
+        steps: list[str] = []
+        entry = self
+        while entry.parent is not None:
+            steps.append(f"/{entry.step}")
+            entry = entry.parent
+        return "".join(reversed(steps))
+
+
 def _first_repetition(document: Any) -> str | None:
     """The position, cut back to the format's own members, of the first repeated member."""
-    waiting: list[tuple[Any, int, str]] = [(document, _TOP, "")]
+    waiting = [_Waiting(document, _TOP)]
     while waiting:
-        value, place, pointer = waiting.pop()
-        inner: list[tuple[Any, int, str]] = []
+        entry = waiting.pop()
+        value, place = entry.value, entry.place
+        inner: list[_Waiting] = []
         if isinstance(value, list):
             inside = _CONDITION if place == _CONDITIONS else _OTHER
-            inner = [(item, inside, f"{pointer}/{index}") for index, item in enumerate(value)]
+            inner = [_Waiting(item, inside, entry, index) for index, item in enumerate(value)]
         elif isinstance(value, _Object):
             own = _OWN_MEMBERS[place]
             # What is wrong inside a member that the format does not have is reported here.
             if _repeats(value) or any(
                 name not in own and _holds_repetition(item) for name, item in value.members
             ):
-                return pointer
+                return entry.pointer()
             inner = [
-                (item, own[name], f"{pointer}/{name}")
+                _Waiting(item, own[name], entry, name)
                 for name, item in value.members
                 if name in own
             ]

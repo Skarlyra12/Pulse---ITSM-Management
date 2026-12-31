@@ -316,6 +316,11 @@ def test_a_deletion_that_meets_a_held_rule_is_refused_at_once(env: Env) -> None:
         holder.rollback()
     assert response.status_code == 409, response.text
     assert response.json()["type"] == f"{PROBLEM}sla-rule-in-use"
+    assert response.json()["detail"] == (
+        "A request or a publication of an evaluation holds the rule at this moment. "
+        "The rule is named by 0 results and 0 jobs that are pending or running."
+    )
+    assert (response.json()["results"], response.json()["live_jobs"]) == (0, 0)
     assert delete_rule(env, rule_id).status_code == 204
 
 

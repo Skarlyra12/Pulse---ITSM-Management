@@ -690,6 +690,10 @@ def test_the_job_bounds_the_pairs_summed_over_the_cases(
             "code": "too_many_resource_pairs",
             "detail": FAILURE_TEXTS["too_many_resource_pairs"].format(limit=100),
         }
+        assert error["detail"] == (
+            "the log has more pairs of resources, or more of them summed over its cases, "
+            "than the limit of 100"
+        )
         assert stored_count(env.engine) == 0
     else:
         assert error is None
