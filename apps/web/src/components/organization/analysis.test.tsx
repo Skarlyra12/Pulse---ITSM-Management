@@ -68,6 +68,8 @@ const UNORDERED = {
 } as unknown as World;
 
 /** Answers the reads of the server pages and of the client lists from one recorded analysis. */
+// A narrowed request is answered with unchanged rows of a recorded list, selected here: no narrowed
+// answer is recorded.
 function answer(world: World, resourceNames: "recorded" | "pseudonymised" = "recorded") {
   vi.mocked(getPresentation).mockResolvedValue({ resource_names: resourceNames });
   vi.mocked(apiGet).mockImplementation((async (path: string) => {
@@ -254,6 +256,16 @@ describe("the uncertainty of the order", () => {
 });
 
 describe("the states", () => {
+  it("says that the matrix and the lists are loading, and shows none as empty", async () => {
+    answer(ITSM);
+    vi.mocked(callApi).mockReturnValue(new Promise<never>(() => {}));
+    await show(PAGES[0]![1]());
+    expect(screen.getByText("Loading the matrix")).toBeTruthy();
+    // The resources and the pairs.
+    expect(screen.getAllByText("Loading")).toHaveLength(2);
+    expect(screen.queryByText("No resources")).toBeNull();
+  });
+
   it("says an unreadable address and loads nothing", async () => {
     answer(ITSM);
     await show(AnalysisCasesPage({ params: p(), searchParams: q({ resource: "Service Desk L1" }) }));
