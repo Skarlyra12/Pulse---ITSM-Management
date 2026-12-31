@@ -14,8 +14,8 @@ when its criteria are demonstrably met.
 | 04.1 | Hardening | Process Analytics | Done (merged and accepted 2026-12-21 at G3) |
 | 05 | Process variant explorer | Process Variants, web: variant pages | Done (merged and accepted 2026-12-22 at G2) |
 | 06 | Conformance checking | Conformance Checking, web: conformance pages | Done (accepted 2026-12-28 at G2, merged 2026-12-29) |
-| 07 | Organizational and SLA intelligence | Organizational Intelligence, web: organisation and SLA pages | Accepted at G2 with conditions (owner, 2026-12-31); merge pending |
-| 08 | Product Design & UX | Web, cross-cutting | Planned; starts after the merge of Phase 07 and the approval of its design brief |
+| 07 | Organizational and SLA intelligence | Organizational Intelligence, web: organisation and SLA pages | Done (accepted at G2 with conditions and merged, 2026-12-31) |
+| 08 | Product Design & UX | Web, cross-cutting | Planned; starts after the approval of its design brief |
 | 09 | Security, Performance & Accessibility | Cross-cutting | Planned |
 | 10 | Deployment & Public Release | Demo mode, deployment | Planned |
 | v1.1 | Process simulation | Simulation | Deferred to v1.1 (owner, 2026-12-24; confirmed 2026-12-31) |
@@ -281,9 +281,10 @@ events, so each breach is derived and traceable, never an imported flag.
 **Exit criteria:** handover counts and SLA breaches on the `tiny` tier match hand-written
 expectations; resource names can be pseudonymised in every view.
 
-**Accepted at G2 with conditions (owner, 2026-12-31,
-[record](engineering/ai-engineering/phase-07/g2-decision.md)); merge pending.** The four records
-are accepted
+**Done: accepted at G2 with conditions (owner, 2026-12-31,
+[record](engineering/ai-engineering/phase-07/g2-decision.md)) and merged the same day as pull
+request #22 ([closure report](engineering/ai-engineering/phase-07/closure-report.md)).** The four
+records are accepted
 ([ADR-0047](adr/0047-organisational-measures-over-steps-and-recorded-places.md),
 [ADR-0048](adr/0048-resource-names-pseudonymised-by-the-api.md),
 [ADR-0049](adr/0049-sla-rules-are-declared-documents-and-breaches-are-derived.md),
@@ -329,8 +330,8 @@ return is by itself neither rework nor inefficiency.
 ## Phase 08: Product Design & UX
 
 Named by the owner on 2026-12-31
-([record](engineering/ai-engineering/phase-07/g2-decision.md)). It starts after Phase 07 is merged
-and its design brief is approved; the brief sets its scope and its exit criteria, and none is
+([record](engineering/ai-engineering/phase-07/g2-decision.md)). It starts after its design brief is
+approved (Phase 07 is merged); the brief sets its scope and its exit criteria, and none is
 written here before it.
 
 Assigned to it by the owner at G2 of Phase 07:
