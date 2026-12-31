@@ -46,6 +46,12 @@
   min-width: 8ch;
 }
 
+/* The hidden text of an empty cell is positioned within its cell, so that it scrolls with the table
+   and does not widen the page. */
+.matrix td {
+  position: relative;
+}
+
 .textarea {
   width: 100%;
   min-height: 240px;
