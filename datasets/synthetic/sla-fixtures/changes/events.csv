@@ -1,0 +1,13 @@
+case_id,activity,timestamp,resource,lifecycle,priority,category
+G1,Register incident,2026-04-06T09:00:00+00:00,,complete,P1,
+G1,Categorise,2026-04-06T09:10:00+00:00,,complete,P2,
+G1,Resolve,2026-04-06T09:30:00+00:00,,complete,P1,
+G2,Register incident,2026-04-06T10:00:00+00:00,,complete,P1,
+G2,Resolve,2026-04-06T12:00:00+00:00,,complete,P2,
+G3,Register incident,2026-04-06T11:00:00+00:00,,complete,P3,
+G3,Resolve,2026-04-06T11:10:00+00:00,,complete,P1,
+G4,Register incident,2026-04-06T12:00:00+00:00,,complete,,
+G4,Resolve,2026-04-06T12:10:00+00:00,,complete,P1,
+G5,Register incident,2026-04-06T13:00:00+00:00,,complete,P1,
+G5,Categorise,2026-04-06T13:00:00+00:00,,complete,P2,
+G5,Resolve,2026-04-06T13:10:00+00:00,,complete,P1,

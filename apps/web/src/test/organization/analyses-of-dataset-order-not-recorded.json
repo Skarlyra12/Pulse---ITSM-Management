@@ -1,0 +1,19 @@
+{
+  "items": [
+    {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "dataset_id": "00000000-0000-4000-8000-000000000001",
+      "algorithm": "organization",
+      "algorithm_version": "1.0.0",
+      "current": true,
+      "cases": 4,
+      "cases_with_steps": 4,
+      "resources": 4,
+      "handovers": 10,
+      "order_not_recorded": 3,
+      "cases_returning": 4,
+      "created_at": "2026-01-01T00:00:00Z"
+    }
+  ],
+  "next_cursor": null
+}

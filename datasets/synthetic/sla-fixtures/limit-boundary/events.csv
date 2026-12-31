@@ -1,0 +1,9 @@
+case_id,activity,timestamp,resource,lifecycle,priority,category
+B1,Register incident,2026-04-06T09:00:00+00:00,,complete,,
+B1,Resolve,2026-04-06T10:00:00+00:00,,complete,,
+B2,Register incident,2026-04-06T09:00:00+00:00,,complete,,
+B2,Resolve,2026-04-06T10:00:00.000001+00:00,,complete,,
+B3,Register incident,2026-04-06T10:00:00+01:00,,complete,,
+B3,Resolve,2026-04-06T10:00:00+00:00,,complete,,
+B4,Register incident,2026-04-06T09:00:00+00:00,,complete,,
+B4,Resolve,2026-04-06T09:59:59.999999+00:00,,complete,,

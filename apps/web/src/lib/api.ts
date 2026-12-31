@@ -3,11 +3,15 @@
  *
  * Server components call `apiGet`. The API URL is read from PULSE_API_URL at request
  * time, so one image runs in every environment, and the browser never learns it. Browser
- * code goes through the same-origin proxy under /api/v1 instead (see `client.ts`).
+ * code goes through the same-origin proxy under /api/v1 instead (see `client.ts`), as
+ * `getPresentation` does.
  */
 import type { components } from "@pulse/contracts";
 
+import { callApi } from "@/lib/client";
+
 export type Schemas = components["schemas"];
+export type Presentation = Schemas["Presentation"];
 export type ReadinessReport = Schemas["ReadinessReport"];
 export type ComponentCheck = Schemas["ComponentCheck"];
 export type DatasetSummary = Schemas["DatasetSummary"];
@@ -73,6 +77,28 @@ export type AlignmentMove = Schemas["AlignmentMove"];
 export type ConformanceActivity = Schemas["ConformanceActivity"];
 export type ConformanceCase = Schemas["ConformanceCase"];
 export type Deviation = Schemas["Deviation"];
+export type OrganizationJob = Schemas["OrganizationJob"];
+export type OrganizationResult = Schemas["OrganizationResult"];
+export type OrganizationResultSummary = Schemas["OrganizationResultSummary"];
+export type OrganizationResultPage = Schemas["OrganizationResultPage"];
+export type OrganizationResource = Schemas["OrganizationResource"];
+export type OrganizationResourcePage = Schemas["OrganizationResourcePage"];
+export type OrganizationPair = Schemas["OrganizationPair"];
+export type OrganizationPairPage = Schemas["OrganizationPairPage"];
+export type OrganizationCase = Schemas["OrganizationCase"];
+export type OrganizationCasePage = Schemas["OrganizationCasePage"];
+export type Handover = Schemas["Handover"];
+export type HandoverPage = Schemas["HandoverPage"];
+export type ResourceRef = Schemas["ResourceRef"];
+export type SlaRule = Schemas["SlaRule"];
+export type SlaRuleSummary = Schemas["SlaRuleSummary"];
+export type SlaRulePage = Schemas["SlaRulePage"];
+export type SlaRuleProblem = Schemas["SlaRuleProblem"];
+export type SlaResult = Schemas["SlaResult"];
+export type SlaResultSummary = Schemas["SlaResultSummary"];
+export type SlaResultPage = Schemas["SlaResultPage"];
+export type SlaCase = Schemas["SlaCase"];
+export type SlaCasePage = Schemas["SlaCasePage"];
 
 export type ApiResult<T> =
   | { kind: "ok"; data: T }
@@ -101,19 +127,23 @@ async function request(path: string): Promise<{ response: Response; requestId: s
   return { response, requestId };
 }
 
-/** GET a JSON resource. 404 is a normal outcome; anything unexpected is "unreachable". */
+/**
+ * GET a JSON resource. 404 is a normal outcome; anything unexpected is "unreachable". A log line
+ * holds the path without its query, which can hold a case ID.
+ */
 export async function apiGet<T>(path: string): Promise<ApiResult<T>> {
+  const [logged] = path.split("?", 1);
   try {
     const { response, requestId } = await request(path);
     // 422: the identifier in the path is malformed, so the resource cannot exist.
     if (response.status === 404 || response.status === 422) return { kind: "not_found" };
     if (!response.ok) {
-      console.error(`pulse-api GET ${path} returned HTTP ${response.status}`, { requestId });
+      console.error(`pulse-api GET ${logged} returned HTTP ${response.status}`, { requestId });
       return { kind: "unreachable" };
     }
     return { kind: "ok", data: (await response.json()) as T };
   } catch (error) {
-    console.error(`pulse-api GET ${path} failed`, { error });
+    console.error(`pulse-api GET ${logged} failed`, { error });
     return { kind: "unreachable" };
   }
 }
@@ -126,6 +156,11 @@ function isReadinessReport(value: unknown): value is ReadinessReport {
     typeof candidate.version === "string" &&
     Array.isArray(candidate.checks)
   );
+}
+
+/** Called by browser code: how this deployment shows resources (ADR-0048). */
+export function getPresentation(): Promise<Presentation> {
+  return callApi<Presentation>("/api/v1/presentation");
 }
 
 /** Readiness: 200 and 503 both carry a report; anything else means unreachable. */

@@ -1,0 +1,12 @@
+{
+  "type": "urn:pulse:problem:sla-rule-not-valid",
+  "title": "SLA rule not valid",
+  "status": 422,
+  "detail": "The document is refused by the rule `too_many_values`.",
+  "instance": "/api/v1/sla-rules",
+  "request_id": "request",
+  "rule": "too_many_values",
+  "limit": 50,
+  "count": 51,
+  "position": "/applies_to/0"
+}

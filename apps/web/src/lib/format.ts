@@ -66,6 +66,30 @@ export function duration(microseconds: number): string {
   return pair(Math.floor(hours / 24), "d", hours % 24, "h");
 }
 
+const UNITS: [number, string][] = [
+  [DAY, "d"],
+  [HOUR, "h"],
+  [MINUTE, "min"],
+  [SECOND, "s"],
+  [MS, "ms"],
+  [1, "µs"],
+];
+
+/**
+ * A duration given in microseconds, with nothing rounded away: every unit that is not zero,
+ * largest first, as in "1 h 1 µs" and "3 d 29 min". Zero is "0 s".
+ */
+export function exactDuration(microseconds: number): string {
+  let rest = Math.max(0, Math.round(microseconds));
+  const words: string[] = [];
+  for (const [size, unit] of UNITS) {
+    const whole = Math.floor(rest / size);
+    if (whole > 0) words.push(`${count(whole)} ${unit}`);
+    rest %= size;
+  }
+  return words.length > 0 ? words.join(" ") : "0 s";
+}
+
 function pair(major: number, majorUnit: string, minor: number, minorUnit: string): string {
   return minor === 0 ? `${count(major)} ${majorUnit}` : `${count(major)} ${majorUnit} ${minor} ${minorUnit}`;
 }

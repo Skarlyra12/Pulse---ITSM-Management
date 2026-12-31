@@ -1,0 +1,19 @@
+{
+  "items": [
+    {
+      "case_id": "INC-000001",
+      "place": 3,
+      "from": {
+        "number": 1,
+        "label": "Service Desk L1"
+      },
+      "to": {
+        "number": 2,
+        "label": "Network Ops"
+      },
+      "from_record": 3,
+      "to_record": 4
+    }
+  ],
+  "next_cursor": null
+}

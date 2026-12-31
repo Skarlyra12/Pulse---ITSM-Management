@@ -1,0 +1,83 @@
+{
+  "items": [
+    {
+      "case_id": "N1",
+      "verdict": "breached",
+      "detail": "end_not_recorded",
+      "start_record": 1,
+      "started_at": "2026-04-06T09:00:00Z",
+      "end_record": null,
+      "ended_at": null,
+      "elapsed_us": null,
+      "last_record": 3,
+      "end_at_start_instant": false,
+      "attribute_changed": false
+    },
+    {
+      "case_id": "N2",
+      "verdict": "open",
+      "detail": null,
+      "start_record": 5,
+      "started_at": "2026-04-06T10:00:00Z",
+      "end_record": null,
+      "ended_at": null,
+      "elapsed_us": null,
+      "last_record": null,
+      "end_at_start_instant": false,
+      "attribute_changed": false
+    },
+    {
+      "case_id": "N3",
+      "verdict": "open",
+      "detail": null,
+      "start_record": 7,
+      "started_at": "2026-04-06T11:00:00Z",
+      "end_record": null,
+      "ended_at": null,
+      "elapsed_us": null,
+      "last_record": null,
+      "end_at_start_instant": false,
+      "attribute_changed": false
+    },
+    {
+      "case_id": "N4",
+      "verdict": "open",
+      "detail": null,
+      "start_record": 10,
+      "started_at": "2026-04-06T08:00:00Z",
+      "end_record": null,
+      "ended_at": null,
+      "elapsed_us": null,
+      "last_record": null,
+      "end_at_start_instant": false,
+      "attribute_changed": false
+    },
+    {
+      "case_id": "N5",
+      "verdict": "breached",
+      "detail": "end_not_recorded",
+      "start_record": 13,
+      "started_at": "2026-04-06T08:00:00Z",
+      "end_record": null,
+      "ended_at": null,
+      "elapsed_us": null,
+      "last_record": 14,
+      "end_at_start_instant": false,
+      "attribute_changed": false
+    },
+    {
+      "case_id": "N6",
+      "verdict": "open",
+      "detail": null,
+      "start_record": 15,
+      "started_at": "2026-04-06T13:00:00Z",
+      "end_record": null,
+      "ended_at": null,
+      "elapsed_us": null,
+      "last_record": null,
+      "end_at_start_instant": false,
+      "attribute_changed": false
+    }
+  ],
+  "next_cursor": null
+}

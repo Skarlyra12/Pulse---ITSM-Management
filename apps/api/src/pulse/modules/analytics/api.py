@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends, Query, Request, Response, status
 from pydantic import BeforeValidator
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from pulse.config import Settings
+from pulse.config import ResourceNames, Settings
 from pulse.database import get_session
 from pulse.dependencies import get_app_settings
 from pulse.errors import ProblemDetail
@@ -53,6 +53,7 @@ from pulse.pagination import (
     decode_cursor,
     encode_cursor,
 )
+from pulse.pseudonyms import ResourceLabel, resource_labels
 
 router = APIRouter(prefix="/api/v1", tags=["analytics"])
 
@@ -130,6 +131,15 @@ def _text_key(cursor: str | None, scope: str) -> str | None:
     if not isinstance(value, str):
         raise InvalidCursorError("The cursor is not one this API issued.")
     return value
+
+
+async def _labels(session: AsyncSession, settings: Settings, result_id: uuid.UUID) -> ResourceLabel:
+    """How the resources of a result's events are shown. A pseudonym depends on the dataset,
+    which those rows do not carry, so it is read only when names are pseudonymised."""
+    dataset_id = None
+    if settings.resource_names is ResourceNames.PSEUDONYMISED:
+        dataset_id = (await service.get_result(session, result_id)).dataset_id
+    return resource_labels(settings, dataset_id)
 
 
 # --- requests and results ------------------------------------------------------------------
@@ -376,8 +386,10 @@ async def case_contributions(
         limit=limit,
         timeout_ms=settings.provenance_timeout_ms,
     )
+    # No dataset: the case rows hold no resource, so there is none to make a pseudonym of.
+    label = resource_labels(settings, None)
     return CaseContributionPage(
-        items=[CaseContributionView.of(row) for row in rows],
+        items=[CaseContributionView.of(row, label) for row in rows],
         next_cursor=encode_cursor(next_key, scope=scope) if next_key is not None else None,
     )
 
@@ -408,9 +420,10 @@ async def executions(
         limit=limit,
         timeout_ms=settings.provenance_timeout_ms,
     )
+    label = await _labels(session, settings, result_id)
     return ExecutionPage(
         node=_node(node),
-        items=[ExecutionView.of(row) for row in rows],
+        items=[ExecutionView.of(row, label) for row in rows],
         next_cursor=encode_cursor([after], scope=scope) if after is not None else None,
     )
 
@@ -464,7 +477,8 @@ async def transition_pairs(
         after=EventCursor.decode(cursor, scope) if cursor else None,
         limit=limit,
     )
+    label = await _labels(session, settings, result_id)
     return ElapsedPairPage(
-        items=[ElapsedPairView.of(pair, elapsed) for pair, elapsed in rows],
+        items=[ElapsedPairView.of(pair, elapsed, label) for pair, elapsed in rows],
         next_cursor=after.encode(scope) if after else None,
     )

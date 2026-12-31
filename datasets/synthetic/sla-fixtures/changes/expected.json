@@ -1,0 +1,23 @@
+{
+ "description": "A value of a condition's attribute that changes after the start: the verdict stays, the case is marked, and the changed cases are counted on each side. A value at the start's instant is no change (ADR-0049).",
+ "events_file": "events.csv",
+ "evaluations": [{
+  "rule_file": "rule.json",
+  "totals": {"events": 12, "steps": 12, "cases": 5, "no_start": 0, "not_applicable_other_value": 1, "not_applicable_not_recorded": 1, "met": 2, "breached_end_recorded": 1, "breached_end_not_recorded": 0, "open": 0, "undetermined_order": 0, "undetermined_attribute": 0, "changed_applicable": 2, "changed_not_applicable": 2,
+   "why": {"events": "12 data rows.", "steps": "All complete.", "cases": "G1 to G5.", "no_start": "None.", "not_applicable_other_value": "G3.", "not_applicable_not_recorded": "G4.", "met": "G1, G5.", "breached_end_recorded": "G2.", "breached_end_not_recorded": "None.", "open": "None.", "undetermined_order": "None.", "undetermined_attribute": "None.", "changed_applicable": "G1, G2.", "changed_not_applicable": "G3, G4."}},
+  "groups": {"no_start": 0, "does_not_apply": 2, "applicability_not_recorded": 0, "applies": 3, "why": {"no_start": "None.", "does_not_apply": "G3, G4.", "applicability_not_recorded": "None.", "applies": "G1, G2, G5: 0 + 2 + 0 + 3 = 5."}},
+  "compliance": {"met": 2, "decided": 3, "applicable": 3, "at_least": 2, "at_most": 2, "may_belong": 0, "why": {"met": "G1, G5.", "decided": "2 + 1.", "applicable": "G1, G2, G5.", "at_least": "2.", "at_most": "2 + 0 + 0.", "may_belong": "None."}},
+  "cases": [
+   {"case_id": "G1", "verdict": "met", "detail": null, "start_record": 1, "end_record": 3, "elapsed_us": 1800000000, "last_record": null, "end_at_start_instant": false, "attribute_changed": true,
+    "why": {"verdict": "P1 at the start, 30 minutes; the later P2 does not change the verdict.", "detail": "None.", "start_record": "Record 1.", "end_record": "Record 3.", "elapsed_us": "09:00 to 09:30.", "last_record": "Not a breach.", "end_at_start_instant": "No.", "attribute_changed": "Record 2, later, records P2, which is not among the start's values (P1), even though record 3 records P1 again."}},
+   {"case_id": "G2", "verdict": "breached", "detail": "end_recorded", "start_record": 4, "end_record": 5, "elapsed_us": 7200000000, "last_record": null, "end_at_start_instant": false, "attribute_changed": true,
+    "why": {"verdict": "Two hours; P1 at the start decides.", "detail": "End recorded.", "start_record": "Record 4.", "end_record": "Record 5.", "elapsed_us": "10:00 to 12:00.", "last_record": "The breach has an end.", "end_at_start_instant": "No.", "attribute_changed": "The end's own event records P2."}},
+   {"case_id": "G3", "verdict": "not_applicable", "detail": "other_value", "start_record": 6, "end_record": null, "elapsed_us": null, "last_record": null, "end_at_start_instant": false, "attribute_changed": true,
+    "why": {"verdict": "P3 at the start; the later P1 does not make the rule apply.", "detail": "Another value.", "start_record": "Record 6.", "end_record": "None.", "elapsed_us": "None.", "last_record": "Not a breach.", "end_at_start_instant": "No.", "attribute_changed": "Record 7 records P1."}},
+   {"case_id": "G4", "verdict": "not_applicable", "detail": "attribute_not_recorded", "start_record": 8, "end_record": null, "elapsed_us": null, "last_record": null, "end_at_start_instant": false, "attribute_changed": true,
+    "why": {"verdict": "The start records no priority.", "detail": "No step at the start records another value.", "start_record": "Record 8.", "end_record": "None.", "elapsed_us": "None.", "last_record": "Not a breach.", "end_at_start_instant": "No.", "attribute_changed": "The start's values are none, so the later text P1 (record 9) is not among them."}},
+   {"case_id": "G5", "verdict": "met", "detail": null, "start_record": 10, "end_record": 12, "elapsed_us": 600000000, "last_record": null, "end_at_start_instant": false, "attribute_changed": false,
+    "why": {"verdict": "The start's values are read from the steps of Register incident: P1. 10 minutes.", "detail": "None.", "start_record": "Record 10.", "end_record": "Record 12.", "elapsed_us": "13:00 to 13:10.", "last_record": "Not a breach.", "end_at_start_instant": "No.", "attribute_changed": "Record 11 (P2) is at the start's instant, not later; record 12 records P1."}}
+  ]
+ }]
+}

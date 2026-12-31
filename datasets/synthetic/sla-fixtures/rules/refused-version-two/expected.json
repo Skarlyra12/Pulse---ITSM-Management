@@ -1,0 +1,6 @@
+{
+ "description": "Rule 5: version 2.",
+ "limits": {"max_bytes": 16384, "max_field_length": 4096},
+ "refused": {"rule": "unsupported_format", "limit": null, "count": null, "position": "/version",
+  "why": {"rule": "version is another number than 1.", "limit": "None.", "count": "None.", "position": "The member."}}
+}

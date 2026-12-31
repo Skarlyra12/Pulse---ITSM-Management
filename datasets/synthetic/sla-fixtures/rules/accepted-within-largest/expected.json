@@ -1,0 +1,7 @@
+{
+ "description": "within_seconds at its largest, 315,360,000.",
+ "limits": {"max_bytes": 16384, "max_field_length": 4096},
+ "accepted": {"format_version": 1, "conditions": 0, "within_seconds": 315360000,
+  "document": "{\"applies_to\":[],\"end\":{\"activity\":\"B\"},\"format\":\"pulse-sla-rule\",\"start\":{\"activity\":\"A\"},\"version\":1,\"within_seconds\":315360000}",
+  "why": {"format_version": "1.", "conditions": "None.", "within_seconds": "The largest allowed.", "document": "Canonical form."}}
+}

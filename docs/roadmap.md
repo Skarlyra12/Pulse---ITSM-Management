@@ -14,14 +14,17 @@ when its criteria are demonstrably met.
 | 04.1 | Hardening | Process Analytics | Done (merged and accepted 2026-12-21 at G3) |
 | 05 | Process variant explorer | Process Variants, web: variant pages | Done (merged and accepted 2026-12-22 at G2) |
 | 06 | Conformance checking | Conformance Checking, web: conformance pages | Done (accepted 2026-12-28 at G2, merged 2026-12-29) |
-| 07 | Organizational and SLA intelligence | Organizational Intelligence | Planned |
-| 08 | Scenario simulation | Simulation | Deferred to v1.1 (owner, 2026-12-24) |
-| 09 | UX, performance and accessibility | Cross-cutting | Planned |
-| 10 | Public release and portfolio case study | Demo mode, deployment | Planned |
+| 07 | Organizational and SLA intelligence | Organizational Intelligence, web: organisation and SLA pages | Accepted at G2 with conditions (owner, 2026-12-31); merge pending |
+| 08 | Product Design & UX | Web, cross-cutting | Planned; starts after the merge of Phase 07 and the approval of its design brief |
+| 09 | Security, Performance & Accessibility | Cross-cutting | Planned |
+| 10 | Deployment & Public Release | Demo mode, deployment | Planned |
+| v1.1 | Process simulation | Simulation | Deferred to v1.1 (owner, 2026-12-24; confirmed 2026-12-31) |
 
-**Release scope (owner, 2026-12-24).** Pulse v1.0 is phases 06, 07, 09 and 10. Phase 08 follows in
-v1.1: no exit criterion of phases 09 and 10, no release blocker and no demo scenario depends on it
-([record](engineering/ai-engineering/phase-06/g0-decision.md)). Every
+**Release scope (owner, 2026-12-24 and 2026-12-31).** The phases before the public release are
+08, 09 and 10, in that order. Process simulation, planned as Phase 08 until 2026-12-31, is deferred
+to v1.1: no exit criterion of the phases before the release, no release blocker and no demo
+scenario depends on it ([record of 2026-12-24](engineering/ai-engineering/phase-06/g0-decision.md);
+[record of 2026-12-31](engineering/ai-engineering/phase-07/g2-decision.md)). Every
 [release blocker](engineering/exceptions-and-release-blockers.md) and TB-22 stay mandatory for
 v1.0, passing remote CI among them.
 
@@ -278,17 +281,69 @@ events, so each breach is derived and traceable, never an imported flag.
 **Exit criteria:** handover counts and SLA breaches on the `tiny` tier match hand-written
 expectations; resource names can be pseudonymised in every view.
 
-## Phase 08: Scenario simulation (v1.1)
+**Accepted at G2 with conditions (owner, 2026-12-31,
+[record](engineering/ai-engineering/phase-07/g2-decision.md)); merge pending.** The four records
+are accepted
+([ADR-0047](adr/0047-organisational-measures-over-steps-and-recorded-places.md),
+[ADR-0048](adr/0048-resource-names-pseudonymised-by-the-api.md),
+[ADR-0049](adr/0049-sla-rules-are-declared-documents-and-breaches-are-derived.md),
+[ADR-0050](adr/0050-organisation-and-sla-results-are-two-stored-computations.md)). Two results
+of the last gate stay on record as they were: the
+[benchmark](benchmarks/phase-07-organization.md) missed one target, on the first page of two lists
+older than this phase right after a fresh import (212.8 and 202.8 ms against 100 ms), accepted as
+[EX-3](engineering/exceptions-and-release-blockers.md) with the target unchanged; and the
+end-to-end suite, which passes with recorded names, ended on a pseudonymised deployment with 70
+passed, 1 failed and 2 not run, on an accessibility check of an older table (TB-20, mandatory
+within Phase 08; release blocker RB-11). Evidence and open points: the
+[acceptance report](engineering/ai-engineering/phase-07/acceptance-report.md).
 
-Deferred by the owner on 2026-12-24: not part of Pulse v1.0.
+The design was approved on 2026-12-29
+([record](engineering/ai-engineering/phase-07/g1-decision.md)), with how the exit criteria are
+read:
 
-Simulation: scenarios parameterised from observed data, seeded runs, comparison against
-the observed baseline, always labelled as simulated.
+- **Handover counts** are, for `itsm-tiny` and for hand-written fixtures: the neighbouring
+  steps of every case in four classes (a handover, the same resource, a resource not recorded,
+  an order not recorded), the handovers of every ordered pair of resources, and each handover
+  with its two records. A handover is counted only where the log fixes both resources; the
+  rest is counted as not recorded, and the result states two bounds.
+- **SLA breaches** are the verdict of every case under three hand-written rules on `itsm-tiny`
+  and under the rules of the fixtures: met, breached, open, undetermined, not applicable, or
+  without a start. A case of which the log does not record whether a rule applies is counted
+  on its own and is in no denominator.
+- **Pseudonymised in every view** means: with the deployment's setting on, no resource member
+  and no resource label of any `GET` answer of the API holds a recorded name, and every page
+  that shows a resource says that it shows pseudonyms and that pseudonyms are not anonymity.
+  Other fields of a log are not covered.
 
-**Exit criteria:** a scenario with unchanged parameters reproduces the observed
-distributions within stated tolerances; the same seed gives identical results.
+**Time of an SLA rule is wall-clock time in UTC.** A case without a recorded end is breached
+only when its own later events lie beyond the limit, and open otherwise.
 
-## Phase 09: UX, performance and accessibility
+**Not built in this phase** (owner, 2026-12-29; rows in the
+[technical backlog](engineering/technical-backlog.md)): workload over time and
+resource-activity profiles, since workload is steps and cases per resource as totals (TB-48); a
+drawing of a network, since the networks are tables (TB-49); returns over chosen activities
+(TB-50); and business calendars, working hours and pauses of an SLA clock (TB-51). No count of
+this phase is a measure of productivity, utilisation or individual performance, and a recorded
+return is by itself neither rework nor inefficiency.
+
+## Phase 08: Product Design & UX
+
+Named by the owner on 2026-12-31
+([record](engineering/ai-engineering/phase-07/g2-decision.md)). It starts after Phase 07 is merged
+and its design brief is approved; the brief sets its scope and its exit criteria, and none is
+written here before it.
+
+Assigned to it by the owner at G2 of Phase 07:
+
+- **TB-20, mandatory:** every table that scrolls sideways can be reached by keyboard, the older
+  tables of the analytics and model pages among them
+  ([technical backlog](engineering/technical-backlog.md)).
+- **TB-53, in its visual acceptance:** a check of what the pages look like, which no gate holds
+  today.
+
+## Phase 09: Security, Performance & Accessibility
+
+Named by the owner on 2026-12-31; until then "UX, performance and accessibility".
 
 - Performance budgets measured on the `medium` and `large` tiers (import throughput,
   discovery time, page responsiveness), with profiling-driven fixes.
@@ -297,11 +352,15 @@ distributions within stated tolerances; the same seed gives identical results.
 - Assigned by the owner at G2 of Phase 06 (2026-12-28): database error texts in the log no
   longer quote row data (release blocker RB-10, the rest of TB-39), and the tests that failed
   once and passed when run again are investigated (TB-28), without a weaker assertion.
+- Assigned by the owner on 2026-12-31: the cause of the two older pages that took over 200 ms
+  right after a fresh import is investigated (TB-56; EX-3 until then).
 
 **Exit criteria:** budgets met and recorded in the repository; automated accessibility
 checks pass in e2e; the CSP is enforced without violations in e2e.
 
-## Phase 10: Public release and portfolio case study
+## Phase 10: Deployment & Public Release
+
+Named by the owner on 2026-12-31; until then "Public release and portfolio case study".
 
 - **Demo mode** ([ADR-0013](adr/0013-public-demo-without-accounts.md)): seeded, read-only
   demo workspaces for the three scenarios; every write rejected server-side; bounded
@@ -315,4 +374,16 @@ checks pass in e2e; the CSP is enforced without violations in e2e.
 returns a problem document and changes nothing; the threat model's demo controls are all
 *Implemented*; every public-release blocker in
 [exceptions and release blockers](engineering/exceptions-and-release-blockers.md) is
-closed, including passing remote CI.
+closed, including passing remote CI and the end-to-end suite passing in both modes of resource
+names (RB-11).
+
+## After v1.0: process simulation (v1.1)
+
+Deferred by the owner on 2026-12-24, and again on 2026-12-31, when its number, Phase 08, went to
+Product Design & UX: not part of Pulse v1.0.
+
+Simulation: scenarios parameterised from observed data, seeded runs, comparison against
+the observed baseline, always labelled as simulated.
+
+**Exit criteria:** a scenario with unchanged parameters reproduces the observed
+distributions within stated tolerances; the same seed gives identical results.

@@ -2,6 +2,7 @@
 
 import { type FormEvent, useEffect, useId, useState } from "react";
 
+import { PseudonymNotice } from "@/components/PseudonymNotice";
 import { ScrollTable } from "@/components/ScrollTable";
 import type { Schemas } from "@/lib/api";
 import { ApiProblem, callApi } from "@/lib/client";
@@ -90,6 +91,7 @@ export function EventsTable({ datasetId, initialCase = "" }: { datasetId: string
           <p>{error}</p>
         </div>
       ) : null}
+      <PseudonymNotice />
       <ScrollTable label="Event rows">
         <table className={ui.table} aria-busy={loading}>
           <thead>

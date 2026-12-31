@@ -1,0 +1,11 @@
+case_id,activity,timestamp,resource,lifecycle,priority,category
+C2,Log,2026-04-06T08:00:00+00:00,Kite Team,complete,,
+C2,Close,2026-04-06T08:10:00+00:00,Lark Team,complete,,
+C10,Triage,2026-04-06T09:00:00+00:00,Étoile Team,complete,,
+C10,Diagnose,2026-04-06T09:00:00+00:00,alpha Team,complete,,
+C10,Log,2026-04-06T09:00:00+00:00,Zulu Team,complete,,
+C10,Close,2026-04-06T09:30:00+00:00,Kite Team,complete,,
+C3,Log,2026-04-06T07:00:00+00:00,Lark Team,complete,,
+C3,Close,2026-04-06T07:30:00+00:00,Mole Team,complete,,
+C4,Log,2026-04-06T06:00:00+00:00,Kite Team,complete,,
+C4,Close,2026-04-06T06:10:00+00:00,kite team,complete,,

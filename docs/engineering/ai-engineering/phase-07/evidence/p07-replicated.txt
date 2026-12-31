@@ -1,0 +1,16 @@
+Phase 07 measurements. Python 3.9.6 on darwin
+
+=== itsm-small repeated 1752 times ===
+events 1000392; cases 175200; handovers 192720; case and resource rows 366168; pairs summed over the cases 208488
+plain Python, one run: grouping by case 0.27 s; places, pairs, returns 1.48 s; one SLA rule 0.27 s ({'breached': 5256, 'met': 5256, 'not_applicable': 164688})
+peak resident memory of the process so far: 279 MiB
+
+=== o2c-small repeated 1359 times ===
+events 1000224; cases 135900; handovers 415854; case and resource rows 687654; pairs summed over the cases 1399770
+plain Python, one run: grouping by case 0.23 s; places, pairs, returns 1.57 s; one SLA rule 0.26 s ({'met': 42129, 'not_applicable': 93771})
+peak resident memory of the process so far: 481 MiB
+
+=== onboarding-small repeated 1232 times ===
+events 1000384; cases 123200; handovers 629552; case and resource rows 616000; pairs summed over the cases 1232000
+plain Python, one run: grouping by case 0.52 s; places, pairs, returns 2.06 s; one SLA rule 0.26 s ({'met': 30800, 'not_applicable': 92400})
+peak resident memory of the process so far: 502 MiB

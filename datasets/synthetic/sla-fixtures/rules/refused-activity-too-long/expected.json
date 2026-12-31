@@ -1,0 +1,6 @@
+{
+ "description": "Rule 6: a start activity of 4,097 characters.",
+ "limits": {"max_bytes": 16384, "max_field_length": 4096},
+ "refused": {"rule": "invalid_name", "limit": 4096, "count": null, "position": "/start/activity",
+  "why": {"rule": "More than PULSE_MAX_FIELD_LENGTH.", "limit": "The default of that setting.", "count": "None.", "position": "The member."}}
+}

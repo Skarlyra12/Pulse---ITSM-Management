@@ -313,6 +313,106 @@ container with a memory limit, other hardware, logs of more than one million eve
 ceiling of a setting, the attempts limit, several imports at once, concurrent reads, and
 PostgreSQL's memory, disk and WAL use.
 
+## Organisational analysis and SLA evaluation jobs (Phase 07)
+
+An organisational analysis and an evaluation of an SLA rule run in the same worker pool as the
+jobs above, as two kinds of one job. The import of a rule does not: the API reads the document
+itself. The figures are medians of three runs for time and the highest of the runs for memory and
+storage, measured on 2026-12-31 in a container on one developer machine (10 logical CPUs, 7.7
+GiB, no container memory limit), one attempt at a time, each in a process of its own
+([organisational and SLA benchmark](../benchmarks/phase-07-organization.md), on the code of
+commit `74ea838`). One million events is the event limit and the most that was measured.
+
+No section of that run failed to execute, and every target of the tables below was met. One
+target of the run was missed, by the first page of a list older than this phase; the owner
+accepted it on 2026-12-31 as an exception, with the target unchanged
+([EX-3](../engineering/exceptions-and-release-blockers.md)). It is under "Pages" below.
+
+### Time and memory per job
+
+| Log | Events | Analysis, end to end | Its peak RSS | Target for its time | Evaluation of one rule | Its peak RSS | Target for its time |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| ITSM | 1,000,000 | 4.65 s | 910.3 MiB | 7 s | 2.40 s | 719.5 MiB | 6 s |
+| Order-to-cash | 1,000,000 | 5.81 s | 978.7 MiB | 9 s | 2.04 s | 647.8 MiB | 6 s |
+| Onboarding | 1,000,000 | 8.06 s | 934.6 MiB | 11 s | 2.03 s | 713.0 MiB | 6 s |
+| ITSM, dates only | 1,000,000 | 2.57 s | 762.6 MiB | 7 s | 2.46 s | 700.4 MiB | 6 s |
+| 5,000 resources and 100,000 pairs exactly (the limits) | 1,000,000 | 3.36 s | 877.8 MiB | 11 s | 1.31 s | 540.7 MiB | none |
+| Names of resources and cases of 4,096 characters, cases of more than 10 resources | 10,000 | 0.78 s | 627.2 MiB | none | 0.13 s | 398.6 MiB | none |
+| One resource, one pair or one summed pair over a limit: refused at the first attempt, nothing stored | 1,000,000 | 0.15 to 0.72 s to the failure | 392.1 to 794.7 MiB | none | | | |
+
+The target for the peak memory of an attempt is 1.0 GiB in every row. The highest peak, 978.7
+MiB, is 45.3 MiB under it.
+
+### Storage per result
+
+| Log | Events | Stored analysis | Target | Stored evaluation | Target |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| ITSM | 1,000,000 | 80.8 MB | 90 MB | 42.2 MB | 50 MB |
+| Order-to-cash | 1,000,000 | 127.0 MB | 140 MB | 36.2 MB | 40 MB |
+| Onboarding | 1,000,000 | 171.8 MB | 190 MB | 29.9 MB | 40 MB |
+| ITSM, dates only | 1,000,000 | 41.7 MB | none | 51.0 MB | none |
+| At the limits of resources and pairs | 1,000,000 | 58.8 MB | none | 18.9 MB | none |
+
+An analysis stores one row per case, per handover, per resource and per pair of resources with a
+common case; an evaluation one row per case. Nothing removes an old result except deleting its
+dataset ([TB-06](../engineering/technical-backlog.md)).
+
+### Pages and the import of a rule
+
+- **Lists of this phase.** On the logs of a million events the first page of every list and of
+  every narrowing took at most 15.7 ms at the median and a middle page at most 11.1 ms, with
+  recorded names and with pseudonyms. With names of 4,096 characters a first page took at most
+  25.9 ms, and the largest answer was 1,046,239 bytes, under the bound of 1,048,576.
+- **Pseudonyms.** On the logs of a million events a page with pseudonyms differed from the same
+  page with recorded names by -1.8 to 2.3 ms at the median; with names of 4,096 characters by up
+  to 19.5 ms.
+- **Two older lists, missed (EX-3).** Right after the import of the order-to-cash log, the first
+  page of the event pairs of a transition of a model took 212.8 ms and that of the pairs of a
+  transition of an analytics result 202.8 ms, against 100 ms; in the third run both took under
+  4 ms. The cause is not confirmed ([TB-56](../engineering/technical-backlog.md)).
+- **The import of a rule** at each of its limits took at most 4.9 ms when accepted and 9.5 ms
+  when refused. Another request sent during an import took at most 47.6 ms; with no import
+  running it took 0.8 ms at the median and 95.2 ms at the highest.
+
+### Limits and settings
+
+| Setting | Default | Effect |
+| --- | --- | --- |
+| `PULSE_ORGANIZATION_MAX_EVENTS` | 1,000,000 | A larger dataset is refused at request time and in the worker, for both kinds of job |
+| `PULSE_ORGANIZATION_MAX_RESOURCES` | 5,000 (at most 50,000) | An analysis of a log with more resources fails with `too_many_resources` at its first attempt and stores nothing |
+| `PULSE_ORGANIZATION_MAX_PAIRS` | 100,000 (at most 1,000,000) | An analysis with more pairs of resources with a common case, or with more than 100 times that many pairs summed over its cases, fails with `too_many_resource_pairs` at its first attempt and stores nothing |
+| `PULSE_ORGANIZATION_LEASE_SECONDS` | 600 | How long a silent worker keeps a job |
+| `PULSE_ORGANIZATION_MAX_ATTEMPTS` | 3 | Claims before a job fails |
+| `PULSE_SLA_RULE_MAX_BYTES` | 16,384 (at most 262,144) | A larger rule document is refused unread |
+| `PULSE_RESOURCE_NAMES`, `PULSE_RESOURCE_PSEUDONYM_KEY` | `recorded`, no key | With `pseudonymised` the API sends a code in place of each resource name and needs the key, in the API service only. Pseudonyms are not anonymity |
+
+No default was changed after the benchmark.
+
+### What this means for the worker's memory limit
+
+- **One job.** The highest peak measured for one attempt is 978.7 MiB. That is under the
+  per-child value of 1.25 GiB (1,280 MiB), so by these figures a job of this phase does not make
+  Celery replace its process.
+- **Two analyses at once.** At the default concurrency of 2 this is 2 × 978.7 MiB plus the main
+  process of 120 MiB: about 2.0 GiB, inside the container limit of 3 GiB. This is by addition
+  and not measured: two attempts at once were not run.
+- **An analysis beside another job.** Beside an import at the record limit (about 1.2 GiB,
+  extrapolated), an analysis is about 2.3 GiB with the main process, below the largest pair
+  already budgeted above, two such imports at about 2.5 GiB. Also by addition, and not measured.
+- **The Compose defaults stay as they are.** These figures give no reason to change
+  `PULSE_WORKER_CONCURRENCY`, `PULSE_WORKER_MAX_MEMORY_PER_CHILD_KIB` or
+  `PULSE_WORKER_MEMORY_LIMIT`.
+- **More events, resources or pairs.** Nothing above one million events and no ceiling of a
+  setting was measured. With 45.3 MiB between the highest peak and the target, a higher event
+  limit is not a value to run at without a measurement.
+
+### Not measured
+
+Two jobs at once, a job beside another kind of job, the attempt inside a Celery worker, a
+container with a memory limit, other hardware, logs of more than one million events, any ceiling
+of a setting, the attempts limit, several imports of a rule at once, concurrent reads, the older
+pages on any log but order-to-cash, and PostgreSQL's memory, disk and WAL use.
+
 ## Disk
 
 - Every upload is staged on the `uploads` volume until its job ends, at most

@@ -1,0 +1,6 @@
+{
+ "description": "Rule 2: a body that begins with a byte order mark is refused, although the rest is a valid rule.",
+ "limits": {"max_bytes": 16384, "max_field_length": 4096},
+ "refused": {"rule": "not_json", "limit": null, "count": null, "position": null,
+  "why": {"rule": "ADR-0049, rule 2 names the byte order mark.", "limit": "None.", "count": "None.", "position": "None."}}
+}

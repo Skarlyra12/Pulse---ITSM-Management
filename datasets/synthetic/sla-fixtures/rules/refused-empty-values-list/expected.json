@@ -1,0 +1,6 @@
+{
+ "description": "Rule 4: a condition with no value.",
+ "limits": {"max_bytes": 16384, "max_field_length": 4096},
+ "refused": {"rule": "wrong_shape", "limit": null, "count": null, "position": "/applies_to/0/values",
+  "why": {"rule": "A values list without a value is refused by rule 4 (ADR-0049, Made exact after the design gate).", "limit": "None.", "count": "None.", "position": "The list."}}
+}

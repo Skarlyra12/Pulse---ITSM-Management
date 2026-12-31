@@ -1,0 +1,6 @@
+{
+ "description": "Rule 6 broken twice: the name and the start activity are empty. The first failure in document order answers.",
+ "limits": {"max_bytes": 16384, "max_field_length": 4096},
+ "refused": {"rule": "invalid_name", "limit": 200, "count": null, "position": "/name",
+  "why": {"rule": "Both are rule 6.", "limit": "The limit of the name at the position (ADR-0049, Made exact after the design gate).", "count": "None.", "position": "The value of name begins in the text before the value of start."}}
+}

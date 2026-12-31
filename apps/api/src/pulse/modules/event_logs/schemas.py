@@ -7,6 +7,7 @@ from typing import Any
 from pydantic import BaseModel, Field
 
 from pulse.modules.event_logs.models import Dataset, Event, Lifecycle, SourceFormat
+from pulse.pseudonyms import ResourceLabel
 
 
 class DatasetSource(BaseModel):
@@ -81,14 +82,14 @@ class EventRecord(BaseModel):
     attributes: dict[str, Any] | None
 
     @classmethod
-    def of(cls, event: Event) -> "EventRecord":
+    def of(cls, event: Event, label: ResourceLabel) -> "EventRecord":
         return cls(
             event_id=event.event_id,
             source_sequence=event.source_sequence,
             case_id=event.case_id,
             activity=event.activity,
             timestamp=event.timestamp,
-            resource=event.resource,
+            resource=label(event.resource),
             lifecycle=event.lifecycle,
             attributes=event.attributes,
         )

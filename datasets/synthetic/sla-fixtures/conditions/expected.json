@@ -1,0 +1,29 @@
+{
+ "description": "Two conditions, one of them with two values: a case has to meet every condition, and each step at the start's instant is judged on all of them.",
+ "events_file": "events.csv",
+ "evaluations": [{
+  "rule_file": "rule.json",
+  "totals": {"events": 18, "steps": 18, "cases": 8, "no_start": 0, "not_applicable_other_value": 3, "not_applicable_not_recorded": 1, "met": 3, "breached_end_recorded": 0, "breached_end_not_recorded": 0, "open": 0, "undetermined_order": 0, "undetermined_attribute": 1, "changed_applicable": 1, "changed_not_applicable": 0,
+   "why": {"events": "18 data rows.", "steps": "All complete.", "cases": "K1 to K8.", "no_start": "None.", "not_applicable_other_value": "K3, K5, K6.", "not_applicable_not_recorded": "K4.", "met": "K1, K2, K8.", "breached_end_recorded": "None.", "breached_end_not_recorded": "None.", "open": "None.", "undetermined_order": "None.", "undetermined_attribute": "K7.", "changed_applicable": "K8.", "changed_not_applicable": "No later event of K3 to K6 records a priority or a category."}},
+  "groups": {"no_start": 0, "does_not_apply": 4, "applicability_not_recorded": 1, "applies": 3, "why": {"no_start": "None.", "does_not_apply": "K3, K4, K5, K6.", "applicability_not_recorded": "K7.", "applies": "K1, K2, K8: 0 + 4 + 1 + 3 = 8."}},
+  "compliance": {"met": 3, "decided": 3, "applicable": 3, "at_least": 3, "at_most": 3, "may_belong": 1, "why": {"met": "K1, K2, K8.", "decided": "3 + 0.", "applicable": "Three.", "at_least": "3.", "at_most": "3 + 0 + 0.", "may_belong": "K7."}},
+  "cases": [
+   {"case_id": "K1", "verdict": "met", "detail": null, "start_record": 1, "end_record": 2, "elapsed_us": 600000000, "last_record": null, "end_at_start_instant": false, "attribute_changed": false,
+    "why": {"verdict": "P1 and network; 10 minutes.", "detail": "None.", "start_record": "Record 1.", "end_record": "Record 2.", "elapsed_us": "10 minutes.", "last_record": "Not a breach.", "end_at_start_instant": "No.", "attribute_changed": "Record 2 records neither attribute."}},
+   {"case_id": "K2", "verdict": "met", "detail": null, "start_record": 3, "end_record": 4, "elapsed_us": 600000000, "last_record": null, "end_at_start_instant": false, "attribute_changed": false,
+    "why": {"verdict": "P2 is one of the listed values, and network.", "detail": "None.", "start_record": "Record 3.", "end_record": "Record 4.", "elapsed_us": "10 minutes.", "last_record": "Not a breach.", "end_at_start_instant": "No.", "attribute_changed": "No later value."}},
+   {"case_id": "K3", "verdict": "not_applicable", "detail": "other_value", "start_record": 5, "end_record": null, "elapsed_us": null, "last_record": null, "end_at_start_instant": false, "attribute_changed": false,
+    "why": {"verdict": "The category is database.", "detail": "Another value for one condition's attribute.", "start_record": "Record 5.", "end_record": "None.", "elapsed_us": "None.", "last_record": "Not a breach.", "end_at_start_instant": "No.", "attribute_changed": "No later value."}},
+   {"case_id": "K4", "verdict": "not_applicable", "detail": "attribute_not_recorded", "start_record": 7, "end_record": null, "elapsed_us": null, "last_record": null, "end_at_start_instant": false, "attribute_changed": false,
+    "why": {"verdict": "No category recorded.", "detail": "The priority matches and the category is absent: no other value is recorded.", "start_record": "Record 7.", "end_record": "None.", "elapsed_us": "None.", "last_record": "Not a breach.", "end_at_start_instant": "No.", "attribute_changed": "No later value."}},
+   {"case_id": "K5", "verdict": "not_applicable", "detail": "other_value", "start_record": 9, "end_record": null, "elapsed_us": null, "last_record": null, "end_at_start_instant": false, "attribute_changed": false,
+    "why": {"verdict": "P3, and no category.", "detail": "A step records another value for one attribute, so other_value, although the other attribute is absent.", "start_record": "Record 9.", "end_record": "None.", "elapsed_us": "None.", "last_record": "Not a breach.", "end_at_start_instant": "No.", "attribute_changed": "No later value."}},
+   {"case_id": "K6", "verdict": "not_applicable", "detail": "other_value", "start_record": 11, "end_record": null, "elapsed_us": null, "last_record": null, "end_at_start_instant": false, "attribute_changed": false,
+    "why": {"verdict": "Record 11 meets the priority only and record 12 the category only: no step meets every condition.", "detail": "Both record another value for some attribute.", "start_record": "Record 11.", "end_record": "None.", "elapsed_us": "None.", "last_record": "Not a breach.", "end_at_start_instant": "No.", "attribute_changed": "No later value."}},
+   {"case_id": "K7", "verdict": "undetermined", "detail": "attribute", "start_record": 14, "end_record": null, "elapsed_us": null, "last_record": null, "end_at_start_instant": false, "attribute_changed": false,
+    "why": {"verdict": "Record 14 meets every condition and record 15 (no category) does not.", "detail": "Attribute.", "start_record": "Record 14.", "end_record": "None.", "elapsed_us": "None.", "last_record": "Not a breach.", "end_at_start_instant": "No.", "attribute_changed": "No mark."}},
+   {"case_id": "K8", "verdict": "met", "detail": null, "start_record": 17, "end_record": 18, "elapsed_us": 600000000, "last_record": null, "end_at_start_instant": false, "attribute_changed": true,
+    "why": {"verdict": "P1 and network at the start.", "detail": "None.", "start_record": "Record 17.", "end_record": "Record 18.", "elapsed_us": "10 minutes.", "last_record": "Not a breach.", "end_at_start_instant": "No.", "attribute_changed": "Record 18 records database, a change of the second condition's attribute."}}
+  ]
+ }]
+}

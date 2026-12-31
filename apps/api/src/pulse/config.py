@@ -14,7 +14,15 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal, Self
 
-from pydantic import Field, PostgresDsn, RedisDsn, ValidationError, field_validator, model_validator
+from pydantic import (
+    Field,
+    PostgresDsn,
+    RedisDsn,
+    SecretStr,
+    ValidationError,
+    field_validator,
+    model_validator,
+)
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 ENV_PREFIX = "PULSE_"
@@ -42,6 +50,13 @@ class Mode(StrEnum):
     DEMO = "demo"  # anonymous public visitors; read-only
 
 
+class ResourceNames(StrEnum):
+    """How a recorded resource is shown: by its name or by a pseudonym (ADR-0048)."""
+
+    RECORDED = "recorded"
+    PSEUDONYMISED = "pseudonymised"
+
+
 class ConfigurationError(RuntimeError):
     """Raised when the environment does not describe a valid configuration."""
 
@@ -61,6 +76,10 @@ class Settings(BaseSettings):
     readiness_timeout_seconds: float = Field(default=2.0, gt=0, le=30)
     docs_enabled: bool = True
     mode: Mode = Mode.LOCAL
+    # --- How resources are shown (ADR-0048). The key is a secret. Only the API needs it,
+    # so its presence and length are checked where the API is created, not here.
+    resource_names: ResourceNames = ResourceNames.RECORDED
+    resource_pseudonym_key: SecretStr | None = None
 
     # --- Ingestion limits: every input is bounded before it is processed. -------------
     upload_dir: Path = Field(default_factory=lambda: Path(tempfile.gettempdir()) / "pulse-uploads")
@@ -126,6 +145,15 @@ class Settings(BaseSettings):
     conformance_check_pairs_per_result: int = Field(default=10_000_000, ge=1, le=100_000_000)
     conformance_alignment_size_per_form: int = Field(default=1_000_000, ge=1, le=100_000_000)
     conformance_alignment_size_per_result: int = Field(default=20_000_000, ge=1, le=1_000_000_000)
+    # --- Organisational analyses and SLA evaluations (ADR-0050). Refusals only: none is part
+    # of a result's identity. The event limit, the lease and the attempts hold for both kinds
+    # of job; the resources and the pairs are those of one analysis.
+    organization_max_events: int = Field(default=1_000_000, ge=1)
+    organization_max_resources: int = Field(default=5_000, ge=1, le=50_000)
+    organization_max_pairs: int = Field(default=100_000, ge=1, le=1_000_000)
+    organization_lease_seconds: int = Field(default=600, ge=5)
+    organization_max_attempts: int = Field(default=3, ge=1, le=10)
+    sla_rule_max_bytes: int = Field(default=16 * 1024, ge=1, le=256 * 1024)
 
     @model_validator(mode="after")
     def _enforce_conformance_budgets(self) -> Self:

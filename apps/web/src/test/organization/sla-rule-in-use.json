@@ -1,0 +1,10 @@
+{
+  "type": "urn:pulse:problem:sla-rule-in-use",
+  "title": "SLA rule in use",
+  "status": 409,
+  "detail": "The rule is named by 1 results and 0 jobs that are pending or running.",
+  "instance": "/api/v1/sla-rules/c53bdebd-7d60-5cd5-9fb4-270a39b8bca3",
+  "request_id": "request",
+  "results": 1,
+  "live_jobs": 0
+}

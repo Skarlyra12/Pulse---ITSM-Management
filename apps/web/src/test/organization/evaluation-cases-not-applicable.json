@@ -1,0 +1,70 @@
+{
+  "items": [
+    {
+      "case_id": "INC-000001",
+      "verdict": "not_applicable",
+      "detail": "other_value",
+      "start_record": 1,
+      "started_at": "2026-01-05T08:02:54Z",
+      "end_record": null,
+      "ended_at": null,
+      "elapsed_us": null,
+      "last_record": null,
+      "end_at_start_instant": false,
+      "attribute_changed": false
+    },
+    {
+      "case_id": "INC-000002",
+      "verdict": "not_applicable",
+      "detail": "other_value",
+      "start_record": 6,
+      "started_at": "2026-01-05T09:10:42Z",
+      "end_record": null,
+      "ended_at": null,
+      "elapsed_us": null,
+      "last_record": null,
+      "end_at_start_instant": false,
+      "attribute_changed": false
+    },
+    {
+      "case_id": "INC-000003",
+      "verdict": "not_applicable",
+      "detail": "other_value",
+      "start_record": 12,
+      "started_at": "2026-01-05T09:41:07Z",
+      "end_record": null,
+      "ended_at": null,
+      "elapsed_us": null,
+      "last_record": null,
+      "end_at_start_instant": false,
+      "attribute_changed": false
+    },
+    {
+      "case_id": "INC-000004",
+      "verdict": "not_applicable",
+      "detail": "other_value",
+      "start_record": 17,
+      "started_at": "2026-01-05T10:11:19Z",
+      "end_record": null,
+      "ended_at": null,
+      "elapsed_us": null,
+      "last_record": null,
+      "end_at_start_instant": false,
+      "attribute_changed": false
+    },
+    {
+      "case_id": "INC-000005",
+      "verdict": "not_applicable",
+      "detail": "other_value",
+      "start_record": 22,
+      "started_at": "2026-01-05T12:16:54Z",
+      "end_record": null,
+      "ended_at": null,
+      "elapsed_us": null,
+      "last_record": null,
+      "end_at_start_instant": false,
+      "attribute_changed": false
+    }
+  ],
+  "next_cursor": "cursor"
+}

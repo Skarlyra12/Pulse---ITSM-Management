@@ -1,0 +1,6 @@
+{
+ "description": "Rule 6: the name of the rule has no character.",
+ "limits": {"max_bytes": 16384, "max_field_length": 4096},
+ "refused": {"rule": "invalid_name", "limit": 200, "count": null, "position": "/name",
+  "why": {"rule": "name has no character.", "limit": "The limit of the kind of name at the position, given for every way the rule fails (ADR-0049, Made exact after the design gate).", "count": "None.", "position": "The member."}}
+}

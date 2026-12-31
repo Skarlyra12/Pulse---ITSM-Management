@@ -1,0 +1,25 @@
+{
+  "items": [
+    {
+      "id": "00000000-0000-4000-8000-000000000004",
+      "dataset_id": "00000000-0000-4000-8000-000000000001",
+      "rule": {
+        "id": "c53bdebd-7d60-5cd5-9fb4-270a39b8bca3",
+        "name": "P1 resolved within 4 hours"
+      },
+      "algorithm": "sla",
+      "algorithm_version": "1.0.0",
+      "current": true,
+      "cases": 100,
+      "applicable": 6,
+      "met": 3,
+      "breached": 3,
+      "breached_end_not_recorded": 0,
+      "open": 0,
+      "undetermined_order": 0,
+      "undetermined_attribute": 0,
+      "created_at": "2026-01-01T00:00:00Z"
+    }
+  ],
+  "next_cursor": null
+}

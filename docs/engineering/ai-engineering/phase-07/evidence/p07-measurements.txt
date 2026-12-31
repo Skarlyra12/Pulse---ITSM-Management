@@ -1,0 +1,286 @@
+Phase 07 measurements. Python 3.9.6 on darwin
+
+=== itsm-tiny ===
+events 24; cases 4; steps 24; events that are not steps 0, in 0 cases
+steps without a resource 7; cases with such a step 4; cases without a step 0
+resources 5; events with a start whose resource differs from the complete after it: 0
+neighbouring places, proposed reading (steps; a step without a resource is counted):
+  clock to the second: places 24, neighbouring pairs 20: handovers 5, same resource 7, resource not recorded 8, order not recorded 0 (in 0 cases); distinct ordered pairs 5; cases with at least one handover 4, with a pair of the same resource 3, with a pair whose resource is not recorded 4
+    cases with steps of two resource values at one instant: checked against every admissible order 0, too many orders to try 0, disagreements 0; of the checked, cases in which some order holds more handovers than are counted: 0
+    cases by return: returns 0, order not recorded 0, none 4, no step with a resource 0
+  clock to the hour: places 24, neighbouring pairs 20: handovers 4, same resource 7, resource not recorded 6, order not recorded 3 (in 1 cases); distinct ordered pairs 4; cases with at least one handover 3, with a pair of the same resource 3, with a pair whose resource is not recorded 4
+    cases with steps of two resource values at one instant: checked against every admissible order 1, too many orders to try 0, disagreements 0; of the checked, cases in which some order holds more handovers than are counted: 1
+    cases by return: returns 0, order not recorded 0, none 4, no step with a resource 0
+  clock to the day: places 24, neighbouring pairs 20: handovers 0, same resource 0, resource not recorded 0, order not recorded 20 (in 4 cases); distinct ordered pairs 0; cases with at least one handover 0, with a pair of the same resource 0, with a pair whose resource is not recorded 0
+    cases with steps of two resource values at one instant: checked against every admissible order 4, too many orders to try 0, disagreements 0; of the checked, cases in which some order holds more handovers than are counted: 4
+    cases by return: returns 0, order not recorded 3, none 1, no step with a resource 0
+readings that the package does not propose, clock to the second:
+  every event instead of steps: places 24, neighbouring pairs 20: handovers 5, same resource 7, resource not recorded 8, order not recorded 0 (in 0 cases); distinct ordered pairs 5; cases with at least one handover 4, with a pair of the same resource 3, with a pair whose resource is not recorded 4
+  steps without a resource skipped: places 17, neighbouring pairs 13: handovers 5, same resource 8, resource not recorded 0, order not recorded 0 (in 0 cases); distinct ordered pairs 5; cases with at least one handover 4, with a pair of the same resource 3, with a pair whose resource is not recorded 0
+handover pairs, clock to the second: [(('Database Team', 'Network Ops'), 1), (('Service Desk L1', 'Database Team'), 1), (('Service Desk L1', 'Identity & Access'), 1), (('Service Desk L1', 'Network Ops'), 1), (('Service Desk L1', 'Workplace Support'), 1)]
+resources by steps and cases: [('Database Team', 1, 1), ('Identity & Access', 1, 1), ('Network Ops', 3, 2), ('Service Desk L1', 10, 4), ('Workplace Support', 2, 1)]
+cases that return to a resource, by resource: {}
+working together: pairs of resources with a common case 5; pairs summed over the cases 6; most resources in one case 3
+  the pairs: [(('Database Team', 'Network Ops'), 1), (('Database Team', 'Service Desk L1'), 1), (('Identity & Access', 'Service Desk L1'), 1), (('Network Ops', 'Service Desk L1'), 2), (('Service Desk L1', 'Workplace Support'), 1)]
+  the handovers, as case, from, to, record, record:
+    ('INC-1', 'Service Desk L1', 'Network Ops', 3, 4)
+    ('INC-2', 'Service Desk L1', 'Database Team', 8, 9)
+    ('INC-2', 'Database Team', 'Network Ops', 9, 10)
+    ('INC-3', 'Service Desk L1', 'Workplace Support', 15, 16)
+    ('INC-4', 'Service Desk L1', 'Identity & Access', 21, 23)
+attribute category: events without it 0; cases without it on every event 0; cases with more than one value 0
+attribute priority: events without it 7; cases without it on every event 1; cases with more than one value 0
+rule 'P1 resolved within 4 hours', clock to the second: {'met:end_recorded': 1, 'not_applicable:attribute_not_recorded': 1, 'not_applicable:other_value': 2}
+rule 'P1 resolved within 4 hours', clock to the hour: {'met:end_recorded': 1, 'not_applicable:attribute_not_recorded': 1, 'not_applicable:other_value': 2}
+rule 'P1 resolved within 4 hours', clock to the day: {'not_applicable:attribute_not_recorded': 1, 'not_applicable:other_value': 2, 'undetermined:order': 1}
+    INC-1: ('not_applicable', 'other_value', 1, None, None)
+    INC-2: ('not_applicable', 'attribute_not_recorded', 6, None, None)
+    INC-3: ('not_applicable', 'other_value', 13, None, None)
+    INC-4: ('met', 'end_recorded', 20, 23, 7200.0)
+rule 'P2 resolved within 8 hours', clock to the second: {'met:end_recorded': 1, 'not_applicable:attribute_not_recorded': 1, 'not_applicable:other_value': 2}
+rule 'P2 resolved within 8 hours', clock to the hour: {'met:end_recorded': 1, 'not_applicable:attribute_not_recorded': 1, 'not_applicable:other_value': 2}
+rule 'P2 resolved within 8 hours', clock to the day: {'not_applicable:attribute_not_recorded': 1, 'not_applicable:other_value': 2, 'undetermined:order': 1}
+    INC-1: ('met', 'end_recorded', 1, 4, 7200.0)
+    INC-2: ('not_applicable', 'attribute_not_recorded', 6, None, None)
+    INC-3: ('not_applicable', 'other_value', 13, None, None)
+    INC-4: ('not_applicable', 'other_value', 20, None, None)
+rule 'P3 or P4 resolved within 1 day', clock to the second: {'met:end_recorded': 1, 'not_applicable:attribute_not_recorded': 1, 'not_applicable:other_value': 2}
+rule 'P3 or P4 resolved within 1 day', clock to the hour: {'met:end_recorded': 1, 'not_applicable:attribute_not_recorded': 1, 'not_applicable:other_value': 2}
+rule 'P3 or P4 resolved within 1 day', clock to the day: {'not_applicable:attribute_not_recorded': 1, 'not_applicable:other_value': 2, 'undetermined:order': 1}
+    INC-1: ('not_applicable', 'other_value', 1, None, None)
+    INC-2: ('not_applicable', 'attribute_not_recorded', 6, None, None)
+    INC-3: ('met', 'end_recorded', 13, 16, 7200.0)
+    INC-4: ('not_applicable', 'other_value', 20, None, None)
+rule 'every incident resolved within 3 hours', clock to the second: {'breached:end_recorded': 1, 'met:end_recorded': 3}
+rule 'every incident resolved within 3 hours', clock to the hour: {'breached:end_recorded': 1, 'met:end_recorded': 3}
+rule 'every incident resolved within 3 hours', clock to the day: {'undetermined:order': 4}
+    INC-1: ('met', 'end_recorded', 1, 4, 7200.0)
+    INC-2: ('breached', 'end_recorded', 6, 11, 12600.0)
+    INC-3: ('met', 'end_recorded', 13, 16, 7200.0)
+    INC-4: ('met', 'end_recorded', 20, 23, 7200.0)
+rule 'every incident closed within 1 day', clock to the second: {'breached:end_recorded': 4}
+rule 'every incident closed within 1 day', clock to the hour: {'breached:end_recorded': 4}
+rule 'every incident closed within 1 day', clock to the day: {'breached:end_recorded': 4}
+    INC-1: ('breached', 'end_recorded', 1, 5, 93600.0)
+    INC-2: ('breached', 'end_recorded', 6, 12, 99000.0)
+    INC-3: ('breached', 'end_recorded', 13, 19, 113400.0)
+    INC-4: ('breached', 'end_recorded', 20, 24, 93600.0)
+rule 'P2 resolved within 1 hour 30 minutes', clock to the second: {'breached:end_recorded': 1, 'not_applicable:attribute_not_recorded': 1, 'not_applicable:other_value': 2}
+rule 'P2 resolved within 1 hour 30 minutes', clock to the hour: {'breached:end_recorded': 1, 'not_applicable:attribute_not_recorded': 1, 'not_applicable:other_value': 2}
+rule 'P2 resolved within 1 hour 30 minutes', clock to the day: {'not_applicable:attribute_not_recorded': 1, 'not_applicable:other_value': 2, 'undetermined:order': 1}
+    INC-1: ('breached', 'end_recorded', 1, 4, 7200.0)
+    INC-2: ('not_applicable', 'attribute_not_recorded', 6, None, None)
+    INC-3: ('not_applicable', 'other_value', 13, None, None)
+    INC-4: ('not_applicable', 'other_value', 20, None, None)
+rows that the proposed tables would hold: {'resource': 5, 'pair': 5, 'case': 4, 'case and resource': 9, 'handover': 5, 'SLA case, per evaluated rule': 4}
+the same per 1,000 events (24 events, 24 steps): {'resource': 208.3, 'pair': 208.3, 'case': 166.7, 'case and resource': 375.0, 'handover': 208.3, 'SLA case, per evaluated rule': 166.7}
+
+=== itsm-small ===
+events 571; cases 100; steps 571; events that are not steps 0, in 0 cases
+steps without a resource 175; cases with such a step 100; cases without a step 0
+resources 5; events with a start whose resource differs from the complete after it: 0
+neighbouring places, proposed reading (steps; a step without a resource is counted):
+  clock to the second: places 571, neighbouring pairs 471: handovers 110, same resource 171, resource not recorded 190, order not recorded 0 (in 0 cases); distinct ordered pairs 11; cases with at least one handover 100, with a pair of the same resource 79, with a pair whose resource is not recorded 100
+    cases with steps of two resource values at one instant: checked against every admissible order 0, too many orders to try 0, disagreements 0; of the checked, cases in which some order holds more handovers than are counted: 0
+    cases by return: returns 1, order not recorded 0, none 99, no step with a resource 0
+  clock to the hour: places 571, neighbouring pairs 471: handovers 66, same resource 144, resource not recorded 128, order not recorded 133 (in 39 cases); distinct ordered pairs 9; cases with at least one handover 62, with a pair of the same resource 70, with a pair whose resource is not recorded 98
+    cases with steps of two resource values at one instant: checked against every admissible order 39, too many orders to try 0, disagreements 0; of the checked, cases in which some order holds more handovers than are counted: 39
+    cases by return: returns 1, order not recorded 14, none 85, no step with a resource 0
+  clock to the day: places 571, neighbouring pairs 471: handovers 2, same resource 11, resource not recorded 3, order not recorded 455 (in 98 cases); distinct ordered pairs 1; cases with at least one handover 2, with a pair of the same resource 6, with a pair whose resource is not recorded 3
+    cases with steps of two resource values at one instant: checked against every admissible order 98, too many orders to try 0, disagreements 0; of the checked, cases in which some order holds more handovers than are counted: 98
+    cases by return: returns 0, order not recorded 80, none 20, no step with a resource 0
+readings that the package does not propose, clock to the second:
+  every event instead of steps: places 571, neighbouring pairs 471: handovers 110, same resource 171, resource not recorded 190, order not recorded 0 (in 0 cases); distinct ordered pairs 11; cases with at least one handover 100, with a pair of the same resource 79, with a pair whose resource is not recorded 100
+  steps without a resource skipped: places 396, neighbouring pairs 296: handovers 110, same resource 186, resource not recorded 0, order not recorded 0 (in 0 cases); distinct ordered pairs 11; cases with at least one handover 100, with a pair of the same resource 85, with a pair whose resource is not recorded 0
+handover pairs, clock to the second: [(('Service Desk L1', 'Workplace Support'), 34), (('Service Desk L1', 'Database Team'), 22), (('Service Desk L1', 'Identity & Access'), 22), (('Service Desk L1', 'Network Ops'), 22), (('Workplace Support', 'Identity & Access'), 3), (('Workplace Support', 'Database Team'), 2), (('Database Team', 'Identity & Access'), 1), (('Identity & Access', 'Network Ops'), 1), (('Network Ops', 'Database Team'), 1), (('Network Ops', 'Workplace Support'), 1), (('Workplace Support', 'Network Ops'), 1)]
+resources by steps and cases: [('Database Team', 34, 25), ('Identity & Access', 38, 26), ('Network Ops', 34, 24), ('Service Desk L1', 240, 100), ('Workplace Support', 50, 34)]
+cases that return to a resource, by resource: {'Workplace Support': 1}
+working together: pairs of resources with a common case 10; pairs summed over the cases 119; most resources in one case 4
+attribute category: events without it 0; cases without it on every event 0; cases with more than one value 0
+attribute priority: events without it 5; cases without it on every event 1; cases with more than one value 0
+rule 'P1 resolved within 4 hours', clock to the second: {'breached:end_recorded': 3, 'met:end_recorded': 3, 'not_applicable:attribute_not_recorded': 1, 'not_applicable:other_value': 93}
+rule 'P1 resolved within 4 hours', clock to the hour: {'breached:end_recorded': 3, 'met:end_recorded': 3, 'not_applicable:attribute_not_recorded': 1, 'not_applicable:other_value': 93}
+rule 'P1 resolved within 4 hours', clock to the day: {'not_applicable:attribute_not_recorded': 1, 'not_applicable:other_value': 93, 'undetermined:order': 6}
+rule 'P2 resolved within 8 hours', clock to the second: {'met:end_recorded': 14, 'not_applicable:attribute_not_recorded': 1, 'not_applicable:other_value': 85}
+rule 'P2 resolved within 8 hours', clock to the hour: {'met:end_recorded': 14, 'not_applicable:attribute_not_recorded': 1, 'not_applicable:other_value': 85}
+rule 'P2 resolved within 8 hours', clock to the day: {'not_applicable:attribute_not_recorded': 1, 'not_applicable:other_value': 85, 'undetermined:order': 14}
+rule 'P3 or P4 resolved within 1 day', clock to the second: {'met:end_recorded': 79, 'not_applicable:attribute_not_recorded': 1, 'not_applicable:other_value': 20}
+rule 'P3 or P4 resolved within 1 day', clock to the hour: {'met:end_recorded': 79, 'not_applicable:attribute_not_recorded': 1, 'not_applicable:other_value': 20}
+rule 'P3 or P4 resolved within 1 day', clock to the day: {'met:end_recorded': 13, 'not_applicable:attribute_not_recorded': 1, 'not_applicable:other_value': 20, 'undetermined:order': 66}
+rule 'every incident resolved within 3 hours', clock to the second: {'breached:end_recorded': 50, 'met:end_recorded': 50}
+rule 'every incident resolved within 3 hours', clock to the hour: {'breached:end_recorded': 50, 'met:end_recorded': 50}
+rule 'every incident resolved within 3 hours', clock to the day: {'breached:end_recorded': 7, 'met:end_recorded': 1, 'undetermined:order': 92}
+rule 'every incident closed within 1 day', clock to the second: {'breached:end_recorded': 75, 'met:end_recorded': 25}
+rule 'every incident closed within 1 day', clock to the hour: {'breached:end_recorded': 75, 'met:end_recorded': 25}
+rule 'every incident closed within 1 day', clock to the day: {'breached:end_recorded': 75, 'met:end_recorded': 23, 'undetermined:order': 2}
+rule 'P2 resolved within 1 hour 30 minutes', clock to the second: {'breached:end_recorded': 13, 'met:end_recorded': 1, 'not_applicable:attribute_not_recorded': 1, 'not_applicable:other_value': 85}
+rule 'P2 resolved within 1 hour 30 minutes', clock to the hour: {'breached:end_recorded': 13, 'met:end_recorded': 1, 'not_applicable:attribute_not_recorded': 1, 'not_applicable:other_value': 85}
+rule 'P2 resolved within 1 hour 30 minutes', clock to the day: {'not_applicable:attribute_not_recorded': 1, 'not_applicable:other_value': 85, 'undetermined:order': 14}
+rows that the proposed tables would hold: {'resource': 5, 'pair': 10, 'case': 100, 'case and resource': 209, 'handover': 110, 'SLA case, per evaluated rule': 100}
+the same per 1,000 events (571 events, 571 steps): {'resource': 8.8, 'pair': 17.5, 'case': 175.1, 'case and resource': 366.0, 'handover': 192.6, 'SLA case, per evaluated rule': 175.1}
+
+=== o2c-small ===
+events 736; cases 100; steps 636; events that are not steps {'start': 100}, in 100 cases
+steps without a resource 130; cases with such a step 100; cases without a step 0
+resources 6; events with a start whose resource differs from the complete after it: 0
+neighbouring places, proposed reading (steps; a step without a resource is counted):
+  clock to the second: places 636, neighbouring pairs 536: handovers 306, same resource 0, resource not recorded 230, order not recorded 0 (in 0 cases); distinct ordered pairs 5; cases with at least one handover 100, with a pair of the same resource 0, with a pair whose resource is not recorded 100
+    cases with steps of two resource values at one instant: checked against every admissible order 0, too many orders to try 0, disagreements 0; of the checked, cases in which some order holds more handovers than are counted: 0
+    cases by return: returns 0, order not recorded 0, none 100, no step with a resource 0
+  clock to the hour: places 636, neighbouring pairs 536: handovers 143, same resource 0, resource not recorded 99, order not recorded 294 (in 82 cases); distinct ordered pairs 5; cases with at least one handover 69, with a pair of the same resource 0, with a pair whose resource is not recorded 50
+    cases with steps of two resource values at one instant: checked against every admissible order 82, too many orders to try 0, disagreements 0; of the checked, cases in which some order holds more handovers than are counted: 82
+    cases by return: returns 0, order not recorded 0, none 100, no step with a resource 0
+  clock to the day: places 636, neighbouring pairs 536: handovers 0, same resource 0, resource not recorded 33, order not recorded 503 (in 100 cases); distinct ordered pairs 0; cases with at least one handover 0, with a pair of the same resource 0, with a pair whose resource is not recorded 26
+    cases with steps of two resource values at one instant: checked against every admissible order 100, too many orders to try 0, disagreements 0; of the checked, cases in which some order holds more handovers than are counted: 100
+    cases by return: returns 0, order not recorded 0, none 100, no step with a resource 0
+readings that the package does not propose, clock to the second:
+  every event instead of steps: places 736, neighbouring pairs 636: handovers 306, same resource 100, resource not recorded 230, order not recorded 0 (in 0 cases); distinct ordered pairs 5; cases with at least one handover 100, with a pair of the same resource 100, with a pair whose resource is not recorded 100
+  steps without a resource skipped: places 506, neighbouring pairs 406: handovers 406, same resource 0, resource not recorded 0, order not recorded 0 (in 0 cases); distinct ordered pairs 6; cases with at least one handover 100, with a pair of the same resource 0, with a pair whose resource is not recorded 0
+handover pairs, clock to the second: [(('Sales Manager', 'Warehouse'), 100), (('Warehouse', 'Logistics'), 100), (('Sales', 'Sales Manager'), 94), (('Credit Control', 'Sales Manager'), 6), (('Sales', 'Credit Control'), 6)]
+resources by steps and cases: [('Accounts Receivable', 100, 100), ('Credit Control', 6, 6), ('Logistics', 100, 100), ('Sales', 100, 100), ('Sales Manager', 100, 100), ('Warehouse', 100, 100)]
+cases that return to a resource, by resource: {}
+working together: pairs of resources with a common case 15; pairs summed over the cases 1030; most resources in one case 6
+attribute amount: events without it 0; cases without it on every event 0; cases with more than one value 0
+attribute region: events without it 57; cases without it on every event 8; cases with more than one value 0
+rule 'EMEA orders shipped within 1 day', clock to the second: {'met:end_recorded': 31, 'not_applicable:attribute_not_recorded': 8, 'not_applicable:other_value': 61}
+rule 'EMEA orders shipped within 1 day', clock to the hour: {'met:end_recorded': 31, 'not_applicable:attribute_not_recorded': 8, 'not_applicable:other_value': 61}
+rule 'EMEA orders shipped within 1 day', clock to the day: {'met:end_recorded': 8, 'not_applicable:attribute_not_recorded': 8, 'not_applicable:other_value': 61, 'undetermined:order': 23}
+rule 'every order paid within 30 days', clock to the second: {'breached:end_recorded': 12, 'met:end_recorded': 88}
+rule 'every order paid within 30 days', clock to the hour: {'breached:end_recorded': 12, 'met:end_recorded': 88}
+rule 'every order paid within 30 days', clock to the day: {'breached:end_recorded': 12, 'met:end_recorded': 88}
+rows that the proposed tables would hold: {'resource': 6, 'pair': 15, 'case': 100, 'case and resource': 506, 'handover': 306, 'SLA case, per evaluated rule': 100}
+the same per 1,000 events (736 events, 636 steps): {'resource': 8.2, 'pair': 20.4, 'case': 135.9, 'case and resource': 687.5, 'handover': 415.8, 'SLA case, per evaluated rule': 135.9}
+
+=== onboarding-small ===
+events 812; cases 100; steps 812; events that are not steps 0, in 0 cases
+steps without a resource 0; cases with such a step 0; cases without a step 0
+resources 5; events with a start whose resource differs from the complete after it: 0
+neighbouring places, proposed reading (steps; a step without a resource is counted):
+  clock to the second: places 812, neighbouring pairs 712: handovers 511, same resource 201, resource not recorded 0, order not recorded 0 (in 0 cases); distinct ordered pairs 12; cases with at least one handover 100, with a pair of the same resource 100, with a pair whose resource is not recorded 0
+    cases with steps of two resource values at one instant: checked against every admissible order 0, too many orders to try 0, disagreements 0; of the checked, cases in which some order holds more handovers than are counted: 0
+    cases by return: returns 75, order not recorded 0, none 25, no step with a resource 0
+  clock to the hour: places 812, neighbouring pairs 712: handovers 454, same resource 190, resource not recorded 0, order not recorded 68 (in 21 cases); distinct ordered pairs 12; cases with at least one handover 99, with a pair of the same resource 100, with a pair whose resource is not recorded 0
+    cases with steps of two resource values at one instant: checked against every admissible order 21, too many orders to try 0, disagreements 0; of the checked, cases in which some order holds more handovers than are counted: 21
+    cases by return: returns 73, order not recorded 8, none 19, no step with a resource 0
+  clock to the day: places 812, neighbouring pairs 712: handovers 68, same resource 53, resource not recorded 0, order not recorded 591 (in 100 cases); distinct ordered pairs 10; cases with at least one handover 54, with a pair of the same resource 44, with a pair whose resource is not recorded 0
+    cases with steps of two resource values at one instant: checked against every admissible order 100, too many orders to try 0, disagreements 0; of the checked, cases in which some order holds more handovers than are counted: 100
+    cases by return: returns 19, order not recorded 81, none 0, no step with a resource 0
+readings that the package does not propose, clock to the second:
+  every event instead of steps: places 812, neighbouring pairs 712: handovers 511, same resource 201, resource not recorded 0, order not recorded 0 (in 0 cases); distinct ordered pairs 12; cases with at least one handover 100, with a pair of the same resource 100, with a pair whose resource is not recorded 0
+  steps without a resource skipped: places 812, neighbouring pairs 712: handovers 511, same resource 201, resource not recorded 0, order not recorded 0 (in 0 cases); distinct ordered pairs 12; cases with at least one handover 100, with a pair of the same resource 100, with a pair whose resource is not recorded 0
+handover pairs, clock to the second: [(('IT Service Desk', 'IT Logistics'), 79), (('IT Logistics', 'IT Service Desk'), 74), (('Facilities', 'IT Service Desk'), 48), (('IT Service Desk', 'Manager'), 45), (('IT Logistics', 'Manager'), 42), (('Facilities', 'IT Logistics'), 39), (('IT Logistics', 'Facilities'), 37), (('HR', 'IT Service Desk'), 36), (('HR', 'IT Logistics'), 35), (('IT Service Desk', 'Facilities'), 34), (('HR', 'Facilities'), 29), (('Facilities', 'Manager'), 13)]
+resources by steps and cases: [('Facilities', 100, 100), ('HR', 200, 100), ('IT Logistics', 200, 100), ('IT Service Desk', 212, 100), ('Manager', 100, 100)]
+cases that return to a resource, by resource: {'IT Logistics': 53, 'IT Service Desk': 56}
+working together: pairs of resources with a common case 10; pairs summed over the cases 1000; most resources in one case 5
+attribute department: events without it 0; cases without it on every event 0; cases with more than one value 0
+attribute location: events without it 40; cases without it on every event 5; cases with more than one value 0
+rule 'Engineering hires start within 7 days', clock to the second: {'met:end_recorded': 25, 'not_applicable:other_value': 75}
+rule 'Engineering hires start within 7 days', clock to the hour: {'met:end_recorded': 25, 'not_applicable:other_value': 75}
+rule 'Engineering hires start within 7 days', clock to the day: {'met:end_recorded': 25, 'not_applicable:other_value': 75}
+rows that the proposed tables would hold: {'resource': 5, 'pair': 10, 'case': 100, 'case and resource': 500, 'handover': 511, 'SLA case, per evaluated rule': 100}
+the same per 1,000 events (812 events, 812 steps): {'resource': 6.2, 'pair': 12.3, 'case': 123.2, 'case and resource': 615.8, 'handover': 629.3, 'SLA case, per evaluated rule': 123.2}
+
+=== itsm-noisy ===
+events 569; cases 100; steps 569; events that are not steps 0, in 0 cases
+steps without a resource 170; cases with such a step 97; cases without a step 0
+resources 5; events with a start whose resource differs from the complete after it: 0
+neighbouring places, proposed reading (steps; a step without a resource is counted):
+  clock to the second: places 569, neighbouring pairs 469: handovers 106, same resource 176, resource not recorded 185, order not recorded 2 (in 1 cases); distinct ordered pairs 13; cases with at least one handover 94, with a pair of the same resource 82, with a pair whose resource is not recorded 97
+    cases with steps of two resource values at one instant: checked against every admissible order 1, too many orders to try 0, disagreements 0; of the checked, cases in which some order holds more handovers than are counted: 0
+    cases by return: returns 3, order not recorded 0, none 97, no step with a resource 0
+  clock to the hour: places 569, neighbouring pairs 469: handovers 62, same resource 146, resource not recorded 125, order not recorded 136 (in 40 cases); distinct ordered pairs 9; cases with at least one handover 58, with a pair of the same resource 70, with a pair whose resource is not recorded 93
+    cases with steps of two resource values at one instant: checked against every admissible order 40, too many orders to try 0, disagreements 0; of the checked, cases in which some order holds more handovers than are counted: 38
+    cases by return: returns 3, order not recorded 14, none 83, no step with a resource 0
+  clock to the day: places 569, neighbouring pairs 469: handovers 1, same resource 18, resource not recorded 9, order not recorded 441 (in 95 cases); distinct ordered pairs 1; cases with at least one handover 1, with a pair of the same resource 9, with a pair whose resource is not recorded 8
+    cases with steps of two resource values at one instant: checked against every admissible order 95, too many orders to try 0, disagreements 0; of the checked, cases in which some order holds more handovers than are counted: 94
+    cases by return: returns 0, order not recorded 78, none 22, no step with a resource 0
+readings that the package does not propose, clock to the second:
+  every event instead of steps: places 569, neighbouring pairs 469: handovers 106, same resource 176, resource not recorded 185, order not recorded 2 (in 1 cases); distinct ordered pairs 13; cases with at least one handover 94, with a pair of the same resource 82, with a pair whose resource is not recorded 97
+  steps without a resource skipped: places 399, neighbouring pairs 299: handovers 108, same resource 191, resource not recorded 0, order not recorded 0 (in 0 cases); distinct ordered pairs 13; cases with at least one handover 96, with a pair of the same resource 86, with a pair whose resource is not recorded 0
+handover pairs, clock to the second: [(('Service Desk L1', 'Workplace Support'), 33), (('Service Desk L1', 'Network Ops'), 21), (('Service Desk L1', 'Database Team'), 20), (('Service Desk L1', 'Identity & Access'), 20), (('Workplace Support', 'Identity & Access'), 3), (('Workplace Support', 'Database Team'), 2), (('Database Team', 'Identity & Access'), 1), (('Identity & Access', 'Network Ops'), 1), (('Identity & Access', 'Service Desk L1'), 1), (('Network Ops', 'Database Team'), 1), (('Network Ops', 'Workplace Support'), 1), (('Workplace Support', 'Network Ops'), 1), (('Workplace Support', 'Service Desk L1'), 1)]
+resources by steps and cases: [('Database Team', 33, 23), ('Identity & Access', 37, 25), ('Network Ops', 32, 23), ('Service Desk L1', 246, 100), ('Workplace Support', 51, 34)]
+cases that return to a resource, by resource: {'Service Desk L1': 2, 'Workplace Support': 1}
+working together: pairs of resources with a common case 10; pairs summed over the cases 115; most resources in one case 4
+attribute category: events without it 0; cases without it on every event 0; cases with more than one value 0
+attribute priority: events without it 5; cases without it on every event 1; cases with more than one value 0
+rule 'P1 resolved within 4 hours', clock to the second: {'breached:end_recorded': 3, 'met:end_recorded': 3, 'no_start': 1, 'not_applicable:attribute_not_recorded': 1, 'not_applicable:other_value': 92}
+rule 'P1 resolved within 4 hours', clock to the hour: {'breached:end_recorded': 3, 'met:end_recorded': 3, 'no_start': 1, 'not_applicable:attribute_not_recorded': 1, 'not_applicable:other_value': 92}
+rule 'P1 resolved within 4 hours', clock to the day: {'no_start': 1, 'not_applicable:attribute_not_recorded': 1, 'not_applicable:other_value': 92, 'undetermined:order': 6}
+rule 'P2 resolved within 8 hours', clock to the second: {'met:end_recorded': 14, 'no_start': 1, 'not_applicable:attribute_not_recorded': 1, 'not_applicable:other_value': 84}
+rule 'P2 resolved within 8 hours', clock to the hour: {'met:end_recorded': 14, 'no_start': 1, 'not_applicable:attribute_not_recorded': 1, 'not_applicable:other_value': 84}
+rule 'P2 resolved within 8 hours', clock to the day: {'no_start': 1, 'not_applicable:attribute_not_recorded': 1, 'not_applicable:other_value': 84, 'undetermined:order': 14}
+rule 'P3 or P4 resolved within 1 day', clock to the second: {'breached:end_not_recorded': 2, 'breached:end_recorded': 1, 'met:end_recorded': 72, 'no_start': 1, 'not_applicable:attribute_not_recorded': 1, 'not_applicable:other_value': 20, 'open': 3}
+rule 'P3 or P4 resolved within 1 day', clock to the hour: {'breached:end_not_recorded': 2, 'breached:end_recorded': 1, 'met:end_recorded': 72, 'no_start': 1, 'not_applicable:attribute_not_recorded': 1, 'not_applicable:other_value': 20, 'open': 3}
+rule 'P3 or P4 resolved within 1 day', clock to the day: {'breached:end_not_recorded': 2, 'breached:end_recorded': 1, 'met:end_recorded': 12, 'no_start': 1, 'not_applicable:attribute_not_recorded': 1, 'not_applicable:other_value': 20, 'open': 3, 'undetermined:order': 60}
+rule 'every incident resolved within 3 hours', clock to the second: {'breached:end_not_recorded': 5, 'breached:end_recorded': 46, 'met:end_recorded': 48, 'no_start': 1}
+rule 'every incident resolved within 3 hours', clock to the hour: {'breached:end_not_recorded': 5, 'breached:end_recorded': 46, 'met:end_recorded': 48, 'no_start': 1}
+rule 'every incident resolved within 3 hours', clock to the day: {'breached:end_not_recorded': 5, 'breached:end_recorded': 7, 'met:end_recorded': 1, 'no_start': 1, 'undetermined:order': 86}
+rule 'every incident closed within 1 day', clock to the second: {'breached:end_recorded': 69, 'met:end_recorded': 24, 'no_start': 1, 'open': 6}
+rule 'every incident closed within 1 day', clock to the hour: {'breached:end_recorded': 69, 'met:end_recorded': 24, 'no_start': 1, 'open': 6}
+rule 'every incident closed within 1 day', clock to the day: {'breached:end_recorded': 69, 'met:end_recorded': 21, 'no_start': 1, 'open': 6, 'undetermined:order': 3}
+rule 'P2 resolved within 1 hour 30 minutes', clock to the second: {'breached:end_recorded': 13, 'met:end_recorded': 1, 'no_start': 1, 'not_applicable:attribute_not_recorded': 1, 'not_applicable:other_value': 84}
+rule 'P2 resolved within 1 hour 30 minutes', clock to the hour: {'breached:end_recorded': 13, 'met:end_recorded': 1, 'no_start': 1, 'not_applicable:attribute_not_recorded': 1, 'not_applicable:other_value': 84}
+rule 'P2 resolved within 1 hour 30 minutes', clock to the day: {'no_start': 1, 'not_applicable:attribute_not_recorded': 1, 'not_applicable:other_value': 84, 'undetermined:order': 14}
+rows that the proposed tables would hold: {'resource': 5, 'pair': 10, 'case': 100, 'case and resource': 205, 'handover': 106, 'SLA case, per evaluated rule': 100}
+the same per 1,000 events (569 events, 569 steps): {'resource': 8.8, 'pair': 17.6, 'case': 175.7, 'case and resource': 360.3, 'handover': 186.3, 'SLA case, per evaluated rule': 175.7}
+
+=== o2c-noisy ===
+events 741; cases 100; steps 640; events that are not steps {'start': 101}, in 100 cases
+steps without a resource 132; cases with such a step 98; cases without a step 0
+resources 6; events with a start whose resource differs from the complete after it: 0
+neighbouring places, proposed reading (steps; a step without a resource is counted):
+  clock to the second: places 640, neighbouring pairs 540: handovers 302, same resource 11, resource not recorded 227, order not recorded 0 (in 0 cases); distinct ordered pairs 11; cases with at least one handover 100, with a pair of the same resource 11, with a pair whose resource is not recorded 98
+    cases with steps of two resource values at one instant: checked against every admissible order 0, too many orders to try 0, disagreements 0; of the checked, cases in which some order holds more handovers than are counted: 0
+    cases by return: returns 0, order not recorded 0, none 100, no step with a resource 0
+  clock to the hour: places 640, neighbouring pairs 540: handovers 147, same resource 10, resource not recorded 107, order not recorded 276 (in 79 cases); distinct ordered pairs 9; cases with at least one handover 70, with a pair of the same resource 10, with a pair whose resource is not recorded 52
+    cases with steps of two resource values at one instant: checked against every admissible order 79, too many orders to try 0, disagreements 0; of the checked, cases in which some order holds more handovers than are counted: 79
+    cases by return: returns 0, order not recorded 0, none 100, no step with a resource 0
+  clock to the day: places 640, neighbouring pairs 540: handovers 0, same resource 4, resource not recorded 35, order not recorded 501 (in 100 cases); distinct ordered pairs 0; cases with at least one handover 0, with a pair of the same resource 4, with a pair whose resource is not recorded 26
+    cases with steps of two resource values at one instant: checked against every admissible order 100, too many orders to try 0, disagreements 0; of the checked, cases in which some order holds more handovers than are counted: 100
+    cases by return: returns 0, order not recorded 7, none 93, no step with a resource 0
+readings that the package does not propose, clock to the second:
+  every event instead of steps: places 741, neighbouring pairs 641: handovers 302, same resource 112, resource not recorded 227, order not recorded 0 (in 0 cases); distinct ordered pairs 11; cases with at least one handover 100, with a pair of the same resource 100, with a pair whose resource is not recorded 98
+  steps without a resource skipped: places 508, neighbouring pairs 408: handovers 397, same resource 11, resource not recorded 0, order not recorded 0 (in 0 cases); distinct ordered pairs 12; cases with at least one handover 100, with a pair of the same resource 11, with a pair whose resource is not recorded 0
+handover pairs, clock to the second: [(('Sales Manager', 'Warehouse'), 95), (('Warehouse', 'Logistics'), 91), (('Sales', 'Sales Manager'), 90), (('Credit Control', 'Sales Manager'), 5), (('Sales', 'Credit Control'), 5), (('Sales', 'Warehouse'), 4), (('Sales Manager', 'Logistics'), 4), (('Logistics', 'Accounts Receivable'), 3), (('Warehouse', 'Sales Manager'), 3), (('Logistics', 'Warehouse'), 1), (('Sales Manager', 'Sales'), 1)]
+resources by steps and cases: [('Accounts Receivable', 101, 97), ('Credit Control', 5, 5), ('Logistics', 97, 96), ('Sales', 99, 99), ('Sales Manager', 101, 100), ('Warehouse', 105, 100)]
+cases that return to a resource, by resource: {}
+working together: pairs of resources with a common case 15; pairs summed over the cases 992; most resources in one case 6
+attribute amount: events without it 0; cases without it on every event 0; cases with more than one value 0
+attribute region: events without it 59; cases without it on every event 8; cases with more than one value 0
+rule 'EMEA orders shipped within 1 day', clock to the second: {'breached:end_not_recorded': 2, 'met:end_recorded': 28, 'no_start': 1, 'not_applicable:attribute_not_recorded': 8, 'not_applicable:other_value': 61}
+rule 'EMEA orders shipped within 1 day', clock to the hour: {'breached:end_not_recorded': 2, 'met:end_recorded': 28, 'no_start': 1, 'not_applicable:attribute_not_recorded': 8, 'not_applicable:other_value': 61}
+rule 'EMEA orders shipped within 1 day', clock to the day: {'breached:end_not_recorded': 2, 'met:end_recorded': 8, 'no_start': 1, 'not_applicable:attribute_not_recorded': 8, 'not_applicable:other_value': 61, 'undetermined:order': 20}
+rule 'every order paid within 30 days', clock to the second: {'breached:end_recorded': 11, 'met:end_recorded': 85, 'no_start': 1, 'open': 3}
+rule 'every order paid within 30 days', clock to the hour: {'breached:end_recorded': 11, 'met:end_recorded': 85, 'no_start': 1, 'open': 3}
+rule 'every order paid within 30 days', clock to the day: {'breached:end_recorded': 11, 'met:end_recorded': 85, 'no_start': 1, 'open': 3}
+rows that the proposed tables would hold: {'resource': 6, 'pair': 15, 'case': 100, 'case and resource': 497, 'handover': 302, 'SLA case, per evaluated rule': 100}
+the same per 1,000 events (741 events, 640 steps): {'resource': 8.1, 'pair': 20.2, 'case': 135.0, 'case and resource': 670.7, 'handover': 407.6, 'SLA case, per evaluated rule': 135.0}
+
+=== onboarding-noisy ===
+events 815; cases 100; steps 815; events that are not steps 0, in 0 cases
+steps without a resource 0; cases with such a step 0; cases without a step 0
+resources 5; events with a start whose resource differs from the complete after it: 0
+neighbouring places, proposed reading (steps; a step without a resource is counted):
+  clock to the second: places 815, neighbouring pairs 715: handovers 505, same resource 210, resource not recorded 0, order not recorded 0 (in 0 cases); distinct ordered pairs 14; cases with at least one handover 100, with a pair of the same resource 99, with a pair whose resource is not recorded 0
+    cases with steps of two resource values at one instant: checked against every admissible order 0, too many orders to try 0, disagreements 0; of the checked, cases in which some order holds more handovers than are counted: 0
+    cases by return: returns 74, order not recorded 0, none 26, no step with a resource 0
+  clock to the hour: places 815, neighbouring pairs 715: handovers 446, same resource 196, resource not recorded 0, order not recorded 73 (in 22 cases); distinct ordered pairs 14; cases with at least one handover 99, with a pair of the same resource 99, with a pair whose resource is not recorded 0
+    cases with steps of two resource values at one instant: checked against every admissible order 22, too many orders to try 0, disagreements 0; of the checked, cases in which some order holds more handovers than are counted: 22
+    cases by return: returns 72, order not recorded 8, none 20, no step with a resource 0
+  clock to the day: places 815, neighbouring pairs 715: handovers 71, same resource 57, resource not recorded 0, order not recorded 587 (in 100 cases); distinct ordered pairs 12; cases with at least one handover 57, with a pair of the same resource 44, with a pair whose resource is not recorded 0
+    cases with steps of two resource values at one instant: checked against every admissible order 100, too many orders to try 0, disagreements 0; of the checked, cases in which some order holds more handovers than are counted: 100
+    cases by return: returns 22, order not recorded 78, none 0, no step with a resource 0
+readings that the package does not propose, clock to the second:
+  every event instead of steps: places 815, neighbouring pairs 715: handovers 505, same resource 210, resource not recorded 0, order not recorded 0 (in 0 cases); distinct ordered pairs 14; cases with at least one handover 100, with a pair of the same resource 99, with a pair whose resource is not recorded 0
+  steps without a resource skipped: places 815, neighbouring pairs 715: handovers 505, same resource 210, resource not recorded 0, order not recorded 0 (in 0 cases); distinct ordered pairs 14; cases with at least one handover 100, with a pair of the same resource 99, with a pair whose resource is not recorded 0
+handover pairs, clock to the second: [(('IT Service Desk', 'IT Logistics'), 78), (('IT Logistics', 'IT Service Desk'), 72), (('Facilities', 'IT Service Desk'), 47), (('IT Service Desk', 'Manager'), 45), (('IT Logistics', 'Manager'), 39), (('Facilities', 'IT Logistics'), 38), (('IT Logistics', 'Facilities'), 37), (('HR', 'IT Service Desk'), 36), (('HR', 'IT Logistics'), 35), (('IT Service Desk', 'Facilities'), 32), (('HR', 'Facilities'), 30), (('Facilities', 'Manager'), 13), (('Manager', 'IT Logistics'), 2), (('IT Logistics', 'HR'), 1)]
+resources by steps and cases: [('Facilities', 101, 99), ('HR', 202, 100), ('IT Logistics', 201, 100), ('IT Service Desk', 213, 100), ('Manager', 98, 97)]
+cases that return to a resource, by resource: {'HR': 1, 'IT Logistics': 53, 'IT Service Desk': 53}
+working together: pairs of resources with a common case 10; pairs summed over the cases 984; most resources in one case 5
+attribute department: events without it 0; cases without it on every event 0; cases with more than one value 0
+attribute location: events without it 40; cases without it on every event 5; cases with more than one value 0
+rule 'Engineering hires start within 7 days', clock to the second: {'met:end_recorded': 25, 'no_start': 1, 'not_applicable:other_value': 74}
+rule 'Engineering hires start within 7 days', clock to the hour: {'met:end_recorded': 25, 'no_start': 1, 'not_applicable:other_value': 74}
+rule 'Engineering hires start within 7 days', clock to the day: {'met:end_recorded': 25, 'no_start': 1, 'not_applicable:other_value': 74}
+rows that the proposed tables would hold: {'resource': 5, 'pair': 10, 'case': 100, 'case and resource': 496, 'handover': 505, 'SLA case, per evaluated rule': 100}
+the same per 1,000 events (815 events, 815 steps): {'resource': 6.1, 'pair': 12.3, 'case': 122.7, 'case and resource': 608.6, 'handover': 619.6, 'SLA case, per evaluated rule': 122.7}

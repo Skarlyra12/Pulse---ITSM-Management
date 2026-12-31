@@ -1,0 +1,6 @@
+{
+ "description": "Rule 6: the start activity begins with white space, which the import of a log would trim.",
+ "limits": {"max_bytes": 16384, "max_field_length": 4096},
+ "refused": {"rule": "invalid_name", "limit": 4096, "count": null, "position": "/start/activity",
+  "why": {"rule": "An activity begins with white space.", "limit": "The limit of an activity, given for every way the rule fails (ADR-0049, Made exact after the design gate).", "count": "None.", "position": "The member."}}
+}

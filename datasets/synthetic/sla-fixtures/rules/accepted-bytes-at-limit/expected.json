@@ -1,0 +1,7 @@
+{
+ "description": "Rule 1 at its limit: a body of exactly 16,384 bytes is not longer than the limit. The bytes after the document are spaces.",
+ "limits": {"max_bytes": 16384, "max_field_length": 4096},
+ "accepted": {"format_version": 1, "conditions": 0, "within_seconds": 60,
+  "document": "{\"applies_to\":[],\"end\":{\"activity\":\"B\"},\"format\":\"pulse-sla-rule\",\"start\":{\"activity\":\"A\"},\"version\":1,\"within_seconds\":60}",
+  "why": {"format_version": "version is 1.", "conditions": "applies_to is empty.", "within_seconds": "As written.", "document": "Keys sorted, no white space, the name left out; the trailing spaces are not part of the value."}}
+}

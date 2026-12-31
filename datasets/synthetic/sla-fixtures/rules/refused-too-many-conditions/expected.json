@@ -1,0 +1,6 @@
+{
+ "description": "Rule 7: five conditions.",
+ "limits": {"max_bytes": 16384, "max_field_length": 4096},
+ "refused": {"rule": "too_many_conditions", "limit": 4, "count": 5, "position": null,
+  "why": {"rule": "More than 4 conditions.", "limit": "4.", "count": "The number of conditions (ADR-0049, Made exact after the design gate).", "position": "None (same section)."}}
+}

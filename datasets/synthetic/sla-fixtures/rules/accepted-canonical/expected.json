@@ -1,0 +1,7 @@
+{
+ "description": "The canonical document: white space, member order, condition order, value order and the name do not matter. rule.json and rule-reordered.json are one rule. A value may begin with a space and differ only in case.",
+ "limits": {"max_bytes": 16384, "max_field_length": 4096},
+ "accepted": {"format_version": 1, "conditions": 3, "within_seconds": 14400,
+  "document": "{\"applies_to\":[{\"attribute\":\"Zone\",\"values\":[\"north\"]},{\"attribute\":\"category\",\"values\":[\"network\"]},{\"attribute\":\"priority\",\"values\":[\" P1\",\"P1\",\"p1\"]}],\"end\":{\"activity\":\"Resolve\"},\"format\":\"pulse-sla-rule\",\"start\":{\"activity\":\"Register incident\"},\"version\":1,\"within_seconds\":14400}",
+  "why": {"format_version": "1.", "conditions": "Zone, category, priority.", "within_seconds": "As written.", "document": "Byte order: Z (0x5A) before c (0x63) before p (0x70); among the values the space (0x20) before P (0x50) before p (0x70). Both files give this text."}}
+}

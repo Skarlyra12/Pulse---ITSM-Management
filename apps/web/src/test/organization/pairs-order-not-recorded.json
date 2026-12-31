@@ -1,0 +1,83 @@
+{
+  "items": [
+    {
+      "a": {
+        "number": 1,
+        "label": "Team Amber"
+      },
+      "b": {
+        "number": 2,
+        "label": "Team Birch"
+      },
+      "handovers_ab": 5,
+      "handovers_ba": 3,
+      "cases": 4
+    },
+    {
+      "a": {
+        "number": 1,
+        "label": "Team Amber"
+      },
+      "b": {
+        "number": 3,
+        "label": "Team Cedar"
+      },
+      "handovers_ab": 0,
+      "handovers_ba": 1,
+      "cases": 2
+    },
+    {
+      "a": {
+        "number": 2,
+        "label": "Team Birch"
+      },
+      "b": {
+        "number": 3,
+        "label": "Team Cedar"
+      },
+      "handovers_ab": 1,
+      "handovers_ba": 0,
+      "cases": 2
+    },
+    {
+      "a": {
+        "number": 1,
+        "label": "Team Amber"
+      },
+      "b": {
+        "number": 4,
+        "label": "Team Dune"
+      },
+      "handovers_ab": 0,
+      "handovers_ba": 0,
+      "cases": 1
+    },
+    {
+      "a": {
+        "number": 2,
+        "label": "Team Birch"
+      },
+      "b": {
+        "number": 4,
+        "label": "Team Dune"
+      },
+      "handovers_ab": 0,
+      "handovers_ba": 0,
+      "cases": 1
+    },
+    {
+      "a": {
+        "number": 3,
+        "label": "Team Cedar"
+      },
+      "b": {
+        "number": 4,
+        "label": "Team Dune"
+      },
+      "handovers_ab": 0,
+      "handovers_ba": 0,
+      "cases": 1
+    }
+  ],
+  "next_cursor": null
+}

@@ -14,6 +14,7 @@ from pulse.modules.analytics.jobs import RECONCILE_TASK_NAME as ANALYTICS_RECONC
 from pulse.modules.conformance.jobs import RECONCILE_TASK_NAME as CONFORMANCE_RECONCILE_TASK
 from pulse.modules.discovery.jobs import RECONCILE_TASK_NAME as DISCOVERY_RECONCILE_TASK
 from pulse.modules.ingestion.tasks import RECONCILE_TASK_NAME as INGESTION_RECONCILE_TASK
+from pulse.modules.organization.jobs import RECONCILE_TASK_NAME as ORGANIZATION_RECONCILE_TASK
 from pulse.modules.variants.jobs import RECONCILE_TASK_NAME as VARIANTS_RECONCILE_TASK
 from pulse.observability import configure_logging
 
@@ -23,6 +24,7 @@ TASK_MODULES = (
     "pulse.modules.analytics.tasks",
     "pulse.modules.variants.tasks",
     "pulse.modules.conformance.tasks",
+    "pulse.modules.organization.tasks",
 )
 
 
@@ -62,6 +64,11 @@ celery_app.conf.beat_schedule = {
     },
     "reconcile-conformance": {
         "task": CONFORMANCE_RECONCILE_TASK,
+        "schedule": settings.reconcile_interval_seconds,
+        "options": {"expires": settings.reconcile_interval_seconds},
+    },
+    "reconcile-organization": {
+        "task": ORGANIZATION_RECONCILE_TASK,
         "schedule": settings.reconcile_interval_seconds,
         "options": {"expires": settings.reconcile_interval_seconds},
     },
