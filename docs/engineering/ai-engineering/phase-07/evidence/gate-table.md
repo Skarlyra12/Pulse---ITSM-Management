@@ -1,6 +1,7 @@
 # Phase 07: gate table
 
-Written by T6, stage B, on 2026-12-30, after the run that counts for gate C. Rows marked *pending* have no result yet.
+Written by T6, stage B, on 2026-12-30, after the run that counts for gate C; the lines of the coordinator were added
+on 2026-12-31, the last after the owner's second sitting. No row is pending.
 
 Criteria are those of [the plan](../plan.md), section 2. API tests are in `apps/api/tests/`, web tests in
 `apps/web/src/`, end-to-end specs in `tests/e2e/specs/`.
@@ -12,7 +13,7 @@ Criteria are those of [the plan](../plan.md), section 2. API tests are in `apps/
 | A | Run 3, T6 stage A | `e307d0f` | exit 0; 3,125 API tests, 571 web tests | `make app-refresh` and `make e2e` on `d7ed82a`: 57 passed |
 | B | Run 6, T4 | `0928c75` | exit 0; 3,302 API tests, 571 web tests, 21 import contracts | `make migration-rehearsal` from `a3d8f1c6b2e9` to `c9b4e2d7a1f5`: PASS. Merge `54f0bf8` |
 | C | Run 8, T6 stage B | `c204a4f` | exit 0; 3,316 API tests, 668 web tests, 21 import contracts | `make e2e` on `6698f8e`: 73 passed. `c204a4f` differs from it in this file only |
-| D | The run of the fix round, fix task A (line of the coordinator, 2026-12-31) | `74ea838` | exit 0, 00:15 to 00:46, no sleep of the machine; 3,318 API tests, 704 web tests, 21 import contracts, lint, format and types clean, contracts and notices unchanged. Result lines read by the coordinator from the saved output | The head differs from `74ea838` only under `docs/`. `make app-refresh` and `make e2e` on `74ea838`: 73 passed (recorded names). `npm run build`: compiled. `actionlint`: no finding. `gitleaks` over the whole history: 578 commits, no leak. Codebase map: current at `74ea838`. Search for the word family of AC-21 in code, tests, data and contracts: negations only, and two older lines on the demo's visitors. *Pending,* the owner's second sitting: the full benchmark and the end-to-end run on a pseudonymised deployment |
+| D | The run of the fix round, fix task A (line of the coordinator, 2026-12-31) | `74ea838` | exit 0, 00:15 to 00:46, no sleep of the machine; 3,318 API tests, 704 web tests, 21 import contracts, lint, format and types clean, contracts and notices unchanged. Result lines read by the coordinator from the saved output | The head differs from `74ea838` only under `docs/`. `make app-refresh` and `make e2e` on `74ea838`: 73 passed (recorded names). `npm run build`: compiled. `actionlint`: no finding. `gitleaks` over the whole history: 578 commits, no leak. Codebase map: current at `74ea838`. Search for the word family of AC-21 in code, tests, data and contracts: negations only, and two older lines on the demo's visitors. The owner's second sitting (2026-12-31): the full benchmark ended with exit status 2, one target of an older page missed and accepted by the owner as EX-3 (AC-17, below); the end-to-end run on a pseudonymised deployment **failed one test** of an earlier phase, 70 passed, 1 failed, 2 did not run (AC-3, end to end, below). The owner decides on it at G2 |
 
 The rows of gates A and B repeat what the routes of the specifications of T4 and T5 record.
 
@@ -50,6 +51,28 @@ the product. The first two are corrected in the specs, the third in the pages (`
 `organization.spec.ts`, `sla.spec.ts` and `resource-names.spec.ts`, on a deployment with recorded names. The shared
 database held 28 datasets and 1,344,069 events again afterwards.
 
+`make e2e` on `74ea838`, after the fix round, with recorded names: exit 0, `73 passed` in 1.5 minutes.
+
+`make e2e` on a pseudonymised deployment, 2026-12-31, the owner's second sitting, on the fix-round code (the head
+differed from `74ea838` under `docs/` only). The owner started the stack with `PULSE_RESOURCE_NAMES=pseudonymised`
+and a key made in their shell for that one start; the presentation operation answered `pseudonymised` before the
+run. Exit 1: `70 passed`, `1 failed`, `2 did not run`, in 1.6 minutes.
+
+- Failed: `analytics.spec.ts`, "every figure leads to its observations: executions, pairs and cases" (a test of
+  Phase 04), at its axe check of the activity page at 1440 px: `scrollable-region-focusable at
+  section[aria-labelledby="executions"] > tableWrap: Element should have focusable content`.
+- Did not run, as the tests of that file run in order: "the explorer measures time from the stored result" and
+  "without start events, an activity has no processing time, and says why".
+- Passed: every other test, among them all of `resource-names.spec.ts`, `organization.spec.ts` and `sla.spec.ts`.
+- The matter is [TB-20](../../../technical-backlog.md), open since Phase 04.1 for the older tables: a code is
+  longer than the resource names of the log, the executions table scrolls sideways at 1440 px, and its wrapper
+  cannot be reached by keyboard. That the width is the cause is a reading of the code and of TB-20; the widths
+  were not measured. No test was changed and the run was not repeated. The files of the failure are kept outside
+  the repository (`dist/p07/evidence/e2e-pseudonymised-run1-failure`, git-ignored).
+
+Afterwards the stack was put back to recorded names (`make app-refresh`; the presentation operation answered
+`recorded`), and `make db-report` showed schema `c9b4e2d7a1f5`, 28 datasets and 1,344,069 events.
+
 ## Acceptance criteria
 
 "Run 8" means passed in the run that counts for gate C, on `c204a4f`.
@@ -59,7 +82,7 @@ database held 28 datasets and 1,344,069 events again afterwards.
 | AC-1 Handovers | `unit/test_organization_network.py::test_a_fixture_has_its_totals_and_bounds`, `::test_a_fixture_has_its_resources_pairs_and_handovers`, `::test_itsm_tiny_has_the_counts_of_the_record`; `integration/test_organization.py::test_a_fixture_is_stored_and_answered_as_it_was_written_by_hand` | run 8 |
 | AC-2 SLA | `unit/test_sla_evaluation.py::test_a_fixture_has_its_expected_evaluation`; `integration/test_sla.py::test_a_fixture_is_stored_and_answered_as_it_was_written_by_hand`, `::test_a_case_of_unknown_applicability_is_in_no_count_of_the_rule`; `integration/test_organization_reconciliation.py::test_every_figure_opens_its_list_and_every_list_the_events_it_names` | run 8 |
 | AC-3 Pseudonyms | `integration/test_resource_names.py::test_no_read_holds_a_resource_name_when_names_are_pseudonymised` (both settings); `components/PseudonymNotice.test.tsx`, `components/organization/analysis.test.tsx` | run 8 |
-| AC-3, end to end | `resource-names.spec.ts`, once in each mode | recorded names: passed in `make e2e` on `6698f8e`. Pseudonymised: *pending*, the owner's second sitting |
+| AC-3, end to end | `resource-names.spec.ts`, once in each mode | recorded names: passed in `make e2e` on `6698f8e` and on `74ea838`. Pseudonymised (line of the coordinator, 2026-12-31, the owner's second sitting, one run on the fix-round code): `resource-names.spec.ts` **passed**, "every page with a resource shows it as the deployment says", and so did every test of `organization.spec.ts` and `sla.spec.ts`. **The suite did not pass:** 70 passed, 1 failed, 2 did not run (below). The criterion asks that the suite passes in either mode; in the pseudonymised mode it is not met |
 | AC-4 Every order | `unit/test_organization_reference.py`, `unit/test_organization_reference_engine.py` | run 8 |
 | AC-5 Clean logs | `unit/test_organization_reference.py::test_the_classes_of_the_clean_logs`; `unit/test_organization_reference_engine.py::test_a_clean_log_at_a_clock`, `::test_the_figures_of_a_clean_log`; `integration/test_organization.py::test_the_committed_logs_add_up_and_have_the_counts_of_the_record` | run 8 |
 | AC-6 One checksum | `integration/test_organization.py::test_one_log_in_three_formats_gives_one_checksum`; `integration/test_sla.py::test_the_three_files_of_one_log_give_one_checksum`; `integration/test_organization_reconciliation.py::test_another_order_of_the_events_of_one_instant_changes_records_only` | run 8 |

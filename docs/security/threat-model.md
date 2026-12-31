@@ -411,11 +411,14 @@ The end-to-end specifications `organization.spec.ts`, `sla.spec.ts` and `resourc
 ran on the shared stack with recorded names: `make e2e` on `6698f8e` ended 0 with 73 passed,
 after a first run on `37b7476` that failed on two faults of the specs and on one layout defect
 of the pages ([route of T6](../engineering/ai-engineering/phase-07/tasks/t6-verification.md);
-[TB-53](../engineering/technical-backlog.md)). The one run of `resource-names.spec.ts` on a
-pseudonymised deployment belongs to the owner's second sitting and had not been made when this
-entry was written; the
-[gate table](../engineering/ai-engineering/phase-07/evidence/gate-table.md) of the phase is where
-it is recorded. No row above relies on these runs.
+[TB-53](../engineering/technical-backlog.md)). The one run on a pseudonymised deployment was made in the owner's second sitting, on 2026-12-31:
+`resource-names.spec.ts` passed, and so did the specs of the organisational analysis and of the
+SLA pages; one test of an earlier phase failed at an accessibility check of a table that scrolls
+sideways when a code is longer than the name it replaces
+([TB-20](../engineering/technical-backlog.md)), so the suite ended with 70 passed, 1 failed and
+2 not run. The
+[gate table](../engineering/ai-engineering/phase-07/evidence/gate-table.md) of the phase holds
+the record. No row above relies on these runs.
 
 ### B6: supply chain and CI
 
