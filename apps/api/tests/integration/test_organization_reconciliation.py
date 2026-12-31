@@ -6,6 +6,10 @@ list that the data model's section 4 says it opens, and the events of the datase
 this task (``organization_reference``, written from the records before the engine was opened) says
 what each row of each list has to be for those events.
 
+At the end stand three things that the tests of the computations leave open: the bound on the pairs
+summed over the cases through the job, the timeout of the reads of the SLA rules, and every read of
+the module in demo mode.
+
 The counts of a resource are recorded steps and cases: no measure of productivity, utilisation or
 individual performance, and a return is by itself neither rework nor inefficiency.
 """
@@ -20,7 +24,8 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from sqlalchemy import Engine
+from sqlalchemy import Engine, text
+from test_conformance_models import PROBLEM
 from test_discovery import SYNTHETIC, import_dataset  # noqa: F401  # a fixture
 from test_ingestion_api import MAPPING
 from test_organization import (
@@ -28,21 +33,30 @@ from test_organization import (
     CASES,
     EVENTS,
     HANDOVERS,
+    JOB,
     PAIRS,
     RESOURCES,
+    RESULT,
     Env,
     analysed,
     environment,
+    get,
     imported,
     of_fixture,
     pages,
+    requested,
+    run,
+    stored_count,
 )
 from test_sla import CASES as SLA_CASES
+from test_sla import RESULTS as SLA_RESULT
 from test_sla import evaluated
 from test_sla import of_fixture as sla_fixture
-from test_sla_rules import DATASET_SLA, TINY_RULES, imported_rule
+from test_sla_rules import DATASET_SLA, RULE, RULES, TINY_RULES, imported_rule
 
-from pulse.config import Settings
+from pulse.config import Mode, Settings
+from pulse.leasing import Outcome
+from pulse.modules.organization.pipeline import FAILURE_TEXTS
 
 sys.path.append(str(Path(__file__).parents[1] / "unit"))  # where the reference lives
 
@@ -636,3 +650,106 @@ def test_another_order_of_the_events_of_one_instant_changes_records_only(
     assert first["sla_cases"]
     for part in first:
         assert first[part] == second[part], part
+
+
+# --- three things that the tests of T4 leave open ----------------------------------------------
+
+
+def shared_pair_log(path: Path, cases: int) -> Path:
+    """``cases`` cases that each hold the same two resources: one pair of resources, and one pair
+    per case when the pairs are summed over the cases."""
+    lines = ["case_id,activity,timestamp,lifecycle,resource"]
+    for number in range(cases):
+        lines.append(f"C{number},Log,2026-01-01T10:00:00+00:00,complete,Team A")
+        lines.append(f"C{number},Fix,2026-01-01T11:00:00+00:00,complete,Team B")
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return path
+
+
+@pytest.mark.parametrize(("cases", "outcome"), [(100, Outcome.COMPLETED), (101, Outcome.FAILED)])
+def test_the_job_bounds_the_pairs_summed_over_the_cases(
+    cases: int,
+    outcome: Outcome,
+    env: Env,
+    import_dataset: Import,  # noqa: F811
+    tmp_path: Path,
+) -> None:
+    """ADR-0050: the sum is bounded at 100 times the pairs limit. With a limit of one pair the
+    log has exactly the one pair that a result may have, so only the sum can refuse it."""
+    columns = {key: value for key, value in MAPPING.items() if key != "attributes"}
+    log = shared_pair_log(tmp_path / "events.csv", cases)
+    dataset = import_dataset(log, "shared-pair", columns)
+    job_id = requested(env, dataset)
+    one_pair = env.settings.model_copy(update={"organization_max_pairs": 1})
+
+    assert run(env, job_id, one_pair) is outcome
+
+    error = get(env, JOB, job_id=job_id)["error"]
+    if outcome is Outcome.FAILED:
+        assert error == {
+            "code": "too_many_resource_pairs",
+            "detail": FAILURE_TEXTS["too_many_resource_pairs"].format(limit=100),
+        }
+        assert stored_count(env.engine) == 0
+    else:
+        assert error is None
+
+
+def test_a_read_of_the_sla_rules_that_takes_too_long_is_stopped(
+    ingestion_settings: Settings, sync_engine: Engine
+) -> None:
+    impatient = ingestion_settings.model_copy(update={"provenance_timeout_ms": 200})
+    with environment(impatient, sync_engine) as env:
+        rule_id = imported_rule(env, tiny_rules()[0])["id"]
+        for template, path in ((RULES, RULES), (RULE, RULE.format(rule_id=rule_id))):
+            with sync_engine.connect() as other:
+                other.execute(text("LOCK TABLE sla_rule IN ACCESS EXCLUSIVE MODE"))
+
+                response = env.api.call("GET", template, path)
+
+                other.rollback()
+            assert response.status_code == 503, (template, response.text)
+            assert response.json()["type"] == f"{PROBLEM}provenance-timeout"
+
+
+def test_demo_mode_serves_every_read_of_the_module_as_the_local_mode_does(
+    env: Env,
+    import_dataset: Import,  # noqa: F811
+    ingestion_settings: Settings,
+) -> None:
+    """AC-11: all the ``GET`` operations of both computations and of the rules, of which the
+    contract says which they are, so that a new one needs a line here."""
+    dataset = LOGS["itsm-tiny"].load(import_dataset)
+    job_id = requested(env, dataset)
+    assert run(env, job_id) is Outcome.COMPLETED
+    analysis = {"result_id": get(env, JOB, job_id=job_id)["outcome_id"]}
+    rule_id = imported_rule(env, tiny_rules()[0])["id"]
+    evaluation = {"result_id": evaluated(env, dataset, rule_id)["id"]}
+    reads: dict[str, tuple[dict[str, Any], dict[str, Any]]] = {
+        ANALYSES: ({"dataset_id": dataset}, {}),
+        JOB: ({"job_id": job_id}, {}),
+        RESULT: (analysis, {}),
+        RESOURCES: (analysis, {}),
+        PAIRS: (analysis, {}),
+        CASES: (analysis, {}),
+        HANDOVERS: (analysis, {"case_id": "INC-1"}),
+        RULES: ({}, {}),
+        RULE: ({"rule_id": rule_id}, {}),
+        DATASET_SLA: ({"dataset_id": dataset}, {}),
+        SLA_RESULT: (evaluation, {}),
+        SLA_CASES: (evaluation, {}),
+    }
+    of_the_module = {
+        path
+        for path, methods in env.api.document["paths"].items()
+        if "get" in methods and ("organization" in path or "sla" in path)
+    }
+    assert set(reads) == of_the_module
+    local = {
+        template: get(env, template, params, **path) for template, (path, params) in reads.items()
+    }
+
+    public = ingestion_settings.model_copy(update={"mode": Mode.DEMO, "docs_enabled": False})
+    with environment(public, env.engine) as demo:
+        for template, (path, params) in reads.items():
+            assert get(demo, template, params, **path) == local[template], template
