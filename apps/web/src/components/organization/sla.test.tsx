@@ -73,7 +73,18 @@ function answer(cases: unknown = evaluationCases, theRule: unknown = rule) {
     if (path.startsWith("/api/v1/sla-rules/")) return ok(theRule);
     return ok(evaluation);
   }) as typeof apiGet);
-  vi.mocked(callApi).mockResolvedValue(cases);
+  // A narrowed request is answered with unchanged rows of the recorded list, selected here: no
+  // narrowed answer is recorded.
+  vi.mocked(callApi).mockImplementation((async (path: string) => {
+    const asked = new URL(path, "http://pulse").searchParams;
+    const [verdict, detail] = [asked.get("verdict"), asked.get("detail")];
+    if (!verdict && !detail) return cases;
+    const list = cases as typeof evaluationCases;
+    const items = list.items.filter(
+      (row) => (!verdict || row.verdict === verdict) && (!detail || row.detail === detail),
+    );
+    return { items, next_cursor: null };
+  }) as typeof callApi);
 }
 
 describe("an evaluation", () => {
@@ -117,15 +128,38 @@ describe("an evaluation", () => {
     expect(href("Does not apply, value not recorded: 1")).toContain("detail=attribute_not_recorded");
   });
 
+  const asked = () => vi.mocked(callApi).mock.calls.at(-1)![0];
+  const casesPage = (query: Record<string, string>) =>
+    show(EvaluationCasesPage({ params: id, searchParams: Promise.resolve(query) }));
+
   it("writes a case's records and elapsed time, each opening its events", async () => {
     answer();
-    await show(EvaluationCasesPage({ params: id, searchParams: Promise.resolve({ verdict: "met" }) }));
+    await casesPage({ verdict: "met" });
+    expect(asked()).toContain("/cases?verdict=met");
     expect(screen.getByText("Cases with the verdict: Met")).toBeTruthy();
     expect(screen.getByText("The first Resolve after the first Register incident is recorded within the limit.")).toBeTruthy();
-    const row = screen.getByRole("row", { name: /INC-000028/ });
-    expect(row.textContent).toContain("record 158, 2026-01-06 01:30:03");
-    expect(row.textContent).toContain("5 h 16 min of 4 h");
-    expect(within(row).getAllByRole("link")[0]!.getAttribute("href")).toContain("case=INC-000028");
+    const row = screen.getByRole("row", { name: /INC-000035/ });
+    expect(row.textContent).toContain("record 201, 2026-01-06 06:13:59");
+    expect(row.textContent).toContain("2 h 36 min of 4 h");
+    expect(within(row).getAllByRole("link")[0]!.getAttribute("href")).toContain("case=INC-000035");
+    expect(screen.queryByRole("row", { name: /INC-000028/ })).toBeNull();
+  });
+
+  it("lists under a breach with an end the case that is one", async () => {
+    answer();
+    await casesPage({ verdict: "breached", detail: "end_recorded" });
+    expect(asked()).toContain("/cases?verdict=breached&detail=end_recorded");
+    expect(screen.getByRole("row", { name: /INC-000028/ }).textContent).toContain("5 h 16 min of 4 h");
+  });
+
+  it("says in the cell of a changed value the three sentences", async () => {
+    answer(changesCases);
+    await casesPage({});
+    const cell = within(screen.getByRole("row", { name: /G1/ })).getAllByRole("cell")[0]!;
+    expect(cell.textContent).toBe(
+      "MetThe value changes after the start. The rule reads the value at the start. " +
+        "A value that is a list or an object is not compared and is counted as a change.",
+    );
   });
 
   it.each([

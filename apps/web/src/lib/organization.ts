@@ -14,7 +14,7 @@ import type {
   SlaRule,
   SlaRuleProblem,
 } from "./api";
-import { count, counted, duration, instant } from "./format";
+import { count, counted, duration, exactDuration, instant } from "./format";
 import { variantShare } from "./variants";
 
 // --- sentences with links ------------------------------------------------------------------
@@ -432,8 +432,8 @@ export function caseCounts(row: OrganizationCase): string {
 }
 
 export const otherEventsSentence = (events: number) =>
-  `${count(events)} of its events ${many(events, "is not a completed activity", "are not completed activities")} ` +
-  "and take no part";
+  `${count(events)} of its events ` +
+  many(events, "is not a completed activity and takes no part", "are not completed activities and take no part");
 
 export function neighbouringSentence(id: string, row: OrganizationCase, events: string): Part[] {
   const pairs = row.handovers + row.same_resource + row.resource_not_recorded + row.order_not_recorded;
@@ -601,7 +601,7 @@ export const HOW_TIME_IS_COUNTED =
   "Time is counted around the clock, in UTC. Working hours, holidays and pauses are not taken into account.";
 export const NO_COMPLIANCE = "No case could be decided, so there is no compliance figure.";
 export const LIST_OR_OBJECT = "A value that is a list or an object is not compared and is counted as a change.";
-export const CHANGED_CELL = "The value changes after the start. The rule reads the value at the start.";
+export const CHANGED_CELL = `The value changes after the start. The rule reads the value at the start. ${LIST_OR_OBJECT}`;
 
 /** The verdicts with their details, in the order in which the page links to their cases. */
 export const VERDICTS: { verdict: SlaCase["verdict"]; detail: SlaCase["detail"]; label: string }[] = [
@@ -682,8 +682,18 @@ export function endWords(row: SlaCase): string {
   return row.last_record === null ? "" : `none recorded; last record ${row.last_record}`;
 }
 
-export const elapsedWords = (row: SlaCase, within: number) =>
-  row.elapsed_us === null ? "" : `${duration(row.elapsed_us)} of ${duration(within * 1_000_000)}`;
+/**
+ * The elapsed time beside the limit. `duration` rounds, so when it writes the two as the same
+ * text both are written exactly: they read the same only when the elapsed time equals the limit,
+ * which is within it (ADR-0049).
+ */
+export function elapsedWords(row: Pick<SlaCase, "elapsed_us">, within: number): string {
+  if (row.elapsed_us === null) return "";
+  const limit = within * 1_000_000;
+  const [elapsed, allowed] = [duration(row.elapsed_us), duration(limit)];
+  if (elapsed !== allowed) return `${elapsed} of ${allowed}`;
+  return `${exactDuration(row.elapsed_us)} of ${exactDuration(limit)}`;
+}
 
 /** "Counts and denominators": the four groups are kept apart, and every number of cases opens them. */
 export function verdictParts(id: string, result: SlaResult, start: string): Part[] {

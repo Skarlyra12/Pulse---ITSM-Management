@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { duration, share, shortDuration } from "./format";
+import { duration, exactDuration, share, shortDuration } from "./format";
 
 describe("duration", () => {
   it.each([
@@ -21,6 +21,19 @@ describe("duration", () => {
     [34_560_000_000_000, "400 d"],
   ])("writes %i µs as %s", (value, text) => {
     expect(duration(value)).toBe(text);
+  });
+});
+
+describe("exactDuration", () => {
+  it.each([
+    [3_600_000_001, "1 h 1 µs"],
+    [3_599_999_999, "59 min 59 s 999 ms 999 µs"],
+    [14_420_000_000, "4 h 20 s"],
+    [260_940_000_000, "3 d 29 min"],
+    [5_430_000_000, "1 h 30 min 30 s"],
+    [0, "0 s"],
+  ])("writes every unit of %i µs that is not zero: %s", (value, text) => {
+    expect(exactDuration(value)).toBe(text);
   });
 });
 

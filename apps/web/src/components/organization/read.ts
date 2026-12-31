@@ -1,7 +1,14 @@
 /** Server reads that several pages of the analysis and of an evaluation share. */
 import { notFound } from "next/navigation";
 
-import { apiGet, type DatasetDetail, type OrganizationResource, type OrganizationResourcePage } from "@/lib/api";
+import {
+  apiGet,
+  type DatasetDetail,
+  type OrganizationCase,
+  type OrganizationCasePage,
+  type OrganizationResource,
+  type OrganizationResourcePage,
+} from "@/lib/api";
 
 /** The dataset's name and version, or "the dataset"; a deleted dataset is not found. */
 export async function datasetName(datasetId: string): Promise<string> {
@@ -23,5 +30,20 @@ export async function readResource(resultId: string, number: string): Promise<Re
   if (found.kind === "unreachable") return { kind: "unreachable" };
   if (found.kind === "not_found") notFound();
   const row = found.data.items[0];
+  return row ? { kind: "ok", row } : { kind: "none" };
+}
+
+export type CaseRead = { kind: "ok"; row: OrganizationCase } | { kind: "none" } | { kind: "unreachable" };
+
+/**
+ * One case's row by its ID. A case is named only when its row has loaded. A case ID that the API
+ * cannot read is one that the result does not have.
+ */
+export async function readCase(resultId: string, caseId: string): Promise<CaseRead> {
+  const found = await apiGet<OrganizationCasePage>(
+    `/api/v1/organization-results/${resultId}/cases?${new URLSearchParams({ case_id: caseId })}`,
+  );
+  if (found.kind === "unreachable") return { kind: "unreachable" };
+  const row = found.kind === "ok" ? found.data.items[0] : undefined;
   return row ? { kind: "ok", row } : { kind: "none" };
 }
