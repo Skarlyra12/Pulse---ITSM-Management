@@ -6,6 +6,7 @@ checksum is the SHA-256 of canonical bytes written by hand, taken with ``shasum`
 
 import hashlib
 import json
+import tracemalloc
 from pathlib import Path
 from typing import Any
 
@@ -365,6 +366,27 @@ def test_the_depth_of_a_document_has_no_limit_of_its_own() -> None:
     assert refusal(raw("name", f'{{"other":{deep}}}'))[0] == "duplicate_member"
 
 
+def peak_of_reading(depth: int) -> tuple[int, int]:
+    """The bytes of a body that is ``depth`` arrays deep with ``depth`` items in the innermost, and
+    the peak of memory that reading it allocates."""
+    document = ("[" * depth + ",".join("0" * depth) + "]" * depth).encode()
+    limits = RuleLimits(max_bytes=262_144, max_field_length=4_096)
+    tracemalloc.start()
+    try:
+        assert refusal(document, limits) == ("wrong_shape", None, None, "")
+        return len(document), tracemalloc.get_traced_memory()[1]
+    finally:
+        tracemalloc.stop()
+
+
+def test_nothing_is_built_that_grows_faster_than_the_bytes() -> None:
+    # Four times the depth and the width: four times the memory, not sixteen.
+    (small_bytes, small), (large_bytes, large) = peak_of_reading(2_048), peak_of_reading(8_192)
+
+    assert (small_bytes, large_bytes) == (8_191, 32_767)
+    assert large < 8 * small, (small, large)
+
+
 @pytest.mark.parametrize(
     ("document", "position"),
     [
@@ -372,6 +394,11 @@ def test_the_depth_of_a_document_has_no_limit_of_its_own() -> None:
         (b'{"name":1,"n\\u0061me":1}', ""),
         (raw("start", '{"activity":"A","activity":"A"}'), "/start"),
         (raw("applies_to", '[{},{"values":1,"values":2}]'), "/applies_to/1"),
+        # Array indexes count as the format's own, also those under `values`.
+        (
+            raw("applies_to", '[{"attribute":"p","values":[[[{"a":1,"a":2}]]]}]'),
+            "/applies_to/0/values/0/0/0",
+        ),
         # Inside a member that the format does not have: its name is submitted, so it is cut off.
         (raw("start", '{"secret":{"a":1,"a":2}}'), "/start"),
         (raw("applies_to", '[{"secret":[{"a":1,"a":2}]}]'), "/applies_to/0"),
