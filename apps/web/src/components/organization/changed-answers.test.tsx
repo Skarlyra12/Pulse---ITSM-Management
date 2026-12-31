@@ -22,6 +22,8 @@ import {
   type OrganizationJob,
   type OrganizationResult,
   type OrganizationResultPage,
+  type SlaCase,
+  type SlaCasePage,
   type SlaResult,
   type SlaResultPage,
   type SlaResultSummary,
@@ -44,6 +46,7 @@ import analysis from "@/test/organization/analysis.json";
 import failedAnalysis from "@/test/organization/analysis-job-failed.json";
 import pendingAnalysis from "@/test/organization/analysis-job-pending.json";
 import cases from "@/test/organization/cases.json";
+import evaluationCases from "@/test/organization/evaluation-cases.json";
 import pendingEvaluation from "@/test/organization/evaluation-job-pending.json";
 import evaluation from "@/test/organization/evaluation.json";
 import evaluations from "@/test/organization/evaluations-of-dataset.json";
@@ -58,6 +61,7 @@ import rules from "@/test/organization/sla-rules.json";
 import { ImportRule } from "./ImportRule";
 import { OrganizationProgress } from "./OrganizationProgress";
 import { OrganizationSection } from "./OrganizationSection";
+import { SlaCasesTable } from "./SlaCasesTable";
 import { SlaSection } from "./SlaSection";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }), notFound: vi.fn() }));
@@ -179,6 +183,29 @@ describe("states of an evaluation that no recorded answer shows", () => {
     ]);
   });
 
+  it("a case breached by 20 seconds", async () => {
+    // State: a case breached by 20 seconds, its end 4 h 20 s after its start. No recorded answer
+    // shows it.
+    const recorded = (evaluationCases as SlaCasePage).items.find((row) => row.case_id === "INC-000028")!;
+    const late = unrecorded<SlaCase>(recorded, { ended_at: "2026-01-06T05:30:23Z", elapsed_us: 14_420_000_000 });
+    vi.mocked(callApi).mockResolvedValue(
+      unrecorded(evaluationCases as SlaCasePage, { items: [late], next_cursor: null }),
+    );
+    render(
+      <SlaCasesTable
+        id={recordedResult.id}
+        datasetId={recordedResult.dataset_id}
+        query=""
+        within={recordedResult.within_seconds}
+        activities={{ start: "Register incident", end: "Resolve" }}
+      />,
+    );
+    await act(async () => {});
+    const row = screen.getByRole("row", { name: /INC-000028/ });
+    expect(within(row).getByRole("cell", { name: "Breached" })).toBeTruthy();
+    expect(within(row).getByRole("cell", { name: "4 h 20 s of 4 h" })).toBeTruthy();
+  });
+
   it("unrecorded applicability in the line of the dataset page", () => {
     // State: a line with cases of unknown applicability. No recorded list of evaluations shows it.
     const summary = unrecorded(evaluations.items[0] as SlaResultSummary, { undetermined_attribute: 2 });
@@ -252,10 +279,15 @@ describe("states of a job, an evaluation and an import that no recorded answer s
   it("a job that failed on too many pairs of resources", () => {
     // State: the second limit of an analysis. No recorded answer shows it.
     const job = unrecorded(failedAnalysis as OrganizationJob, {
-      error: { code: "too_many_resource_pairs", detail: "the log has more pairs of resources than the limit of 1" },
+      error: {
+        code: "too_many_resource_pairs",
+        detail: "the log has more pairs of resources, or more of them summed over its cases, than the limit of 1",
+      },
     });
     render(<OrganizationProgress initial={job} />);
-    expect(screen.getByRole("alert").textContent).toContain("the log has more pairs of resources than the limit of 1");
+    expect(screen.getByRole("alert").textContent).toContain(
+      "the log has more pairs of resources, or more of them summed over its cases, than the limit of 1",
+    );
     expect(screen.getByRole("alert").textContent).toContain("Code too_many_resource_pairs");
   });
 

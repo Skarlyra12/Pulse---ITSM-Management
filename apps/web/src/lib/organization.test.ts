@@ -13,6 +13,7 @@ import changes from "@/test/organization/evaluation-changes.json";
 import noEnd from "@/test/organization/evaluation-no-end.json";
 import evaluation from "@/test/organization/evaluation.json";
 import evaluations from "@/test/organization/evaluations-of-dataset.json";
+import resources from "@/test/organization/resources.json";
 import notValid from "@/test/organization/sla-rule-not-valid.json";
 import rule from "@/test/organization/sla-rule.json";
 import inUse from "@/test/organization/sla-rule-with-a-result.json";
@@ -23,15 +24,19 @@ import {
   changedParts,
   complianceParts,
   countedParts,
+  elapsedWords,
   evaluationLine,
   HANDOVER_SENTENCE,
   LEAST_NUMBERS,
   matrixRefusal,
   neighbouringParts,
+  otherEventsSentence,
+  type Part,
   readCasesNarrow,
   readHandoversNarrow,
   readSlaNarrow,
   refusalSentence,
+  resourceFacts,
   RETURN_SENTENCE,
   returnsParts,
   ruleInUse,
@@ -49,6 +54,9 @@ const analysis = orderedAnalysis as OrganizationResult;
 const unordered = unorderedAnalysis as OrganizationResult;
 const result = evaluation as SlaResult;
 const activities = { start: "Register incident", end: "Resolve" };
+
+/** The addresses of the links, in the order in which a reader meets them. */
+const addresses = (parts: Part[]) => parts.flatMap((p) => (typeof p === "string" ? [] : [p.href]));
 
 describe("what was counted, and neighbouring steps", () => {
   it("says the sentences of the specification for the committed ITSM log", () => {
@@ -80,6 +88,113 @@ describe("what was counted, and neighbouring steps", () => {
     );
     expect(sumSentence(analysis, "same_resource")).toBe("The 171 pairs are the sum of the last column over these 79 cases.");
     expect(sumSentence(analysis, "unattributed_step")).toBe("The 175 steps are the sum of the last column over these 100 cases.");
+  });
+});
+
+// The addresses below are written out by hand from the data model, section 4.
+describe("the addresses of the sentences of an analysis", () => {
+  it("opens what was counted", () => {
+    expect(addresses(countedParts("r", analysis))).toEqual([
+      "/organization/r/cases",
+      "/organization/r/cases?returns=without_steps",
+      "/organization/r/cases",
+      "/organization/r/cases",
+      "/organization/r/cases?unattributed_step=true",
+      "/organization/r/cases?unattributed_step=true",
+    ]);
+  });
+
+  it("opens each class of returns", () => {
+    expect(addresses(returnsParts("r", analysis))).toEqual([
+      "/organization/r/cases?returns=returns",
+      "/organization/r/cases?returns=order_not_recorded",
+      "/organization/r/cases?returns=none",
+    ]);
+  });
+
+  it("opens every figure of one resource", () => {
+    expect(resourceFacts("r", analysis, resources.items[0]!).map(addresses)).toEqual([
+      ["/organization/r/cases?resource=1", "/organization/r/cases", "/organization/r/cases?resource=1"],
+      ["/organization/r/handovers?from=1", "/organization/r/handovers?to=1"],
+      ["#pairs"],
+      ["/organization/r/cases?returned_to=1"],
+      ["/organization/r/cases?may_return_to=1"],
+    ]);
+  });
+});
+
+describe("the addresses of the sentences of an evaluation", () => {
+  const verdicts = [
+    "/sla/s/cases",
+    "/sla/s/cases?verdict=no_start",
+    "/sla/s/cases?applies=yes",
+    "/sla/s/cases?applies=no",
+    "/sla/s/cases?verdict=not_applicable&detail=other_value",
+    "/sla/s/cases?verdict=not_applicable&detail=attribute_not_recorded",
+  ];
+  const outcomes = [
+    "/sla/s/cases?verdict=met",
+    "/sla/s/cases?verdict=breached",
+    "/sla/s/cases?verdict=breached&detail=end_recorded",
+    "/sla/s/cases?verdict=breached&detail=end_not_recorded",
+    "/sla/s/cases?verdict=open",
+    "/sla/s/cases?verdict=undetermined&detail=order",
+  ];
+
+  it("opens every figure of the verdicts, the unknown applicability where there is one", () => {
+    expect(addresses(verdictParts("s", result, "Register incident"))).toEqual([...verdicts, ...outcomes]);
+    expect(addresses(verdictParts("s", applicability as SlaResult, "Register incident"))).toEqual([
+      ...verdicts,
+      "/sla/s/cases?applies=not_recorded",
+      ...outcomes,
+    ]);
+  });
+
+  it("opens each side of a changed value", () => {
+    expect(changedParts("s", changes as SlaResult).map(addresses)).toEqual([
+      ["/sla/s/cases?applies=yes&attribute_changed=true", "/sla/s/cases?applies=yes"],
+      ["/sla/s/cases?applies=no&attribute_changed=true", "/sla/s/cases?applies=no"],
+    ]);
+  });
+
+  it("opens the figures of the compliance, the range and the cases that may belong", () => {
+    expect(complianceParts("s", noEnd as SlaResult).map(addresses)).toEqual([
+      ["/sla/s/cases?verdict=met"],
+      ["/sla/s/cases?verdict=open", "/sla/s/cases?verdict=undetermined&detail=order", "/sla/s/cases?applies=yes"],
+    ]);
+    expect(complianceParts("s", applicability as SlaResult).map(addresses)).toEqual([
+      ["/sla/s/cases?verdict=met"],
+      [],
+      ["/sla/s/cases?applies=not_recorded"],
+    ]);
+  });
+});
+
+describe("the Elapsed cell, beside its limit", () => {
+  // The values of datasets/synthetic/sla-fixtures/limit-boundary/expected.json.
+  it.each([
+    ["B1", 3_600_000_000, 3_600, "1 h of 1 h"],
+    ["B2", 3_600_000_001, 3_600, "1 h 1 µs of 1 h"],
+    ["B3", 3_600_000_000, 3_600, "1 h of 1 h"],
+    ["B4", 3_599_999_999, 3_600, "59 min 59 s 999 ms 999 µs of 1 h"],
+    ["20 s over 4 h", 14_420_000_000, 14_400, "4 h 20 s of 4 h"],
+    ["20 s under 4 h", 14_380_000_000, 14_400, "3 h 59 min 40 s of 4 h"],
+    ["far over 4 h", 18_974_000_000, 14_400, "5 h 16 min of 4 h"],
+    ["29 min over 3 d", 260_940_000_000, 259_200, "3 d 29 min of 3 d"],
+    ["15 s over a limit with seconds", 5_445_000_000, 5_430, "1 h 30 min 45 s of 1 h 30 min 30 s"],
+  ])("%s", (_, elapsed_us, within, said) => {
+    expect(elapsedWords({ elapsed_us }, within)).toBe(said);
+  });
+
+  it("is empty when no end decided the verdict", () => {
+    expect(elapsedWords({ elapsed_us: null }, 3_600)).toBe("");
+  });
+});
+
+describe("the events of a case that are not completed activities", () => {
+  it("is said for one and for more", () => {
+    expect(otherEventsSentence(1)).toBe("1 of its events is not a completed activity and takes no part");
+    expect(otherEventsSentence(2)).toBe("2 of its events are not completed activities and take no part");
   });
 });
 
