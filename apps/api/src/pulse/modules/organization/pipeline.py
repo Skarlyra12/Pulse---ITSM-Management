@@ -79,7 +79,10 @@ FAILURE_TEXTS: Final = {
     "dataset_changed": "the dataset is not the one requested",
     "too_many_events": "the dataset has more events than the limit of {limit}",
     "too_many_resources": "the log has more resources than the limit of {limit}",
-    "too_many_resource_pairs": "the log has more pairs of resources than the limit of {limit}",
+    "too_many_resource_pairs": (  # true of either bound: the pairs, and their sum over the cases
+        "the log has more pairs of resources, or more of them summed over its cases, "
+        "than the limit of {limit}"
+    ),
     "rule_not_found": "the SLA rule no longer exists",
     "algorithm_version_mismatch": (
         "this worker does not compute what was requested; request the computation again"
