@@ -15,6 +15,8 @@ export const MAPPING = {
   timestamp: "timestamp",
   lifecycle: "lifecycle",
   resource: "resource",
+  // The attributes that a rule's conditions read; every log of these specs has both columns.
+  attributes: ["priority", "category"],
 };
 
 const WIDTHS = [1440, 390, 320];

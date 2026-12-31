@@ -69,6 +69,25 @@ async function evaluate(page: Page, datasetId: string, ruleName: string): Promis
   return openResult(page, /\/organization-jobs\/[0-9a-f-]{36}$/, /\/sla\/[0-9a-f-]{36}$/);
 }
 
+/** Each figure of "Cases by verdict" against the rows of its list; together they are all the cases. */
+async function reconciled(page: Page, resultId: string, cases: number) {
+  await page.goto(`/sla/${resultId}`);
+  const links = region(page, "Cases by verdict").getByRole("link");
+  await expect(links).toHaveCount(9);
+  const figures = await links.evaluateAll((all) =>
+    all.map((link) => ({ href: link.getAttribute("href")!, text: link.textContent! })),
+  );
+  let sum = 0;
+  for (const { href, text } of figures) {
+    const value = Number(text.split(": ").at(-1)!.replaceAll(",", ""));
+    await page.goto(href);
+    if (value === 0) await expect(page.getByText("No cases", { exact: true }), text).toBeVisible();
+    else await expect(rows(page), text).toHaveCount(value);
+    sum += value;
+  }
+  expect(sum).toBe(cases);
+}
+
 test("import a rule by keyboard, with a refusal first, and read it", async ({ page, request }) => {
   test.setTimeout(300_000);
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -165,6 +184,7 @@ test("the ITSM log against P1 within 4 hours, reconciled with its cases", async 
 test("itsm-tiny against the two rules that name a priority", async ({ page }) => {
   test.setTimeout(600_000);
   const p1 = await evaluate(page, datasets.tiny, rules.p1!.name);
+  results.p1 = p1;
   await expect(verdicts(page)).toHaveText(
     "Of 4 cases, 4 have a completed Register incident and 0 have none. The rule applies to 1 of them and does " +
       "not apply to 3: 2 record another value, and 1 does not record it. Of the 1: 1 is met. 0 are breached: 0 " +
@@ -207,6 +227,52 @@ test("steps at one instant: open and undetermined cases beside the rate", async 
   await expect(rows(page)).toHaveCount(2);
   await expect(rows(page).first()).toContainText("so the limit is met in whichever order they happened.");
   await audit(page, "sla-cases-instant");
+});
+
+test("every figure of the verdicts opens a list of that length, and they add up to the cases", async ({ page }) => {
+  test.setTimeout(600_000);
+  await reconciled(page, results.itsm!, 100);
+  await reconciled(page, results.p1!, 4);
+  await reconciled(page, results.instant!, 6);
+});
+
+test("by keyboard alone: from an evaluation to the cases of a verdict and the events of one", async ({ page }) => {
+  test.setTimeout(180_000);
+  await page.goto(`/sla/${results.p1}`);
+  await press(page, region(page, "Cases by verdict").getByRole("link", { name: "Met: 1", exact: true }));
+  await expect(page).toHaveURL(new RegExp(`/sla/${results.p1}/cases\\?verdict=met$`));
+  await press(page, rows(page).getByRole("link", { name: "INC-4", exact: true }));
+  await expect(page).toHaveURL(new RegExp(`/datasets/${datasets.tiny}\\?case=INC-4`));
+});
+
+test("by keyboard alone: a rule that nothing names is asked about, kept, then deleted", async ({ page, request }) => {
+  test.setTimeout(180_000);
+  // A name and a limit of its own: a rule that was not there, so deleting it takes nothing from anyone.
+  const stamp = Date.now();
+  const changed = {
+    ...(JSON.parse(sample(RULE_FILES.p1).toString()) as object),
+    name: `e2e-delete-${stamp}`,
+    within_seconds: 1_000_000 + (stamp % 1_000_000),
+  };
+  const rule = await importRule(request, Buffer.from(JSON.stringify(changed)));
+  expect(rule.created).toBe(true);
+  rules.deletable = rule;
+
+  await page.goto("/sla-rules");
+  await press(page, page.getByRole("link", { name: rule.name, exact: true }));
+  await expect(page).toHaveURL(new RegExp(`/sla-rules/${rule.id}$`));
+  const opener = page.getByRole("button", { name: "Delete rule" });
+  const keeper = page.getByRole("button", { name: "Keep rule" });
+  await press(page, opener);
+  await expect(keeper).toBeFocused();
+  await audit(page, "sla-rule-delete-confirm");
+  await press(page, keeper);
+  await expect(opener).toBeFocused();
+  await press(page, opener);
+  await press(page, page.getByRole("button", { name: "Delete permanently" }));
+  await expect(page).toHaveURL(/\/sla-rules$/);
+  await expect(page.getByText(/^\d+ shown/)).toBeVisible();
+  await expect(page.getByRole("link", { name: rule.name, exact: true })).toHaveCount(0);
 });
 
 test("a rule with evaluations stays; the demo refuses; a deleted dataset takes its results", async ({ page, request }) => {

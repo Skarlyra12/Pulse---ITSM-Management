@@ -23,6 +23,13 @@ Two complete runs stand behind the rows:
 
 The rows of gates A and B repeat what the routes of the specifications of T4 and T5 record.
 
+## End-to-end runs of this phase so far (coordinator)
+
+`make e2e` on `37b7476`, the first run of the two specs of T5 and of the resource spec: exit 1, 58 passed, 3 failed,
+7 did not run. The failures: the rules' attributes missing from the mapping of the specs; an expectation of the
+resource spec on an activity page without executions; and the sideways scroll of the analysis page at 390, a defect of
+the product. The first two are corrected in the specs.
+
 ## Acceptance criteria
 
 "Run 7" means passed in the run on `6d2fd37`. "Run 8" means not run yet: the test was added after run 7.
@@ -32,12 +39,12 @@ The rows of gates A and B repeat what the routes of the specifications of T4 and
 | AC-1 Handovers | `unit/test_organization_network.py::test_a_fixture_has_its_totals_and_bounds`, `::test_a_fixture_has_its_resources_pairs_and_handovers`, `::test_itsm_tiny_has_the_counts_of_the_record`; `integration/test_organization.py::test_a_fixture_is_stored_and_answered_as_it_was_written_by_hand` | run 7 |
 | AC-2 SLA | `unit/test_sla_evaluation.py::test_a_fixture_has_its_expected_evaluation`; `integration/test_sla.py::test_a_fixture_is_stored_and_answered_as_it_was_written_by_hand`, `::test_a_case_of_unknown_applicability_is_in_no_count_of_the_rule`; `integration/test_organization_reconciliation.py::test_every_figure_opens_its_list_and_every_list_the_events_it_names` | run 7 |
 | AC-3 Pseudonyms | `integration/test_resource_names.py::test_no_read_holds_a_resource_name_when_names_are_pseudonymised` (both settings); `components/PseudonymNotice.test.tsx`, `components/organization/analysis.test.tsx` | run 7 |
-| AC-3, end to end | `resource-names.spec.ts`, once in each mode | *not run*: gate C and the owner's second sitting |
+| AC-3, end to end | `resource-names.spec.ts`, once in each mode | recorded names: failed on `37b7476` on an expectation of the spec, corrected, *not run* since. Pseudonymised: the owner's second sitting |
 | AC-4 Every order | `unit/test_organization_reference.py`, `unit/test_organization_reference_engine.py` | run 7 |
 | AC-5 Clean logs | `unit/test_organization_reference.py::test_the_classes_of_the_clean_logs`; `unit/test_organization_reference_engine.py::test_a_clean_log_at_a_clock`, `::test_the_figures_of_a_clean_log`; `integration/test_organization.py::test_the_committed_logs_add_up_and_have_the_counts_of_the_record` | run 7 |
 | AC-6 One checksum | `integration/test_organization.py::test_one_log_in_three_formats_gives_one_checksum`; `integration/test_sla.py::test_the_three_files_of_one_log_give_one_checksum`; `integration/test_organization_reconciliation.py::test_another_order_of_the_events_of_one_instant_changes_records_only` | run 7 |
 | AC-7 Every figure opens | `integration/test_organization.py::test_each_figure_of_a_fixture_opens_onto_its_rows`; `integration/test_organization_reconciliation.py::test_every_figure_opens_its_list_and_every_list_the_events_it_names` | run 7 |
-| AC-7, on the pages | `organization.spec.ts`, `sla.spec.ts` | *not run*: gate C |
+| AC-7, on the pages | `organization.spec.ts`, `sla.spec.ts` | `make e2e` on `37b7476`: both files failed (below). *Not run* since |
 | AC-8 Limits | `unit/test_organization_network.py::test_pairs_at_the_limit_and_one_above` and the two tests beside it; `integration/test_organization.py::test_a_limit_is_accepted_at_its_value_and_refused_one_above`; `integration/test_sla_rules.py::test_a_refused_document_is_answered_with_its_rule_and_nothing_is_stored` | run 7 |
 | AC-8, summed pairs through the job | `integration/test_organization_reconciliation.py::test_the_job_bounds_the_pairs_summed_over_the_cases` | run 8 |
 | AC-9 Sixth leased job | `integration/test_job_runner_parity.py`, `test_job_runner_limits.py`; the lease and publication tests of `test_organization.py` and `test_sla.py` | run 7 |
@@ -50,7 +57,7 @@ The rows of gates A and B repeat what the routes of the specifications of T4 and
 | AC-13, reads of the SLA rules | `integration/test_organization_reconciliation.py::test_a_read_of_the_sla_rules_that_takes_too_long_is_stopped` | run 8 |
 | AC-14 Codes | `unit/test_pseudonyms.py`; `integration/test_resource_names.py::test_one_resource_has_one_code_in_a_dataset_and_another_in_the_next`; `integration/test_organization.py::test_a_resource_has_one_label_in_every_list_of_a_pseudonymised_deployment`, `::test_a_failure_text_and_a_log_line_hold_nothing_of_the_log` | run 7 |
 | AC-15 The words of the pages | `components/organization/analysis.test.tsx`, `components/organization/sla.test.tsx`, `lib/organization.test.ts` | run 7; end to end *not run* |
-| AC-16 Accessibility and widths | `organization.spec.ts`, `sla.spec.ts` | *not run*: gate C |
+| AC-16 Accessibility and widths | `organization.spec.ts`, `sla.spec.ts` | **failed** on `37b7476`: the analysis page scrolls sideways at 390 (a product defect, for an engineer). *Not run* since |
 | AC-17 Targets measured | the report of `scripts/benchmark_organization.py`; the script itself: `integration/test_benchmark_organization.py` | script: run 7. Trial: first sitting, *pending*. Measurement: second sitting, *pending* |
 | AC-18 No test weakened | the diff of the test files of earlier phases from `81bfa9b` to `6d2fd37` | checked: no assertion removed (below) |
 | AC-19 Typed values | `integration/test_sla.py::test_a_number_and_a_boolean_are_compared_as_text_and_a_list_or_object_is_another_value` | run 7 |
@@ -83,10 +90,17 @@ On `482b8f8`. The report of each run is in the worker's worktree under `dist/p07
 
 No break of these four needs an integration test to be caught.
 
-| Break in the pages (`make test-web`) | Result |
-| --- | --- |
-| The notice left out on a pseudonymised deployment | *not run* |
-| The sentence on least numbers left out when pairs have no recorded order | *not run* |
+The two breaks in the pages are shown by `make test-web`, on `86d32df`.
+
+| Break in the pages | Edit | With the break | Without it | Test of its own part that caught it |
+| --- | --- | --- | --- | --- |
+| The notice left out on a pseudonymised deployment | `components/PseudonymNotice.tsx` shows no notice in any mode | 10 of 666 failed | 666 passed | `components/PseudonymNotice.test.tsx`, "says that resources are pseudonyms, and that this does not hide who they are"; the five pseudonymised pages of `components/organization/analysis.test.tsx` |
+| The least-numbers sentence left out when pairs have no recorded order | `lib/organization.ts`: `unordered` is never true | 4 of 666 failed | 666 passed | `components/organization/analysis.test.tsx`, "keeps the least numbers" for the analysis, one resource, the handovers and the cases |
+
+The page of one case decides that sentence from its own case and was not edited. One of the ten failures of the first
+break is not caused by it: `components/explorer/Explorer.test.tsx`, "draws the graph with an accessible name for every
+activity", waited past its limit while the load was near 10, and passed in the three runs after it (the matter of
+TB-28; no test was changed).
 
 ## Limits of this evidence
 

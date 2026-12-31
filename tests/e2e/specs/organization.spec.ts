@@ -1,4 +1,4 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 
 import { importCsv, removeDataset, sample } from "../support/models";
 import {
@@ -65,6 +65,27 @@ async function analyse(page: Page, datasetId: string): Promise<string> {
   await expect(region(page, "Resources and handovers").getByText("No analysis yet")).toBeVisible();
   await press(page, page.getByRole("button", { name: "Analyse resources" }));
   return openResult(page, /\/organization-jobs\/[0-9a-f-]{36}$/, /\/organization\/[0-9a-f-]{36}$/);
+}
+
+/** How many rows the one list of a page holds, read to its end. */
+async function listed(page: Page, address: string): Promise<number> {
+  await page.goto(address);
+  const shown = page.getByText(/^\d+ shown/);
+  await expect(shown).toBeVisible();
+  const more = page.getByRole("button", { name: /^Load \d+ more$/ });
+  while (await more.isVisible()) {
+    const before = await rows(page).count();
+    await more.click();
+    await expect.poll(() => rows(page).count()).toBeGreaterThan(before);
+  }
+  await expect(shown, address).toHaveText(/end of list$|^0 shown$/);
+  return rows(page).count();
+}
+
+/** A linked figure of a cell: the address of its list and the number written on it. */
+async function figure(cell: Locator) {
+  const link = cell.getByRole("link");
+  return { href: (await link.getAttribute("href"))!, value: Number((await link.innerText()).replaceAll(",", "")) };
 }
 
 test("itsm-tiny: the analysis, its resources, handovers, cases and one case", async ({ page, request }) => {
@@ -173,6 +194,7 @@ test("itsm-tiny: the analysis, its resources, handovers, cases and one case", as
 test("the ITSM log: the figures of the specification, reconciled with their lists", async ({ page, request }) => {
   test.setTimeout(600_000);
   const id = await analyse(page, datasets.itsm);
+  results.itsm = id;
   await expect(summary(page, "What was counted")).toHaveText(
     "Of 100 cases, 100 have a completed activity and 0 have none. All 571 events are completed activities; " +
       "396 name a resource and 175 do not, in 100 cases.",
@@ -275,6 +297,77 @@ test("the read-only demo and a list that did not load are said", async ({ page }
   await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
   await expect(page.getByText("No cases", { exact: true })).toHaveCount(0);
   await audit(page, "organization-cases-failed");
+});
+
+test("the ITSM log: every figure of the resources, pairs and matrix against the list it opens", async ({ page }) => {
+  test.setTimeout(600_000);
+  const id = results.itsm!;
+  await page.goto(`/organization/${id}`);
+  const resources = region(page, "Resources");
+  const pairs = region(page, "Handovers and common cases");
+  const pairRows = pairs
+    .locator("table")
+    .filter({ has: page.getByRole("columnheader", { name: "Cases with both" }) })
+    .locator("tbody tr");
+  const matrix = pairs.getByRole("table", { name: "Handovers from the resource of the row to that of the column" });
+  await expect(rows(resources)).toHaveCount(5);
+  await expect(matrix).toBeVisible();
+  await expect(pairs.getByText(/ shown · end of list$/)).toBeVisible();
+
+  // Of each resource: cases, gives, receives and the two figures on returns. The column of steps opens
+  // the cases of the resource, whose list is not as long as the figure; the share opens nothing.
+  const figures: { href: string; value: number }[] = [];
+  for (const row of await rows(resources).all()) {
+    for (const column of [2, 3, 4, 5, 6]) figures.push(await figure(row.locator("td").nth(column)));
+  }
+  // Of each pair: the handovers in each direction and the cases with both.
+  const handovers = new Map<string, number>();
+  for (const row of await pairRows.all()) {
+    for (const column of [1, 2]) {
+      const found = await figure(row.locator("td").nth(column));
+      handovers.set(found.href, found.value);
+      figures.push(found);
+    }
+    figures.push(await figure(row.locator("td").nth(3)));
+  }
+  expect([...handovers.values()].reduce((sum, value) => sum + value, 0)).toBe(110);
+  // A cell of the matrix says what the same direction says among the pairs, and none is left out.
+  const cells = matrix.getByRole("link");
+  await expect(cells).toHaveCount([...handovers.values()].filter((value) => value > 0).length);
+  for (const cell of await cells.all()) {
+    const href = (await cell.getAttribute("href"))!;
+    expect(Number(await cell.innerText()), href).toBe(handovers.get(href));
+  }
+
+  for (const { href, value } of figures) expect(await listed(page, href), href).toBe(value);
+
+  // The figures of the sentences above the tables.
+  for (const [query, cases, sum] of [
+    ["pair_class=handover", 100, 110],
+    ["pair_class=resource_not_recorded", 100, 190],
+    ["unattributed_step=true", 100, 175],
+  ] as const) {
+    expect(await listed(page, `/organization/${id}/cases?${query}`), query).toBe(cases);
+    expect(await lastColumnSum(page), query).toBe(sum);
+  }
+  expect(await listed(page, `/organization/${id}/cases?returns=returns`)).toBe(1);
+  expect(await listed(page, `/organization/${id}/cases`)).toBe(100);
+});
+
+test("itsm-tiny by keyboard alone: from the analysis to a resource, a handover, its case and the events", async ({ page, request }) => {
+  test.setTimeout(300_000);
+  const id = results.tiny!;
+  const name = (await labels(request, id)).get(1)!;
+  await page.goto(`/organization/${id}`);
+  await press(page, region(page, "Resources").getByRole("link", { name, exact: true }));
+  await expect(page).toHaveURL(new RegExp(`/organization/${id}/resources/1$`));
+  await press(page, page.getByRole("link", { name: "4 handovers", exact: true }));
+  await expect(page).toHaveURL(new RegExp(`/organization/${id}/handovers\\?from=1$`));
+  await expect(rows(page)).toHaveCount(4);
+  await press(page, rows(page).getByRole("link", { name: "INC-1", exact: true }));
+  await expect(page).toHaveURL(new RegExp(`/organization/${id}/case\\?case=INC-1$`));
+  await press(page, page.getByRole("link", { name: "Events of this case" }));
+  await expect(page).toHaveURL(new RegExp(`/datasets/${datasets.tiny}\\?case=INC-1`));
 });
 
 test("after the dataset is deleted, its analysis is not found", async ({ page, request }) => {
