@@ -18,7 +18,7 @@ Two complete runs stand behind the rows:
 | --- | --- | --- | --- | --- |
 | A | Run 3, T6 stage A | `e307d0f` | exit 0; 3,125 API tests, 571 web tests | `make app-refresh` and `make e2e` on `d7ed82a`: 57 passed |
 | B | Run 6, T4 | `0928c75` | exit 0; 3,302 API tests, 571 web tests, 21 import contracts | `make migration-rehearsal` from `a3d8f1c6b2e9` to `c9b4e2d7a1f5`: PASS. Merge `54f0bf8` |
-| C | Run 8, T6 stage B | *pending* | *pending* | `make app-refresh` and `make e2e`: *pending* |
+| C | Run 8, T6 stage B | *pending* | *pending* | `make e2e` on `6698f8e`: 73 passed |
 | D | Run 8, or the last run of a fix round | *pending* | *pending* | *pending* |
 
 The rows of gates A and B repeat what the routes of the specifications of T4 and T5 record.
@@ -28,7 +28,11 @@ The rows of gates A and B repeat what the routes of the specifications of T4 and
 `make e2e` on `37b7476`, the first run of the two specs of T5 and of the resource spec: exit 1, 58 passed, 3 failed,
 7 did not run. The failures: the rules' attributes missing from the mapping of the specs; an expectation of the
 resource spec on an activity page without executions; and the sideways scroll of the analysis page at 390, a defect of
-the product. The first two are corrected in the specs.
+the product. The first two are corrected in the specs, the third in the pages (`001e4b3`, `84ca640`).
+
+`make e2e` on `6698f8e`, which holds the corrections: exit 0, `73 passed` in 1.6 minutes, with every test of
+`organization.spec.ts`, `sla.spec.ts` and `resource-names.spec.ts`, on a deployment with recorded names. The shared
+database held 28 datasets and 1,344,069 events again afterwards.
 
 ## Acceptance criteria
 
@@ -39,12 +43,12 @@ the product. The first two are corrected in the specs.
 | AC-1 Handovers | `unit/test_organization_network.py::test_a_fixture_has_its_totals_and_bounds`, `::test_a_fixture_has_its_resources_pairs_and_handovers`, `::test_itsm_tiny_has_the_counts_of_the_record`; `integration/test_organization.py::test_a_fixture_is_stored_and_answered_as_it_was_written_by_hand` | run 7 |
 | AC-2 SLA | `unit/test_sla_evaluation.py::test_a_fixture_has_its_expected_evaluation`; `integration/test_sla.py::test_a_fixture_is_stored_and_answered_as_it_was_written_by_hand`, `::test_a_case_of_unknown_applicability_is_in_no_count_of_the_rule`; `integration/test_organization_reconciliation.py::test_every_figure_opens_its_list_and_every_list_the_events_it_names` | run 7 |
 | AC-3 Pseudonyms | `integration/test_resource_names.py::test_no_read_holds_a_resource_name_when_names_are_pseudonymised` (both settings); `components/PseudonymNotice.test.tsx`, `components/organization/analysis.test.tsx` | run 7 |
-| AC-3, end to end | `resource-names.spec.ts`, once in each mode | recorded names: failed on `37b7476` on an expectation of the spec, corrected, *not run* since. Pseudonymised: the owner's second sitting |
+| AC-3, end to end | `resource-names.spec.ts`, once in each mode | recorded names: passed in `make e2e` on `6698f8e`. Pseudonymised: *pending*, the owner's second sitting |
 | AC-4 Every order | `unit/test_organization_reference.py`, `unit/test_organization_reference_engine.py` | run 7 |
 | AC-5 Clean logs | `unit/test_organization_reference.py::test_the_classes_of_the_clean_logs`; `unit/test_organization_reference_engine.py::test_a_clean_log_at_a_clock`, `::test_the_figures_of_a_clean_log`; `integration/test_organization.py::test_the_committed_logs_add_up_and_have_the_counts_of_the_record` | run 7 |
 | AC-6 One checksum | `integration/test_organization.py::test_one_log_in_three_formats_gives_one_checksum`; `integration/test_sla.py::test_the_three_files_of_one_log_give_one_checksum`; `integration/test_organization_reconciliation.py::test_another_order_of_the_events_of_one_instant_changes_records_only` | run 7 |
 | AC-7 Every figure opens | `integration/test_organization.py::test_each_figure_of_a_fixture_opens_onto_its_rows`; `integration/test_organization_reconciliation.py::test_every_figure_opens_its_list_and_every_list_the_events_it_names` | run 7 |
-| AC-7, on the pages | `organization.spec.ts`, `sla.spec.ts` | `make e2e` on `37b7476`: both files failed (below). *Not run* since |
+| AC-7, on the pages | `organization.spec.ts`, "every figure of the resources, pairs and matrix against the list it opens"; `sla.spec.ts`, "every figure of the verdicts opens a list of that length" | passed in `make e2e` on `6698f8e` |
 | AC-8 Limits | `unit/test_organization_network.py::test_pairs_at_the_limit_and_one_above` and the two tests beside it; `integration/test_organization.py::test_a_limit_is_accepted_at_its_value_and_refused_one_above`; `integration/test_sla_rules.py::test_a_refused_document_is_answered_with_its_rule_and_nothing_is_stored` | run 7 |
 | AC-8, summed pairs through the job | `integration/test_organization_reconciliation.py::test_the_job_bounds_the_pairs_summed_over_the_cases` | run 8 |
 | AC-9 Sixth leased job | `integration/test_job_runner_parity.py`, `test_job_runner_limits.py`; the lease and publication tests of `test_organization.py` and `test_sla.py` | run 7 |
@@ -52,13 +56,13 @@ the product. The first two are corrected in the specs.
 | AC-11 Demo mode | `unit/test_http_guards.py::test_every_state_changing_route_is_refused_in_demo_mode`; `integration/test_sla.py::test_demo_mode_refuses_the_four_writes_and_serves_what_is_stored`; `unit/test_pseudonyms.py::test_the_presentation_operation_says_which_is_in_force` | run 7 |
 | AC-11, the twelve reads of the module | `integration/test_organization_reconciliation.py::test_demo_mode_serves_every_read_of_the_module_as_the_local_mode_does` | run 8 |
 | AC-12 Migration | `integration/test_migrations.py::test_the_organization_migration_leaves_existing_data_alone_and_reverses`; `make migration-rehearsal` at gate B | run 7; rehearsal PASS |
-| AC-12, the shared database | `make db-report` before and after `make up` (owner's first sitting) | *pending*: line of the coordinator |
+| AC-12, the shared database | `make db-report` before and after `make up` (owner's first sitting) | line of the coordinator: backup passed; schema `c9b4e2d7a1f5`, 28 datasets and 1,344,069 events unchanged |
 | AC-13 Bounded lists | `integration/test_organization.py::test_a_page_ends_before_the_row_that_would_pass_its_bytes`, `::test_the_largest_row_fits_a_page_and_the_limit_is_a_mebibyte`, `::test_a_cursor_holds_only_for_its_list_and_parameters`, `::test_a_read_that_takes_too_long_is_stopped`; the last also in `integration/test_sla.py` | run 7 |
 | AC-13, reads of the SLA rules | `integration/test_organization_reconciliation.py::test_a_read_of_the_sla_rules_that_takes_too_long_is_stopped` | run 8 |
 | AC-14 Codes | `unit/test_pseudonyms.py`; `integration/test_resource_names.py::test_one_resource_has_one_code_in_a_dataset_and_another_in_the_next`; `integration/test_organization.py::test_a_resource_has_one_label_in_every_list_of_a_pseudonymised_deployment`, `::test_a_failure_text_and_a_log_line_hold_nothing_of_the_log` | run 7 |
-| AC-15 The words of the pages | `components/organization/analysis.test.tsx`, `components/organization/sla.test.tsx`, `lib/organization.test.ts` | run 7; end to end *not run* |
-| AC-16 Accessibility and widths | `organization.spec.ts`, `sla.spec.ts` | **failed** on `37b7476`: the analysis page scrolls sideways at 390 (a product defect, for an engineer). *Not run* since |
-| AC-17 Targets measured | the report of `scripts/benchmark_organization.py`; the script itself: `integration/test_benchmark_organization.py` | script: run 7. Trial: first sitting, *pending*. Measurement: second sitting, *pending* |
+| AC-15 The words of the pages | `components/organization/analysis.test.tsx`, `components/organization/sla.test.tsx`, `lib/organization.test.ts`; `organization.spec.ts`, `sla.spec.ts` | run 7; end to end passed on `6698f8e` |
+| AC-16 Accessibility and widths | `organization.spec.ts`, `sla.spec.ts`: axe and no sideways scroll at 1440, 390 and 320; the tests "by keyboard alone" | passed in `make e2e` on `6698f8e`; failed on `37b7476` (the analysis page at 390, corrected) |
+| AC-17 Targets measured | the report of `scripts/benchmark_organization.py`; the script itself: `integration/test_benchmark_organization.py` | script: run 7. Trial of the first sitting: ended 0 (line of the coordinator). Measurement: second sitting, *pending* |
 | AC-18 No test weakened | the diff of the test files of earlier phases from `81bfa9b` to `6d2fd37` | checked: no assertion removed (below) |
 | AC-19 Typed values | `integration/test_sla.py::test_a_number_and_a_boolean_are_compared_as_text_and_a_list_or_object_is_another_value` | run 7 |
 | AC-20 Workload and returns | `components/organization/analysis.test.tsx`, "uses no word about merit or rework but in the two sentences" (both modes), "the analysis has the two sentences and the two orders" | run 7 |
