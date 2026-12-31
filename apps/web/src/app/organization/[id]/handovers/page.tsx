@@ -3,13 +3,14 @@ import { notFound } from "next/navigation";
 
 import { HandoversTable } from "@/components/organization/HandoversTable";
 import { ResultHead } from "@/components/organization/ResultHead";
-import { readResource } from "@/components/organization/read";
+import { readCase, readResource } from "@/components/organization/read";
 import { apiGet, type OrganizationResult } from "@/lib/api";
 import {
   type AddressQuery,
   analysisHref,
   HANDOVER_SENTENCE,
   LEAST_NUMBERS,
+  NO_SUCH_CASE,
   NO_SUCH_RESOURCE,
   readHandoversNarrow,
   UNREADABLE,
@@ -61,10 +62,26 @@ export default async function HandoversPage({
     }
     labels[end] = read.row.resource.label;
   }
-  const title = narrow.case
-    ? `Handovers of case ${narrow.case}`
-    : `Handovers${labels.from !== undefined ? ` from ${labels.from}` : ""}${labels.to !== undefined ? ` to ${labels.to}` : ""}`;
-  const query = new URLSearchParams(narrow.case ? { case_id: narrow.case } : narrow).toString();
+  // A case is named, and its list asked for, only when the result has its row.
+  let caseId: string | undefined;
+  if (narrow.case !== undefined) {
+    const read = await readCase(result.id, narrow.case);
+    if (read.kind !== "ok") {
+      return (
+        <ResultHead {...back} title="Handovers">
+          <p className={ui.summary}>
+            {read.kind === "none" ? NO_SUCH_CASE : "The handovers cannot be shown while the API is unavailable"}
+          </p>
+        </ResultHead>
+      );
+    }
+    caseId = read.row.case_id;
+  }
+  const title =
+    caseId !== undefined
+      ? `Handovers of case ${caseId}`
+      : `Handovers${labels.from !== undefined ? ` from ${labels.from}` : ""}${labels.to !== undefined ? ` to ${labels.to}` : ""}`;
+  const query = new URLSearchParams(caseId !== undefined ? { case_id: caseId } : narrow).toString();
   return (
     <div className={ui.stack}>
       <ResultHead {...back} title={title} />

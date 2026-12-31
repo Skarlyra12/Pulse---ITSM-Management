@@ -165,6 +165,51 @@ describe("the sentences that each page keeps", () => {
   });
 });
 
+describe("the sentence on handovers, above every list of them", () => {
+  const theCase = { ...ITSM, cases: oneCase, handovers: handoversOfCase } as unknown as World;
+  const ofACase = () => screen.getByRole("list", { name: "Handovers of this case" });
+  const table = () => screen.getByRole("table");
+
+  it.each([
+    ["one case", theCase, () => AnalysisCasePage({ params: p(), searchParams: q({ case: "INC-000001" }) }), ofACase],
+    ["the handovers of a pair", ITSM, () => HandoversPage({ params: p(), searchParams: q({ from: "1", to: "2" }) }), table],
+    ["the handovers of a case", theCase, () => HandoversPage({ params: p(), searchParams: q({ case: "INC-000001" }) }), table],
+  ])("stands before the list on %s", async (_, world, page, list) => {
+    answer(world);
+    await show(page());
+    const sentence = screen.getByText(HANDOVER_SENTENCE);
+    expect(sentence.compareDocumentPosition(list()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+});
+
+describe("the notice of pseudonyms, when a list fails", () => {
+  const fail = () => Promise.reject(new ApiProblem(503, "Query timeout", undefined, "about:blank", "r"));
+
+  it.each([
+    ["the analysis", PAGES[0]![1], "The resources"],
+    ["one resource", PAGES[1]![1], "The pairs"],
+    ["the handovers", PAGES[2]![1], "The handovers"],
+  ])("stands on %s with every list read failed", async (_, page, what) => {
+    answer(ITSM, "pseudonymised");
+    vi.mocked(callApi).mockImplementation(fail as typeof callApi);
+    await show(page());
+    expect(screen.getAllByText(NOTICE).length).toBeGreaterThan(0);
+    const said = screen.getAllByRole("alert").map((a) => a.textContent);
+    expect(said.some((text) => text?.includes(`${what} could not be loaded: Query timeout`))).toBe(true);
+    expect(screen.queryByRole("table")).toBeNull();
+  });
+
+  it("stands on the analysis while only the resources fail and the pairs show their labels", async () => {
+    answer(ITSM, "pseudonymised");
+    const answered = vi.mocked(callApi).getMockImplementation()!;
+    vi.mocked(callApi).mockImplementation(((path: string) =>
+      new URL(path, "http://pulse").pathname.endsWith("/resources") ? fail() : answered(path)) as typeof callApi);
+    await show(PAGES[0]![1]());
+    expect(screen.getByText(NOTICE)).toBeTruthy();
+    expect(screen.getByRole("table").textContent).toContain(pairs.items[0]!.a.label);
+  });
+});
+
 describe("the figures of the analysis", () => {
   it("opens each resource figure, and the shares add up to the attributed steps", async () => {
     answer(ITSM);
@@ -304,6 +349,15 @@ describe("the states", () => {
     await show(AnalysisCasePage({ params: p(), searchParams: q({ case: "nothing" }) }));
     expect(screen.getByText("This result has no such case")).toBeTruthy();
     expect(document.body.textContent).not.toContain("nothing");
+  });
+
+  it("says on the handovers page that the case is not in the result, and loads no list", async () => {
+    answer(ITSM);
+    await show(HandoversPage({ params: p(), searchParams: q({ case: "nothing" }) }));
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Handovers");
+    expect(screen.getByText("This result has no such case")).toBeTruthy();
+    expect(document.body.textContent).not.toContain("nothing");
+    expect(callApi).not.toHaveBeenCalled();
   });
 
   it("is not found when the result is gone, and says when the API is away", async () => {

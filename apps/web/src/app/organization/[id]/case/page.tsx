@@ -5,18 +5,15 @@ import { notFound } from "next/navigation";
 import { CaseHandovers } from "@/components/organization/CaseHandovers";
 import { Parts } from "@/components/organization/Parts";
 import { ResultHead } from "@/components/organization/ResultHead";
+import { readCase } from "@/components/organization/read";
 import styles from "@/components/organization/organization.module.css";
 import { PseudonymNotice } from "@/components/PseudonymNotice";
-import {
-  apiGet,
-  type OrganizationCase,
-  type OrganizationCasePage,
-  type OrganizationResult,
-} from "@/lib/api";
+import { apiGet, type OrganizationCase, type OrganizationResult } from "@/lib/api";
 import {
   type AddressQuery,
   analysisHref,
   caseCounts,
+  HANDOVER_SENTENCE,
   LEAST_NUMBERS,
   neighbouringSentence,
   NO_SUCH_CASE,
@@ -76,19 +73,17 @@ export default async function AnalysisCasePage({
       </ResultHead>
     );
   }
-  const rows = await apiGet<OrganizationCasePage>(
-    `/api/v1/organization-results/${result.id}/cases?${new URLSearchParams({ case_id: asked })}`,
-  );
-  const row = rows.kind === "ok" ? rows.data.items[0] : undefined;
-  if (!row) {
+  const read = await readCase(result.id, asked);
+  if (read.kind !== "ok") {
     return (
       <ResultHead {...back} title="Case">
         <p className={ui.summary}>
-          {rows.kind === "unreachable" ? "The case cannot be shown while the API is unavailable" : NO_SUCH_CASE}
+          {read.kind === "none" ? NO_SUCH_CASE : "The case cannot be shown while the API is unavailable"}
         </p>
       </ResultHead>
     );
   }
+  const { row } = read;
   const events = eventsHref(result.dataset_id, row.case_id);
   const returns = row.returns === "returns" || row.returns === "order_not_recorded";
   return (
@@ -121,6 +116,7 @@ export default async function AnalysisCasePage({
       </section>
       <section className={ui.section} aria-labelledby="handovers-title">
         <h2 id="handovers-title">Handovers</h2>
+        <p className={ui.body}>{HANDOVER_SENTENCE}</p>
         {row.order_not_recorded > 0 ? <p className={ui.body}>{LEAST_NUMBERS}</p> : null}
         <PseudonymNotice />
         <CaseHandovers id={result.id} caseId={row.case_id} />

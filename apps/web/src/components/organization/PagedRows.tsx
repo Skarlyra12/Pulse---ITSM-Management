@@ -34,12 +34,17 @@ export function PagedRows<T>({
   head: ReactNode;
   row: (item: T) => ReactNode;
   rowKey: (item: T) => string;
-  /** Stands directly above the table: the notice of pseudonyms. */
+  /** Stands directly above the table, and above its failure: the notice of pseudonyms. */
   above?: ReactNode;
 }) {
   const page = usePaged<T>(path, size);
   if (page.error && page.items.length === 0) {
-    return <ListFailure what={what} error={page.error} loading={page.loading} onRetry={page.loadMore} />;
+    return (
+      <>
+        {above}
+        <ListFailure what={what} error={page.error} loading={page.loading} onRetry={page.loadMore} />
+      </>
+    );
   }
   return (
     <>
