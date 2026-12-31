@@ -1,11 +1,11 @@
 # ADR-0048: Resource names are pseudonymised by the API, for the whole deployment, with a keyed code per dataset
 
-- Status: Proposed (design gate of Phase 07)
+- Status: Accepted (owner, G2 of Phase 07, 2026-12-31)
 - Date: 2026-12-29
 - Approved by the owner at the design gate (2026-12-29) as the basis of Phase 07, with three guardrails that this
   text carries: pseudonymisation is told apart from anonymisation, the key is protected, and the data of the public
-  demonstration stay synthetic ([record](../engineering/ai-engineering/phase-07/g1-decision.md)). It stays
-  *Proposed* until the phase is accepted.
+  demonstration stay synthetic ([record](../engineering/ai-engineering/phase-07/g1-decision.md)). Accepted
+  with the phase at G2 ([record](../engineering/ai-engineering/phase-07/g2-decision.md)).
 
 ## Context
 

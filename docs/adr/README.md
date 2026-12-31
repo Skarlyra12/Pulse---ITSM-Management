@@ -55,10 +55,10 @@ start a new record.
 | [0044](0044-reference-models-are-declared-block-models.md) | A reference model is a declared block model, imported as Pulse's own JSON document | Accepted (owner, 2026-12-28) |
 | [0045](0045-conformance-verdicts-over-admissible-orders.md) | A case conforms when every admissible order of its steps is a run of the model, and deviates when none is | Accepted (owner, 2026-12-28) |
 | [0046](0046-conformance-results-per-form-with-budgets.md) | A conformance result is stored per form, and its budgets are part of its identity | Accepted (owner, 2026-12-28) |
-| [0047](0047-organisational-measures-over-steps-and-recorded-places.md) | Organisational measures are counted over steps, and a handover only between places whose resource the log fixes | Proposed (Phase 07; approved as the basis for implementation, 2026-12-29) |
-| [0048](0048-resource-names-pseudonymised-by-the-api.md) | Resource names are pseudonymised by the API, for the whole deployment, with a keyed code per dataset | Proposed (Phase 07; approved as the basis for implementation, 2026-12-29) |
-| [0049](0049-sla-rules-are-declared-documents-and-breaches-are-derived.md) | An SLA rule is a declared document, and a breach is a verdict derived from the first start and the first end that the log records | Proposed (Phase 07; approved as the basis for implementation, 2026-12-29) |
-| [0050](0050-organisation-and-sla-results-are-two-stored-computations.md) | The organisational analysis and the SLA evaluation are two stored computations of one module, on one leased job | Proposed (Phase 07; approved as the basis for implementation, 2026-12-29) |
+| [0047](0047-organisational-measures-over-steps-and-recorded-places.md) | Organisational measures are counted over steps, and a handover only between places whose resource the log fixes | Accepted (owner, 2026-12-31) |
+| [0048](0048-resource-names-pseudonymised-by-the-api.md) | Resource names are pseudonymised by the API, for the whole deployment, with a keyed code per dataset | Accepted (owner, 2026-12-31) |
+| [0049](0049-sla-rules-are-declared-documents-and-breaches-are-derived.md) | An SLA rule is a declared document, and a breach is a verdict derived from the first start and the first end that the log records | Accepted (owner, 2026-12-31) |
+| [0050](0050-organisation-and-sla-results-are-two-stored-computations.md) | The organisational analysis and the SLA evaluation are two stored computations of one module, on one leased job | Accepted (owner, 2026-12-31) |
 
 ADRs 0001–0013 were reviewed at the Phase 00 architectural review (2026-12-14). All were
 accepted; 0011 with a restriction on rolling deployments; 0004 after revision to

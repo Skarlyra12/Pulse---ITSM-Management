@@ -2,7 +2,7 @@
 
 Scope: Pulse as built through Phase 07, plus the threats that later phases (such as the
 public demo) introduce, so their controls are designed in rather than added later. Phase 07
-is implemented and awaits the owner's acceptance; it builds the pseudonymised resource views
+was accepted by the owner on 2026-12-31; it builds the pseudonymised resource views
 that this document listed as planned, and boundary B13 says what they cover and what they do
 not. The method is STRIDE per trust boundary. The model is reviewed at every phase boundary.
 
@@ -266,14 +266,14 @@ them.
 
 ### B13: organisational analysis, SLA rules and pseudonymised resource views (Phase 07)
 
-Implemented in Phase 07, which awaits the owner's acceptance. The boundary runs from the browser
+Implemented in Phase 07, accepted by the owner at G2 on 2026-12-31. The boundary runs from the browser
 and API clients to the paths of the organisational analysis, of SLA rules and of SLA evaluations
 under `/api/v1`, and from there to the worker, which computes an analysis of a dataset and an
 evaluation of a dataset under a rule
 ([module](../architecture/domain-modules.md#8-organizational-intelligence-built-in-phase-07),
 [ADR-0047](../adr/0047-organisational-measures-over-steps-and-recorded-places.md) to
 [ADR-0050](../adr/0050-organisation-and-sla-results-are-two-stored-computations.md), approved by
-the owner as the basis of the phase on 2026-12-29 and proposed until the phase is accepted). It
+the owner as the basis of the phase on 2026-12-29 and accepted with it on 2026-12-31). It
 also runs through every existing read that sends a resource, because the phase decides how a
 resource is shown in all of them. An SLA rule is a new kind of input. It arrives in the request
 body, like a reference model, so the path and staging threats of B5 do not apply. What the phase

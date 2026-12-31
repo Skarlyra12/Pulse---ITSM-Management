@@ -4,8 +4,8 @@ Nine modules make up the Pulse backend. Each one is created under
 `apps/api/src/pulse/modules/<module>/` in the phase that implements it
 ([roadmap](../roadmap.md)). Built so far: Event Log Management and Data Ingestion
 (Phase 01), Process Discovery (Phase 02), Process Analytics (Phase 04), Process Variants
-(Phase 05), Conformance Checking (Phase 06) and Organizational Intelligence (Phase 07, implemented and
-awaiting the owner's acceptance). The others are designed here and built in later phases, following
+(Phase 05), Conformance Checking (Phase 06) and Organizational Intelligence (Phase 07, accepted by the
+owner on 2026-12-31). The others are designed here and built in later phases, following
 [ADR-0002](../adr/0002-modular-monolith.md).
 
 ## Dependency graph
@@ -195,7 +195,7 @@ It is pseudonymisation, not anonymisation; what it does not cover is listed in t
 
 ### 8. Organizational Intelligence (built in Phase 07)
 
-Implemented, and awaiting the owner's acceptance of the phase. The definitions are in
+Implemented, and accepted by the owner at G2 of the phase (2026-12-31). The definitions are in
 [ADR-0047](../adr/0047-organisational-measures-over-steps-and-recorded-places.md) to
 [ADR-0050](../adr/0050-organisation-and-sla-results-are-two-stored-computations.md), which the
 owner approved as the basis of the phase on 2026-12-29 and which stay proposed until the phase

@@ -1,9 +1,10 @@
 # ADR-0050: The organisational analysis and the SLA evaluation are two stored computations of one module, on one leased job
 
-- Status: Proposed (design gate of Phase 07)
+- Status: Accepted (owner, G2 of Phase 07, 2026-12-31)
 - Date: 2026-12-29
 - Approved by the owner at the design gate (2026-12-29) as the basis of Phase 07
-  ([record](../engineering/ai-engineering/phase-07/g1-decision.md)). It stays *Proposed* until the phase is accepted.
+  ([record](../engineering/ai-engineering/phase-07/g1-decision.md)). Accepted with the phase at G2
+  ([record](../engineering/ai-engineering/phase-07/g2-decision.md)).
 
 ## Context
 

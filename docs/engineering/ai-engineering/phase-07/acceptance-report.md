@@ -2,6 +2,11 @@
 
 Written by the coordinator on 2026-12-31, after the owner's second sitting.
 
+**G2: conditional go (owner, 2026-12-31).** The owner accepted the phase on this report, with the results below
+preserved as they are; the decisions and how their conditions were met are in [g2-decision.md](g2-decision.md).
+The report is kept as it was put to the owner, so "awaits the owner's acceptance" and the list of section 10 read
+as of that moment.
+
 - Branch: `phase-07/organizational-sla-intelligence`, local, not pushed. Base: `81bfa9b` (the merge of the Phase 06
   closure on the remote `main`). The local `main` is stale and is not the base.
 - Design approved by the owner on 2026-12-29 (D1 to D13, option (a) for D13); record:

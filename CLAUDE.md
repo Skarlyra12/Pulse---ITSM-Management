@@ -13,7 +13,15 @@ over budget), drawn with React Flow and laid out by ELK in a Web Worker. Phase 0
 process analytics (module `analytics`: a pure Polars engine for elapsed time, throughput
 under a declared completion policy, lifecycle-paired processing and waiting time, rework
 and bottleneck rankings; immutable results with paginated provenance; the explorer's time
-measure).
+measure). Phase 05 adds process variants (module `variants`: grouping of cases into
+variants, comparison of two periods, clustering of similar variants). Phase 06 adds
+conformance checking (module `conformance`: reference models declared as imported block
+documents, a verdict per case over every admissible order of its steps, alignments, fitness
+and deviations). Phase 07 adds organisational and SLA intelligence (module `organization`:
+steps and cases per resource, handovers with two bounds, returns, SLA rules imported as
+documents with a verdict per case) and pseudonymised resource views (`pulse.pseudonyms`, a
+deployment setting applied by the API; pseudonymisation, not anonymisation). Six job
+pipelines share the leasing protocol.
 
 **Stack:** Python 3.12 (FastAPI, SQLAlchemy 2 + psycopg 3, Alembic, Celery, Polars,
 structlog; uv), Next.js 16 / React 19 / TypeScript 5.9 (npm workspaces; React Flow, ELK;
