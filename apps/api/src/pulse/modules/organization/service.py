@@ -400,9 +400,14 @@ async def list_rules(
     return rows[:limit], len(rows) > limit
 
 
-async def _in_use(session: AsyncSession, rule_id: uuid.UUID) -> SlaRuleInUseError:
+async def _in_use(
+    session: AsyncSession, rule_id: uuid.UUID, *, held: bool = False
+) -> SlaRuleInUseError:
     usage = await _usage(session, rule_id)
+    # A held lock refuses also a rule that nothing names yet, so the counts alone give no reason.
+    reason = "A request or a publication of an evaluation holds the rule at this moment. "
     return SlaRuleInUseError(
+        f"{reason if held else ''}"
         f"The rule is named by {usage.results} results and {usage.live_jobs} jobs that are "
         "pending or running.",
         {"results": usage.results, "live_jobs": usage.live_jobs},
@@ -432,7 +437,7 @@ async def delete_rule(session: AsyncSession, rule_id: uuid.UUID, timeout_ms: int
     if held:
         await session.rollback()  # the failed statement ended the transaction
         async with _bounded(session, timeout_ms):
-            raise await _in_use(session, rule_id)
+            raise await _in_use(session, rule_id, held=True)
 
 
 # --- jobs ------------------------------------------------------------------------------------
