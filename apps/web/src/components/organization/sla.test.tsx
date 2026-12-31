@@ -92,6 +92,18 @@ describe("an evaluation", () => {
     );
   });
 
+  it("keeps each sentence with links one element inside its paragraph", async () => {
+    answer();
+    await show(EvaluationPage({ params: id }));
+    for (const name of ["Verdicts", "Compliance"]) {
+      const links = within(screen.getByRole("region", { name })).getAllByRole("link");
+      for (const paragraph of new Set(links.map((link) => link.closest("p")!))) {
+        expect(paragraph.childNodes).toHaveLength(1);
+        expect(paragraph.firstElementChild?.tagName).toBe("SPAN");
+      }
+    }
+  });
+
   it("links each verdict with its detail and number, and the two undetermined apart", async () => {
     answer();
     await show(EvaluationPage({ params: id }));

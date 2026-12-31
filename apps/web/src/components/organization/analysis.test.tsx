@@ -190,6 +190,17 @@ describe("the figures of the analysis", () => {
     );
   });
 
+  it("keeps each sentence with links one element inside its paragraph", async () => {
+    answer(ITSM);
+    await show(PAGES[0]![1]());
+    for (const name of ["What was counted", "Neighbouring steps", "Returns"]) {
+      const region = screen.getByRole("region", { name });
+      const paragraph = within(region).getAllByRole("link")[0]!.closest("p")!;
+      expect(paragraph.childNodes).toHaveLength(1);
+      expect(paragraph.firstElementChild?.tagName).toBe("SPAN");
+    }
+  });
+
   it("shows the matrix, with the accessible text of an empty cell", async () => {
     answer(ITSM);
     await show(PAGES[0]![1]());
