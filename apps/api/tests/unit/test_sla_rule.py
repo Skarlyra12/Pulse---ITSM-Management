@@ -385,6 +385,8 @@ def test_nothing_is_built_that_grows_faster_than_the_bytes() -> None:
 
     assert (small_bytes, large_bytes) == (8_191, 32_767)
     assert large < 8 * small, (small, large)
+    # Under four times the 77 bytes for each byte of the body that the reader was measured at.
+    assert large < 300 * large_bytes, (small, large)
 
 
 @pytest.mark.parametrize(
